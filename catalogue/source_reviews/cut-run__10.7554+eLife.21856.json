@@ -8,7 +8,7 @@
       "locator": "Cached named KAPA KR0961 v2.15 original in TSA-seq source bundle, 03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24_rxn_Reddy_GGR.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "The comparator distinguishes kit HiFi HotStart ReadyMix, optional amplification supplies and separately ordered adapters. Original study states no size selection and its adapter/index orders remain open. The cited Henikoff current excerpt supplies cleanup context only.",
+      "reason": "The comparator distinguishes kit HiFi HotStart ReadyMix, optional amplification supplies and separately ordered adapters. Original study states no size selection and its adapter/index orders remain open. The recovered Henikoff supplement gives the older sequential PE workup and its separate Phusion/primer stocks.",
       "inspection_scope": "Original Product Description and Library Amplification; defining eLife v3 library paragraph; published Henikoff 2011 main Results and Experimental Procedures on cleanup",
       "pass_1": {
         "reviewer": "checkpoint_7840_source_reader",
@@ -65,18 +65,20 @@
     {
       "id": "henikoff_original_si",
       "role": "supplement",
-      "locator": "http://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1110731108/-/DCSupplemental/pnas.201110731SI.pdf?targetid=nameddest=STXT",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/cut-run__10.7554+eLife.21856/1110731108_pnas.201110731SI.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Identified actual SI: HTTP and HTTPS publisher routes403; PMC attachment PreparingToDownload. Main recovered; SI unresolved, not accepted scientific absence."
+      "source_version": "Henikoff et al. 2011 PNAS Supporting Information, 14 pages, 4557181 bytes, MD5 e427c8b1510096f7ce3ea25be14811de",
+      "inspection_scope": "Exact original recovered via BioStudies request 187. Read p. 1 Modified Solexa Library Protocol steps 1–6. The legacy PE-930-1001 workflow performs separate end repair and 3′ dA-tailing, organic extraction and S-300 workup, Illumina PE adapter ligation, post-ligation and post-PCR AMPure cleanup, and Phusion amplification with Illumina Primer 1.0 and Primer 2.0. The defining CUT&RUN Methods use KAPA kit processing with no library size selection. The recovered predecessor confirms the historical PE arm family and does not assign that kit or those primer stocks to the selected 2017 library."
     },
     {
       "id": "kapa_link_identity",
       "role": "vendor",
       "locator": "https://www.kapabiosystems.com/product-applications/products/next-generation-sequencing-2/dna-library-preparation/kapa-hyper-prep-kits/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Current target returns unrelated Solix FAST qPCR / AffiPCRBiosystems shop, not KAPA HyperPrep. Response quarantined under _data/tmp/rejected; manifest manual identity failure. Historical kit document/revision not yet identified."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard KAPA HyperPrep end-repair/A-tailing/ligation chemistry with TruSeq-type adapters. Earlier: Current target returns unrelated Solix FAST qPCR / AffiPCRBiosystems shop, not KAPA HyperPrep. Response quarantined under _data/tmp/rejected; manifest manual identity failure. Historical kit document/revision not yet identified."
     },
     {
       "id": "geo_metadata",
@@ -282,7 +284,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Source-positive selected yeast graph corrected; no genericTruSeq/index defaults, optional pelletQC preserved and deposited totalDNA label/body discrepancy public. Named linked originals remain open; no accepted absence or whole-review completion.",
+  "conclusion": "The sequencing-boundary review places the common P5/P7 termini of the two cited library families and a shared Read 1 contact on the inferred CUT&RUN endpoint. The recovered Henikoff supplement establishes the older PE workflow and named enrichment primers. The selected soluble yeast branch uses the defining KAPA workup without library size selection. Exact branch-specific adapter stocks, PCR contacts and the Read 2 oligo remain open. The complete original-source and absence audits remain in progress.",
   "historical_source_checklist": [
     {
       "id": "article",
@@ -355,10 +357,10 @@
     }
   },
   "model_questions": [
-    "Actual2017 ordered library adapters/PCR strands, index acquisition/member, and molecular sequencing-primer sites remain unassigned model data; not confirmed publication absence."
+    "Actual2017 ordered library adapters/PCR strands, index acquisition/member, and molecular sequencing-primer sites remain unassigned model data; not confirmed publication absence.",
+    "The PE and TruSeq candidates share the reported terminal intervals, but the arm interior, native full Read 2 site, PCR orders and index use depend on the adapter choice. The common 13-base distal suffix occurs on both priming arms and cannot independently place the native Read 2 primer."
   ],
   "pending_linked_sources": [
-    "Henikoff2011 actual original SI",
     "Historical KAPA guide identity/revision (current URL unrelated)",
     "GEO extraction cross-link filename not listed in inspected directory/filelist; no global absence claim",
     "Actual peteskene analysis repository children and SupplementarySoftware archive content scope",
@@ -492,6 +494,44 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Shared adapter termini and retained DNA library route of the published soluble yeast branch.",
+      "locations": "Published Skene and Henikoff eLife v3 Library preparation, sequencing and data processing lines 839–846; cited Henikoff et al. 2011 Methods Solexa Sequencing and Analysis line 1232; Illumina Adapter Sequences v00 pp. 16–17 and 30–31, PE adapter/primer orders and TruSeq universal/indexed adapter arms. Earlier verified Kasinathan Supplementary Fig. 1c and period KAPA KR0961 support the adapter family and kit-workup context.",
+      "findings": "Full PE PCR primer 1 and TruSeq Universal Adapter carry the same P5/Read 1 interval. PE PCR Primer 2 and TruSeq indexed adapter orders establish the shared P7 complement. Both published families have a common 12-base duplex stem by the dA/dT junction. The represented molecule retains an inferred dT-to-insert seal on both ends and carries known common arms through the cleaned amplification product. Full Read 2 and PCR contacts remain open because the Read 2 suffix is also present in Read 1 and the adapter stock isn’t individually specified.",
+      "deferred": [
+        "Exact study adapter/PCR orders, index acquisition and native Read 2 contact.",
+        "Henikoff et al. 2011 published Supporting Information with SI Experimental Procedures: verified gated PDF https://pmc.ncbi.nlm.nih.gov/articles/instance/3215028/bin/1110731108_pnas.201110731SI.pdf. Existing request shared with ChEC-seq."
+      ],
+      "verification": "Native selftest, protocol page build, sequencing boundary and primer-contact audits, presentation audit, primer assignment, source review validation and molecular pairing lint.",
+      "oligo_scraper": "Ran the original source bundle, then verified the shared adapter intervals against the actual 2015 Illumina reference. The oversized cached GEO series metadata was excluded by the default scraper."
+    },
+    {
+      "round": "2026-12-20-henikoff-si-cut-run",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected endogenous soluble yeast CUT&RUN branch and the earlier named Solexa library preparation.",
+      "locations": "Skene and Henikoff eLife v3 library paragraph lines 839–849, with existing Kasinathan evidence; recovered Henikoff 2011 SI p. 1 steps 1–6.",
+      "findings": "The recovered original ties the legacy PE workflow to sequential end repair and dA-tailing, PE adapters, named PE PCR primers and Phusion. Its reagent choices and procedural details do not override the 2017 study's named KAPA chemistry or resolve which compatible adapter family was installed. The visible soluble preparation now includes submission of the recovered library before the readout.",
+      "deferred": [
+        "Exact 2017 KAPA kit revision and native adapter, primer and index assignments."
+      ],
+      "verification": "Thirteen native checks, in-memory sequencing ends, pairing, connected flow, source schema and primer-assignment checks passed. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "kapa_link_identity=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_3440": {

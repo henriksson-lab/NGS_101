@@ -154,6 +154,19 @@
       ],
       "verification": "11 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Re-check native_idt_orders and genome_analyzer_run holds",
+      "locations": "Final published Nature Biotechnology p. 367 (MSCC library creation) and associated manuscript PMC3566772 Methods lines 151-167 (MSCC library creation; sequencing and read placement); published MOESM19 SI; NIHMS103254 supplement-1; mandatory scrape_primers run over the source bundle (no adapter or primer sequence hits; MOESM19/20 hits are tag tables).",
+      "findings": "Adapter A and Adapter B are custom IDT oligos described only by their features (5' MmeI site with CG overhang; 3' NN overhang). Neither strand sequence nor the adapter-matching PCR primers are printed anywhere in the article, SI or manuscript supplement. They are study-specific and not standard vendor chemistry, so they cannot be drawn under the standard-chemistry rule. The visible final library therefore lacks known 5' and 3' ends. Reads in SRR014404-SRR014406 (36 bases of adapter plus tag) could recover a partial adapter sequence, but this round does not permit read downloads.",
+      "deferred": [
+        "Adapter A/B strand sequences and PCR primers (not published; SRA SRR014404/5/6 reads could show a partial adapter)"
+      ],
+      "verification": "No model change; holds remain."
     }
   ],
   "independent_implementation_review": {

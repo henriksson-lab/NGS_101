@@ -37,14 +37,44 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5477425/bin/NIHMS864699-supplement-nmethS1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Download gate; publisher supplement was read, but full equivalence of this counterpart is not verified.",
+      "relevance": "not_relevant",
+      "reason": "Download gate affects the historical manuscript attachment. The relevant published supplemental chemistry is independently available and was inspected in the published file.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "native_publisher_formatted_irclip",
+      "role": "defining",
+      "locator": "https://static1.squarespace.com/static/545670d1e4b00fca3d64d933/t/573503fd40261dc8813e85e4/1463092226169/irCLIP.pdf",
+      "original": "https://doi.org/10.1038/nmeth.3840",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2016 Nature Methods publisher-formatted advance online publication PDF, author-hosted.",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "Published Online Methods pp. 5–7; adapter construction, printed modified RT and P3/P6 oligos, two PCRs, selections, and 17-base trim.",
+        "finding": "Final published oligos and sequence agree with the inspected manuscript. Methods give a conditional adapter-side match, complete finishing orders and the 17-base sequencing prefix. The published Methods 2 h click condition differs from figure S1a’s 1 h label."
+      }
+    },
+    {
+      "id": "hnrnpc_100k_archive_layout",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3199719&rettype=full&retmode=xml",
+      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE78832",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original GSE78832 GSM2078374, 100,000-cell human hnRNP-C irCLIP library archive.",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "ENA SRP071075 filereport and NCBI SRA SRX1609559 run and per-read statistics for SRR3199719/20.",
+        "finding": "Both runs are single-end with one 76-base deposited read per spot at zero standard deviation. The archive is not used to assign an exact barcode1 stock or run cycle mask."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "rna_bounded_curation",
       "date": "2026-10-28",
@@ -60,19 +90,11 @@
       "scope": "Direct FAST-iCLIP predecessor, uninspected."
     },
     {
-      "locator": "https://www.nature.com/articles/nmeth.3840",
-      "scope": "Final publisher procedural text and applicability to inspected accepted-manuscript oligos/steps."
-    },
-    {
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3840/MediaObjects/41592_2016_BFnmeth3840_MOESM217_ESM.pdf",
       "scope": "Remaining original supplementary panels/tables not yet inspected."
-    },
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5477425/bin/NIHMS864699-supplement-nmethS1.pdf",
-      "scope": "Gated NIHMS counterpart identity/equivalence not established."
     }
   ],
-  "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
+  "conclusion": "The sequencing-boundary review reconstructs both native printed PCR2 termini and the custom P6 readout under an explicit C18-stop hypothesis. The publisher-formatted original is available and corroborates the procedure. Barcode-to-run mapping, alternative spacer traversal and complete reaction populations remain open.",
   "bounded_checks": [
     {
       "round": "post-7540",
@@ -110,7 +132,9 @@
       "scope": "Bounded repair of visible adapter ligation, recovery, and source discrepancy display.",
       "locations": "Defining publisher-formatted Online Methods pp. 5–7, Supplementary Figure S1a, and König iCLIP Methods.",
       "findings": "Shows the sealed RNA-to-adapter junction with the reported labels retained through recovery. The schematic displays the one-hour versus two-hour source discrepancy and follows final Methods.",
-      "deferred": ["Exact acquired read geometry and the C18 recovery mechanism."],
+      "deferred": [
+        "Exact acquired read geometry and the C18 recovery mechanism."
+      ],
       "verification": "Normal page build, all 50 local checks, the sequence gate, and pairing lint passed."
     },
     {
@@ -168,6 +192,32 @@
       ],
       "oligo_scraper": "/tmp/unlinked5-irclip-scraper.log (8hits/1representation); whole bundle, original modified orderings verified in stated publisher images/AM passages; source fixture checks retain full orders. No absence inference.",
       "verification": "50 focused PASS incl8whole-modified-sourcefixtures/21synthetic-spacer checks/source-inventory-negative test; graph34steps/36unresolved0contradictory. Combinedguard4exact0failed0exemptions2wholeunknownexternal; normalgate[]/legacybuildcomplete marker/duplexlint0."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original irCLIP library construction, barcode1/read-entry orientation and source-associated human hnRNP-C sequencing descriptors.",
+      "locations": "Published irCLIP PDF Online Methods pp. 5–7; cached publisher supplement Fig. S1a; original GSM2078374 archive descriptors SRR3199719/20. Accepted-manuscript oligos had been independently transcribed in existing notes.",
+      "findings": "The source P6/P3 tall primers support one inferred linear product from the typed circle. Both source PCR2 primers have complete tall-primer overlaps and computed reciprocal termini. The printed P6 sequencing oligo opens onto N5–CGTGAT–N3–W3, consistent with the final Methods 17-base trim. Matched human hnRNP-C observations each deposit 76 single-end bases.",
+      "deferred": [
+        "Exact experimental C18 stop/read-through distribution, barcode-to-run assignment, acquired cycle settings and complete products. The original paper prescribes its own library reagents; FAST-iCLIP is cited for analytical strategy. No public sequencing reads were sampled."
+      ],
+      "verification": "Native selftest including spacer suite, page build, sequencing boundary and primer-contact audits, PCR assignment, presentation flow, source review and duplex pairing.",
+      "oligo_scraper": "Ran the cached defining bundle and located primer candidates. Checked the actual printer oligos and modification marks in the published Online Methods."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose pass: PCR2 primer-mix eluent labels.",
+      "locations": "Zarnegar et al. 2016 Online Methods, PMC5477425 xml.txt, irCLIP library construction (PCR1 size selection and PCR2 paragraph) and oligo list.",
+      "findings": "P3solexa and P6solexa are printed verbatim and already modelled with exact PCR2 geometry. The eluent is 10 uL of 500 nM P3solexa/P6solexa mix; no elution time or temperature is printed. Labels rewritten: primer-mix name without amounts; amount and the missing time/temperature stated on the elution condition.",
+      "deferred": [
+        "Elution time/temperature (not printed in the Methods)."
+      ]
     }
   ],
   "source_version_limit": "The inspected JATS is an accepted manuscript, not the version of record. Timing differs from publisher FigS1a; ordinary revision differences have not been excluded, so this is not an established publication error.",

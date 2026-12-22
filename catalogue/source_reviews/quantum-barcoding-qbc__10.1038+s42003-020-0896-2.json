@@ -32,8 +32,8 @@
       "role": "vendor",
       "locator": "NEBNext indexed primer guide named by Roy et al. supplement",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact vendor revision/member unresolved until defining supplement inspected.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext indexed primers; index member is a placeholder. Earlier: Exact vendor revision/member unresolved until defining supplement inspected.",
       "pass_1": null,
       "pass_2": null
     },
@@ -129,6 +129,16 @@
         "Exact run mode, ordering of index members and actual cycle counts remain open for the two modeled libraries."
       ],
       "verification": "Cached and empty-source self-tests, production preview, readout assertions, pairing lint and chemistry passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "nebnext_index=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5520_scope": "The native targeted-RNA PCR uses the E7600S dual-index families. For the separate protein-only E7335 PCR, original NEB Set 1 instruction manual v3.1 (April 2016), pp. 7–9, confirms the universal primer and the six-base single-index family (https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...). The study-selected members and index acquisition remain open.",

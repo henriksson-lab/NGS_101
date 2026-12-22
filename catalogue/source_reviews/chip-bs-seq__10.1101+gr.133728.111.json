@@ -1,6 +1,6 @@
 {
   "dir": "chip-bs-seq__10.1101+gr.133728.111",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "minelute_pcr_purification_2008",
@@ -43,7 +43,7 @@
       "locator": "http://www.genome.org/cgi/doi/10.1101/gr.133728.111",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual main pointer for supplemental material;attachment identity unresolved. Retrieved EuropePMC ZIP inventories only JPG/GIF main-figure aliases, not inspected SI. Candidate publisher supplement-index route HTTP403; no original filename guessed."
+      "reason": "Actual main pointer for supplemental material;attachment identity unresolved. Retrieved EuropePMC ZIP inventories only JPG/GIF main-figure aliases, not inspected SI. Candidate publisher supplement-index route HTTP403; no original filename guessed. 2026-12-20: every main-text pointer to the supplement (Results and Methods) cites Supplemental Figures or Table S1 mapping statistics; the library chemistry is given in the main Methods. genome.cshlp.org remains under a fetcher cool-down; retrieval still needed through an interactive browser."
     },
     {
       "id": "publisher_dc1_gr_133728_111",
@@ -55,7 +55,7 @@
       "inspection_scope": "Brinkman et al. published PDF p. 12 supplement locator; associated PMC manifest and ZIP file listing",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original. At checkpoint 12780 the NDL/CiNii record led to the alternate HighWire syndication DOI page, which also did not open. There is still no chemistry attachment in the PMC ZIP, which contains paired GIF/JPG exports of the five main figures."
+      "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original. At checkpoint 12780 the NDL/CiNii record led to the alternate HighWire syndication DOI page, which also did not open. There is still no chemistry attachment in the PMC ZIP, which contains paired GIF/JPG exports of the five main figures. 2026-12-20: every main-text pointer to the supplement (Results and Methods) cites Supplemental Figures or Table S1 mapping statistics; the library chemistry is given in the main Methods. genome.cshlp.org remains under a fetcher cool-down; retrieval still needed through an interactive browser."
     },
     {
       "id": "gu2010_cycle_selection_comparator",
@@ -83,6 +83,38 @@
         "finding": "The delegated primary ChIP route elutes chromatin before heat and salt reversal and subsequent solvent/ethanol recovery. The Brinkman article supplies its H3K27me3 antibody and selected sample. Denissov’s TBP serial IP and cloning stages do not apply."
       },
       "pass_2": null
+    },
+    {
+      "id": "gu2011_rrbs_protocol",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/oxbs-seq__10.1126+science.1220671/nprot.2010.190.pdf.txt",
+      "source_version": "Gu et al., Nature Protocols 6:468–481 (2011), doi:10.1038/nprot.2010.190, publisher PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "disabled-reenable-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Table 2 (Sequences and specific modifications of oligos), Fig. 4 adapter structure, Reagent setup 'Methylated adapters'",
+        "finding": "ATDBio methylated standard adapter top ACACTCTTTCCCTACACGACGCTCTTCCGATC*T and bottom pGATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG with every C as 5mC; PCR primers LPX1.1 (P5-tailed) and LPX2.1 with 3′ phosphorothioate. Same names and vendor as Brinkman Methods 144–150; used as inferred orders."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "smith2009_bisulfite_methods",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2864123/",
+      "source_version": "Smith et al., Methods 48:226–232 (2009), PMC2864123",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "End Repair and Adapter Ligation of DNA Fragments and Size Selection (recorded in bounded checks 15120 and post-4340)",
+        "finding": "Supports the dT adapter end, fork migration and methylated adapter protection; names LPX 1.1/2.1 without printing their orders."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -100,10 +132,6 @@
     "Exact methylated-adapter bodies and LPX primers;historical EpiTect edition and full polymer/strand/end/run geometry."
   ],
   "pending_linked_targets": [
-    {
-      "locator": "Smith2009 and Gu2010/2011 originals cited by main150",
-      "scope": "Library-preparation components,not yet reviewed"
-    },
     {
       "locator": "http://www.genome.org/cgi/doi/10.1101/gr.133728.111",
       "scope": "Source-linked original supplemental-material identity"
@@ -209,6 +237,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "12 native checks, direct private build and zero pairing findings. One source obligation predecessors remains and visible sequence is missing."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph hold 'predecessors' (cited originals and historical kit geometry)",
+      "locations": "Brinkman PMC3371717 Methods lines 144–150; Gu et al. 2011 Nat Protoc Table 2, Fig. 4 and Reagent setup; Illumina Adapter Sequences v16 Genomic DNA (obsolete) oligos",
+      "findings": "Brinkman states the preparation was adapted from Smith 2009 and Gu 2010/2011 and names ATDBio methylated Illumina genomic DNA adapters and LPX 1.1/2.1. Gu 2011 Table 2 prints these ATDBio orders; they equal the Illumina Genomic DNA adapter and PCR primers 1.1/2.1 in v16. Model now draws the full forked methylated adapter sealed at both ends, both converted strands with protected adapters, LPX2.1 contacts on each strand, LPX1.1 on the first copy, the final library and the Genomic DNA sequencing primer, all marked inferred. Hold covered as modelled.",
+      "oligo_scraper": "scrape_primers.py run on the chip-bs source directory (no oligo hits in Brinkman); Gu 2011 Table 2 orders verified in the original text and checked by the selftest.",
+      "deferred": [
+        "Publisher supplement (genome.cshlp.org DC1) still unretrieved; main-text pointers indicate results figures and Table S1 mapping statistics only."
+      ],
+      "verification": "protocol.py test 17/17; protocol.py audit clean; require_publishable passes; ends gate passes; lint_pairing 0; audit_pcr_primers assigned 8; selftest_source_oligos 0 failed."
     }
   ],
   "implementation_review": {

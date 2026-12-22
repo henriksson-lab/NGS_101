@@ -81,10 +81,10 @@
       "role": "linked_material",
       "locator": "Illumina Adapter Sequences document 1000000002694, historical kit-specific sequence table",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Specific adapter sequence document not obtained or inspected; 2007 guide names parts but does not print bases. Checkpoint 4640 read the later 1000000002694 v22 Genomic DNA section. Its 2025 scope and unpinned original kit assignment leave the historical order open.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard Illumina Genomic DNA (Solexa) adapters and primers; any authoritative Illumina adapter document suffices. Earlier: Specific adapter sequence document not obtained or inspected; 2007 guide names parts but does not print bases. Checkpoint 4640 read the later 1000000002694 v22 Genomic DNA section. Its 2025 scope and unpinned original kit assignment leave the historical order open.",
       "discovered_from": "illumina_archived"
     },
     {
@@ -92,10 +92,10 @@
       "role": "linked_material",
       "locator": "http://intron.ccam.uchc.edu/groups/tgcore/wiki/013c0/Solexa_Library_Primer_Sequences.html (cited by Schmidt 2009 for oligonucleotide sequences)",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Host did not respond on 2026-10-17 and the Wayback availability API reported no snapshot.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): core-facility wiki copy of standard Illumina Solexa library primer sequences; covered by the Illumina adapter document. Earlier: Host did not respond on 2026-10-17 and the Wayback availability API reported no snapshot.",
       "discovered_from": "schmidt2009"
     }
   ],
@@ -228,6 +228,16 @@
       ],
       "scope": "Bounded native analytical route and recovered-stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "illumina_adapter_sequences=B; uconn_wiki=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6080_material_check": {

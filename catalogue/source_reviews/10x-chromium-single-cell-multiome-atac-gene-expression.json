@@ -49,12 +49,12 @@
       }
     },
     {
-      "id": "bridge_oligo",
-      "role": "linked_material",
-      "locator": "10x internal bridge reagent formulation/sequence",
-      "availability": "unavailable",
+      "id": "cg000315_rev_e",
+      "role": "vendor",
+      "locator": "10x CG000315 Rev E (Chromium Next GEM Single Cell 3' v3.1 Dual Index), Appendix p. 62, Protocol Step 3.3; $CHEM_DATA/sources/10x-chromium-single-cell-3-ge-v2-v4__10.1038+ncomms14049/",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Guide names reagents but does not provide separate bridge reagent oligo specification; no original component disclosure found in bundle.",
+      "reason": "Prints the strands of Adaptor Oligos PN-2000094, the same catalogue part named in CG000338 Rev G §7.3.",
       "discovered_from": "guide_rev_g"
     }
   ],
@@ -207,6 +207,32 @@
       "deferred": [
         "The executed platform and recipe are unassigned."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b02_A",
+      "date": "2026-12-20",
+      "scope": "Unresolved adaptor and pre-amp primer wording on the direct-preview page",
+      "documents": 2,
+      "locations": "10x CG000338 Rev G §4.1, §7.3, reagent tables and Appendix pp. 80–81; 10x CG000315 Rev E Appendix p. 62, Protocol Step 3.3 Adaptor Oligos PN-2000094",
+      "findings": "CG000315 Rev E prints the same catalogue part PN-2000094 (5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' / 3'-TCTAGCCTTCTCG-5'); the model now draws it as a catalogue-linked inferred adaptor with a known cohesive dA/dT ligation and exact TT Set A index-PCR footprints. Pre-Amp Primers PN-2000271 are named without sequences in CG000338 Rev B/F/G; the page now states that 10x does not print them and the preamp PCR carries a PCR_PRIMER_EXCEPTIONS entry.",
+      "deferred": [
+        "Pre-Amp Primers PN-2000271 oligo sequences are not printed by 10x",
+        "ATAC bead-oligo joining mechanism is not described by 10x"
+      ]
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_00",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage of the only unavailable checklist row.",
+      "locations": "Former checklist row bridge_oligo (locator: 10x internal bridge reagent formulation/sequence); CG000338 Rev G reagent tables and Appendix pp. 80-81 as already recorded.",
+      "findings": "The row named a desired proprietary component specification, not an original document. Moved to open_questions (case d: undisclosed vendor formulation). No source document is outstanding; the page already passes the automated publication checks.",
+      "deferred": [
+        "User manual re-review needed: the 2026-12-13 manual rejection (placeholder GEM/preamp text; early-to-final route) predates the later intermediate-tracing work.",
+        "Pre-Amp Primers PN-2000271 sequences are not printed by 10x; the pre-amplification PCR keeps its PCR_PRIMER_EXCEPTIONS entry."
+      ]
     }
   ],
   "checkpoint_3460": {
@@ -214,5 +240,8 @@
     "finding": "Each indexed branch now separates its source-specified fragment sizing aliquot and 2 µL KAPA qPCR portion from retained sequencing stock. Acquisition plans record the applicable pooling rules without assigning a particular pool membership or loading fraction.",
     "scope": "Downstream manufacturer workflow only. No sequencing reads sampled."
   },
-  "checkpoint_5360_scope": "Expose the independently diluted QC sample for each detected library class. Exact bridge stock and analytical outcomes remain unassigned."
+  "checkpoint_5360_scope": "Expose the independently diluted QC sample for each detected library class. Exact bridge stock and analytical outcomes remain unassigned.",
+  "open_questions": [
+    "Internal 10x bridge/barcoding reagent oligo (formerly checklist row bridge_oligo): a proprietary component specification that no 10x document discloses. Per AGENTS.md it is an open question, not an unavailable source document; the ATAC barcode join stays undrawn and the page says so."
+  ]
 }

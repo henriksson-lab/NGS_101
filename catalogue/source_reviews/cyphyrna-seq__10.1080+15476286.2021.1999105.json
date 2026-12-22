@@ -12,8 +12,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Results text lines 419\u2013425 and Methods text lines 1165\u20131173.",
-        "finding": "Defines T4 DNA ligase and local timing; Results print 3\u2032-NTGG while the Table S5 ordered oligo and Appendix Fig. S4 orientation resolve the CCA-pairing interval."
+        "locations": "Results text lines 419–425 and Methods text lines 1165–1173.",
+        "finding": "Defines T4 DNA ligase and local timing; Results print 3′-NTGG while the Table S5 ordered oligo and Appendix Fig. S4 orientation resolve the CCA-pairing interval."
       },
       "pass_2": null,
       "source_version": "Published RNA Biology 19:1 PDF, selected tRNA blocking sections",
@@ -29,7 +29,7 @@
       "pass_1": {
         "reviewer": "round18_source_reader",
         "date": "2026-10-29",
-        "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.",
+        "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.",
         "finding": "Selected positive original reading only; no complete-publication or absence audit."
       },
       "pass_2": null,
@@ -81,7 +81,7 @@
         "reviewer": "bounded_workbook_curation",
         "date": "2026-12-05",
         "locations": "Headers and representative rows of all eleven tabs, from filtered reads through peaks @ rz loci_heat",
-        "finding": "Analysis workbook for cP and 5\u2032 OH libraries. Inspected sample labels and peak, coverage and score outputs; no preparation inherited from those outputs."
+        "finding": "Analysis workbook for cP and 5′ OH libraries. Inspected sample labels and peak, coverage and score outputs; no preparation inherited from those outputs."
       },
       "pass_2": null,
       "source_version": "original published supplement in PMC Cloud",
@@ -94,14 +94,58 @@
       "original": "https://www.tandfonline.com/doi/pdf/10.1080/15476286.2019.1664250",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published RNA Biology 17:1 pp. 23\u201332",
+      "source_version": "Published RNA Biology 17:1 pp. 23–32",
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Fig. 1A, Fig. 2 and Methods, adapter ligation to the 3\u2032 end of tRNAs.",
-        "finding": "TGGN (5\u2032\u21923\u2032) contacts the tRNA discriminator and CCA, aligning the RNA terminal hydroxyl with the hairpin 5\u2032 phosphate. The predecessor orders the same diphosphorylated DNA hairpin. The study has its own blocking conditions and downstream scope."
+        "locations": "Fig. 1A, Fig. 2 and Methods, adapter ligation to the 3′ end of tRNAs.",
+        "finding": "TGGN (5′→3′) contacts the tRNA discriminator and CCA, aligning the RNA terminal hydroxyl with the hairpin 5′ phosphate. The predecessor orders the same diphosphorylated DNA hairpin. The study has its own blocking conditions and downstream scope."
       },
       "pass_2": null
+    },
+    {
+      "id": "lama_ryan_2016",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cyphyrna-seq__10.1080+15476286.2021.1999105/PMC4691829_PMC4691829.xml",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4691829.1/PMC4691829.1.xml",
+      "source_version": "Published RNA 22(1):155-161 (2016), PMC Cloud",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_reenable_fork",
+        "date": "2026-12-20",
+        "locations": "Abstract, Results (Fig. 1-6 text), Materials and Methods: Adenylylation reactions and Ligation reactions",
+        "finding": "TS2126 Rnl1 + ATP converts 5'-phosphorylated, 3'-amino-blocked DNA adapters to 5'-AppDNA at ~95% (catalytic); 3' block prevents circularization; PCI/EtOH workup. Supports the CEW316 adenylylation step; residual pDNA retained in the model mixture."
+      },
+      "pass_2": null,
+      "discovered_from": "source_2"
+    },
+    {
+      "id": "viollet_2011",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cyphyrna-seq__10.1080+15476286.2021.1999105/PMC3149579_PMC3149579.xml",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3149579.1/PMC3149579.1.xml",
+      "source_version": "Published BMC Biotechnol 11:72 (2011), PMC Cloud",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_reenable_fork",
+        "date": "2026-12-20",
+        "locations": "Title, abstract, Results on R55K/K227Q double mutant",
+        "finding": "Identifies T4 RNL2 truncated KQ used for the 5'-OH branch; enzyme provenance only, not part of the cP linear route modelled on the page."
+      },
+      "pass_2": null,
+      "reason": "Enzyme preparation for the separate 5'-OH branch.",
+      "discovered_from": "source_2"
+    },
+    {
+      "id": "steiger_2001",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1021/bi011388t",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Cited only as source of the pET-24b-TPT1 expression plasmid (Methods, Tpt1 expression). The Tpt1/NAD library reaction is fully specified in the defining Methods; citation is attribution, outside procedural scope.",
+      "discovered_from": "source_2"
     }
   ],
   "linked_information": {
@@ -109,7 +153,7 @@
     "pass_1": {
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",
-      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "finding": "Actual linked targets and uninspected scope enumerated; no accepted absence claim."
     },
     "pass_2": null
@@ -121,8 +165,8 @@
       "scope": "Other validation sections are deferred. Supplementary File 1 workbook and archive scope are recorded above."
     },
     {
-      "locator": "Study methods: cited Tpt1 and TS2126 originals and historical named enzyme/vendor documents",
-      "scope": "Retain open review of the downstream original procedures. The directly delegated LOTTE-seq blocking procedure was checked against local Methods, Supplementary Figure S4 and Table S5."
+      "locator": "Circular spike-in branch: cited circularization originals refs. 64 (Seidl and Ryan 2011) and 69 (Lorenz 2020 thesis); GENEWIZ Amplicon-EZ finishing",
+      "scope": "Unread; the circular spike-in graph keeps the 'circular_heg_traversal' hold. Not part of the published linear cP page."
     }
   ],
   "open_questions": [
@@ -136,7 +180,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Capped ten minutes/three originals, published first; exact selected scope only.",
-      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "findings": "Physical substrates, modified oligos and separable product/companion fractions retained; chemical state distinguished from sequencing readout.",
       "deferred": [
         "Published Supplementary File1.xlsx and other data/validation sections",
@@ -166,8 +210,8 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Selected hairpin blocking contact and covalent product across all local routes.",
-      "locations": "Defining PDF Results 419\u2013425 and Methods 1165\u20131173; Supplementary Fig. S4 and Table S5 CEW369; cited LOTTE-seq Figures 1A, 2 and Methods tRNA adapter ligation.",
-      "findings": "Use the explicitly ordered CEW369 5\u2032\u21923\u2032 TGGN end for the splinted mature tRNA contact, retain the terminal ambiguous base and phosphate, and mark the covalent RNA\u2013DNA junction after sealing. Source notes retain the conflicting main-text overhang spelling.",
+      "locations": "Defining PDF Results 419–425 and Methods 1165–1173; Supplementary Fig. S4 and Table S5 CEW369; cited LOTTE-seq Figures 1A, 2 and Methods tRNA adapter ligation.",
+      "findings": "Use the explicitly ordered CEW369 5′→3′ TGGN end for the splinted mature tRNA contact, retain the terminal ambiguous base and phosphate, and mark the covalent RNA–DNA junction after sealing. Source notes retain the conflicting main-text overhang spelling.",
       "deferred": [
         "Tpt1 and TS2126 direct originals and historical PCR and sequencing guides",
         "First adapter and downstream complete PCR and read geometry"
@@ -181,7 +225,7 @@
       "documents": 3,
       "date": "2026-12-05",
       "scope": "Defining published manuscript, Supplementary Data DOCX and Supplementary File 1 workbook. ZIP verified as container of these two supplement members. No public reads.",
-      "locations": "PMC8782182 JATS 211\u2013215 and 235\u2013241; original DOCX Table S5 CEW317/318 (extracted lines 202\u2013203); all 11 XLSX headers and representative rows.",
+      "locations": "PMC8782182 JATS 211–215 and 235–241; original DOCX Table S5 CEW317/318 (extracted lines 202–203); all 11 XLSX headers and representative rows.",
       "findings": "The sequence-qualified CEW317 and CEW318 orders now enter the spike-in PCR. The 19-base CEW317 contact is checked on one DNA interval of the two-HEG circle. Workbook is analysis output.",
       "deferred": [
         "CEW318 occupancy, HEG traversal and amplified products",
@@ -202,6 +246,21 @@
         "Cited Tpt1 and TS2126 originals and historical sequencing guides. Complete fragment, native sequencing primer and UMI cycle placement, actual index acquisition, and whole occupancy remain open. Study BioProject 728517 is listed in the paper. No reads were sampled."
       ],
       "verification": "24 native checks, direct private build, 15 graph findings, visible fixed sequence, and 0 pairing findings."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "disabled_reenable_fork",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the 'pending' hold for the linear cP route: cited TS2126/Tpt1/ligase originals and historical PCR/sequencing guides.",
+      "locations": "Defining PMC8782182 JATS Methods lines 180-247 (Tpt1 expression, TS2126 adenylation, AtRNL ligation and Tpt1, RT, second ligation, TruSeq Small RNA PCR, library preparation, HiSeq analysis), reference list refs. 38, 63, 64, 67-69; Lama and Ryan 2016 PMC4691829 full text; Viollet et al. 2011 PMC3149579 abstract/Results.",
+      "findings": "Hold split into cited_enzyme_originals (modelled at 'adenylate'), vendor_finishing (standard TruSeq Small RNA/HiSeq under the 2026-12-20 vendor rule) and, for the circular branch only, circular_heg_traversal (still held). Missing reviewed-scope items added for RNA input, PEG selection, adenylylation and Tpt1. CEW369 Results/Table S5 overhang orientation declared as SourceDiscrepancy. Readout moved after the workflow with a candidate RA5 Read 1 contact; Read 2 acquired with unrepresented primer.",
+      "deferred": [
+        "Circular spike-in circularization originals refs. 64, 69 and Amplicon-EZ finishing",
+        "Read 2 primer, UMI cycle placement and index acquisition (not reported)"
+      ],
+      "oligo_scraper": "Defining bundle scraped previously; no new oligo adopted from the cited originals.",
+      "verification": "require_publishable passes; 24 native checks; lint 0; PCR audit assigned; source oligos 4 checked/0 failed; ends gate passes; protocol audit 0 findings; presentation flow 0 rows."
     }
   ],
   "source_oligo_exemption_review": {
@@ -214,6 +273,6 @@
   "implementation_review": {
     "date": "2026-10-29",
     "reviewer": "independent DNA implementation reader",
-    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1\u00b5g E.colitotalRNA before enrichment. No new source acquisition/absence audit."
+    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1µg E.colitotalRNA before enrichment. No new source acquisition/absence audit."
   }
 }

@@ -32,17 +32,52 @@
     {
       "id": "riml_2017_full_text",
       "role": "other",
-      "locator": "https://doi.org/10.1002/anie.201707465",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/tuc-seq__10.1002+anie.201707465/anie.201707465_international_edition_vor.pdf (https://onlinelibrary.wiley.com/doi/pdf/10.1002/anie.201707465; md5 035eb6e8eebe9b1aa87029d6aeeb8831)",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "sequencing_ends_round_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Full text twin lines 1–380: main text including HEK293 amplicon paragraph (lines 195–213) and Experimental Section (lines 346–369); search for barcode/adapter/primer/index/GEO/SRA/accession terms.",
+        "finding": "Experimental Section gives only the 4sU-to-C conversion: 1 mM OsO4 and 2 M NH4Cl pH 8.88 stocks; total RNA 10 µg in 44 µL at 0.45 mM OsO4 / 180 mM NH4Cl for 3 h at room temperature (HEK293); Vivaspin 500 MWCO 3000 PES cleanup with four 500 µL water washes; concentrate lyophilized or used directly. It explicitly refers all other methods to the Supporting Information. The main text says amplicons were sequenced on the Illumina platform with 52 000–251 000 reads per target. No barcode, adapter, provider kit, index, read layout or data accession is printed."
+      },
       "pass_2": null,
-      "reason": "The original Wiley abstract/landing is accessible and freshly read independently, but the full-article link returned403 and the standard fetcher found no open full text. Exact2017procedural and library contents remain unread.",
+      "reason": "International Edition VoR recovered 2026-12-20 (request #177); printed citation Angew. Chem. Int. Ed. 2017, 56, 13479–13483 matches the defining DOI.",
       "availability_attempts": [
         {
           "date": "2026-10-16",
           "route": "Wiley full article; exact English Micura institutional publication entry",
           "result": "Wiley direct browser full route403; registered standard DOI route found no open full text. Inspected author entry links only Wiley abstract and a 2018 commentary; this is not a site-wide author-copy absence check."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Official International Edition and German edition PDF paths.",
+          "result": "https://onlinelibrary.wiley.com/doi/pdf/10.1002/anie.201707465 and https://onlinelibrary.wiley.com/doi/pdf/10.1002/ange.201707465 both return HTTP 403 browser-verification HTML. PubMed and institutional listings give bibliographic metadata without an independent main text. #177 remains."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Exact VOR International Edition DOI and Wiley full/PDF/ePDF URLs via Archive.org availability; OpenAIRE exact DOI; Crossref publisher endpoints; RNA Innsbruck publication index; British Library electronic legal deposit record.",
+          "result": "Wayback API returned no snapshots at requested 2018 timestamp for all four routes. OpenAIRE points to DOI and PubMed; RNA Innsbruck entry has no linked author PDF. Crossref lists the known Wiley PDF and TDM endpoint; the official public TDM request returned HTTP 400 with empty response. British Library catalogue is indexed but direct request returned 403; no independent article asset locator was identified. Existing #177 remains sufficient."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Exact International Edition Wiley /doi/full/10.1002/anie.201707465, /doi/pdf/10.1002/anie.201707465, /doi/epdf/10.1002/anie.201707465 and /doi/pdfdirect/10.1002/anie.201707465 at https://onlinelibrary.wiley.com/ via Wayback CDX; DOI landing snapshots https://web.archive.org/web/20220225040714id_/https://onlinelibrary.wiley.com/doi/10.1002/anie.201707465 and https://web.archive.org/web/20241216063042id_/https://onlinelibrary.wiley.com/doi/10.1002/anie.201707465; ULB:Dok exact title query; exact ResearchGate title result.",
+          "result": "Wayback CDX reports no HTTP 200 capture of any of the four full-text endpoint variants. The two retrieved landing snapshots confirm the International Edition pages 13479–13483 and show abstract, graphical abstract and supplement metadata, without the Experimental Section. ResearchGate resolves the separate German DOI 10.1002/ange.201707465 (129:13664–13668) and states that full text is unavailable. ULB:Dok located first author Riml’s distinct October 2017 thesis, which cites the accepted working title and reports the native CCNA2 result. It does not contain the exact published Experimental Section. #177 remains open."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Historical Wiley path order, with /pdf or /full after the DOI. Verified archived PDF-route https://web.archive.org/web/20171121075455id_/http://onlinelibrary.wiley.com:80/doi/10.1002/anie.201707465/pdf and full-route https://web.archive.org/web/20171123044445id_/http://onlinelibrary.wiley.com:80/doi/10.1002/anie.201707465/full .",
+          "result": "The November 2017 PDF capture is publisher access-denied HTML. The full-route capture is an abstract preview without the Experimental Section. The institutional and funder records point back to the same DOI. The requested document remains the International Edition 56(43):13479–13483."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Official Wiley International Edition issue 56(43) and full/PDFDirect retrieval via published Wiley indexing; check exact article title, DOI and page interval.",
+          "result": "Public indexed official issue and article landing still establish the article identity, and PDFDirect and full view were unavailable. No public Experimental Section was recovered. The exact International Edition PDF in #177 remains the request."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Coauthor institute bibliography https://icbi.i-med.ac.at/publications/, 2017 entry for 56:13479–13483; publisher article identity and Innsbruck institutional news link; exact-title repository and document searches.",
+          "result": "The bioinformatics institute entry links the exact Wiley DOI only. The indexed Innsbruck announcement links the same DOI. Alternate bibliographic records supplied neither accepted manuscript nor published Experimental Section. Existing #177 remains the sole verified full-article download target."
         }
       ]
     },
@@ -77,10 +112,10 @@
       "role": "supplement",
       "locator": "https://onlinelibrary.wiley.com/doi/suppl/10.1002/ange.201707465/supinfo/ange201707465-sup-0001-misc_information.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original German Edition supplementary-information route in extra_sources.tsv returned HTTP 403. Cannot verify whether its contents match the International Edition file.",
+      "reason": "Original German Edition supplementary-information route returned HTTP 403. The selected preparation is the International Edition and its exact supplement is present. No source-specific dependency on the German Edition was identified; its contents were not assumed identical.",
       "availability_attempts": [
         {
           "date": "2026-10-16",
@@ -113,12 +148,32 @@
       "id": "lusser_2019_chapter_full",
       "role": "linked_material",
       "locator": "https://doi.org/10.1007/978-1-4939-9822-7_10",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original PDF 978-1-4939-9822-7_10.pdf, §3.4 pp. 198–199 and §3.5–3.6.1",
+        "finding": "The later amplicon protocol recommends six-base barcode overhangs and paired 150-base reads. Its distinct transcriptome workflow uses Lexogen and reports single-end sequencing. Later recommendations do not assign either barcode length or acquisition configuration to the 2017 HiSeq run."
+      },
       "pass_2": null,
-      "reason": "Official Springer preview labels the procedural text subscription content; get_sources.py records no open full text. Later detailed protocol may clarify amplicon or RNA-seq branch, but neither is verified here. | 2026-10-17: revised chapter PDF 978-1-4939-9822-7_10.pdf now on disk (MANIFEST row); not read in the capped follow-up-03 pass",
+      "reason": "Corrected chapter PDF is present in the external source archive; its actual procedure was read in the sequencing-library-ends pass.",
       "discovered_from": "lusser_2019_chapter_preview"
+    },
+    {
+      "id": "us20200048700a1",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/22/eb/e3/64798d6ec71540/US20200048700A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original application US20200048700A1, Example 1 Table 1 and ¶0126–0130 on printed pp. 11–12; SEQ ID 19/20 for eGFP",
+        "finding": "The later application matches the HEK293 reporter sample, all seven target primer pairs, GATC Biotech Illumina HiSeq service, analysis software versions and 146-base call filter. It corroborates OsO4/NH4Cl recoding, room-temperature selection and centrifugal cleanup in the matching experiment. It prints the gene-specific primer cores and leaves the barcode tails, GATC adapter topology and actual acquisition unresolved."
+      },
+      "pass_2": null,
+      "reason": "Verified original PDF at HTTP 200 and archived externally; application filed in 2019, claiming 2018 priority, and published in 2020. Used as positive retrospective evidence for the matched cellular experiment."
     },
     {
       "id": "lusser_2024_correction",
@@ -221,6 +276,86 @@
         "locations": "Actual institutional publications.html.txt2017entry line502 and independently parsed original HTML links containing201707465/nmeth.4608",
         "finding": "The specific2017entry links Wiley abstract and the named2018NatureMethods comment PDF. No attached original paper PDF in this entry; this is a bounded link inventory, not a site-wide author-copy exclusion. Comment is an identified remaining source, not inspected here."
       }
+    },
+    {
+      "id": "ccna2_refseq_001237_5",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NM_001237.5&rettype=fasta&retmode=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "international_supplement",
+      "source_version": "NM_001237.5 human CCNA2 RefSeq, original FASTA",
+      "reason": "Independent sequence reference for the published endogenous human amplicon.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "NCBI original FASTA, bases 1072–1529; published SI CCNA2 primer pair and reference base/position columns.",
+        "finding": "Exact unique forward and reverse-complement primer cores flank 458 bases. All 160 distinct CCNA2 base/position pairs printed in the original mutation tables agree. Position 93 is T in the reference; the original tables report the corresponding T-to-C call. No complete individual haplotype inferred."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "riml_october_2017_dissertation",
+      "role": "other",
+      "locator": "https://ulb-dok.uibk.ac.at/ulbtirolhs/download/pdf/2261695",
+      "original": "https://ulb-dok.uibk.ac.at/ulbtirolhs/content/titleinfo/2261695",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Christian Riml, Syntheses of modified nucleic acids towards characterization and sequencing of modified RNA. University of Innsbruck, October 2017, ULB:Dok record 2261695. 261-page repository PDF, MD5 b28985087b4abfaa7125a1103ea41e58.",
+      "reason": "Distinct first-author dissertation found by exact article title in ULB:Dok. The dedicated chapter cites the accepted 2017 International Edition paper under the working title SUCO-seq but is not a copy of that paper.",
+      "inspection_scope": "Printed p. 45 publication attribution; §2.3.3 pp. 64–65 Figure 55 and endogenous CCNA2 results only; §4.1.7 p. 108, paragraph restricted to HEK poly(A) RNA. The assay result is corroborative. The thesis gives 4 h for its HEK poly(A)-RNA process; the published SI gives 3 h for the native total-RNA amplicon branch. Neither this specifically matched thesis scope nor its methods contents assign the 2017 GATC library, exact ordered barcodes or primer entry. No engineered examples or raw reads used."
+    },
+    {
+      "id": "gatc_20171017_provider_index",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20171017173701id_/https://www.gatc-biotech.com/en/index.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original GATC Biotech website capture dated October 17, 2017, HTML MD5 4e920bc18ec4c2019bd866b55417caa3.",
+      "cached_file": "gatc_20171017_index.html",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original site header, targeted sequencing and NGSelect navigation links.",
+        "finding": "The period provider lists amplicon services. The archived site links /en/expertise/targeted-sequencing/amplicons.html and /shop/en/ngselect_products.html. Archive availability found no capture for those exact paths, and no study-specific service order is named."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "curation",
+          "date": "2026-12-20",
+          "locations": "October 2017 original provider page Navigation entries for targeted amplicons and NGSelect. Ordinary Wayback availability queries on these exact links.",
+          "finding": "The original vendor links https://www.gatc-biotech.com/en/expertise/targeted-sequencing/amplicons.html and https://www.gatc-biotech.com/shop/en/ngselect_products.html. Exact HTTP and HTTPS target checks returned no mapped archive captures for the requested 2017 date. Neither is a verified gated study work order."
+        }
+      ]
+    },
+    {
+      "id": "gatc_eurofins_2020_provider_guide",
+      "role": "vendor",
+      "locator": "https://eurofinsgenomics.co.in/media/1610532/k-1103_samplepreparationandshippingguidelines.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original Eurofins Genomics November 2020 Sample requirements & Guidelines for sample preparation and shipping, MD5 5820a6603f2a000b2015fe1564cb3fb7.",
+      "cached_file": "eurofins_gatc_2020_sample_guide.pdf",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Cover and printed pp. 4, 12, sections 2 and 7.",
+        "finding": "The successor guide distinguishes adaptor-ligation and second-PCR offerings; the latter has specified client-added tails. The 2017 SI does not identify a package. These later options do not assign a physical adapter, barcode register or cycle schedule to the original library."
+      }
+    },
+    {
+      "id": "eurofins_2019_ready_to_load_form",
+      "role": "vendor",
+      "locator": "https://eurofinsgenomics.eu/media/1610535/k-1248-ngselect-sequencing_ready-to-load-libraries.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official Eurofins Genomics NGSelect Sequencing Ready-to-load Libraries, K-1248 v4.0 2019. Cache Eurofins-K-1248-v4.0-2019.pdf, 54,280 bytes, MD5 a6f2abd73455b2413b7691229d231800.",
+      "pass_1": {
+        "reviewer": "bounded-library-end-review",
+        "date": "2026-12-20",
+        "locations": "Official public PDF p. 1, customer details and sections 4–5 (compatibility and indexing system).",
+        "finding": "The later customer-prepared ready-to-load form distinguishes inline barcode and separate Illumina index read options and asks whether standard or customer-supplied primers apply. The 2017 CCNA2 study submitted its amplicon pool for outsourced library preparation. The later blank form cannot identify the original work order, kit, barcode register or provider finish."
+      }
     }
   ],
   "linked_information": {
@@ -248,7 +383,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Blocked on actual original 2017 full/SI access, while the original Wiley abstract/landing remains accessible and freshly checked independently. The source-owned graph preserves native cytidine, RNA classes distinguished by pulse-label incorporation and possible unconverted material; original handling/library assembly remain warning steps. Later DUAL facts stay separate. The institutional entry and correction routes have bounded checks with pending original obligations; no missing-information claim accepted.",
+  "conclusion": "The open model now follows the reference-qualified endogenous CCNA2 site across chemistry, first-strand cDNA, two barcoded target PCR ends, and the pooled handoff to GATC. The original article Experimental Section was read 2026-12-20; it covers conversion and cleanup and defers the rest to the SI. The outer P5/P7 ends are drawn as an Illumina HiSeq platform inference; the provider’s adapter interior, index and read register remain unresolved. No missing-information claim accepted. The open route now separately shows post-conversion RNA recovery, gel extraction and sequencing handoff. The original analysis explicitly uses both barcodes already on the sample PCR amplicon; no physical acquisition position or additional provider index is assigned.",
   "source_route_attempts": [
     {
       "source": "https://pubmed.ncbi.nlm.nih.gov/28817234/",
@@ -303,21 +438,12 @@
   ],
   "open_model_questions": [
     {
-      "question": "Original 2017 cellular-RNA OsO4 concentration, pH and post-conversion purification; barcode overhang sequences; GATC Biotech library ends, indexing and acquired run geometry",
+      "question": "Exact 2017 barcode overhang sequences, GATC Biotech library chemistry, both physical ends, indexing and actual run geometry",
       "status": "unassigned",
-      "reason": "The SI defers conversion to the unread main-text Experimental Section and prints neither barcode overhangs nor service-library details. Later DUAL/chapter routes do not establish the original physical route."
+      "reason": "The retrieved original SI identifies the amplicon pool and GATC service. The matching retrospective application supplies positive conversion and purification specifics and likewise leaves the barcode and service details open. Later recommendations do not determine the original physical route."
     }
   ],
-  "pending_sources": [
-    {
-      "source": "Original2017 International/German full article and identified SI PDF originals",
-      "next_action": "Continue legitimate publisher/author/institution routes. Current403/no-open-full failures are access evidence, not absence."
-    },
-    {
-      "source": "Later detailed chapter and identified2024 correction",
-      "next_action": "Read actual original procedural/correction contents before accepting any exclusion or inheritance."
-    }
-  ],
+  "pending_sources": [],
   "pending_linked_targets": [
     {
       "source": "Micura entry links NatureMethods2018 commentary nmeth.4608",
@@ -333,6 +459,21 @@
     "Pulse-incorporated label classifies marked sites, not the age of every transcript base. Elongating molecules can contain pre-existing tracts; no whole-molecule synthesis-time assignment is made."
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original HEK293 amplicon preparation and both physical library boundaries",
+      "locations": "2017 International Edition SI pp. 14–16 and Supporting Tables 1, 2 and 4; US20200048700A1 Example 1 Table 1 and ¶0126–0130; original Methods in Molecular Biology chapter 10 §3.4–3.6.1",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and checked the eGFP primers in original Table 4 and patent Example 1 Table 1.",
+      "findings": "Shows the eGFP reference CTA window at positions 26–28 as an inferred converted 4sU → RNA C → cDNA G on the complementary strand → sense-equivalent DNA C. The reference flanks and T-to-C event are source-supported; the combined haplotype is a worked regional inference. The PCR adds both barcode windows before gel selection and equimolar pooling. Retained provider end placeholders are outside that amplicon interval.",
+      "verification": "All 14 listed primer cores matched both available originals in direct text comparison. Native tests, pairing, scoped build, open reaction output checks, PCR assignment audit with the source-scoped exception and source-review validation passed. The ends audit still requires review for both unresolved GATC boundaries.",
+      "deferred": [
+        "2017 International Edition main Experimental Section (exact DOI already tracked at manual download #177)",
+        "Historical provider adapter, index and sequencing-primer geometry; no named kit or unresolved disclosure document established by the reviewed sources"
+      ]
+    },
     {
       "round": "post-7760",
       "reviewer": "checkpoint_7760_source_reader",
@@ -413,7 +554,113 @@
       ],
       "scope": "Regional amplicon only. No public reads sampled or absence claim.",
       "verification": "Normal build, graph construction, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 2,
+      "scope": "Native endogenous HEK293 CCNA2 target and pre-service PCR strand continuity.",
+      "locations": "Original International Edition SI pp. 14–16 and Supporting Tables 1, 2 and 4 for CCNA2 primer, base, and coordinate evidence. Versioned NCBI RefSeq NM_001237.5 nt 1072–1529.",
+      "findings": "Positive 458-base representative target derived from the unique inward primer match and 160 consistent source reference pairs. RNA CCU, first-strand AGG and sense-equivalent PCR CCT carry the same position 93. The selected forward PCR contact is checked on the actual first-strand state and the reverse contact on the modeled daughter. Open chemistry includes the unknown service boundary.",
+      "oligo_scraper": "Mandatory original source-bundle oligo scraper read and exact Supporting Table 4 rows verified.",
+      "deferred": [
+        "Original International Edition Experimental Section, existing #177; exact outsourced library adapter and index orders, occupied read starts, and barcode widths. No raw read analysis while relevant original is gated."
+      ],
+      "verification": "Native tests 12/12, HTML/notes build, pairing lint, visible reaction output sequence, source guard, source schema and open-source listing passed. PCR audit records the unknown barcode-tail exception. The two unresolved physical HiSeq ends remain flagged."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-TUC-original-access-and-thesis",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Exact International Edition main article access and separate first-author thesis corroboration for the endogenous CCNA2 example.",
+      "locations": "Exact Wiley landing and full/PDF/ePDF/PDFDirect archive lookups, University of Innsbruck ULB:Dok record 2261695; thesis printed p. 45, pp. 64–65 endogenous result and Fig. 55, p. 108 HEK poly(A) paragraph.",
+      "findings": "Two successful Wiley landing captures do not contain the full article. Formal ULB:Dok title search gives a distinct freely available 2017 thesis. Its matched endogenous result supports the example, but the inspected 4 h HEK poly(A) procedure cannot replace the original selected 3 h total-RNA amplicon route.",
+      "deferred": [
+        "Exact International Edition Experimental Section, existing #177; selected GATC physical adapter ends and actual HiSeq readout remain open. No raw read download."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous HEK293 CCNA2 library, primer-adjacent reference intervals and GATC work-order evidence.",
+      "locations": "Original 2017 Wiley SI pp. 15–16 and Supporting Table 4; October 2017 archived GATC targeted sequencing navigation; November 2020 Eurofins provider guide pp. 4, 12. Reused the versioned RefSeq already reviewed for the selected amplicon.",
+      "findings": "Two 12-base reference windows inside the primer cores are connected from cDNA through PCR, gel recovery and the open HiSeq library. C93 denotes conversion rather than the native RNA base. The period GATC site and later guide do not assign the provider finish or native read characteristics. No raw reads were sampled.",
+      "deferred": [
+        "2017 original International Edition main Experimental Section (request 177).",
+        "Provider-specific work order, adapter sequences and exact barcode assignments with no verified public locator."
+      ],
+      "verification": "14 native checks, including exact versioned RefSeq slices and the carried primer-adjacent windows."
+    },
+    {
+      "round": "2026-12-20-tuc-original-and-visible-handoffs",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous HEK293 CCNA2 analytical route. No new read sampling.",
+      "locations": "2017 original International Edition SI pp. 14–16, Amplicon sequencing and Sequencing data analysis; original publisher International Edition issue/landing and public PDFDirect outcome; original October 2017 GATC provider landing linked amplicon routes.",
+      "findings": "Shows recovered converted RNA, purified gel-selected amplicon and retained HiSeq handoff in open order. Distinguishes the native sample PCR barcode pair used for assignment from unknown provider amplification or index acquisition, with the analysis filter kept separate. Main exact Experimental Section was not recovered.",
+      "oligo_scraper": "Reran original source-bundle scan and retained exact SI primer core provenance from the prior CCNA2 pass.",
+      "deferred": [
+        "Existing request #177 for exact International Edition main article. Original service lots/orders, occupied sequencing sites, read lengths and index acquisition remain open. No new gated original locator and no raw reads were downloaded."
+      ],
+      "verification": "Native and scratch build checks, source review schema, source oligo and PCR tests, and existing physical-end hold."
+    },
+    {
+      "round": "2026-12-20-tuc-retained-converted-rna-and-original-locator",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous HEK293 CCNA2 branch only. No raw read sampling.",
+      "locations": "Original International Edition SI pp. 14–16, native amplicon preparation and analysis; matching patent US20200048700A1 printed p. 12 paragraphs 0127 and 0129; first-author Riml 2017 Innsbruck dissertation printed pp. 45 and 108 (publication identity and poly(A) RNA comparator).",
+      "findings": "The published SI confirms purification before first-strand synthesis. The matched patent example describes a 3 kDa Vivaspin 500, four water washes and either direct use or lyophilization of retained concentrate. The open graph now has an inferred retained-concentrate handoff and discarded filtrate. The thesis documents a distinct four-hour poly(A) RNA preparation and its cleanup, while the published CCNA2 SI assigns three hours for the total-RNA branch. No source establishes the selected handling after recovery, provider adapters or occupied HiSeq contacts.",
+      "oligo_scraper": "Reran on the cached originals. The target primer cores retain their exact Supporting Table 4 provenance and barcode tails remain open.",
+      "deferred": [
+        "Exact International Edition Experimental Section, download request #177, and the GATC finishing orders, native adapter boundaries and acquisition. No new exact access-blocked original identified."
+      ],
+      "verification": "17 native tests, source review schema and focused PCR/source guard, scratch pairing/readout. No split flows or placeholder-only outputs. Expected native sequencing-end hold."
+    },
+    {
+      "round": "sequencing-library-ends-b103-provider",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Native endogenous HEK293 CCNA2 amplicon, outsourced library preparation and analyzed sequencing output only.",
+      "locations": "Original 2017 Wiley Supporting Information pp. 15–16, Amplicon Sequencing and Sequencing Data Analysis. Official Eurofins K-1248 v4.0 2019, p. 1 §§4–5, later ready-to-load comparator.",
+      "findings": "The published SI documents outsourced GATC library preparation, HiSeq acquisition and downstream demultiplexing with both amplicon barcodes and Flexbar 2.5. The graph now identifies the provider reaction as source-reported and qualifies the finished CCNA2 structure as inferred. The official later ready-to-load form illustrates multiple acquisition options, none assignable to the original outsourced library.",
+      "oligo_scraper": "Reran original bundle scrape. The selected recorded primer cores are from Supporting Table 4. No relevant outer adapter or linked provider order recovered.",
+      "deferred": [
+        "Exact 2017 International Edition Experimental Section, existing request #177. No new verified gated locator.",
+        "2017 study work order, provider adapter sequences, occupied read contacts and acquisition schedule. No raw read sampling."
+      ],
+      "verification": "Native tests, source checklist and oligo scans, PCR audit and scratch readout checks. The physical end audit remains held."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the unreported GATC adapter interior placeholders with scoped standard-chemistry inference under the 2026-12-20 rule",
+      "locations": "Riml et al. 2017 SI pp. 14-15 (amplicon sequencing; GATC library preparation; Flexbar split by forward and reverse barcodes); Eurofins/GATC 2020 sample guide adaptor-ligation service section",
+      "findings": "Both amplicon barcodes are used to split reads, so the provider library kept both amplicon ends, which fits adapter ligation rather than tagmentation. The interior is drawn INFERRED as a standard TruSeq-type adapter (Read 1 site after P5; Read 2 site, i7 index position and P7) from lib/illumina.py. GATC kit and index bases are not reported, so the i7 index stays a labelled placeholder.",
+      "deferred": [
+        "GATC kit identity, i7 (and any i5) index bases, run lengths"
+      ]
     }
   ],
-  "checkpoint_5280_scope": "Add source-described post-conversion purification before RT. Main-text 2017 conversion method and exact recovery chemistry remain open."
+  "checkpoint_5280_scope": "Add source-described post-conversion purification before RT. Main-text 2017 conversion method and exact recovery chemistry remain open.",
+  "checkpoint_sequencing_ends_tuc_2017_followup": {
+    "scope": "Original International Edition, endogenous CCNA2 in HEK293 only. No German edition was used for procedural claims.",
+    "evidence": "Rechecked exact 2017 Supporting Information pp. 15–16, Sequencing Data Analysis, and later author Methods chapter §§3.4, 3.6.1 and Notes 15–16. The original call filter uses 146 bases from either amplicon end and minimum Q30. The later chapter recommends paired 150-base reads, so its recommendations cannot establish an original run layout.",
+    "outstanding": "Main Experimental Section read 2026-12-20; it supplies conversion and cleanup only and defers all other methods to the read SI. GATC physical adapter interior, ordered 2017 barcodes, any service index and HiSeq read boundaries remain open. No public read deposit is cited in the article or SI; no reads loaded."
+  },
+  "checkpoint_sequencing_ends_2026_12_20": {
+    "scope": "Original International Edition, endogenous CCNA2 in HEK293.",
+    "evidence": "Main article Experimental Section (text lines 346–369) now sources the conversion and the Vivaspin 500 cleanup directly; the cleanup step is no longer inferred from the patent. Final library redrawn with inferred Illumina P5 (5′) and P7 (3′) platform ends from lib/illumina.py, justified by the SI statement that GATC prepared and sequenced the library on Illumina HiSeq; these 29/24-nt sequences are shared by TruSeq- and Nextera-type HiSeq libraries. Ends gate passes.",
+    "outstanding": "GATC kit and adapter interior, index, read-primer sites, amplicon orientation relative to P5, the 5′ barcode overhang bases and run geometry. A second independent reader of the main article is still needed for the two-pass gate.",
+    "discrepancy": "SI p. 14 cites Supporting Table S1 for the barcode-free primers; the primers are in Supporting Table 4. Declared as a SourceDiscrepancy on amplicon_pcr."
+  }
 }

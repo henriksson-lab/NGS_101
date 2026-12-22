@@ -1,6 +1,6 @@
 {
   "dir": "sctem-seq__10.1038+s41598-022-09765-x",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_article",
@@ -90,27 +90,24 @@
     {
       "id": "supp_methods_docx",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8986802/bin/41598_2022_9765_MOESM1_ESM.docx",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8986802/41598_2022_9765_MOESM1_ESM.docx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC, publisher-standard Springer asset URL and PMC Cloud object route did not expose the original DOCX. Final Library preparation Methods points to this attachment for Figure S2A, the first-generation PCR and subsequent indexing architecture. Separately available MOESM2 Tables S1/S2 report actual oligo rows and do not replace the figure."
+      "reason": "Exact official BioStudies S-EPMC8986802 supplementary DOCX. Entire 170720424-byte ZIP validated; MD5 f4652c91ee2364ed946293a4c19a2d80. Figure S2 read in the embedded original TIFF.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Embedded original media/image2.tif, Supplementary Figure S2 panels A–C, and published caption.",
+        "finding": "S2C shows two opposite orientations of second-generation Alu amplicons, 8-base internal well indexes and separate outer 8-base indexes installed during indexing PCR. S2B is a consensus schematic with no individual genomic coordinates. A1 particulars remain from published Tables S1/S2."
+      }
     },
     {
       "id": "smartseq2",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1038/nprot.2014.006",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nmeth.2639.pdf",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "RNA branch inherits Smart-seq2; original kit/oligo implementation requires comparison.",
-      "discovered_from": "published_article"
-    },
-    {
-      "id": "nebnext_index",
-      "role": "vendor",
-      "locator": "https://www.neb.com/",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article names NEBNext dual-index E7780S; exact selected index and vendor oligo revision not checked.",
+      "reason": "Actual directly linked Hunt ref. 19 is Picelli 2013, DOI 10.1038/nmeth.2639. Exact publisher PDF is now archived from the verified Smart-seq2 bundle (MD5 357fe01454c4708cca276486330e0f5c). The native on-bead chemistry in the present pass uses explicitly cited G&T. Detailed Picelli scope deferred.",
       "discovered_from": "published_article"
     },
     {
@@ -126,10 +123,57 @@
         "finding": "The vendor primer tables verify both i5 and i7 family arms for the named kit. Exact selected pairs, study-era manual revision and cycle settings are separate claims."
       },
       "availability": "read"
+    },
+    {
+      "id": "macaulay_2015_gt",
+      "role": "predecessor",
+      "discovered_from": "published_article",
+      "locator": "https://doi.org/10.1038/nmeth.3370",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Macaulay original Online Methods, mRNA isolation and amplification, text lines 313–344.",
+        "finding": "The 5′ biotin-TEG dT30VN RT capture handle, 3′ modified rGrG+G TSO and ISPCR order are printed. They support the compatible on-bead Smart-seq2 cDNA contacts before tagmentation."
+      }
+    },
+    {
+      "id": "guo2014_rna_reference_9",
+      "role": "predecessor",
+      "discovered_from": "published_article",
+      "locator": "https://doi.org/10.1038/nature13544",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Hunt Library preparation cites Guo ref. 9 jointly with Angermueller ref. 17 for matched RNA libraries. Resolve the specific applicable RNA procedure in a follow-up. No raw reads sampled. 2026-12-20 triage: still needed (user download requested): Guo 2014 Nature (10.1038/nature13544) not in PMC; cited for matched RNA library procedure."
+    },
+    {
+      "id": "angermueller_2016",
+      "role": "predecessor",
+      "discovered_from": "published_article",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Direct Hunt ref. 17 for the inherited RNA workflow. Read in the earlier scoped 2026-12-06 pass, whose evidence is maintained in bounded checks.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Angermueller Online Methods, sample collection and single-cell sequencing, PMC4770512 around lines 83–89 (earlier pass).",
+        "finding": "The observed G&T cDNA undergoes Nextera XT at one-fifth kit working volumes in the source experiment. Its 125-cycle read allocation belongs to its own instrument, and is not transferred to the Hunt NextSeq."
+      }
+    },
+    {
+      "id": "zymo_named_direct_magprep",
+      "role": "vendor",
+      "discovered_from": "published_article",
+      "locator": "https://www.zymoresearch.com/collections/ez-dna-methylation-direct-kits/products/ez-96-dna-methylation-direct-magprep",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Zymo EZ-96 DNA Methylation-Direct MagPrep bisulfite conversion (C to U); catalogue-number discrepancy remains a note. Earlier: Hunt says half manufacturer volumes and prints D5054. The manufacturer landing describes the named product line, currently with D5044 and D5045. Historical kit revision and exact catalogue discrepancy need review; no product substitution was used."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
@@ -150,7 +194,7 @@
       "evidence": "Published Table S1 disproves broad absence; sample-specific index choice and inherited branches remain blocked."
     }
   ],
-  "conclusion": "Published Table S1 disproves broad absence; sample-specific index choice and inherited branches remain blocked.",
+  "conclusion": "The exact recovered Figure S2C, original A1 orders and named E7780 chemistry support both outer genomic termini. The G&T-derived cDNA and compatible Nextera XT route support both matched RNA termini. Study index members and acquisition lengths remain open, as does the exact application of Guo ref. 9 and the historical conversion-kit catalogue identity.",
   "bounded_checks": [
     {
       "round": "post-6340",
@@ -250,6 +294,46 @@
         "Local Smart-seq2 cDNA contacts"
       ],
       "verification": "Graph validation, public build and pairing"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-native-sctem",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Hunt published original Methods, Library preparation, Sequencing and Data processing. Recovered exact MOESM1 original embedded Supplementary Figure S2B/C. Original Macaulay G&T mRNA isolation/amplification. Reused earlier positively inspected published MOESM2, E7780, Angermueller and Nextera XT evidence.",
+      "scope": "Endogenous transposable-element methylome and matched transcriptome. Second-generation A1 zero-stagger example only. Native index members and acquired cycles kept open.",
+      "findings": "The recovered figure establishes separate internal and outer 8-base index placements for the two possible orientations. For A1, reciprocal NEBNext extensions account for both finished ends. On the RNA path, the documented G&T RT/TSO/ISPCR arm and compatible S5/S7 duplex retain the inserted interval through both index extensions and bead recovery.",
+      "deferred": [
+        "Hunt ref. 9 Guo native procedural applicability and ref. 19 as detailed background for the inherited chemistry.",
+        "Historical Zymo conversion kit identity and unresolved D5054 versus current catalogue, individual index members and instrument cycle recipe. No reads sampled."
+      ],
+      "oligo_scraper": "Scanned the native source bundle. Directly verified the published A1 primer orders and retained opening/closing families from the previously inspected vendor sources.",
+      "verification": "All 11 native checks pass. Both physical-end panels and all eight modeled sequencing contacts are visible. Four PCR steps are assigned. Pairing and chemistry audits have zero contradictions, and source checks and review schema pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "PMC8986802 Results line 66 (Alu primers designed against an AluYa5 consensus; Table S1); Methods line 126 (MagBead elution into PCR); MOESM2 Tables S1/S2 (A1 = Sine.Alu_i501_F + i701_R).",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Unresolved-primer prose review: A1 Alu primer contacts on the bisulfite-converted genomic template.",
+      "findings": "The converted Alu template strand is now drawn with the forward-site sense and reverse-primer target implied by the printed AluYa5-designed primers (inferred). The reverse primer's 21-nt Alu region is modelled as the single initiating contact on the native converted strand via StrandPCRGeometry; the forward primer anneals only to the first-cycle copy.",
+      "deferred": [
+        "Locus-level mismatches to the consensus primer sites would need read alignment against Alu loci; not attempted in this round."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "guo2014_rna_reference_9=A; zymo_named_direct_magprep=B",
+      "documents": 0,
+      "deferred": [
+        "guo2014_rna_reference_9: still needed (user download)"
+      ]
     }
   ],
   "checkpoint_5540_scope": "Native analytical amplicon readout. Linked measured Qubit concentration to normalization of the retained stocks, with no numerical normalization assumptions."

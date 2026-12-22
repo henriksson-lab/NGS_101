@@ -28,7 +28,7 @@
       "pass_1": {
         "reviewer": "coordinator_round22",
         "date": "2026-10-30",
-        "locations": "PublishedResults45\u201353/Methods171/183\u2013201;wholePCRpatterns187 andliteralUVunit171.",
+        "locations": "PublishedResults45–53/Methods171/183–201;wholePCRpatterns187 andliteralUVunit171.",
         "finding": "Positive selectedsourcepreparation only; complete chemistry andlinkedsource/absenceaudit unresolved."
       },
       "pass_2": null
@@ -75,6 +75,57 @@
       "relevance": "relevant",
       "source_version": "König et al. JoVE 2011 article e2638, DOI 10.3791/2638.",
       "inspection_scope": "Sections 12–13, especially cut-oligo annealing before BamHI and predecessor P5/P3 Solexa primer classes. Native uvCLAP uses distinct published ScriptSeq patterns and leaves exact cuts open."
+    },
+    {
+      "id": "rox2_genes_dev_2017",
+      "role": "predecessor",
+      "discovered_from": "main",
+      "locator": "/husky/henriksson/NGS101_papers/sources/uvclap__10.1038+s41467-018-03575-4/PMC5710142.1.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5710142.1/PMC5710142.1.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Ilik et al. 2017 Genes Dev 31:1973, PMC Cloud version 1",
+      "inspection_scope": "Methods 'uvCLAP' (line 154) and Supplemental Figures and Legends PDF (scraped). Two 3' linkers L3A/L3B for replicates, barcoded RT primers, Circ LigaseII, BamH1 linearization, PCR. No oligo sequences.",
+      "role_detail": "cited_predecessor"
+    },
+    {
+      "id": "aktas_2017_supp_table2",
+      "role": "linked_material",
+      "discovered_from": "geo_gse85155_deposit",
+      "locator": "/husky/henriksson/NGS101_papers/sources/uvclap__10.1038+s41467-018-03575-4/aktas2017_nature21715_MOESM121_ESM.xlsx.txt",
+      "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fnature21715/MediaObjects/41586_2017_BFnature21715_MOESM121_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Aktaş et al. 2017 Nature 544:115, Supplementary Table 2",
+      "inspection_scope": "All five sheets (cloning, circRNA qPCR, CCL25/SPC24, guide RNA, J2-RIP). No uvCLAP linker, RT primer or cut oligo."
+    },
+    {
+      "id": "aktas_2017_online_methods",
+      "role": "linked_material",
+      "discovered_from": "geo_gse85155_deposit",
+      "locator": "https://www.nature.com/articles/nature21715",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Subscription page; full text not served on 2026-12-20 and no PMC/Europe PMC copy. Neither the defining article nor GSM2258636 delegates the procedure to it (the article cites it as ref. 14 for DHX9 results). Leaves any absence claim about the native oligo orders blocked; no such claim is made."
+    },
+    {
+      "id": "biorxiv_158410_v1",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/uvclap__10.1038+s41467-018-03575-4/158410_v1.full.pdf.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Superseded preprint PDF and supplementary tables 158410-1..7 scraped for oligos only; none beyond the published ScriptSeq primers and 5'-tag list. Not used for any value.",
+      "reason": "Recorded as 'superseded': superseded by the published version.",
+      "role_detail": "preprint"
+    },
+    {
+      "id": "matched_reads_srr3997085_87",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/reads/uvclap__10.1038+s41467-018-03575-4/",
+      "original": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR399/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "tools/sample_ena_reads.py: first 200,000 pairs of SRR3997085 and first 100,000 records per mate of SRR3997086/87 (untrimmed). Adapter read-through and contiguous RT-primer body across the BamHI site; run-specific index read-through GGTAGC/CTAGCT/TAATCG."
     }
   ],
   "linked_information": {
@@ -96,8 +147,8 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Publisheddefiningmain/selectedpublishedSI;no recursivefollowup.",
-      "locations": "PublishedResults45\u201353/Methods171/183\u2013201;wholePCRpatterns187 andliteralUVunit171.; FigS1originalp2workflow andTable7originalp12selectedconditiontag;bothrendered. Otherresults/figures not chemistry-audited.",
-      "findings": "TandemHis/streptavidin\u2192RNAendprocessing/linker\u2192PKcolumn/RT\u2192earlyjointpool/gel\u2192circle/restriction/PCR;chemicalmixtures/fates explicit. Tagcondition/replicate/size meanings separated andwithinreplicaterandommeaning locallytyped. LiteralUVunit retained.",
+      "locations": "PublishedResults45–53/Methods171/183–201;wholePCRpatterns187 andliteralUVunit171.; FigS1originalp2workflow andTable7originalp12selectedconditiontag;bothrendered. Otherresults/figures not chemistry-audited.",
+      "findings": "TandemHis/streptavidin→RNAendprocessing/linker→PKcolumn/RT→earlyjointpool/gel→circle/restriction/PCR;chemicalmixtures/fates explicit. Tagcondition/replicate/size meanings separated andwithinreplicaterandommeaning locallytyped. LiteralUVunit retained.",
       "deferred": [
         "FullRT/linker/circle/cut/PCR/run geometry",
         "Complete kit/vendor/predecessor/sourcecoverage and unselectedexperiments",
@@ -112,7 +163,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Local positive ScriptSeq PCR-end representation for the selected human prep. PCR landing remains unresolved and no complete page is claimed.",
-      "locations": "Published PMC5861125 JATS Methods line 171 and uvCLAP tri-barcode lines 183\u2013193; original Supplementary Fig. 1 p. 2 workflow and Table 7; Ilik et al. 2017 PMC5710142 version of record, Methods, uvCLAP paragraph.",
+      "locations": "Published PMC5861125 JATS Methods line 171 and uvCLAP tri-barcode lines 183–193; original Supplementary Fig. 1 p. 2 workflow and Table 7; Ilik et al. 2017 PMC5710142 version of record, Methods, uvCLAP paragraph.",
       "findings": "The circularize/linearize/PCR order and ScriptSeq primer bodies are positive. Exact human RT/linker inputs and cut geometry remain unassembled. The earlier roX2 source names CircLigase II and BamHI for Drosophila MLE samples only. Attached the retained PCR fallback to the actual linearized cDNA state and showed inferred source-primer-derived amplicon ends, including the six-position sample index.",
       "deferred": [
         "Native human RT/linker reagent documents and exact cut geometry",
@@ -162,12 +213,27 @@
       ],
       "verification": "Fourteen native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. Two graph findings remain, the cross-source chemistry statement and missing PCR catalyst source.",
       "oligo_scraper": "Defining bundle scrape found five candidates in three files; the exact predecessor text was separately scanned and returned no candidates. Primary source sections were used for the comparator."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "uvclap_hold_discharge",
+      "date": "2026-12-20",
+      "documents": 6,
+      "scope": "Hold 'pending' (native RT/linker, circle opening, primer contacts, sample index, PCR catalyst) for the selected HEK293 F1 hDHX9 replicate A library.",
+      "locations": "PMC5861125 Methods 171/185-201; MOESM1/MOESM2; GSM2258636; König 2011 §§12-14; Ilik 2017 Genes Dev Methods 'uvCLAP' and supplemental figures; Aktaş 2017 Supplementary Table 2; bioRxiv 158410 v1 + tables (superseded, scrape only); ENA FASTQ heads of SRR3997085-87.",
+      "findings": "No reviewed source prints the linker, RT primer or cut oligo. Reads establish the linker-RT contact AGATCGGAAGAGCACACGTCT after the replicate tag, the RT-primer body NN-TATCA-NNN-AGATCGGAAGAGCGTCGTG-GATCC-AGACGTGTGCTCTTCC including the BamHI site, and one size-fraction index per run. Replicate A carries DYRRY in the published orientation; GEO's RYYR label is the core as read at the start of Read 2. Model drawn as inferred with König/roX2 BamHI + CircLigase II and inferred AccuPrime Supermix 1. Hold covered as modelled at joint_pcr; termini, blocking group and cut oligo stay open on the page.",
+      "deferred": [
+        "Aktaş 2017 Nature online Methods (subscription, unavailable)",
+        "Native RT-primer 3' terminus, linker 3' end/block and uvCLAP cut-oligo sequence remain open questions"
+      ],
+      "verification": "Native selftest 14/14; require_publishable passes; page builds with data-protocol-complete; lint_pairing 0; audit_sequencing_readouts --ends passes; audit_pcr_primers assigned; selftest_source_oligos 2 checked/0 failed; protocol.py audit 0 findings; presentation flow screen 0 rows.",
+      "oligo_scraper": "Scraped the full source directory including new roX2, Aktaş and preprint files: only ScriptSeq primers, the Table 7 tag list and unrelated cloning/qPCR primers."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round22",
     "date": "2026-10-30",
-    "scope": "Independentpublishedmain171/183\u2013201 andoriginalSIfigS1p2/Table7p12 rendered;2originalscope,notfullsource/absenceaudit.",
+    "scope": "Independentpublishedmain171/183–201 andoriginalSIfigS1p2/Table7p12 rendered;2originalscope,notfullsource/absenceaudit.",
     "finding": "9focusedchecks pass;literal0.15mJ,His/imidz/streptavidin/endprocessing/PKcolumn/SSIII/jointpoolbeforegel/circle/restrict/PCR consistent. SplitUMIgroup anddualreplicatetagmeanings local/inferredprototype;nooverlappingreadvalidationclaim."
   },
   "direct_end_repair_review": {

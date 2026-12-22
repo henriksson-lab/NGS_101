@@ -76,8 +76,20 @@
   "open_questions": [
     "Complete source genomic fragment/end/Y-fold/first-copy geometry and actual acquired primer/cycle layout;study barcode members unassigned."
   ],
-  "conclusion": "Capped source-read private incomplete graph only;no finished schematic,full source review or accepted absence claim.",
+  "conclusion": "Bounded publication review completed 2026-12-20. The defining Methods, the cited Y-adapter predecessor and the period Illumina primer sheet were read; the cited archive submission SRA001825.1 is not resolvable in current SRA or ENA. historical_readout is recorded as excluded: the standard Solexa read primer is drawn inferred and acquired cycles and run assignment are shown as open study values. The published JATS and PDF list no Supporting Information, so the stalled Europe PMC supplementary-zip row has no chemistry content to add. No missing-information claim is accepted; the two-pass absence gate is not claimed.",
   "bounded_checks": [
+    {
+      "round": "disabled-restoration-2026-12-20",
+      "reviewer": "disabled_restoration_rad",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of the historical_readout hold (native Solexa read configuration and run assignment) and finished-page restoration.",
+      "locations": "Published PMC2557064 JATS Methods line 141 (RAD library preparation and sequencing), Results line 72 / Figure 1, Discussion line 127; Data Availability accession SRA001825.1 queried in NCBI SRA (E-utilities esearch) and ENA (browser XML API; portal read_run by submission accession; stickleback studies public before 2010).",
+      "findings": "The Methods state only that Illumina Solexa protocols were followed on a Genome Analyzer; the period genomic Read 1 primer is drawn as inferred under the 2026-12-20 standard-chemistry rule. The cited submission SRA001825.1 returns no record in NCBI SRA and a 404 in ENA, so no matched run configuration exists to check. Acquired cycles and run assignment are unassigned study values shown as open; the barcode-plus-26-base trim is presented as processing. historical_readout is covered as excluded with this reason. The page now carries the completion marker, uses the graph-derived route, places the readout after the workflow and keeps heat-inactivation, ligation time and shearing size out of step labels.",
+      "oligo_scraper": "Previously run on the bundle; P1/P2 adapter and primer orders rechecked verbatim in Methods line 141 by the native self-test.",
+      "deferred": [],
+      "verification": "Native self-test 13/13, page build, protocol audit 0 findings, pairing lint 0, PCR primer audit assigned, source-oligo guard 2/0, ends gate pass."
+    },
     {
       "round": "post-6860",
       "reviewer": "checkpoint_6860_source_reader",

@@ -8,10 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_PMC13063407.xml.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13063407.1/PMC13063407.1.xml",
       "availability": "read",
-      "relevance": "relevant",
-      "source_version": "AssociatedauthorMS main124/130–168/178–184/244–250 andselectedvalidationcaptions282–306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.",
+      "relevance": "not_relevant",
+      "source_version": "AssociatedauthorMS main124/130–168/178–184/244–250 andselectedvalidationcaptions282–306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim. 2026-12-20: read Methods \"Nuclei isolation\", \"DddA Reactions\", \"PCR Amplification of SsDddA-treated genomic DNA\", \"Library preparation and sequencing\" (lines 148-168) as the accessible accepted text of the paywalled final article (user policy: PMC author manuscripts for paywalled papers). Agrees with SI on SsDddA WT for all targeted reactions, 4 uM, 25 C, 10 min, 20% SDS to 5%, T3010, Qubit; deamination buffer unstated.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "reason": "Accepted author manuscript superseded by the published version of record (source_4), now read; retained as history only. Its Methods text was compared and is identical in substance for the sections used."
     },
     {
       "id": "source_1",
@@ -20,7 +21,7 @@
       "original": "https://www.nature.com/articles/s41587-025-02914-3",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedfinalNaturepage identity/abstract/sourceattachmentmappingonly; Methodsnotreceived(subscriptionpreview). MapsMOESM1actualSupplementaryInfo,MOESM2reportingsummary,MOESM3Tables.",
+      "source_version": "Published Nature landing page: identity, abstract and supplement mapping (MOESM1 SI, MOESM2 reporting summary, MOESM3 tables). Article body served as preview to the fetcher; the full body was read from the version-of-record PDF (source_4).",
       "pass_1": null,
       "pass_2": null
     },
@@ -39,6 +40,38 @@
         "finding": "The selected analytical preparation submits purified amplicons to Plasmidsaurus Premium PCR. This service is distinct from the main Methods bulk SMRTbell route and the source does not establish historical service oligos."
       },
       "pass_2": null
+    },
+    {
+      "id": "source_3",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_41587_2025_2914_MOESM3_ESM.xlsx.txt",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-025-02914-3/MediaObjects/41587_2025_2914_MOESM3_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Tables workbook, all 12 sheets. Tables 8 and 9 give primers and PCR programs for NAPA, WASF1, UBA1, SLC39A4, COLO Reg2, NDP, TCL1A, C1-C5; none is the chr3 cell-input benchmark target; no change to the selected recipe. Other sheets are analysis tables.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_daf",
+        "date": "2026-12-20",
+        "locations": "MOESM3 sheets Supplementary Table 1-12, especially Tables 8-9 (txt lines 23533-23551)",
+        "finding": "Target primer/program tables cover other targets only; the chr3 benchmark recipe stays as printed in SI pp. 14-15."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "source_4",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3.pdf.txt",
+      "original": "https://www.nature.com/articles/s41587-025-02914-3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published version of record PDF (md5 a90773da50958427e8cf6ed9138d7ca2), institutional access 2026-12-20. Methods lines 3062-3147: Bulk WGA DAF-seq, Nuclei isolation, Tissue preparation, DddA reactions, PCR amplification of SsDddA-treated gDNA, Library preparation and sequencing.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_daf",
+        "date": "2026-12-20",
+        "locations": "VoR PDF txt lines 3062-3147",
+        "finding": "All targeted reactions used SsDddA WT; 4 uM, 25 C, 10 min; 20% SDS to 5% final; Monarch T3010S; Qubit Q33231. Targeted deamination buffer unstated (Buffer C only for bulk WGA). LongAmp/T1030L/SMRTbell 3.0/Revio is the main targeted route, distinct from the SI cell-input benchmark (repliQa/T1130/Plasmidsaurus)."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -47,7 +80,7 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "ActualfullfinalmainMethods(subscriptionpreview) leavesAMapplicabilityunverified; linkedhistoricalcomponents/wholegeometrydeferred."
+    "Plasmidsaurus Premium PCR service library chemistry (platform, adapters, indexes, run settings) is not disclosed by the SI or the author manuscript; shown as an unresolved service step. No missing-information claim is made."
   ],
   "missing_claims": [],
   "conclusion": "Source-positiveprivatepartialpreparation; sourceaccess/versionbarriersqualifyselectedscope. No confirmedabsence/fullsourceaudit/publicpromotion.",
@@ -129,6 +162,21 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes two visible reactions. Visible sequence passes and pairing lint reports zero. The full graph reports 15 existing source-inventory and precursor-geometry findings. Research-note computed expressions expand successfully.",
       "oligo_scraper": "Mandatory cache scraper returned 28 candidates. Directly checked the whole selected analytical primer orders and R semantics in the published SI."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "disabled_reenable_daf",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the 'pending' hold: final main Methods access, published Supplementary Tables workbook, service finish.",
+      "locations": "Published VoR PDF Methods lines 3062-3147 (retrieved 2026-12-20 by a sibling session through institutional access); MOESM3 workbook all sheets; MOESM1 SI pp. 14-16. AM PMC13063407 lines 148-168 read earlier and superseded.",
+      "findings": "Final published Methods read and agree with the SI benchmark; WT enzyme assigned from the published DddA reactions section. Workbook Tables 8-9 concern other targets. Service chemistry undisclosed; kept as explicit MAGIC step. Graph publishable; hold covered as excluded with this reason.",
+      "oligo_scraper": "Re-run 2026-12-20: SI benchmark primers (line 231), workbook Table 8/9 primers, SsDddA coding sequences (SI p. 16); all checked.",
+      "deferred": [
+        "Plasmidsaurus service library chemistry (undisclosed)",
+        "Deamination reaction buffer (not stated in SI or AM)"
+      ],
+      "verification": "protocol.py test 12/12, audit 0 findings, ends gate pass, presentation/flow 0, pairing 0, PCR primer audit assigned, source oligos 2/0 failed."
     }
   ],
   "independent_implementation_recheck": {

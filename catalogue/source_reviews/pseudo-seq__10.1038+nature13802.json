@@ -30,14 +30,20 @@
       ]
     },
     {
-      "id": "original_supplements",
-      "role": "supplement",
-      "locator": "PMC4224642 supplementary tables and extended data links",
-      "availability": "unavailable",
+      "id": "publisher_version_of_record",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nature13802.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded_pseudoseq_publisher_comparison",
+        "date": "2026-12-20",
+        "locations": "Publisher PDF p. 5, Methods 'Pseudo-seq library preparation' and 'Sequencing data analysis'; p. 8, Extended Data Fig. 2 and legend",
+        "finding": "The original Methods agrees with the author manuscript on the selected yeast RNA pathway, all four ordered oligos including modifications and six index positions, and gel purification and precipitation of the finished PCR library going to HiSeq 2000. It distinguishes RNA and cDNA eluates and reports no solvent for the last precipitation. Adapter trimming is described in analysis. The compared fragment sizes in Extended Data Fig. 2 do not assign a specific RNA fraction, loaded sequencing oligo or acquisition recipe to GSM1403087."
+      },
       "pass_2": null,
-      "reason": "Some PMC variants remain unverified. The published MOESM55 PDF is available and independently tracked as publisher_moesm55; other supplements require file-specific scope."
+      "source_version": "Carlile et al., Nature version of record, DOI 10.1038/nature13802",
+      "reason": "Exact publisher PDF recovered at the Springer DOI route under request 195. Manifest file nature13802-springer-vor.pdf, 2063719 bytes, MD5 8128e41caeb7119871596ea0a07ac674. The initial Nature URL https://www.nature.com/articles/nature13802.pdf returned subscription-preview HTML."
     },
     {
       "id": "publisher_moesm55",
@@ -57,11 +63,62 @@
     {
       "id": "bakin_ofengand_1993",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1021/bi00088a030",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pseudo-seq__10.1038+nature13802/bi00088a030.pdf",
+      "original": "https://doi.org/10.1021/bi00088a030",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Ref. 20 is explicitly invoked for CMC treatment. Full publisher original was not accessible in this pass; abstract alone is insufficient.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "original_url": "https://pubs.acs.org/doi/pdf/10.1021/bi00088a030",
+      "source_version": "Bakin & Ofengand, Biochemistry 32, 9754-9762 (1993), ACS version of record; institutional browser download 2026-12-20",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Abstract (txt 15-27); Materials and Methods 'Reaction with CMC' (txt 218-232) and reagent paragraph (txt 211-217); Results 'The Concept behind the Method' (txt 182-196); pH/time optimisation text (txt 340-378) and Fig. 3 legend (txt 503-506, 533-535). Compared with Carlile 2014 Methods (PMC4224642 JATS line 58; Springer VoR txt 840-844). No oligo content relevant to the library; scraper not needed for the CMC steps.",
+        "finding": "Original CMC method: dried RNA (8 ug) in 30 uL 0.17 M CMC, 50 mM Bicine pH 8.3, 4 mM EDTA, 7 M urea, 37 C 20 min; stop with 0.3 M NaOAc/0.1 mM EDTA pH 5.6 and EtOH, reprecipitate; reversal in 40 uL 50 mM Na2CO3 pH 10.4, 37 C for 2 and 4 h (pH 10.4 chosen over 10.6, 4 h judged sufficient); precipitate. Rationale: U and G CMC adducts are alkali-labile, N3-CMC-Psi is stable (cleaved only by 7 M NH4OH, 100 C, 8 min) and blocks RT, giving a stop one base 3' (downstream) of Psi, possibly also at Psi itself. Pseudo-seq inherits the two-step derivatize/alkaline-reverse logic, the Bicine-EDTA-7 M urea buffer and 50 mM carbonate pH 10.4, but specifies its own values: prior denaturation in 5 mM EDTA 80 C 2 min, 0.2 or 0.4 M final CMC in BEU pH 8.5 at 40 C 30 min, reversal with added 2 mM EDTA at 50 C 2 h, mock in BEU without CMC. The model already uses the Carlile values; no chemistry change. The two papers name the same CMC compound with different nomenclature; not a discrepancy."
+      },
+      "reason": "Recovered 2026-12-20 (manual download request 194). Earlier blocker: Ref. 20 is explicitly invoked for CMC treatment. Exact PDF returned HTTP 403 verification HTML, and the journal landing page requires purchase. No full mirror was recovered. Manual download request 194."
+    },
+    {
+      "id": "carlile_detailed_protocol_2015",
+      "role": "detailed_protocol",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7945874.1/PMC7945874.1.xml",
+      "source_version": "Carlile, Rojas-Duran and Gilbert 2015, Pseudo-Seq, DOI 10.1016/bs.mie.2015.03.011, NIHMS1674494",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Author manuscript §§3.5–3.8, 4 and 6.2–6.3.3, cached in the external D-seq source bundle with provenance.",
+      "pass_1": {
+        "reviewer": "pseudoseq_bounded_end_review",
+        "date": "2026-12-19",
+        "locations": "Adapter ligation, RT, circularization, PCR, stop-read analysis, complete oligo orders and adapter adenylation sections.",
+        "finding": "All four printed oligo orders agree with the 2014 manuscript. The same 5′-phosphorylated order is the stock precursor to the preadenylated adapter used in the described ATP-free ligation. The authors describe the read 5′ end at the cDNA stop. The later chapter supports these specific interpretations without supplying historical run, adenylation conditions or RNA-removal claims."
+      }
+    },
+    {
+      "id": "geo_gsm1403087",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1403087",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "GSE58200 sample GSM1403087 and its relation SRX566298. Yeast total RNA, YWG11, 0.2 M CMC, AMV RT, short cDNA band, HiSeq 2000, reported post-acquisition adapter trimming.",
+      "run_metadata": {
+        "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX566298&result=read_run&fields=run_accession,library_layout,read_count,base_count&format=tsv",
+        "accession": "SRR1327188",
+        "finding": "ENA reports SINGLE layout, 6,845,213 reads and 280,653,733 bases, which averages 41 bases per deposited read. Exact instrument cycles, individual read lengths and raw trimming history were not inferred. No reads sampled."
+      }
+    },
+    {
+      "id": "collart_oliviero_yeast_extraction",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1002/0471142727.mb1312s23",
+      "original": "https://hoclai.wordpress.com/wp-content/uploads/2015/09/current-protocols-in-molecular-biology.pdf#page=2000",
+      "source_version": "Collart and Oliviero, Preparation of Yeast RNA, Current Protocols Unit 13.12; compiled original identified",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Ref. 33 is the upstream hot acid phenol extraction delegate. The selected display starts with its isolated total RNA. Compare the original with the source’s isopropanol precipitation in a later capped pass.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): General yeast nucleic-acid extraction protocol (Current Protocols); upstream handling, not the drawn CMC/library chemistry"
     }
   ],
   "linked_information": {
@@ -80,8 +137,39 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Core library oligos are published. Adapter 5′ chemical-state discrepancy is documented on the page; supplement inventory and second reader pending.",
+  "conclusion": "The recovered Nature version of record confirms the supporting library procedure and ordered oligos. The yeast total-RNA example models both source-supported physical ends and the inferred Read 1 footprint on a PCR copy across the circle closure. The later author protocol distinguishes the printed phosphate order from the working adenylated donor. The full cited CMC original remains access-blocked under request 194. No absence claim is made.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded_pseudoseq_publisher_comparison",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Published preparation and final library for the selected endogenous wild-type S. cerevisiae total RNA, 0.2 M CMC and AMV RT.",
+      "locations": "Nature publisher PDF p. 5 Methods and p. 8 Extended Data Fig. 2, compared with PMC4224642 author manuscript Methods lines 54–68.",
+      "oligo_scraper": "Scraped the scoped external bundle, then verified the full printed adapter, RT oligo and both PCR orders directly in the publisher Methods, including phosphate, ddC, both iSp18 spacers and the six-X slot.",
+      "findings": "The version of record supports the same modeled circle-to-PCR path and does not change the finishing boundaries. The selected RNA is denatured before CMC incubation. RNA and cDNA gel fractions are eluted before precipitation. PCR products are gel-purified and precipitated before loading, with no specified solvent for this final recovery.",
+      "deferred": [
+        "The Bakin and Ofengand original for CMC preparation remains access-blocked at the exact checklist URL, request 194.",
+        "The exact selected RNA size fraction, working-donor activation conditions, loaded sequencing primer, index identity and acquisition settings remain open. No reads were sampled."
+      ],
+      "verification": "Nine native checks, full-order source comparison, source review, source-oligo and PCR audits, scratch-render pairing, split workflow, sequencing-end and visible readout-contact checks passed. The general placeholder-output diagnostic still lists the three pre-ligation panels with native RNA of unassigned sequence."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "pseudoseq_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected 0.2 M CMC-treated yeast total-RNA library with AMV reverse transcription.",
+      "locations": "Carlile et al. 2014 full PMC4224642 author manuscript Methods lines 54–68; 2015 author chapter PMC7945874 §§3.5–3.8, 4 and 6.2–6.3.3; author GEO GSM1403087 sample characteristics, library process and provenance through ENA SRR1327188 aggregate run metadata.",
+      "oligo_scraper": "The Pseudo-seq bundle scraper ran. Full modified orders were verified against the 2014 manuscript and the exact names against the later author protocol.",
+      "findings": "The known forward PCR primer can copy the remainder of the RT DNA head, cross the 3′-to-5′ cDNA closure and copy the insert and RT adapter-binding region without crossing iSp18. The indexed primer has a 21-base site on that daughter and contributes P7 and the sample-index slot. The copied forward-side arm ends in a compatible RA5-derived Read 1 footprint just before the stop. The identical 5′-phosphorylated adapter order and distinct preadenylated working donor are supported by the later author chapter. Retained ligation, annealed RT input and physical gel recoveries are explicit.",
+      "deferred": [
+        "Nature version-of-record comparison and the full Bakin and Ofengand CMC reference are blocked at the exact URLs in the checklist.",
+        "Collart and Oliviero yeast extraction is outside the illustrated isolated-RNA boundary and its original is deferred.",
+        "No public reads sampled while the cited CMC library-preparation original remains unavailable. Exact loaded sequencing primer, selected index and run recipe remain open."
+      ],
+      "verification": "Native oligo and topology checks, pairing, PCR primer audit, sequencing ends and visible compatible read contact, targeted site readout-order and source-review checks passed."
+    },
     {
       "round": "post-6960",
       "reviewer": "checkpoint_6960_source_reader",
@@ -142,6 +230,16 @@
         "Physical multiplexing, native primer contacts and exact acquisition lengths remain open."
       ],
       "verification": "Local suite/build, direct graph and visible sequence checks"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "collart_oliviero_yeast_extraction=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5320_scope": "Expose the three RNA precipitations and keep the delegated historical CMC original open. Publisher MOESM55 is present, so the prior bundle-level missing entry cannot represent all supplements."

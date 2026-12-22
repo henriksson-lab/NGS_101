@@ -177,13 +177,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Defining author-posted bioRxiv v1 10.1101/2024.09.06.611519, Methods Step 3 and preprocessing pp. 15\u201316.",
+      "locations": "Defining author-posted bioRxiv v1 10.1101/2024.09.06.611519, Methods Step 3 and preprocessing pp. 15–16.",
       "findings": "The NextSeq 2000 ATAC route names all four custom read and index primers used in sequencing. Declare those four roles without assigning unreported cycle counts. The separately demultiplexed DNA modality stays explicitly unassigned for its acquisition and primer roles.",
       "deferred": [
         "Actual acquisition masks and DNA-library primer contacts."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks and public build"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b07_h3",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose queue: DNA-library sequencing primers.",
+      "locations": "Preprint v1 Methods Step 2 (4)-(5) and Step 3 (text lines 880-925), including the spiked-in ATAC primer statement.",
+      "findings": "Custom primers were spiked in only for the ATAC library; the DNA library (TDE1 Nextera S5/S7 ends) is drawn with the inferred standard Nextera R1/I1/I2/R2 primers of the NextSeq 2000 reagents, acquisition unspecified. Both libraries' primer contacts are now on the open readout diagrams; on-chip primer pair inputs now carry their printed orders with N8 well windows (PCR audit assigned).",
+      "deferred": [
+        "Read lengths and index-read cycles are not stated; no public reads sampled."
+      ]
     }
   ],
   "checkpoint_5520_scope": "Downstream native genomic readout only. Established vendor stock identity while preserving unknown occupied adapter strands."

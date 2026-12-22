@@ -8,7 +8,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/sic-seq__10.1038+nbt.3880/nbt.3880_PMC5531050.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Final-version author manuscript of published paper:Results39\u201343,OnlineMethods107\u2013131 barcodePCR,gel handling/lysis/tagmentation and barcoding/cleanup. Not a superseded preprint."
+      "inspection_scope": "Final-version author manuscript of published paper:Results39–43,OnlineMethods107–131 barcodePCR,gel handling/lysis/tagmentation and barcoding/cleanup. Not a superseded preprint. The latest analytical-library pass checked Results 39, 43 and 47, Online Methods 107 and 131, and Figure 2e (associated PDF p. 18) for final PCR, barcode-side overlap, clean-up and acquisition.",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5531050/"
     },
     {
       "id": "manuscript_supplement",
@@ -24,7 +25,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/sic-seq__10.1038+nbt.3880/nbt.3880_41587_2017_BFnbt3880_MOESM21_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Correction notice/identity inspected:21June2017 correction toFig11a hidden taxonomic levels. Molecular model does not use that panel;full rendered figure review deferred. Rendered corrected Supplementary Figure 1a\u2013b, PDF p. 2, checked for distinct oil, agarose, cell and tagmentation inlets."
+      "inspection_scope": "Correction notice/identity inspected:21June2017 correction toFig11a hidden taxonomic levels. Molecular model does not use that panel;full rendered figure review deferred. Rendered corrected Supplementary Figure 1a–b, PDF p. 2, checked for distinct oil, agarose, cell and tagmentation inlets."
     },
     {
       "id": "barcode_predecessor",
@@ -60,7 +61,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Source-prepared microbial gels through synthetic-community library;qualitative retention only,not gel fabrication/marine collection or full product-geometry validation",
-      "locations": "Article Results39\u201343 and OnlineMethods107\u2013131;author-supplement captions1/2;publisher correction notice",
+      "locations": "Article Results39–43 and OnlineMethods107–131;author-supplement captions1/2;publisher correction notice",
       "findings": "Microgel washing removes debris only at separations;Nextera DNAFC1211030 tagmentation and XTNT bufferFC1311024 have distinct roles. Random15barcode is cell identity,notUMI/sampleindex. BarcodePCR landing computed from source template/primers;whole genome splicing/read map unassigned. Large coalesced droplets physically discarded before emulsion recovery. Gel-retained states are local source-qualified declarations,not diffusion calculations.",
       "deferred": [
         "Full rendered publisher supplement figures",
@@ -79,14 +80,39 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Artificial-community agarose encapsulation, oil workup and distinct tagmentation droplet step.",
-      "locations": "Associated PMC5531050 PDF Methods lines 564\u2013604 and 626\u2013636; Results 140\u2013146; published rendered Supplementary Figure 1a\u2013b, PDF p. 2; cited CPT-seq PMC4409979 Results line 56, Fig. 1 legend line 382.",
-      "findings": "Separate cell\u2013agarose partitioning, solidification, bulk-oil removal, repeated emulsion-breaking steps and aqueous transfer. Show re-encapsulation as physical preparation before tagmentation and carry the oil stream into later droplet handling. CPT-seq supports the limited post-tagmentation association claim.",
+      "locations": "Associated PMC5531050 PDF Methods lines 564–604 and 626–636; Results 140–146; published rendered Supplementary Figure 1a–b, PDF p. 2; cited CPT-seq PMC4409979 Results line 56, Fig. 1 legend line 382.",
+      "findings": "Separate cell–agarose partitioning, solidification, bulk-oil removal, repeated emulsion-breaking steps and aqueous transfer. Show re-encapsulation as physical preparation before tagmentation and carry the oil stream into later droplet handling. CPT-seq supports the limited post-tagmentation association claim.",
       "deferred": [
         "Barcode-droplet predecessor and complete vendor-loaded adapter and splicing geometry",
         "Exact primer/read coordinates and whole-version equivalence"
       ],
       "oligo_scraper": "Defining bundle and CPT-seq original text scraped.",
       "verification": "11 checks, public build and visible sequence gate, duplex lint and source audit."
+    },
+    {
+      "round": "sequencing-library-ends-b102",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Anonymous genomic fragment and barcode architecture through native analytical-library loading. The mixed benchmark includes yeast; its read description is not an independently matched yeast run.",
+      "locations": "PMC5531050 Results 39/43/47, Online Methods 107 and 131, and the same original author-manuscript PDF's Figure 2e (p. 18).",
+      "findings": "Results explicitly names P5 and P7 on the retained spliced product. Printed FL127 and FL129 fix the two terminal arms. The printed barcode template and oligo overlaps support an inferred barcode-bearing portion, including the 17-base shared interval next to the cell barcode. The selected PCR product retains that state through aqueous recovery, column purification, size selection, QC allocation and loading.",
+      "deferred": [
+        "Exact retained genomic splice register, full custom-primer binding, index acquisition cycles and genomic read primer landing",
+        "Unassigned historical stock composition and remaining directly related original-source review"
+      ],
+      "oligo_scraper": "Checked applicable manuscript sequence hits against the printed orders. No reads were obtained or analyzed.",
+      "verification": "14 native checks. Scratch render shows a connected merged-genome-to-loading production route with both supported distal arms and no rendered library-end or early-readout issues. The broader independent source review remains open."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: genome-barcoding PCR splice geometry.",
+      "locations": "Lan et al. 2017 PMC5531050 xml.txt line 43 (splicing via transposase-added PCR handles), 107 (barcode template, FL128, FL129, barcode PCR program), 131 (FL127, FL129, Platinum mix, Bst 2.0, barcoding program, custom index primer); notes' Nextera FC-121-1030 tagmentation.",
+      "findings": "FL128 5' end = Nextera ME_RC+S7_RC: retained library now draws inferred standard Nextera ME / ME complement / S7 complement (splice overlap) instead of a 'splice register' placeholder; custom index primer pairs in full (28 nt). Genome-barcoding PCR geometry stays unavailable on population inputs but the reason now states the inferred splice contacts. Barcode-PCR and barcoding thermal programs moved from step labels to CONDITION inputs. Read 1 primer and barcode-read cycles not reported.",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -98,12 +124,12 @@
     "Full rendered publisher supplement figures",
     "Lan2016 barcode source original",
     "Historical Nextera loaded-end design/outcome classes",
-    "Exact genomic splicing/final read geometry",
+    "Exact genomic splice register, full custom-primer binding, index acquisition cycles and genomic read primer landing",
     "Other samples and independent source review"
   ],
   "publication_review_2026_10_30": {
     "scope": "Bounded source-qualified public-page review, not full original/version/linked-source or absence audit. Source pass closed on2existing originals; no fresh acquisition.",
-    "source_scopes": "Associated accepted manuscript Results workflow39\u201343, synthetic-community validation45\u201351, Methods barcode emulsion/tagmentation/barcoding107\u2013131 (cell-encapsulation paragraph partially truncated, not treated as fully inspected). Publisher correctedSI identity/correction notice and SupplementaryFig1caption29\u201335 only. No full-SI/whole-version equivalence claim.",
+    "source_scopes": "Associated accepted manuscript Results workflow39–43, synthetic-community validation45–51, Methods barcode emulsion/tagmentation/barcoding107–131 (cell-encapsulation paragraph partially truncated, not treated as fully inspected). Publisher correctedSI identity/correction notice and SupplementaryFig1caption29–35 only. No full-SI/whole-version equivalence claim.",
     "scraper": "Mandatory full bundle scrape10hits; source full oligo strings read directly in main barcode/barcoding Methods.",
     "changes": "Aggregate cell/agarose encapsulation/cooling/aqueous transfer from Results; native-retention reference separate from source re-encapsulation/tagmentation boundary. Actual named prepared supplies exposed as copresent components, no extra adapter tube or nucleotide dose. Barcode factory and physical merger precede chemical PCR. Actual fresh FL129 in later mixture, barcode analytical observation reference and library analytical allocation, coalesced-droplet removal, loading/remainder. Arbitrary40base genomic display removed; role has unassigned length.",
     "version_limits": "Main is associatedAM; corrected publisherSI identity/Fig1caption only, taxonomy correction not used as molecular evidence. No whole-VOR equivalence.",

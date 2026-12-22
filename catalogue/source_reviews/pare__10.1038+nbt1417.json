@@ -1,18 +1,23 @@
 {
   "dir": "pare__10.1038+nbt1417",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/pare__10.1038+nbt1417/(manual) nbt1417 full text",
-      "original": "https://doi.org/10.1038/nbt1417",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pare__10.1038+nbt1417/nbt1417.pdf",
+      "original": "https://www.nature.com/articles/nbt1417.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "hold_review_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Abstract and main text pp. 941–942 (signature counts, 20-nt tags, SBS); Methods “Plant material and growth” and “Construction of libraries” pp. 945–946.",
+        "finding": "The final Methods print the same RNA adapter, dT18V RT primer, both short-PCR primers and both DNA-adapter strands as the advance-online copy. They state 18 PCR cycles and SBS sequencing but print no final PCR primers, polymerase, index or run cycles. Supplementary Figure 1 draws VT(21) against the Methods dT18V: recorded as a published discrepancy."
+      },
       "pass_2": null,
-      "source_version": "Published original or actual uninspected manifest target",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "source_version": "Published final paginated article, Nat. Biotechnol. 26(8):941–946, August 2008",
+      "reason": "Obtained 2026-12-20 through institutional publisher access; MANIFEST.tsv row records URL and md5."
     },
     {
       "id": "source_2",
@@ -34,15 +39,15 @@
     {
       "id": "german_pare_2009_later_protocol",
       "role": "other",
-      "locator": "https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pare__10.1038+nbt1417/nprot.2009.8.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Nature Protocols 4, pp. 356–362, 10.1038/nprot.2009.8, author copy web excerpt",
+      "source_version": "Nature Protocols 4(3):356–362 (2009), doi:10.1038/nprot.2009.8, published PDF (institutional access 2026-12-20)",
       "pass_1": {
         "reviewer": "checkpoint_3740_source_reader",
         "date": "2026-12-06",
         "locations": "Published Fig. 1 overview and Step 41 in the indexed PDF copy",
-        "finding": "The later protocol describes using a separate aliquot with a DNA mass ladder to estimate library concentration and lists SBS among the supported sequencing platforms. The inspected boundary corroborates a QC allocation before acquisition. Direct full copy retrieval and the exact 2008 reaction and read-primer assignment remain open."
+        "finding": "The later protocol describes using a separate aliquot with a DNA mass ladder to estimate library concentration and lists SBS among the supported sequencing platforms. The inspected boundary corroborates a QC allocation before acquisition. Direct full copy retrieval and the exact 2008 reaction and read-primer assignment remain open. 2026-12-20: published PDF on disk; Materials p. 358 P5 and P7 primers and the dT18V 3′-adapter primer verified against the model."
       },
       "pass_2": null
     },
@@ -68,10 +73,10 @@
     {
       "id": "li_2019_pare_comparison_primer",
       "role": "other",
-      "locator": "https://doi.org/10.1186/s13007-019-0524-7",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pare__10.1038+nbt1417/PMC6859640_PMC6859640.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Li et al. 2019 Methods comparison items 4–6 and cited prior PARE reference 18. The study reports a complete custom primer for later HiSeq PARE. Its tested contact applies to compatible 5′ geometry only; no donor or run details inherited."
+      "inspection_scope": "Li et al. 2019 Methods comparison items 4–6 and cited prior PARE reference 18. The study reports a complete custom primer for later HiSeq PARE. Its tested contact applies to compatible 5′ geometry only; no donor or run details inherited. 2026-12-20: PMC copy fetched (pmccloud:PMC6859640); the PARE sequencing primer CCACCGACAGGTTCAGAGTTCTACAGTCCGAC verified in the JATS text."
     },
     {
       "id": "wild_type_samn02195358_biosample",
@@ -95,18 +100,19 @@
       "locator": "https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends",
       "source_version": "Publisher-formatted 2008 advance-online publication, DOI 10.1038/nbt1417",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "round16540-library-reader",
         "date": "2026-12-10",
         "locations": "Construction of libraries, advance-online pp. 5–6; browser text lines 60–64",
         "finding": "Verified the exact existing RNA adapter, dT(18)V primer, short-PCR primer pair and DNA adapter top order. Only the source guard lacks local text. The actual final PCR primer orders and native read configuration remain open."
       },
-      "pass_2": null
+      "pass_2": null,
+      "reason": "Advance-online copy superseded by the final paginated article (source_1); identical library oligo orders. Kept as history."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",
@@ -116,20 +122,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nbt1417",
-      "scope": "Defining published main not obtained by standard route; actual access barrier, not chemical absence."
-    },
-    {
-      "locator": "Defining main Methods and detailed library oligo/end/read geometry",
-      "scope": "Original main remains needed; desired values are open questions, not invented unavailable documents."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Unassembled exact end/index/primer/read geometry and uninspected downstream vendor/predecessor details remain explicit."
+    "Native 2008 final PCR primer orders, polymerase and Genome Analyzer run cycles are not printed in the final article or supplement; the 2009 P5/P7 and Li et al. 2019 primer are shown only as conditional references. No raw run was deposited for GSM280226. These are open values, not a confirmed-absence claim (no two-pass gate)."
   ],
-  "conclusion": "Source-positive private incomplete operational graph through selected source-known acquisition; notes status, no public promotion.",
+  "conclusion": "Published final article, supplement, 2009 detailed protocol, Li et al. 2019 and the GSM280226/SAMN02195358 records read. Graph publishable with explicit open final-PCR and run-geometry values; no missing-information claim.",
   "bounded_checks": [
     {
       "round": "post-7000",
@@ -295,6 +292,17 @@
       ],
       "verification": "12 native checks, private build, structured readout ahead of 6 open reactions, 1 graph finding, visible sequence, zero pairing. Source oligo guard flags five pre-existing cache omissions. The advance-online original displayed in the browser independently confirms the 5′ RNA adapter, anchored dT(18)V RT primer, both short-PCR primers and MmeI adapter top order. The direct original download remained blocked.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
+    },
+    {
+      "round": "hold-review-2026-12-20",
+      "reviewer": "hold_review_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the 'pending' hold (2008 native library and read geometry)",
+      "locations": "nbt1417.pdf Methods pp. 945–946; nprot.2009.8.pdf Materials p. 358; PMC6859640 Background (PARE sequencing primer)",
+      "findings": "Final-version comparison complete; drawn oligos match. Final PCR covered by a PCR_PRIMER_EXCEPTIONS explanation; hold covered as modelled at final_pcr. dT18V vs VT(21) declared as SourceDiscrepancy.",
+      "oligo_scraper": "scrape_primers run on the final article text; hits are the library oligos and unrelated RACE/bridge primers.",
+      "deferred": []
     }
   ]
 }

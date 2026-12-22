@@ -294,6 +294,21 @@
       ],
       "verification": "Seven native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The native SOLiD source hold remains.",
       "oligo_scraper": "No oligo candidates in the defining cached text. The guide supports the referenced stock roles; this pass retained existing verified primer sequence constants."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Re-check availability of the Genome Research supplement and classify the SOLiD manual hold.",
+      "locations": "PMC2892098 article page on disk (Methods, paired-end library preparation and supplement mentions); PMC Cloud listing for PMC2892098.",
+      "findings": "The PMC page lists no supplementary files and the PMC open-access bucket has no PMC2892098 entry. The SOLiD mate-paired adaptor and primer chemistry is standard vendor chemistry (user rule 2026-12-20) and several SOLiD guides are already read, so that hold could be discharged; the publisher supplement (Supplemental Fig. S1 method overview and tables) remains unread, so the protocol stays held. The page also lacks graph-derived read content.",
+      "deferred": [
+        "Genome Res supplement https://genome.cshlp.org/content/suppl/2010/04/16/gr.101535.109.DC1 is needed (interactive browser retrieval)."
+      ],
+      "oligo_scraper": "Not re-run for chemistry; no new source text on disk.",
+      "verification": "No model change; protocol remains disabled.",
+      "cap": "Availability check only."
     }
   ],
   "pending_linked_targets": [

@@ -39,17 +39,17 @@
       "id": "liu_2020_table_s2",
       "role": "supplement",
       "locator": "PMC7736559 original Table S2, NIHMS1645400-supplement-10.xlsx, linked by defining article JATS lines 194 and 408; https://pmc.ncbi.nlm.nih.gov/articles/instance/7736559/bin/NIHMS1645400-supplement-10.xlsx",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original 2020 oligo workbook is linked in PMC but its download returns the PMC 'Preparing to download' gate even with direct network access; the 2021 author protocol's Table S2 may be a republication but must be compared before identity is asserted."
+      "reason": "Available unread (2026-12-20 triage): published Elsevier mmc2.xlsx (Table S2, PCR oligos and barcodes) is on disk; published version supersedes the PMC author copy. Path: /husky/henriksson/NGS101_papers/sources/dbit-seq__10.1016+j.cell.2020.10.026/j.cell.2020.10.026_1-s2.0-S0092867420313908-mmc2.xlsx.txt. Earlier: Original 2020 oligo workbook is linked in PMC but its download returns the PMC 'Preparing to download' gate even with direct network access; the 2021 author protocol's Table S2 may be a republication but must be compared before identity is asserted."
     },
     {
       "id": "liu_2020_table_s1",
       "role": "supplement",
       "locator": "PMC7736559 original Table S1 antibody-oligo sequences, referenced by defining article JATS lines 194 and 214; candidate NIHMS1645400-supplement-9.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "The original antibody-tag supplement is not in the 2020 local bundle; its direct PMC link returns the 'Preparing to download' gate. The later STAR Protocols table is available but not proof of 2020 identity."
+      "reason": "Available unread (2026-12-20 triage): published Elsevier mmc1.pdf contains Table S1 (ADT list) and is on disk. Path: /husky/henriksson/NGS101_papers/sources/dbit-seq__10.1016+j.cell.2020.10.026/j.cell.2020.10.026_1-s2.0-S0092867420313908-mmc1.pdf.txt. Earlier: The original antibody-tag supplement is not in the 2020 local bundle; its direct PMC link returns the 'Preparing to download' gate. The later STAR Protocols table is available but not proof of 2020 identity."
     },
     {
       "id": "liu_2019_preprint",
@@ -189,8 +189,8 @@
       "role": "vendor",
       "locator": "BioLegend TotalSeq-A oligo-antibody specifications invoked by the protein branch and 2021 Table S1",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Manufacturer's full tag architecture has not yet been checked against the 2020 and 2021 author protocol claims."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): BioLegend TotalSeq-A is a standard commercial ADT format; the BioLegend TotalSeq brochure (read) documents the tag architecture. Earlier: Manufacturer's full tag architecture has not yet been checked against the 2020 and 2021 author protocol claims."
     },
     {
       "id": "biolegend_totalseq_format_brochure",
@@ -320,6 +320,19 @@
       "documents": 2,
       "deferred": [
         "2020 Table S1 and historical product revision"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "liu_2020_table_s2=C; liu_2020_table_s1=C; totalseq_vendor=B",
+      "documents": 3,
+      "deferred": [
+        "liu_2020_table_s2: available, unread (/husky/henriksson/NGS101_papers/sources/dbit-seq__10.1016+j.cell.2020.10.026/j.cell.2020.10.026_1-s2.0-S0092867420313908-mmc2.xlsx.txt)",
+        "liu_2020_table_s1: available, unread (/husky/henriksson/NGS101_papers/sources/dbit-seq__10.1016+j.cell.2020.10.026/j.cell.2020.10.026_1-s2.0-S0092867420313908-mmc1.pdf.txt)"
       ]
     }
   ],

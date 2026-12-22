@@ -63,57 +63,57 @@
       "id": "cell2020_figure_s1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S1.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/RAISIN-Figure-S1-NIHMS1728589-BioStudies.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S2.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S2.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S3.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/RAISIN-Figure-S3-NIHMS1728589-BioStudies.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S4.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S4.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S5.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S5.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S6.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S6.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_figure_s7",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S7.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S7.pdf. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_table_s1",
@@ -135,32 +135,32 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Publisher copy mmc2.xlsx on disk inspected (header rows): per-sample metadata and cell counts; no chemistry. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_table_s3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Publisher copy mmc3.xlsx on disk inspected (header rows): cluster marker genes; no chemistry. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_table_s4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Publisher copy mmc4.xlsx on disk inspected (header rows): differential expression per ENS cluster; no chemistry. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_table_s5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Publisher copy mmc5.xlsx on disk inspected (header rows): DE genes / receptor-ligand interactions; no chemistry. Earlier: Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
     },
     {
       "id": "cell2020_table_s6",
@@ -232,6 +232,24 @@
         "Independent checks of the recovered tables, remaining original figure/table reads and exact study sequencing settings."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "cell2020_figure_s1=C; cell2020_figure_s2=C; cell2020_figure_s3=C; cell2020_figure_s4=C; cell2020_figure_s5=C; cell2020_figure_s6=C; cell2020_figure_s7=C; cell2020_table_s2=D; cell2020_table_s3=D; cell2020_table_s4=D; cell2020_table_s5=D",
+      "documents": 5,
+      "deferred": [
+        "cell2020_figure_s1: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/RAISIN-Figure-S1-NIHMS1728589-BioStudies.pdf)",
+        "cell2020_figure_s2: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S2.pdf)",
+        "cell2020_figure_s3: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/RAISIN-Figure-S3-NIHMS1728589-BioStudies.pdf)",
+        "cell2020_figure_s4: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S4.pdf)",
+        "cell2020_figure_s5: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S5.pdf)",
+        "cell2020_figure_s6: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S6.pdf)",
+        "cell2020_figure_s7: available, still to read (BioStudies copy on disk: sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/NIHMS1728589-supplement-Figure_S7.pdf)"
+      ]
     }
   ]
 }

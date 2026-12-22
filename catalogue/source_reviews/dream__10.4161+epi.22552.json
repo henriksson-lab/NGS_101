@@ -8,8 +8,8 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC3528692.",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC3528692.",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Explicit identified original in official public PMC Cloud dataset; why: Discovery independently identified PMCID;standard metadata failure yielded no original. Verify public original identity/licence.; no usable file returned; obtain the original through another route",
+      "relevance": "not_relevant",
+      "reason": "Alternative retrieval route for the same published article, which was read through target_2/target_4 and is now cached locally as epi.22552_PMC3528692.html (2026-12-21). Route failure: Explicit identified original in official public PMC Cloud dataset; why: Discovery independently identified PMCID;standard metadata failure yielded no original. Verify public original identity/licence.; no usable file returned; obtain the original through another route",
       "pass_1": null,
       "pass_2": null
     },
@@ -19,8 +19,8 @@
       "locator": "https://doi.org/10.4161/epi.22552",
       "original": "https://doi.org/10.4161/epi.22552",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "journal article; no open full text found (publisher page only)",
+      "relevance": "not_relevant",
+      "reason": "Alternative retrieval route for the same published article, which was read through target_2/target_4 and is now cached locally as epi.22552_PMC3528692.html (2026-12-21). Route failure: journal article; no open full text found (publisher page only)",
       "pass_1": null,
       "pass_2": null
     },
@@ -38,7 +38,8 @@
         "locations": "PMC3528692 published article web text, Digital restriction enzyme analysis of methylation and Mapping of sequencing reads.",
         "finding": "Native Methods identify two adapter families, both gel fractions, independent PCR, AMPure and paired 36-base acquisition. Exact per-fraction stock remains unassigned."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Local copy epi.22552_PMC3528692.html(.txt) fetched 2026-12-21: Methylation standards, Digital restriction enzyme analysis of methylation (DREAM), Mapping of sequencing reads, Results paragraphs on libraries and Table S1–S3 references."
     },
     {
       "id": "target_3",
@@ -46,8 +47,8 @@
       "locator": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3528692/fullTextXML",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3528692/fullTextXML",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "full-text JATS XML (Europe PMC); HTTP 500",
+      "relevance": "not_relevant",
+      "reason": "Alternative retrieval route for the same published article, which was read through target_2/target_4 and is now cached locally as epi.22552_PMC3528692.html (2026-12-21). Route failure: full-text JATS XML (Europe PMC); HTTP 500",
       "pass_1": null,
       "pass_2": null
     },
@@ -128,6 +129,15 @@
       "relevance": "relevant",
       "inspection_scope": "Single-forward application read spot descriptor and constant 50-base statistics for SRR530710–13.",
       "discovered_from": "matched_healthy_gsm979024"
+    },
+    {
+      "id": "published_supplement_s02",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3528692/bin/epi-7-1368-s02.pdf",
+      "source_version": "Published Epigenetics 7(12) supplementary PDF epi-7-1368-s02 (1.9 MB) listed in PMC3528692; small txt files s01, s03, s07, s011, s013, s016–s018 listed alongside large data tables",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "PMC 'Preparing to download' gate for every /bin/ file (get_sources 2026-12-21); Europe PMC supplementaryFiles returns HTTP 500; publisher site behind Cloudflare. The main text cites it for Table S1 (read counts), Table S2 (Sanger cloning QC of inserts), Table S3 (methylation-standard PCR products) and Figures S3–S4 (coverage). The Methods text names the adapters (reference 41 or barcoded TruSeq) and PCR primers without pointing to the supplement, so the drawn library chemistry does not depend on it; the spike-in standards are drawn only as an undetailed input."
     }
   ],
   "linked_information": {
@@ -212,6 +222,20 @@
       ],
       "verification": "Four native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Two native source items preclude restoration. Research-note expansion passes.",
       "oligo_scraper": "Mandatory cache scraper found no candidates. The original Quail supplement provides library-class compatibility and no exact stock assignment for the selected DREAM library."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge the adapter-stock and production-PCR holds for the healthy-blood DREAM library under the standard-vendor-chemistry rule; refresh retrieval of the defining article and supplement.",
+      "locations": "Local PMC3528692 article copy, DREAM Methods (adapter options, gel slices, PE PCR, PE36); Quail et al. 2008 PMC2610436 and published supplementary protocols 2 and 4; Illumina Adapter Sequences obsolete Paired End DNA oligos via lib/illumina.",
+      "findings": "The Methods use unmodified Illumina paired-end (ref. 41) or barcoded TruSeq adapters and Illumina paired-end PCR primers. The cited PE adapter, PE PCR Primers 1.0/2.0 and PE Read 1/2 sequencing primers are drawn as inferred; the TruSeq option keeps the same dA/dT ligation and Read 1 restriction signature and is stated on the page. Both restriction-end classes carry known signatures to the final library.",
+      "deferred": [
+        "Published supplementary PDF epi-7-1368-s02 (PMC download gate) remains unread; main-text references place read counts, cloning QC and methylation-standard design there, outside the drawn library chemistry."
+      ],
+      "oligo_scraper": "Local article copy: no oligo sequences printed in the DREAM Methods; Quail supplement hits are the analytical qPCR and short-amplicon oligos already reviewed.",
+      "verification": "Native selftest 6/6, page build, pairing lint 0, protocol audit 0 findings, ends gate pass, PCR primer audit assigned, source-oligo guard clean, presentation flow screen no findings."
     }
   ],
   "checkpoint_6020_publication_check": {

@@ -46,8 +46,8 @@
       "role": "linked_material",
       "locator": "mcSCRB-seq protocol V.2 attached mcSCRBseq_oligodT.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Protocol PDF line 163 names an attached cell-barcode text file; no copy appears in the local source bundle.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): cell-barcode whitelist text file; the drawing uses a barcode placeholder. Earlier: Protocol PDF line 163 names an attached cell-barcode text file; no copy appears in the local source bundle.",
       "discovered_from": "protocolsio",
       "pass_2": null
     },
@@ -147,6 +147,16 @@
         "Assay aliquot volumes and exact study index assignment remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "barcode_attachment=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6920_pcr_precursor": {

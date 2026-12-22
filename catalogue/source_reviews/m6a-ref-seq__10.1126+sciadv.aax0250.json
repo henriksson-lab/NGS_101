@@ -297,6 +297,23 @@
       ],
       "verification": "8 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "wave3_disabled_worker",
+      "sources": [
+        "NR801 Version 7.1 (source_pdf_dcde08550ec18cdebdcb.pdf.txt) §7 workflow, §§8-1–8-5, FAQ 1 library structure, FAQ 3 RT-primer placement",
+        "N813–N816 index guide Version 8.1 (N813.pdf.txt) index table and library structure",
+        "PMC6609220 JATS Methods 'Library construction for NGS' (line 169) and analysis (line 173)"
+      ],
+      "finding": "Both Vazyme originals print the identical final library (P5–RA5-type 5′ adapter interval–insert–AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC–6-nt index–P7 complement). The study names NR801 and modifies input, cycles and gel only. Under the 2026-12-20 vendor-chemistry rule the kit route and library are drawn as inferred from this map; holds nr801_study_revision and native_library_occupancy covered as modelled. Exact RL3/RL5/RT/PCR primer orders and the study index member remain unprinted and are shown as inferred orders and a six-base N813 index window.",
+      "disposition": "holds discharged; protocol publishable (require_publishable passes)",
+      "round": "see findings",
+      "scope": "see findings",
+      "locations": "NR801 Version 7.1 (source_pdf_dcde08550ec18cdebdcb.pdf.txt) §7 workflow, §§8-1–8-5, FAQ 1 library structure, FAQ 3 RT-primer placement; N813–N816 index guide Version 8.1 (N813.pdf.txt) index table and library structure; PMC6609220 JATS Methods 'Library construction for NGS' (line 169) and analysis (line 173)",
+      "findings": "Both Vazyme originals print the identical final library (P5–RA5-type 5′ adapter interval–insert–AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC–6-nt index–P7 complement). The study names NR801 and modifies input, cycles and gel only. Under the 2026-12-20 vendor-chemistry rule the kit route and library are drawn as inferred from this map; holds nr801_study_revision and native_library_occupancy covered as modelled. Exact RL3/RL5/RT/PCR primer orders and the study index member remain unprinted and are shown as inferred orders and a six-base N813 index window.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "superseded_sources": [
@@ -316,7 +333,7 @@
     "findings": "Added omitted source thermal operation: RNA+3iLL heat/snap-cool before MAZTER ligation; first pre-FTO heating distinct from second pre-MazF heating in m6A-REF. Explicit unreviewed adapter-end state replaces an unsupported not-reported placeholder.",
     "verification": "Local suites6/7pass; both private pages rebuilt without finished marker."
   },
-  "blocking_condition": "Required historical_nr801 remains. The source establishes adapter ligation, 10 ng NR801 input, 15-cycle PCR, 8% urea PAGE and HiSeq X10. The kit's actual RNA-to-DNA reaction inputs, end geometry, adapter and primer sequences, and run layout remain unresolved. Qubit, kit-input, gel-purification and loading allocations are represented. Exact applicable kit-document revision and linked-source disposition remain open.",
+  "blocking_condition": "None for the modelled route as of 2026-12-20: the vendor library map (NR801 v7.1 FAQ 1; N813 v8.1) supplies the kit chemistry under the vendor rule. Open, non-blocking: exact kit oligo orders and the study index member are not printed.",
   "checkpoint_5980": {
     "source": "Published PMC6609220 Library construction for NGS, extracted line 169; vendor NR801 v7.1 §8 and FAQ checked as candidate comparator.",
     "finding": "Each matched arm now traces both documented column purifications. The first retains the 20 µL water eluate before end repair; the second retained RNA feeds concentration measurement without an assumed elution volume.",

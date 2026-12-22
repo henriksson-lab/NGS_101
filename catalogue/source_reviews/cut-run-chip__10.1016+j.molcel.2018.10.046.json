@@ -5,12 +5,13 @@
     {
       "id": "published_supplement_nihms1515729",
       "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6475595.1/NIHMS1515729-supplement-1.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "Published supplement linked from PMC6475595",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cut-run-chip__10.1016+j.molcel.2018.10.046/source_pdf_d273cb84e3b212c12a90.pdf.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published Molecular Cell vol. 73 Supplemental Information (printed title page)",
       "pass_2": null,
-      "reason": "JATS links this original. The recorded PMC route and exact PMC Cloud path did not provide the PDF in this pass. At checkpoint 12780 PubMed confirmed publisher PII S1097-2765(18)30940-7. The Cell CDN candidate https://ars.els-cdn.com/content/image/1-s2.0-S1097276518309407-mmc1.pdf did not return a readable PDF in the browser. The author site links the Cell article and Fred Hutch links ScienceDirect, not separate supplemental copies. The candidate publisher file and associated manuscript PDF cannot yet be compared."
+      "reason": "Published supplement retrieved 2026-12-21 from the Cell CDN and read: Figures S1-S5 with legends only (heat maps, V-plots, enrichment plots). No library, adapter, primer or sequencing chemistry.",
+      "original": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276518309407-mmc1.pdf"
     },
     {
       "id": "main",
@@ -73,6 +74,15 @@
         "finding": "The cited HyperPrep family supplies distinct end-preparation and ligation reagents. Amplification primers are bundled only in its amplification-containing variants and adapters are separate. The study explicitly names TruSeq adapters, AMPure for free-adapter removal, and omission of size selection. The new guide cannot assign a native kit code or justify replacing the stated local steps."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_main_version_of_record",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.molcel.2018.10.046",
+      "original": "https://www.cell.com/action/showPdf?pii=S1097-2765(18)30940-7",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Molecular Cell version of record (PII S1097-2765(18)30940-7). cell.com PDF and full text and the ScienceDirect page returned HTTP 403 on 2026-12-21. Only the PMC6475595 author manuscript has been read; it cannot substitute for the published STAR Methods."
     }
   ],
   "bounded_checks": [
@@ -210,6 +220,18 @@
       "round": "checkpoint-9160",
       "reviewer": "checkpoint-9160-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Published version and published supplement retrieval",
+      "locations": "Cell CDN mmc1 PDF (Figures S1-S5 legends, text lines 333-630); cell.com showPdf; cell.com fulltext; ScienceDirect pii page",
+      "findings": "The published supplement was obtained and read: figures only, no library chemistry. The published main article was not obtainable (HTTP 403 on all publisher routes). The model rests on the author manuscript, which cannot substitute for the version of record. TruSeq/KAPA adapter arms would be dischargeable as standard vendor chemistry once the published Methods are read. Protocol stays disabled.",
+      "deferred": [
+        "Published version of record with STAR Methods: https://doi.org/10.1016/j.molcel.2018.10.046 (user download requested)"
+      ]
     }
   ],
   "linked_information": {

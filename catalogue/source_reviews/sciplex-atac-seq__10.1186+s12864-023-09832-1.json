@@ -377,6 +377,20 @@
         "Independent original-scope read and selected three-level example index members. The sequenced two-level hash-cycle assignment remains unresolved."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-sciplex-two-level",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published two-level endogenous chromatin-accessibility assay with separate ATAC and hash products.",
+      "locations": "Published PMC10696879 JATS Methods 175–197 and 247–270, published Additional File 2 Supp_Table3 and Supp_Table4 (lines 779–803), and linked two-level author PDF ID 87966 steps 4–10.",
+      "oligo_scraper": "Mandatory full cached-bundle oligo scraper ran. Relevant hits checked in the published Table 4, Methods and two-level author PDF. Distinct three-level primers and superseded preprint sequences were excluded.",
+      "findings": "Source-named indexed Nextera PCR primers, transferred Table 4 arms, shared S5/S7 handles and ten-base sequencing windows support both inferred final end families. The representative VN-anchored hash copy includes one primer-supplied and nine copied hash positions and produces the reported 199-bp molecule. Reciprocal PCR copies verify terminal transfer for both cohorts. Native two-level PCR restores published Tween-20 and excludes three-level water/BSA additions. Both expected genomic gapped-strand partial views and representative filled duplex are shown.",
+      "deferred": [
+        "Historical second-well oligo stock and individual index members; platform-specific ATAC Index 2 orientation; conflicting hash Read 1 and Index 2 barcode assignments. No raw read sampling or new verified access failure."
+      ],
+      "verification": "Fifteen native checks passed, both open sequencing ends pass, and all eight modelled contacts are visible. PCR primer assignment passed with three modelled strand contacts. Both source-oligo checks, readout order and duplex lint passed."
     }
   ],
   "checkpoint_5740_scope": "Read tables preserve ATAC and hash endpoints. The study statement and the ordered hash identifier interpretation retain their existing discrepancy."

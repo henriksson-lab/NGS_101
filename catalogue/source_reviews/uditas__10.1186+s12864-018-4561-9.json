@@ -101,28 +101,28 @@
       "id": "tn5_predecessor",
       "role": "predecessor",
       "locator": "Picelli 2014 doi:10.1101/gr.177881.114 (PMC4248319); MOESM2 transposome assembly cites this source",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "supp_protocol",
-      "reason": "Original enzyme-expression/tagmentation source identified in supplement; original article and linked material have not yet been read in this pass."
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.pdf; Picelli 2014 article and supplement on disk (cut-tag and disco source directories); read for transposome assembly. Earlier: Original enzyme-expression/tagmentation source identified in supplement; original article and linked material have not yet been read in this pass."
     },
     {
       "id": "tn5_vector",
       "role": "linked_material",
       "locator": "https://www.addgene.org/60240/",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "supp_protocol",
-      "reason": "MOESM2 transposome assembly directly links pTXB1-Tn5 vector; resource not yet opened in this pass."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Addgene plasmid page for Tn5 expression vector; enzyme production, not library chemistry. Earlier: MOESM2 transposome assembly directly links pTXB1-Tn5 vector; resource not yet opened in this pass."
     },
     {
       "id": "qc_manuals",
       "role": "linked_material",
       "locator": "MOESM2 lines443–474: Agilent G2938-90322_HighSensitivityDNA_QSG.pdf; Thermo Qubit_dsDNA_HS_Assay_UG.pdf; Sage Quick-Guide-BDF1510-marker-R22.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "supp_protocol",
-      "reason": "Direct original instrument/manual links identified; their size-selection/QC scope and links need original-document review before exclusion."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Bioanalyzer/Qubit/Pippin QC instrument manuals; no chemistry. Earlier: Direct original instrument/manual links identified; their size-selection/QC scope and links need original-document review before exclusion."
     }
   ],
   "linked_information": {
@@ -184,6 +184,18 @@
       ],
       "verification": "local suite1/1, page build; chemistry2 established/0 conditional/4 unresolved/0 contradictory; source guard6 exact strands checked0 failed0 exempt; pairing0 problems",
       "oligo_scraper": "Full local source-bundle scraper run; relevant hits followed into the named original sections. No drawn upstream page used as evidence."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "tn5_predecessor=C; tn5_vector=D; qc_manuals=D",
+      "documents": 0,
+      "deferred": [
+        "tn5_predecessor: available, unread"
+      ]
     }
   ]
 }

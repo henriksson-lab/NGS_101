@@ -82,9 +82,9 @@
       "id": "probac_predecessor",
       "role": "predecessor",
       "locator": "ProBac-seq original research report cited in Samanta Nature Protocols 2024",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "The protocol discusses a previously published ProBac method; original predecessor has not been independently checked."
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/probac-seq__10.1038+s41596-024-01002-1/PMC10159851_PMC10159851.pdf; McNulty et al. 2023 Nat Microbiol (PMC10159851, CC BY) article and MOESM1-3 fetched 2026-12-20 via pmccloud; read Methods. Earlier: The protocol discusses a previously published ProBac method; original predecessor has not been independently checked."
     },
     {
       "id": "tenx_v31",
@@ -111,8 +111,8 @@
       "role": "linked_material",
       "locator": "https://gitlab.com/hormozlab",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "JATS line 112 links analysis/reference-building code; repository subpaths remain unexamined.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): analysis/reference-building code repository. Earlier: JATS line 112 links analysis/reference-building code; repository subpaths remain unexamined.",
       "discovered_from": "samanta2024"
     }
   ],
@@ -172,6 +172,18 @@
         "Hormoz-lab GitLab read-splitting/UMI-swap code"
       ],
       "verification": "local suite 8 checks pass; page builds; lint_pairing 0 problems; check_chemistry 19 steps established=1 conditional=1 unresolved=22 contradictory=0; selftest_source_oligos 10 checked 0 failed"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "probac_predecessor=C; hormoz_code=D",
+      "documents": 0,
+      "deferred": [
+        "probac_predecessor: available, unread"
+      ]
     }
   ]
 }

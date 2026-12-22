@@ -39,7 +39,15 @@
         "locations": "Official ONT Native Barcoding Kit 24 v14 page description and linked procedure inventory; scraper",
         "finding": "Kit page identifies v14 native barcoding/ligation components and directs users to the source-specific protocol; not an independent strand sequence inventory."
       },
-      "discovered_from": "protocol"
+      "discovered_from": "protocol",
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-19",
+          "locations": "Native Barcoding Kit 24 V14 product Workflow; official asset filename nbd114_genomic_dna_workflow, visual inspection.",
+          "finding": "The exact V14 figure depicts two dT barcode adapters on the prepared duplex, then ligated motor-bearing Native Adapters at both ends. This resolves the representative topology without asserting occupancy on every molecule."
+        }
+      ]
     },
     {
       "id": "chemistry_doc",
@@ -60,6 +68,38 @@
         "finding": "Native Adapter top CCTGTACTTCGTTCAGTTACGTATTGCT and bottom ACGTAACTGAACGAAGTACAGG are printed. This verifies known Native Adapter strands while other motor/barcode flanks remain undisclosed."
       },
       "discovered_from": "protocol"
+    },
+    {
+      "id": "neb_m6630",
+      "role": "vendor",
+      "locator": "New England Biolabs stock preparation instructions for NEBNext FFPE DNA Repair Mix (M6630)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext FFPE DNA Repair Mix stock preparation; ONT rev X gives the reaction schedule. Earlier: ONT rev X delegates stock preparation for NEBNext FFPE DNA Repair Mix M6630 at cached text line 607. The product is specified; the exact study-used guide revision is unassigned. ONT supplies the assay-specific reaction schedule."
+    },
+    {
+      "id": "neb_e7546",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7546.pdf?rev=20a490890ea84bd5b3d856ffb237ba8d",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Ultra II End Repair/dA-Tailing module; ONT rev X gives the reaction schedule. Earlier: ONT rev X delegates stock preparation for NEBNext Ultra II End Repair/dA-Tailing Module E7546 at cached text line 607. The product is specified; the exact study-used guide revision is unassigned. ONT supplies the assay-specific reaction schedule."
+    },
+    {
+      "id": "neb_m0367",
+      "role": "vendor",
+      "locator": "New England Biolabs stock preparation instructions for Blunt/TA Ligase Master Mix (M0367)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB Blunt/TA Ligase Master Mix; ONT rev X gives the reaction schedule. Earlier: ONT rev X delegates stock preparation for NEB Blunt/TA Ligase Master Mix M0367 at cached text line 819. The product is specified; the exact study-used guide revision is unassigned. ONT supplies the assay-specific reaction schedule."
+    },
+    {
+      "id": "neb_e6056",
+      "role": "vendor",
+      "locator": "New England Biolabs stock preparation instructions for NEBNext Quick Ligation Module (E6056)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Quick Ligation Module; ONT rev X gives the reaction schedule. Earlier: ONT rev X delegates stock preparation for NEBNext Quick Ligation Module E6056 at cached text line 1050. The product is specified; the exact study-used guide revision is unassigned. ONT supplies the assay-specific reaction schedule."
     }
   ],
   "linked_information": {
@@ -77,8 +117,14 @@
       "finding": "Protocol and chemistry technical document followed; public barcode and Native Adapter bases are source-positive, while unprinted motor and barcode-flank details remain blocked."
     }
   },
-  "missing_claims": [],
-  "conclusion": "Current official sequence table provides adapter and barcode families; proprietary assembly claims remain blocked.",
+  "missing_claims": [
+    {
+      "claim": "Whether an NB01 retained duplex can support both fixed DNA termini",
+      "disposition": "resolved",
+      "evidence": "The same-kit V14 figure specifies a doubly adapted representative. CHTD rev AV §§14–16 and the native barcode inventory establish the compatible dT/dA and six-base 3′-hook contacts. The two printed Native Adapter DNA strands supply the exterior nucleotides of the inferred product."
+    }
+  ],
+  "conclusion": "SQK-NBD114.24 fully ligated NB01 representative now carries both printed Native Adapter DNA termini on each strand. The inferred barcode arms are consistent with both source-declared ligations. Exact motor placement, manufacturing labels, raw-read clipping and molecule-by-molecule occupancy remain open. The selected endogenous route follows the source option to omit the control. The four named third-party stock preparation instructions remain deferred under this cap.",
   "bounded_checks": [
     {
       "round": "2026-12-08-first-reading-14580",
@@ -181,6 +227,31 @@
       "deferred": [
         "Specific end-class recovery and the full motor/barcode hook register remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Ordinary endogenous genomic DNA SQK-NBD114.24 native barcoding, without the optional control.",
+      "locations": "NBE_9169_v114_revX_15Jul2026, equipment and stock prep, end-prep options, barcode sequences, ligations and final size-specific 12 µL Elution Buffer preparation. Exact v14 product Workflow figure. CHTD_500 v1 rev AV §§14–16.",
+      "oligo_scraper": "Mandatory source-bundle scan run and context checked against the original native barcode table, context flanks and Native Adapter strands.",
+      "findings": "The exact V14 figure supports both adapted insert ends and motor association. The six-base 3′ AGCAAT barcode hook pairs to the printed-strand-derived 3′ ATTGCT Native Adapter overhang. The dA/dT junctions and both distinct Native Adapter DNA strands survive in the loaded inferred full-length template. Added the source-stated Elution Buffer adjustment before library mixing.",
+      "deferred": [
+        "Motor attachment position, stock terminal modifications and raw-read clipping; no exact acquired length claimed.",
+        "See upstream third-party stock prep dependencies. No raw read sampling or genuine access blocker identified."
+      ],
+      "verification": "Native graph/source, both compatible cohesive contacts, rendered end and production/readout checks, paired-column lint and source schema."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "neb_m6630=B; neb_e7546=B; neb_m0367=B; neb_e6056=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

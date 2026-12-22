@@ -373,6 +373,22 @@
         "finding": "Inspected identity and worksheet scope only. The sheets report analysis outputs from comparison arms and supply no procedural inheritance for the selected native production libraries."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7300_2018_primer_table",
+      "role": "vendor",
+      "locator": "https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=19",
+      "original": "https://s3.amazonaws.com/pr-journal/77pfw26.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7300S/L Set 1 instruction manual, v5.0 May 2018",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "Printed p. 18 (PDF page 19), NEBNext Adaptors and Primers for Illumina table and phosphorothioate legend",
+        "finding": "Printed SR forward order has GTTC rather than GTTTC after P5. The indexed primers have a fixed P7 arm, six-base index member and 34-nt 3′ priming arm. Only the PCR families are used as compatible period references because BID-seq does not specify the catalogue number or revision."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -393,10 +409,10 @@
     }
   ],
   "open_questions": [
-    "Upstream ligation geometry; exact applicable NEBNext index/PCR oligos and read plan; conversion/dropout/calibration models; original SI panels/tables."
+    "Branched RNA occupancies and deletion rates depend on the input. The original does not assign the primer stock revision, six-base PCR sample-index members, the loaded sequencing primer oligo or whether index cycles were acquired. Supplementary source data and the broader original-source review remain open."
   ],
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
-  "conclusion": "One capped source-reading/model pass. Notes status; graph partial; no confirmed missing-information claim, second pass or completed read plan.",
+  "conclusion": "The sequencing-boundary review repairs both BID-seq library paths with a source-qualified period single-index topology. The complete source checklist and any independent absence review remain in progress.",
   "bounded_checks": [
     {
       "round": "post-7820",
@@ -480,6 +496,20 @@
       ],
       "verification": "all 15 checks passed; visible sequence gate passes; publication marker present",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "PCR origins of both boundaries, reciprocal DNA contacts, gel-selected duplex and Read 1 entry in the published BID-seq libraries.",
+      "locations": "Published PMC10017504 JATS library and read-analysis Methods, lines 233–237 and 281; NEB E7300S/L Set 1 instruction manual, v5.0 May 2018, Printed p. 18 (PDF page 19), NEBNext Adaptors and Primers for Illumina table and phosphorothioate legend; current manufacturer E7300/E7330/E7560/E7580 combined manual p. 15 index table, checked for family context only.",
+      "findings": "BID-seq reports SR and NEBNext indexed PCR primers. A two-T SR order from the 2018 primer table pairs with the source RNA5 cDNA and adds P5. The opposite indexed primer can pair with the newly copied 3′ adapter DNA and adds P7 and the sample index. Reciprocal extensions verify the full duplex for both separately gel-selected products. The candidate Read 1 footprint ends at the RNA5 random window. The 3′ inline ATCACG is separate from the PCR sample index.",
+      "deferred": [
+        "Exact study stock/catalogue number and sample-index members, index acquisition and loaded sequencing oligo. No matching reads were sampled in this bounded pass."
+      ],
+      "verification": "Native selftest, protocol build and graph audit, end-boundary and primer-contact audits, PCR assignment, source oligo guard, and pairing lint.",
+      "oligo_scraper": "Ran the defining JATS through the primer scraper. Verified production adapter and RT orders in named Methods paragraphs and PCR orders against the vendor table."
     }
   ],
   "unlinked_page_implementation": {

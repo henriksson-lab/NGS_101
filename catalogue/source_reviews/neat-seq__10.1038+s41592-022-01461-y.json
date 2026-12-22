@@ -25,6 +25,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Explicit author manuscript (not finalVOR); Methods94–144: source antibody–streptavidin/biotin versus BDdirect conjugation, EcoSSB/no intermediatepurification, blocked DNA ddC, MultiomeRevA/35uL continuation, barnyardversusCD4 handles/run contexts. Used only separately qualified,not to override publishedSI22uL orHTONextera design."
+    },
+    {
+      "id": "published_vor_main",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41592-022-01461-y.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Nature Methods 19 (2022), version of record",
+      "inspection_scope": "2026-12-20 retrieval through catalogue/extra_sources.tsv returned a Client Challenge page; host cool-down. Accepted manuscript PMC11192021 cannot substitute (user rule 2026-12-20). Blocks the 'unassembled' hold.",
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "bounded_checks": [
@@ -99,6 +109,18 @@
       ],
       "verification": "22 native checks passed, direct private build and audit with 1 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 2 open reactions. Research note renders.",
       "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Reporter library assembly; attempted retrieval of the published main article.",
+      "locations": "Published SI protocol v1.0 Appendix IV (index primers, reporter oligos, as transcribed in the model); CG000338 Rev A (now cached) Appendix gel-bead primer architecture as recorded in the notes.",
+      "findings": "ADT/HTO reporter libraries assembled with exact PCR geometry (P5 primer on bead partial Read 1; P7 primer on reporter handle). Hold 'unassembled' remains uncovered because the version-of-record main text is unavailable.",
+      "deferred": [
+        "Published version of record main text: https://doi.org/10.1038/s41592-022-01461-y (challenge page; retry via interactive browser)."
+      ]
     }
   ],
   "linked_information": {

@@ -46,7 +46,7 @@
       "locator": "Historical Zymo Pico Methyl-seq Library Prep Kit low-input guide",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Named vendor kit guide and kit revision used in study are not cached; present absence of internal oligos cannot be confirmed.",
+      "reason": "Named vendor kit guide and kit revision used in study are not cached; present absence of internal oligos cannot be confirmed. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "pass_2": null,
       "discovered_from": "article"
     },
@@ -54,9 +54,9 @@
       "id": "kelly2012",
       "role": "linked_material",
       "locator": "Kelly et al 2012 NOMe-seq GpC methyltransferase predecessor",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "GpC enzyme predecessor is cited but original was not obtained in this pass; does not resolve Pico kit internal oligos.",
+      "reason": "Available unread (2026-12-20 triage): Kelly et al. 2012 NOMe-seq is on disk under nome-seq-bulk__10.1101+gr.143008.112. Path: /husky/henriksson/NGS101_papers/sources/nome-seq-bulk__10.1101+gr.143008.112/. Earlier: GpC enzyme predecessor is cited but original was not obtained in this pass; does not resolve Pico kit internal oligos.",
       "pass_2": null,
       "discovered_from": "article"
     }
@@ -142,6 +142,19 @@
       ],
       "oligo_scraper": "Bundle oligo scraper run. Directly verified GM_3 and INDEX16 in Supplemental Tables 1 and 2.",
       "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "zymo_kit=A; kelly2012=C",
+      "documents": 2,
+      "deferred": [
+        "zymo_kit: still needed (download requested)",
+        "kelly2012: available, unread (/husky/henriksson/NGS101_papers/sources/nome-seq-bulk__10.1101+gr.143008.112/)"
+      ]
     }
   ],
   "prepamp_cycle_handoff_review": {

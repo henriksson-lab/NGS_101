@@ -8,7 +8,7 @@
       "locator": "CELLO-seq Nature Biotechnology DOI 10.1038/s41587-021-01093-1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher version of record remains open. A distinct DOI-matched author manuscript is available and recorded below."
+      "reason": "Publisher version of record remains open. A distinct DOI-matched author manuscript is available and recorded below. 2026-12-20 triage: still needed (user download requested): Version of record not on disk; DOI-matched accepted manuscript PMC7614850 is on disk (lower priority)."
     },
     {
       "id": "accepted_main",
@@ -42,9 +42,17 @@
       "role": "linked_material",
       "locator": "ONT motor/adapter kit original documentation",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact kit version and link cannot be checked from missing paper; no ONT original guide in bundle.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT ligation-kit (SQK-LSK109 family) adapter chemistry; ONT LSK109 amplicon guide and Dorado custom-primer doc already on disk. Earlier: Exact kit version and link cannot be checked from missing paper; no ONT original guide in bundle.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "ont_dorado_custom_primers",
+      "role": "vendor",
+      "locator": "ONT Dorado 2.1.0 custom-primer documentation, https://software-docs.nanoporetech.com/dorado/2.1.0/barcoding/custom_primers/",
+      "availability": "available",
+      "relevance": "relevant",
+      "reason": "Prints the SQK-LSK109 front and rear adapter recognition motifs (software templates) used for the inferred AMX duplex arm and 3′ dT; read 2026-12-20."
     }
   ],
   "linked_information": {
@@ -64,9 +72,9 @@
   },
   "missing_claims": [
     {
-      "claim": "ONT motor-adapter bases are proprietary or unprinted.",
+      "claim": "ONT AMX motor-protein leader bases are proprietary or unprinted; the duplex arm and 3′ dT are inferred from ONT Dorado LSK109 read motifs.",
       "disposition": "blocked",
-      "evidence": "This is one located source-reading pass. An independent second pass is pending; relevant linked information may also be unavailable."
+      "evidence": "This is one located source-reading pass. An independent second pass is pending; relevant linked information may also be unavailable. 2026-12-20: ONT Dorado 2.1.0 custom-primer documentation (bundle custom_primers.html.txt lines 1390–1455) prints LSK109 front AATGTACTTCGTTCAGTTACGTATTGCT and rear AGCAATACGTAACTGAACGAAGT; the model draws the 22-bp arm, 3′ dT and read-start AATGT as inferred. The leader beyond those bases stays blocked pending a second reader."
     }
   ],
   "conclusion": "Author oligos are published, but defining article and ONT adapter specification unavailable.",
@@ -113,6 +121,43 @@
       "deferred": [
         "The exact nick-templating contact and native motor-adapter junction remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the '[adapter strands and ends unassigned]' AMX placeholder.",
+      "locations": "ONT Dorado 2.1.0 custom-primer page (custom_primers.html.txt lines 1385–1470); ONT SQK-LSK109 amplicon guide (amplicon-sqk-lsk109.html.txt) end-prep and ligation sections.",
+      "oligo_scraper": "Ran on bundle; no AMX bases in the article, supplements or ONT kit guides.",
+      "findings": "AMX drawn as an inferred 22-bp duplex arm with motor-strand 3′ dT and read-start AATGT; ligated at both dA-tailed ends; geometry cohesive (known, inferred).",
+      "deferred": [
+        "ONT motor-protein leader sequence and AMX 5′ terminal groups (not disclosed by ONT)"
+      ],
+      "verification": "suite 7/7 (adds Dorado motif transcription), page build, pairing lint 0, PCR audit assigned, ends gate pass, flow screen no findings."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "paper=A; ont_guide=B",
+      "documents": 0,
+      "deferred": [
+        "paper: still needed (user download)"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The AATGT read-start bases now sit on both adapted strands of the ligated view instead of a separate leader row. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

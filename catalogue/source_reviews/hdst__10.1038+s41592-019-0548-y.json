@@ -417,28 +417,23 @@
         "locations": "Science supplement cover and Methods cDNA library preparation for sequencing, archive text lines 562–594",
         "finding": "Published predecessor prints rApp/ddC ligation adapter, second RT primer and indexed PCR primers; native HDST component applicability remains open."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Cached original aaf2403_stahl_sm.pdf, PDF pp. 7–9, cDNA library preparation and rendered oligo table.",
+        "finding": "Checked rApp/ddC adapter, second RT primer, InPE1.0, InPE2.0 and fixed P7 with six variable positions and the 13-base 3′ tail. Exact component roles fit the selected HDST downstream route and are represented as inferred."
+      },
       "discovered_from": "jemt_2016_st_library"
-    },
-    {
-      "id": "illumina_bead_panel",
-      "role": "vendor",
-      "locator": "Illumina Big Bird HDST barcode/decoder panel; no public ordering document located",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Methods say barcode and decoder members were proprietary Illumina product-line material; no independent vendor panel document has been recovered.",
-      "pass_1": null,
-      "pass_2": null,
-      "discovered_from": "vickovic_2019_article"
     },
     {
       "id": "salmen_2018_native_capture_procedure",
       "role": "predecessor",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "locator": "https://www.nature.com/articles/s41596-018-0045-2",
-      "source_version": "Nature Protocols 2018, volume 13, pp. 2501–2534",
-      "reason": "Exact reference 21 confirmed; publisher preview ends after abstract and figures before the cited capture/RT procedure."
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/hdst__10.1038+s41592-019-0548-y/salmen-2018-s41596-018-0045-2-springer-vor.pdf",
+      "source_version": "Nature Protocols 2018, volume 13, pp. 2501–2534, 34 PDF pages, 3287298 bytes, MD5 4b6c6e8eee39a9e500c0502a8965b652",
+      "inspection_scope": "Exact reference 21 recovered through the official SpringerLink PDF, fulfilling request 203. Read Fig. 1b; pp. 2519–2521 steps 27B–31 for olfactory-bulb pretreatment, library-preparation pepsin washout and SuperScript III first RT; pp. 2521–2522 steps 32–45 for comparison of surface-retained cDNA and USER release. Vickovic supplies the bead-bound dT20VN substrate, 10-minute pepsin duration, actinomycin D in 1% DMSO, breast-tumor collagenase alternative and specific HDST tissue digestion and USER handoff. The Salmén fluorescent optimization mix, downstream finishing and exact slide-release geometry are outside the selected inheritance."
     }
   ],
   "linked_information": {
@@ -465,10 +460,10 @@
     {
       "claim": "The individual Illumina barcode and decoder panel members are unavailable",
       "disposition": "blocked",
-      "evidence": "The paper labels them proprietary, but the vendor panel material has not been recovered and no second independent review is yet complete."
+      "evidence": "The defining paper describes the panel members as proprietary. The underlying component values remain open; no independently identified ordering original or download URL was established."
     }
   ],
-  "conclusion": "HDST prints the joined bridges and fixes the first added donor nick at base 7; the Bridge3/Bridge4 split remains unresolved. Synthesis and preprocessing UMI widths conflict. Ståhl supplement inspected in its archived facsimile; exact applicability to HDST and the Illumina panel remain unresolved. No absence claim accepted.",
+  "conclusion": "HDST fixes the first added donor nick at base 7. The recovered Salmén original and defining HDST methods support the surface poly(A)–poly(dT) contact and first-strand copying on the selected bead. The Bridge3/Bridge4 split, RNA tail length and exact USER release boundary remain open. The synthesis and preprocessing widths conflict. The cited downstream Jemt/Ståhl finishing procedure supports inferred P5 and P7 ends and both physical read contacts while actual index identity and acquisition remain unassigned. The underlying barcode and decoder members remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",
@@ -574,6 +569,34 @@
       "deferred": [
         "The Bridge3/4 partition and native RNA adapter remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Mouse olfactory-bulb endogenous RNA, post-USER library finishing and sequencing boundaries.",
+      "locations": "Native HDST PMC6765407 Online Methods 121, 141 and 145; Jemt PMC5111054 Results 49–53 and Methods 89; Ståhl Science supplementary Methods pp. 7–9, extracted text 2029–2102 and visual check of the actual oligo table.",
+      "oligo_scraper": "HDST bundle queried with mandatory scraper and reviewed source pointers. The cached original printed supplement table was checked directly.",
+      "findings": "The native study delegates post-USER preparation to Jemt; Jemt specifies workstation changes and delegates the oligo orders to Ståhl. Computed adapter copying adds TCT to match the full 34-base common InPE2.0 order; InPE1.0 pairs with the native capture handle and the indexed primer pairs with 13 bases of the resulting opposite arm. Reciprocal copying gives fixed P5/P7 termini. The anchor coordinates leave the reported read-mask disagreement visible.",
+      "deferred": [
+        "Source request 203: exact Salmén Nat Protoc 13:2501–2534 capture/first-RT procedure (DOI 10.1038/s41596-018-0045-2) remains subscription-gated; public deposited reads were not sampled.",
+        "Individual native bead barcode and decoder membership, Bridge3/4 nick, USER release boundary and actual index member or acquisition are unassigned. No ordering-document identity established for the bead panel."
+      ],
+      "verification": "Native graph render and sequencing-ends examination of the scratch page."
+    },
+    {
+      "round": "2026-12-20-hdst-salmen-capture",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Endogenous adult mouse olfactory-bulb tissue capture and first-strand bead cDNA as depicted in HDST.",
+      "locations": "Salmén exact version of record Fig. 1b, p. 2513 Reagent Setup, and pp. 2519–2522 steps 27B–45; Vickovic published PMC6765407 Methods bead production and RNA-Seq library preparation and sequencing.",
+      "findings": "The original source supports RNA hybridization to immobilized poly(dT), including the matching olfactory-bulb pretreatment and first-strand SuperScript III workflow. The printed Salmén tissue-optimization oligo corroborates the fixed leader, T7, partial Illumina handle and dT20VN architecture. Its N8 interval belongs to its own preparation. The drawing computes the representative poly(A) contact and carries it into the first-strand state. HDST's published local treatment and bead substrate take precedence. The inherited contact leaves native tail length, the VN register, bead-specific release and downstream stock identities open.",
+      "deferred": [
+        "Individual bead barcode and decoder members, Bridge3/4 nick, native USER end chemistry and actual index member or acquisition."
+      ],
+      "verification": "Verified exact Springer PDF identity and archive manifest, with native graph and focused in-memory readout checks. No sequence reads sampled."
     }
   ],
   "checkpoint_5440_scope": "Native mouse olfactory-bulb path. Kept the inherited library-finishing scope at the actual released HDST precursor."

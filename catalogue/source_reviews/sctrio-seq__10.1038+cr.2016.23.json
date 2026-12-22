@@ -121,6 +121,135 @@
         "finding": "E7370 core kit provides end-prep, ligation and Q5 PCR reagents; adapter and index primers come from separately purchased NEBNext oligo kit. Manual distinguishes tube-supplied and plate-supplied primer options and explicitly defers valid barcode combinations to the corresponding oligo-kit manual. The 2023 revision is later than scTrio 2016 and cannot identify its selected oligo kit, adapter sequence or index member."
       },
       "discovered_from": "paper"
+    },
+    {
+      "id": "guo2013_public_supplement_inventory",
+      "role": "linked_material",
+      "locator": "https://genome.cshlp.org/content/23/12/2126/suppl/DC1",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "scrrbs",
+      "inspection_scope": "Publisher supplemental inventory and Guo 2013 primary Methods references to Supplemental Tables 5 and 6.",
+      "reason": "The publisher lists Supplemental_Figure_Legends.pdf only. The exact journal PDF route returned HTTP 404. Original Table 5 is assigned to a separate validation nested PCR and Table 6 to alignment software. The cached PMC bundle contains figure files and Table 1. Its contents concern comparisons and figure results."
+    },
+    {
+      "id": "methylcode_mecov50_vA",
+      "role": "linked_material",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/methylcode_bisulfite_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "scrrbs",
+      "source_version": "Invitrogen MECOV-50 Version A, 6 March 2007, 25-1015",
+      "inspection_scope": "Original conversion manual pp. 6–7, thermal conversion and on-column desulfonation. Guo supplies the native carrier and elution exceptions."
+    },
+    {
+      "id": "guo2015_standard_adapter_comparator",
+      "role": "other",
+      "locator": "https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Guo et al., Nature Protocols 2015, doi:10.1038/nprot.2015.039",
+      "inspection_scope": "Full-text original mirror, Table 1, index 5 row and Steps 24–31. Matches demonstrated archive termini and ACAGTG register. Comparator recipe uses different cleanups and 25 cycles in the second PCR. The diagram retains the native 22-cycle second PCR. Stock primer assignments remain open."
+    },
+    {
+      "id": "matched_mouse_rrbs_archive",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR2544637",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Official GSM1900052/SRX1298619/SRR2544637 mESC1 RRBS. Analysed byte range 0–2,097,151 of each paired FASTQ, 26,469 complete matched 101-base paired spots. Identical read IDs were required. Opposite insert prefixes reverse complement with at most two differences and adapter offset at least 25.",
+      "finding": "606 and 607 full opposite primer-site observations. 171 exact full P5-side and 118 exact full P7-side observations, from 162 and 110 distinct insert prefixes. Both exact full arms occurred in 115 pairs across 107 distinct inserts. ACAGTG matched in 479 of 485 exact primer-site and six-base-spanning Read 1 records."
+    },
+    {
+      "id": "nebnext_e7370_v1_2015",
+      "role": "linked_material",
+      "locator": "https://www.protocols.io/view/NEBNext-Ultra-DNA-Library-Prep-Protocol-for-Illumi-imsty5.pdf",
+      "source_version": "10.17504/protocols.io.cg5ty5, v1 printed February 10, 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nebnext_e7370_manual",
+      "inspection_scope": "Manufacturer original cover, steps 1–10 and 11–39; verified from the published PDF. Steps 5 and 39 name separate E7350 singleplex and E7335/E7500 multiplex oligos, and steps 9–10 open the hairpin with USER before bead recovery. Same kit family as the study; vendor uses a size-selection example and the native options stay open."
+    },
+    {
+      "id": "nebnext_multiplex_oligos_2024",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5",
+      "source_version": "NEB E7335/E7500 v8.0_6/24",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nebnext_e7370_v1_2015",
+      "inspection_scope": "Official oligo manual pp. 4–6; explicitly printed /5Phos/, hairpin dU, terminal phosphorothioate, common indexed-primer arms and universal primer. Shared model for named historical families only; exact produced lot, oligo set, and index not assigned. Compared all 12 indexed primer orders in each set with the listed six-base read index. In Set 1 the reverse complement of each listed index fills the complete interval between P7 and the common recognition arm. For every Set 2 member, the same six-base index is preceded by two additional member-dependent bases in the ordered primer. The printed E7500 Index 23 order has ATCCACTC between P7 and the common recognition arm, with reported index GAGTGG. The universal primer order agrees with the opposite terminal read-through in selected mouse RNA."
+    },
+    {
+      "id": "nebnext_e7370_february_2013",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf",
+      "source_version": "February 2013, European Patent Office non-patent citation XP055156837",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "discovered_from": "nebnext_e7370_v1_2015",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Ultra DNA standard kit; any authoritative NEB manual suffices. Earlier: Download request 193. The exact legacy PDF redirects to an error page; European Patent Register EP14776848 document history returned HTTP 403. The study names the kit without citing a specific revision. The only captured PDF for this legacy URL is Version 3.0, August 2015, which was recovered and reviewed separately."
+    },
+    {
+      "id": "nebnext_e7370_v3_2015",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20151001044847id_/https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf",
+      "source_version": "NEB E7370S/L Version 3.0, August 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original manual cover, sections 1.1–1.4 and change history. Verified archive SHA-1 base32 HVURLXGU2US3TINJIWNHKRIXYYWA3GJL.",
+        "finding": "The period manufacturer manual applies to the study-named E7370 kit. Adapter and primers came from separate options E7350, E7335, E7500, E7600 and E6609. The options use the same end-prep, ligation and adapter-bearing-DNA handoff before enrichment. No exact revision or oligo lot was cited by Hou. The distinct February 2013 original in request 193 remains a historical version check."
+      }
+    },
+    {
+      "id": "kurimoto2006_amplification",
+      "role": "linked_material",
+      "locator": "https://gene-quantification.de/kurimoto-et-al-single-cell-2006.pdf",
+      "source_version": "Kurimoto et al. 2006, Nucleic Acids Research e42",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "tang2009",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published Methods, cDNA amplification and preparation of labeled cRNA, pp. 2–3, and Fig. 1C.",
+        "finding": "Original defines exonuclease treatment, poly(dA) tailing and reciprocal cDNA amplification. Tang uses its own UP1/UP2 and amine primers and Hou replaces the library finish. The Kurimoto T7/microarray endpoint does not supply the scTrio finishing chemistry."
+      }
+    },
+    {
+      "id": "kurimoto2007_amplification",
+      "role": "linked_material",
+      "locator": "https://gene-quantification.com/kurimoto-et-al-single-cell-2007.pdf",
+      "source_version": "Kurimoto et al. 2007, Nature Protocols 739–752",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "tang2009",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published original Introduction and steps 15–34, 45–54, primer positions and final microarray branch.",
+        "finding": "Corroborates directional amplification and primer handling. Hou delegates cDNA amplification to Tang, whose local primer orders and downstream deviations take precedence. No Kurimoto T7 microarray chemistry is assigned to the selected library."
+      }
+    },
+    {
+      "id": "matched_mouse_rna_archive",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR2544636&result=read_run&fields=run_accession,experiment_accession,sample_accession,library_layout,instrument_model,read_count,base_count,fastq_ftp&format=tsv",
+      "source_version": "Matched mouse scTrio RNA run SRR2544636",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "ENA read-run record SRR2544636 / SRX1298618 / SAMN04125163, with paired original files and Next Generation sequencing metadata.",
+        "finding": "2,206,893 paired spots with 445,792,386 bases give 202 bases per spot. The archive identifies an Illumina HiSeq 2500 run; the study reports 100-base paired sequencing. No separate index files are listed."
+      }
     }
   ],
   "linked_information": {
@@ -136,7 +265,8 @@
       "date": "2026-10-16",
       "locations": "Followed Hou 2016 citations into Tang 2009 full article and Supplementary Table 9, Guo 2013 scRRBS, Tang 2010 detailed protocol, all thirteen Hou supplement files, and NEB E7370 official manual; ran source-bundle oligo scrapers",
       "finding": "Inherited oligos and reaction order were recovered; exact scTrio-selected NEBNext oligo kit/index and scRRBS premethylated adapter remain unsupported. The later E7370 manual cannot establish the historical kit selection. First-reader checks of newly recovered originals remain open."
-    }
+    },
+    "notes": "GSM1900052 explicitly invokes Guo 2013 for single-cell RRBS; its nested-PCR and bulk references are out of scope. The sampled mouse RRBS archive supports the inferred P5/P7 termini and ACAGTG index interval of the selected run. The historic E7370L configuration and RNA termini remain open."
   },
   "missing_claims": [
     {
@@ -145,7 +275,7 @@
       "evidence": "Tang UP1/UP2 and amine-blocked derivatives were recovered from the original 2009 supplementary table and the full article is browser-readable. Exact scTrio-selected NEBNext oligo kit/index and scRRBS premethylated adapter still require two complete source passes and historical kit evidence."
     }
   ],
-  "conclusion": "The defining paper, publisher supplement set, scRRBS predecessor, Tang 2009 original and Table 9, Tang 2010 detailed protocol, and later E7370 manual have independent source passes where recorded. Tang’s historical SOLiD adapter is not scTrio’s later Illumina adapter; exact NEBNext oligo kit/index and scRRBS premethylated adapter remain blocked.",
+  "conclusion": "The paired mouse transcriptome archive and matching E7500 Index 23 order now support the inferred RNA ends. The RNA and RRBS remain distinct end models. Exact historical lots and run setup remain open. The August 2015 E7370 original was recovered; the earlier February 2013 guide remains a separate access item.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -263,6 +393,87 @@
       ],
       "scope": "Bounded native analytical route and local fallback review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "matched-deposit-library-end-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected endogenous mESC1 RRBS end inference. The RNA scope is catalogue and run metadata only.",
+      "locations": "New source follow-up Guo publisher DC1 supplement inventory, Invitrogen MethylCode MECOV-50 Rev A pp. 6–7, Guo 2015 full published original Table 1 and steps 24–31. Earlier verified Hou Methods lines 154, 158, 170–174 and Guo 2013 Methods lines 103–113 delimit direct procedural inheritance. Matched GEO/ENA read evidence recorded separately.",
+      "findings": "The selected RRBS archive preserves full paired adapter read-through. Both exact complete candidate arms occur in the same 115 pairs across 107 distinct prefixes. The source-qualified model traces premethylated compatible adapters from the dA-tailed fragment through bisulfite U, desulfonated recovery, both PCRs and the retained inferred P5/P7-ended sequencing duplex. The reported PE100 and deposited 101-base mates have distinct provenance. The native RNA branch remains open.",
+      "deferred": [
+        "Native E7370L oligo choice and historically appropriate manual repair; older manual independently listed in request 193. No public RNA reads sampled.",
+        "Actual RRBS PCR oligo orders and primer sites, actual acquired index read. No new required unavailable source verified."
+      ],
+      "verification": "Eight native checks, pairing clean, RRBS contacts 2/2 visible, only independent RNA endpoint remains at the end gate.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Historical oligo and sample assignments follow original methods and separate positive archive evidence."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-rna",
+      "reviewer": "bounded-sctrio-ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Hou et al. Methods, PMC4783472 lines 154–166; original NEB E7370 v1 2015-02-10 Protocols.io steps 1–10 and 11–39; NEB E7335/E7500 v8.0_6/24 pp. 4–6. Earlier Guo and Tang library reviews retained.",
+      "oligo_scraper": "Ran bundle scraper; reviewed inherited printed Tang UP1/UP2 and NH2 body assignments and the four published bisulfite QC orders. The 2015 core-kit protocol names separate oligo stocks, and the later named oligo guide supplies an explicit compatible E7335/E7500 reference.",
+      "findings": "Replaced the postpublication vendor route as primary worked comparator with the 2015 E7370 guide and separate multiplex oligo reference. Kept comparable end-prep, ligation and recovery visible and added reference PCR product to its folded sequence contacts. The open RNA route now starts from copied cDNA rather than sheared placeholder DNA. Nuclear RRBS conclusions remain independent. Modeled E7335 and E7500 in separate folded products because their ordered indexes differ by the two member-dependent E7500 flanking bases. Both preserve the shared full P5 and P7 ends in their conditional products.",
+      "deferred": [
+        "February 2013 E7370 manual XP055156837, shared request 193. The exact protocol edition and oligo lot/specificity remain open.",
+        "Actual RNA P5/P7 termini, historical adapter/primer set and index acquisition. No new RNA reads sampled during this pass."
+      ],
+      "scope": "Hou et al. 2016 endogenous mammalian transcriptome library route and its independent RRBS endpoint.",
+      "verification": "Scratch native suite passes 13 checks, independent page renders with zero pairing issues. The open ends gate still requires review only for the true RNA-derived library."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "NEB E7370S/L August 2015 version 3.0 §§1.1–1.4; Kurimoto 2006 Methods and Figure 1; Kurimoto 2007 relevant cDNA preparation and amplification sections.",
+      "oligo_scraper": "Previous recorded bundle screens and exact Tang primer tables reviewed. Updated archive will be screened for the recovered references.",
+      "findings": "Before reading FASTQs, verified the bounded procedural-source chain for the selected single-cell mESC RNA library. Hou Methods describe cytoplasmic prep, delegate amplification to Tang 2009, specify Covaris, E7370 and 100-base paired sequencing. Tang 2009 and 2010 original RT/amplification and kit-local divergences were checked in earlier recorded passes. Kurimoto 2006/2007 support the upstream precedent and their distinct T7/microarray endpoint is inapplicable. The period NEB E7370L/S v3 original corroborates the local library path and different separately sold adapter options. The contemporaneous February 2015 protocol was previously reviewed. RRBS and bulk-specific procedural citations are outside this selected RNA library. The uncited February 2013 manual is a distinct historical comparator, still requested for DR-seq. ENA reports the matching RNA sample and 202 bases per paired spot, with trimming and index files unassigned.",
+      "deferred": [
+        "Exact stock, PCR primer order and acquisition cycle-mask verification."
+      ],
+      "scope": "Selected mESC scTrio RNA branch only. No absence claim.",
+      "verification": "Recorded prior to inspecting paired FASTQ data. Verified exact original identities and archive manifest."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "NEB E7335/E7500 v8.0_6/24 original, product diagrams and pp. 4–6 (printed E7500 Index 23/universal orders); selected endogenous mouse RNA deposit GSM1900051/SRX1298618/SRR2544636.",
+      "oligo_scraper": "Checked the source hits and printed Index 23 ATCCACTC/ GAGTGG and universal order directly.",
+      "findings": "Sampled the first 4,194,304 compressed bytes of each ENA mate (HTTP 206). 51,070 and 45,491 complete 101-base reads yielded 45,491 paired identifiers. Required both canonical 19-base TruSeq read-through motifs to start at the same offset after a reverse-complement inner insert of at least 24 bases. 93 pairs met that criterion. Ten recovered Read 1 tails carried GAGTGGAT followed by ATCT, with one extending 23 of 24 bases into the P7 complement. Three Read 2 tails reached the end of the full 25-base nonoverlapping P5 complement after the Read 1-site complement. The paired source evidence selects a compatible E7500 Index 23 family product and its matched distinct P5 and P7 ends. The final P7 base is supported by the printed Index 23 primer order. The six-base index and two flanking bases remain distinct; actual index cycles are unassigned.",
+      "scope": "Selected endogenous E7500-compatible RNA library and the independently modeled RNA versus RRBS branch. Actual ordered historical lots, per-run chemistry conditions, and exact cycle mask remain open.",
+      "deferred": [
+        "Exact historical oligo lot and index acquisition.",
+        "The separate February 2013 E7370 manual remains request 193."
+      ],
+      "verification": "Both sequencing-end gates, 13 native checks, zero pairing findings and source-review schema validation."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "scRRBS two-round PCR primer inputs",
+      "locations": "Guo 2013 PMC3847781 JATS Methods line 105; Guo 2015 Nature Protocols nprot.2015.039 article page (full text paywalled, not read)",
+      "findings": "Guo 2013 names no PCR primers. Replaced unassigned primer inputs with inferred Illumina P5/P7 terminal primers; round 1 StrandPCRGeometry contact of P7 on the converted strand, round 2 exact geometry; removed PCR_PRIMER_EXCEPTIONS.",
+      "deferred": [
+        "Guo 2015 Nature Protocols Table 1 (QP1/QP2) unread: publisher full text not accessible in this pass."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "nebnext_e7370_february_2013=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

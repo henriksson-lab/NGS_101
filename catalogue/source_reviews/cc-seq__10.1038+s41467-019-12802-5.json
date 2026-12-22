@@ -135,7 +135,7 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence."
+    "i7 index member/width and index cycles not reported in the published Methods; shown as an unassigned NEBNext index window. No claim of publication absence."
   ],
   "missing_claims": [],
   "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
@@ -299,6 +299,19 @@
       ],
       "verification": "Twenty native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The remaining source hold precludes restoration. Research-note expansion passes.",
       "oligo_scraper": "Fourteen candidates in three cache files. Primary Table 5 orders and Fig. 1a,d support the local end assignment; existing P5 reporting exception stays scoped."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Hold native_cc_library_geometry: Ultra II revision, PCR oligo stock, sequencing-primer contacts, mate and index cycles",
+      "locations": "Published PMC6813358 Methods lines 217–225 (end repair/ligation, PCR and size selection, deep sequencing); MOESM1 Supplementary Table 5 adapters. MOESM4 is the Source Data workbook for blot figures (main line 348), not chemistry.",
+      "findings": "Custom P5 core equals the TruSeq Read 1 sequence and custom P7 core equals the NEBNext/TruSeq Read 2 arm (computed). Methods: NEBNext Ultra II PCR step with universal primer (P5 end) and indexed primers (P7 end); MiSeq v3 PE75 or NextSeq 500 v2 PE42. Under the 2026-12-20 standard-vendor-chemistry rule the Ultra II revision is not required; NEBNext Universal/Index primers and standard Illumina Read 1/Read 2/Index 1 primers are drawn as inferred. Hold covered as modelled at the PCR step. The i7 member and width and index cycles are not reported and remain declared unassigned (unassigned_roles); the 42-base NextSeq layout is drawn and the 75-base MiSeq alternative stated.",
+      "deferred": [
+        "i7 index member/width and index cycles not reported (Methods lines 221–225)."
+      ],
+      "oligo_scraper": "scrape_primers.py run 2026-12-21: 14 hits, all the Table 5 P5/P7 adapter strands and main-text duplicates; no PCR or index primer sequences printed."
     }
   ],
   "independent_implementation_recheck": {

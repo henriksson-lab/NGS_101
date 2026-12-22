@@ -22,11 +22,11 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13509204/bin/NIHMS2201910-supplement-8.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "ActualsameJATS SD8 caption identifies TableS7 primers/ligationlinkers/DNAbarcodesequences; originalXLSX not acquired, sourcehostTDM/challengecooldown. Not an inspected table.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actualstandard-source route TDM/challenge/cooldown blocked; original notacquired/read. No source-absence conclusion."
+      "reason": "Superseded: NIHMS2201910 supplement 8 is the author-manuscript copy of Table S7. The published Table S7 workbook (mmc8.xlsx) is on disk and read as oligo_table_publisher; published version first."
     },
     {
       "id": "oligo_table_publisher",
@@ -127,6 +127,15 @@
       "source_version": "Official SRA SRX31223592 full XML",
       "inspection_scope": "Experiment title, paired layout, instrument and run list for mouse-brain replicate 1 RNA (GSM9320917). The archive did not report populated read length statistics.",
       "discovered_from": "main"
+    },
+    {
+      "id": "published_cell_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.cell.2026.07.039",
+      "source_version": "Spatial Hi-C-RNA, Cell (2026), version of record incl. STAR Methods",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Not on disk. The PMC copy is the author manuscript, which does not substitute for the paywalled version of record (user decision 2026-12-20). Automated Elsevier routes are blocked or challenge-prone; requires a user/institutional download. Listed in the wave-4 download list."
     }
   ],
   "bounded_checks": [
@@ -214,6 +223,18 @@
       ],
       "oligo_scraper": "Defining bundle rescanned. Previously checked Table S7 orders retained.",
       "verification": "41 native checks; private build; structured readout before three open Hi-C reactions and a separate RNA workflow; one graph hold; visible sequence and zero pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage of unavailable sources",
+      "locations": "MANIFEST.tsv; PMC XML supplementary-material captions (supplement 8 = Table S7); mmc8.xlsx on disk",
+      "findings": "The unavailable NIHMS oligo table is superseded by the published Table S7 (mmc8). The defining text read so far is the PMC author manuscript; the Cell version of record (STAR Methods) is needed and not on disk. mixture_limits hold and placeholder-only outputs not addressed. Protocol stays disabled.",
+      "deferred": [
+        "https://doi.org/10.1016/j.cell.2026.07.039 (version of record)"
+      ]
     }
   ],
   "linked_information": {

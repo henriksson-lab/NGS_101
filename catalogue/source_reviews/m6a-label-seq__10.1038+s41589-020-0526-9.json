@@ -14,10 +14,16 @@
       "id": "source2",
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41589-020-0526-9",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent. Official rendered Figure 5g separately accessible and identifies the QRICH1 site and motif.",
-      "reason": "Published main subscription preview: abstract661 and supplement labels1515–1535 read; full core Methods unavailable, not absent."
+      "inspection_scope": "Full main Methods (PDF text lines 2459–2680): probe/RT assay, RIP assay, feeding, LC-MS/MS, a6A-RIP and its post-chemical treatment, m6A-seq, Library preparation and next-generation sequencing, preprocessing and mutation analysis. Earlier subscription-preview HTML remains on disk and is superseded for Methods.",
+      "source_version": "Published version of record, Nature Chemical Biology 16, 887–895 (August 2020), 18-page PDF; local copy s41589-020-0526-9_main.pdf (md5 34f130d13ca6eec54968ca8b6a41d4d4), retrieved 2026-12-20 via institutional access",
+      "pass_1": {
+        "reviewer": "disabled-reenable-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Main PDF Methods: a6A-RIP and its post-chemical treatment; HIV enzyme-mediated RT misincorporation (iodination recipe); RIP assay (antibody, protein A beads, a6ATP elution, isopropanol precipitation); Library preparation and next-generation sequencing; Mutation analysis",
+        "finding": "20 µg a6A mRNA fragmented to 100–300 nt; 5 µg per a6A-RIP with Agrisera anti-i6A AS09 415, protein A beads and a6ATP elution at the RIP-assay ratios; NaOAc/isopropanol/glycogen precipitation. 50 ng IP RNA to the a6A library; 100 ng in 26 µL treated with I2/KI (37 °C 0.5 h), Na2S2O3 quench, Na2CO3 pH 9.5 (37 °C 0.5 h) to cyc-A; 50 ng cyc-A RNA to the mutation library. Libraries: Illumina TruSeq Stranded mRNA kit with some modifications; RevertAid replaces SuperScript II for input/IP libraries and HIV RT (Worthington) for treated IP. HiSeq X10 PE 2×150. Sites called at mismatch difference ≥5% and FC ≥3 versus a6A-RNA. Only analytical FAM primers and probe sequences are printed; no study-specific library oligo, index family or member is given. Ref. 37 is cited for probe synthesis; the iodination recipe is stated in full, so it is not needed procedurally. Ref. 47 concerns the separate m6A-seq comparison."
+      }
     },
     {
       "id": "qrich1-reference",
@@ -30,13 +36,14 @@
     {
       "id": "protocol_2022_native_readout",
       "role": "detailed_protocol",
-      "locator": "https://www.sciencedirect.com/science/article/pii/S2666166721008029",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8760545.1/PMC8760545.1.xml",
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published same-group STAR Protocols follow-on, PMC8760545, pp. 16–18 library preparation and next-generation sequencing",
       "inspection_scope": "Defining Nature Chemical Biology SI Fig. S4; exact later original library preparation and acquisition section. The later native-RNA measurement protocol identifies NEB E7760/E7765 §5 after the first-strand branch, with a study-specific substitution in first-strand synthesis. This scopes the later readout recipe and leaves the 2020 production preparation and individual adapter orders unassigned.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "reason": "Later same-group protocol (NEBNext Ultra II Directional); a comparator only. The 2020 VOR names the TruSeq Stranded mRNA kit, so the later recipe is not applied to the defining libraries."
     },
     {
       "id": "archive_srx8158973",
@@ -124,19 +131,29 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/m6a-label-seq__10.1038+s41589-020-0526-9-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "8 native checks; private build; structured readout ahead of 3 retained reactions; 11 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the final-main-Methods hold; rebuild the published HEK293T route",
+      "locations": "Published VOR main PDF Methods (lines 2459–2680); STAR Protocols PMC8760545 (fetched via pmccloud row; comparator); matched SRX8158973",
+      "findings": "Graph now follows the VOR Methods: fragmentation, RIP, a6ATP elution, precipitation, 50/100 ng allocation, iodination/quench/cyclization, and per-arm TruSeq Stranded mRNA library (random priming, RevertAid/HIV first strand, dUTP second strand, dA-tail, TruSeq adapter ligation, PPC PCR). Adapter/primer bases INFERRED from Illumina templates for the named kit under the 2026-12-20 standard-vendor-chemistry rule; index family/member and the kit-step modifications for prefragmented IP RNA remain open. No published discrepancy found.",
+      "deferred": [
+        "Input library route (RevertAid TruSeq, peak calling) not drawn; terminal UNRESOLVED.",
+        "Kit edition, adapter index family and members; nature of the unspecified \"some modifications\" beyond the RT enzyme."
+      ],
+      "oligo_scraper": "scrape_primers on main PDF text: 3 hits, all analytical (FAM RT primer/ladders, probe fragment); none is a library oligo.",
+      "verification": "10 native checks pass; require_publishable passes; ends gate passes; contacts visible for both libraries; protocol audit 0 findings; lint_pairing 0; PCR audit 2 explicit exceptions; presentation flow 0 rows."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Capped selected-source review only; named deferred material and actual retrieval limitations retained. Not complete linked-source or absence audit."
+    "notes": "VOR Methods read in full. Procedural delegates: Illumina TruSeq Stranded mRNA kit (standard vendor chemistry, no exact revision needed per 2026-12-20 rule); ref. 37 (probe synthesis, not procedural for the library route); ref. 47 (separate m6A-seq comparison, out of scope). Not an absence audit."
   },
   "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://www.nature.com/articles/s41589-020-0526-9",
-      "why": "Actual published main response is subscription preview; full core preparation Methods needed. Published SI31workflow positive, not enough for complete recipe."
-    }
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round30",
     "date": "2026-10-30",

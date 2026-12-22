@@ -455,6 +455,19 @@
         "Historical motor kit selection and occupied contact, complete cited Akron protocol and selected depletion-probe composition remain open. No raw reads sampled."
       ],
       "verification": "16 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "scope": "Hold 'pending' (Akron-seq protocol and nanopore motor interface)",
+      "locations": "Published TERA-Seq Methods JATS lines 61-71 and Results 133/163/179 (reference 43 delegation); Europe PMC lookup for 10.1038/s41596-019-0151-9; publisher PDF attempt; fetched Nature Protocols MOESM1 (Reporting Summary only).",
+      "findings": "The published Methods delegate DNase treatment, rRNA/small-RNA subtraction and streptavidin enrichment to reference 43 (Ibrahim et al. 2019 Nature Protocols, Akron sequencing). It is not in PMC or Europe PMC, and the publisher page is paywalled from this network. Only its Reporting Summary was retrievable. The hold stays. The ONT SQK-RNA002 motor adapter is standard vendor chemistry, so it no longer needs a revision match, but the delegated depletion protocol blocks the hold.",
+      "deferred": [
+        "Ibrahim et al. 2019 Nat Protoc 10.1038/s41596-019-0151-9 full text (manual or interactive browser retrieval)"
+      ],
+      "documents": 1,
+      "verification": "No model change; protocol stays disabled."
     }
   ],
   "implementation_review": {

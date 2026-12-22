@@ -95,6 +95,22 @@
       "relevance": "relevant",
       "source_version": "Publisher Cell article mmc1, Tables S1 and S2.",
       "inspection_scope": "Comparative signal evaluation and rebinding-location assessment. The exact Extended Experimental Procedures is a distinct original."
+    },
+    {
+      "id": "published_extended_procedures",
+      "role": "supplement",
+      "locator": "https://www.cell.com/cell/fulltext/S0092867411013511",
+      "original": "https://www.cell.com/action/showPdf?pii=S0092867411013511",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Version-of-record Supplemental Information (Extended Experimental Procedures, Figures S1-S7). Automated pdf: fetch returned HTTP 403 and cell.com serves a challenge page (2026-12-20); ScienceDirect mmc1 holds only Tables S1-S2. The NIHMS338311 author supplement is not accepted as a substitute.",
+      "pass_1": {
+        "reviewer": "w3_07_dna",
+        "date": "2026-12-20",
+        "locations": "Retrieval attempt only",
+        "finding": "Unavailable to automated retrieval; interactive browser download required."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -235,6 +251,21 @@
       ],
       "verification": "Thirteen native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
       "oligo_scraper": "Defining cache returned one candidate; exact recovered legacy DOC scan returned eight candidate rows in one text conversion. Separate mmc1 comparative tables scan returned no candidates."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "w3_07_dna",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Graph hold native_solid_library_sources: native SOLiD seals, PCR contacts, run preparation and programmed cycles.",
+      "locations": "NIHMS338311 Extended Experimental Procedures steps 1-15 (lines 231-257): adapter, extension primer and PCR primer orders with 5-prime end states; SRA044886 metadata (efetch of five experiments, saved as sra-SRA044886-full.xml): SRX098242/SRR346400 35-base F3 with 4-base Reb1 replicate barcodes, SRX098212 barcoded paired run.",
+      "findings": "Seals follow from printed 5-prime states (P2 long-strand seal, phi29 nick repair, P1 seal at the lambda 5-prime phosphate with open partner nick). Both PCR contacts are computed from the printed primers. Run preparation is standard SOLiD vendor chemistry. Deposit gives the 35-base layout and replicate barcodes absent from the printed adapters: declared as SourceDiscrepancy; replicate 2 barcode position inferred.",
+      "deferred": [
+        "Published Cell Supplemental Information (Extended Experimental Procedures), https://www.cell.com/cell/fulltext/S0092867411013511 (doi:10.1016/j.cell.2011.11.013): automated retrieval returned HTTP 403/challenge on 2026-12-20; the NIHMS338311 author supplement cannot substitute for the version of record (2026-12-20 user rule). Needs an interactive browser download.",
+        "Barcoded P1 adapter orders and the replicate 1 P2-side barcode construction are not published; recorded as open, placement inferred."
+      ],
+      "verification": "Native selftest 15/15, protocol audit 0 findings, lint_pairing 0, PCR primer audit assigned, source-oligo guard 4 checked 0 failed, ends gate passes. Hold kept: require_publishable fails on the unread published Extended Experimental Procedures, so no data-protocol-complete marker.",
+      "oligo_scraper": "Printed orders transcribed and checked by the source-oligo guard."
     }
   ],
   "independent_implementation_review": {

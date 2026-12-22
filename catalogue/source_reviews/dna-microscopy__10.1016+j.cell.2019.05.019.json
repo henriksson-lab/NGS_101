@@ -8,7 +8,7 @@
       "locator": "https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e1–e4 (Bead-plate reaction chambers, Cell seeding, In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1A/D (PDF page 25). Figure S1D was inspected at higher resolution for the RT footprint, overlap-join order and reverse post-amplification oligo label. Its rev-ill-214 label and the STAR Methods rev-ill-X label are both shown on the public workflow. Tables S1–S6 are recorded separately below.",
+      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e1–e4 (Bead-plate reaction chambers, Cell seeding, In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1A/D (PDF page 25). Figure S1D was inspected at higher resolution for the RT footprint, overlap-join order and reverse post-amplification oligo label. Its rev-ill-214 label and the STAR Methods rev-ill-X label are both shown on the public workflow. Tables S1–S6 are recorded separately below. The 2026-12-19 bounded pass verified both fixed flow-cell arms in the rendered post-amplification panel and reconciled the schematic recovery primer label with the final sample-indexing method.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5440",
         "date": "2026-12-06",
@@ -83,96 +83,114 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-6.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_7",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-7.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_8",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-8.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_9",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-9.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_10",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-10.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_11",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-11.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
     },
     {
       "id": "linked_si_12",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6697087/bin/NIHMS1531916-supplement-12.pdf",
       "availability": "unavailable",
+      "relevance": "not_relevant",
+      "reason": "Historical associated author-manuscript attachment. The repository reported a download gate on that archive version. The available publisher version of record and its published Tables S1–S6 control the selected workflow. File-by-file equivalence has not been assigned."
+    },
+    {
+      "id": "turchaninova_oe",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1002/eji.201343453",
+      "availability": "unread",
       "relevance": "relevant",
-      "reason": "Actual main-JATS-linked original; standard fetch reports PMC download gate/not in Cloud TDM bucket. Candidate part of collection containing required TablesS1/S2; generic printed JATS labels do not establish individual table mapping or each file chemistry. No original opened or absence conclusion."
+      "discovered_from": "published_main",
+      "reason": "The article attributes overlap extension and recovery-PCR interference strategy to this original. The selected oligo orders and their roles are specified locally in Tables S1/S2 and STAR Methods. Original component-method review deferred at the three-original cap. 2026-12-20 triage: still needed (user download requested): Turchaninova 2013 Eur J Immunol (10.1002/eji.201343453) not in PMC; overlap-extension predecessor original needed for the delegated-method check."
+    },
+    {
+      "id": "xu_hydrogel",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nmeth.3955",
+      "availability": "available",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/dna-microscopy__10.1016+j.cell.2019.05.019/PMC5007149_PMC5007149.pdf; Xu 2016 Nat Methods author manuscript (PMC5007149) and supplement fetched 2026-12-20 via pmccloud; read the in-gel amplification sections. Earlier: The article cites this original for in-gel amplification and diffusion control. The selected local formulation is in STAR Methods. Original component-method review deferred at the three-original cap."
     }
   ],
   "bounded_checks": [
@@ -218,11 +236,61 @@
         "Exact final rev-ill-X body, selected index bases and native cycle coordinates."
       ],
       "verification": "Original source review, actual joined and retained graph input assertions, fresh builds and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-end-source-pass",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected mammalian ACTB–GAPDH fourplex route, sample 1 (i388), final recovery PCR, indexing, cleanup and paired-end readout.",
+      "locations": "Cell version of record STAR Methods pp. e3–e4, Library preparation and Sequencing; rendered Figure S1D, PDF page 25, post-amplification panel; published Table S1, sample 1 run lengths and orientation; published Table S2, SBS3LC, rev-ill-214 and for-ill-sbs3.",
+      "findings": "The recovered duplex supplies the 17-base for-ill-sbs3 and 34-base SBS12 contacts. Figure S1D shows a P7 arm and SBS12 in the post-amplification topology. STAR Methods assigns rev-ill-214 to recovery PCR and rev-ill-X to final PCR and places eight index bases 5′ of SBS12. The inferred final reverse-primer family uses the fixed arms and reserves the actual i388 index. The displayed indexing PCR produces the same P5/P7-ended concatemer sequenced after cleanup and includes both read contacts plus compatible i7 priming.",
+      "deferred": [
+        "Exact i388 oligo member and transcript/stagger intervals needed for full UMI/UEI cycle assignment.",
+        "Directly cited overlap-extension/interference and hydrogel originals. No public reads sampled before procedural source review."
+      ],
+      "verification": "13 native checks, three assigned PCRs, zero graph or pairing findings, all three open read contacts and sequencing-end audit pass.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Verified fixed contacts and order labels against the three selected originals."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_A",
+      "date": "2026-12-20",
+      "scope": "Visible PCR-geometry limitation saying primer placement is unresolved",
+      "documents": 3,
+      "locations": "Weinstein et al. Cell 2019 STAR Methods Library preparation (PMC6697087 lines 224-226); Table S1 (mmc1) sample 1 rows; Table S2 (mmc2)",
+      "findings": "All primers are printed in Table S2; the limitation is the unprinted transcript and stagger intervals of Figure S1D, now stated precisely. Table S1 gives the sample 1 barcode name i388 without its bases, so the rev-ill-X i7 stays N.",
+      "deferred": [
+        "Sequence of barcode i388 is not printed in Table S1/S2 or STAR Methods."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Bounded public-read check for the i388 i7 index",
+      "locations": "ENA PRJNA487001 run list (SAMPLE1-5, NextSeq 550, paired)",
+      "findings": "Deposit is demultiplexed with renamed headers and 103+151 base reads that end in the transcript/UMI concatemer, far from the P7 index end; the i388 bases cannot be recovered from reads. Not printed in Table S1/S2 or STAR Methods.",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "turchaninova_oe=A; xu_hydrogel=C",
+      "documents": 0,
+      "deferred": [
+        "turchaninova_oe: still needed (user download)",
+        "xu_hydrogel: available, unread"
+      ]
     }
   ],
   "linked_information": {
     "result": "blocked",
-    "notes": "The publisher Tables S1–S6 are now identified by printed captions and read in the stated scope. Unavailable NIHMS links below the publisher sources record the historical manuscript fetch route. Directly cited overlap-extension/interference and hydrogel originals remain deferred."
+    "notes": "The published article and Tables S1–S6 are available in the recorded scope. The historical manuscript attachment gate is outside the published-route scope. The relevant component-method originals are individually tracked as deferred. The exact i388 order and complete cycle offsets remain open questions."
   },
   "missing_claims": [],
   "pending_sources": [

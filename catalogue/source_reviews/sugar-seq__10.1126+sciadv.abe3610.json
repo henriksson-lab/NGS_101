@@ -17,7 +17,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Exact supplementary-material URL inpublishedJATS;one declared standardfetch attempted. Figure-onlyPMC ZIP not mistaken for chemistry supplement.",
-      "reason": "Standardget_sources declaredDC1.html retrievalreturnedHTTP403;no guessed filename or challenge bypass."
+      "reason": "JATS DC1 pointer (http://advances.sciencemag.org/cgi/content/full/7/8/eabe3610/DC1) and the current publisher route https://www.science.org/doi/suppl/10.1126/sciadv.abe3610/suppl_file/abe3610_sm.pdf both returned HTTP 403 (2026-12-21). PMC7895430 and Europe PMC carry only figure images. Listed for user download."
     },
     {
       "id": "chromium_vdj_cg000186_reva",
@@ -157,6 +157,20 @@
         "The DC1 chemistry access hold remains. BioStudies returned no attachment paths and the PMC retrieved ZIP only contains article figures. The source 5′/combined workflow and deposit 3′/separate processing descriptions differ, leaving historical kit, primer and block role assignments open. No raw reads sampled."
       ],
       "verification": "12 native checks, direct private build and notes render, structured readout before 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_15",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Unavailable-source triage for publication.",
+      "locations": "MANIFEST.tsv, Europe PMC search, catalogue/extra_sources.tsv retrieval rows.",
+      "findings": "Retried the published supplement through the science.org suppl_file route (HTTP 403) and checked Europe PMC (figures only). The 10x guide and CITE-seq staining sources are standard/available; the published SM remains a relevant unread source, so the protocol stays held. Ends gate also fails: GEX and TCR branches are opaque kit steps and the feature library ends are placeholders.",
+      "deferred": [
+        "JATS DC1 pointer (http://advances.sciencemag.org/cgi/content/full/7/8/eabe3610/DC1) and the current publisher route https://www.science.org/doi/suppl/10.1126/sciadv.abe3610/suppl_file/abe3610_sm.pdf both returned HTTP 403 (2026-12-21). PMC7895430 and Europe PMC carry only figure images"
+      ],
+      "oligo_scraper": "No new chemistry source retrieved; scraper not rerun.",
+      "verification": "tools/get_sources.py --slugs run; no model change."
     }
   ],
   "linked_information": {

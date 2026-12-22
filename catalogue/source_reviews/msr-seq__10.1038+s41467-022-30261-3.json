@@ -1,209 +1,223 @@
 {
-  "dir": "msr-seq__10.1038+s41467-022-30261-3",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/PMC9072684.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publishedmain49–65/165–203/301; actualFig1 PDFp3; CMC315 meaning context only, not merged preparation.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/41467_2022_30261_MOESM8_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "ActualSupplementaryData5 originalmodifiedCHO/L2/PCR ordering sheets; read1/read2 and3nt/4nt families kept separate.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/41467_2022_30261_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "ActualSI1Figure1 controls/caption includingrU-versusdT oxidation, on-beadRT/CIP and optional branches.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "neb-q5-m0491",
-      "role": "vendor",
-      "locator": "https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Vendor M0491 current hosted PCR component table and generic thermocycling instructions. Consistent with separately supplied enzyme, buffer, dNTP and primer recipe. Study-specific program controls. Exact historical instructions not established; no new values imported."
-    },
-    {
-      "id": "thermo_vilo_man0015862",
-      "role": "vendor",
-      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIV_VILO_master_mix_UG.pdf",
-      "source_version": "Thermo MAN0015862 SuperScript IV VILO manufacturer guide, stock class only",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source_0",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5220",
-        "date": "2026-12-06",
-        "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
-        "finding": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "geo_standard_shortrt_15700",
-      "role": "linked_material",
-      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE198nnn/GSE198441/soft/GSE198441_family.soft.gz",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source_0",
-      "inspection_scope": "GSM5946907 HEK293T no-stress total RNA, no chemical treatment, short RT and no demethylation, archival HiSeq 4000, Read 2 mapping and SRX14439707 link."
-    },
-    {
-      "id": "srx14439707",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX14439707&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_standard_shortrt_15700",
-      "inspection_scope": "SRR18302291 supplies two fixed 100-base mates in the standard no-treatment short-RT preparation."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-6580",
-      "reviewer": "checkpoint_6580_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Baseline human MSR-seq paired acquisition and mapping",
-      "locations": "Published Nature Communications PMC9072684 Methods lines 301 and 315",
-      "findings": "Model both mates acquired and mark selection of the barcode-leading mate for mapping, with sample-specific role. Distinguish the fixed paired 100-base lengths of the separate rRNA-modification workflow.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Baseline sample-specific mapped mate, baseline cycles and unresolved geometry remain open."
-      ],
-      "verification": "Targeted suite and private page built."
-    },
-    {
-      "round": "post-6220",
-      "reviewer": "checkpoint_6220_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Baseline L2 degenerate identifier scope",
-      "locations": "PMC9072684 CMC read processing line 315 and published Supplementary Data 5 MOESM8 worksheet Read 2 4 nt Barcode primers lines 45–60",
-      "findings": "Account for the degenerate_meaning item at the actual L2 reagent. The baseline Read 1 hexamer increases diversity; the Methods report a UMI in the separate CMC readout.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "selected_reference: observed study sample, capture barcode and PCR index selections and occupied native sites. Other source inventory obligations remain."
-      ],
-      "verification": "Suite (15), private preview, visible reaction sequence and graph gate"
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-39",
-      "reviewer": "targeted_owner_round39",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "Published selected originals only; source investigation closed before implementation, not a complete chemistry/source/absence audit.",
-      "locations": "Publishedmain49–65/165–203/301; actualFig1 PDFp3; CMC315 meaning context only, not merged preparation.; ActualSupplementaryData5 originalmodifiedCHO/L2/PCR ordering sheets; read1/read2 and3nt/4nt families kept separate.; ActualSI1Figure1 controls/caption includingrU-versusdT oxidation, on-beadRT/CIP and optional branches.",
-      "findings": "Actual source-defined physical preparation and modified library oligo roles read; no source absence, precursor constructor or modern kit defaults inferred. See note for selectedbranch and source discrepancies.",
-      "deferred": [
-        "Full product molecules and actual sampleCHO/index pairings/read landing; complete native hairpin/RNA occupied geometry.",
-        "Optionalperiodate/β-elimination/CMC/AlkB/overnightRT/mRNA branches not merged; CMC-specificN6UMI meaning not automatically transferred.",
-        "HistoricalSSIVVILO/vendor internals ordinary unread; actual same master components do not establish whole occupied substrate/product."
-      ],
-      "oligo_scraper": "Mandatory bundle scan completed; source orderings verified against selected original library tables, unrelated analytical/alternative oligos not assigned to selected library.",
-      "verification": "15focusedPASS including4wholemodifiedoriginalworkbookorders and completeCHOmodeledpolymer/tokencomparison; sourceguard2exact0fail/1internalbiotindT-nucleotideexception/1unrepresentedN6L2input. Chemistry29unresolved0contradictory. Independent selected implementation peer pending."
-    },
-    {
-      "round": "2026-12-03-notes-holds",
-      "reviewer": "protocol-curation-pass",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Selected first ligation and on-bead RT, and an initial manufacturer-source equivalence check for the delegated PCR.",
-      "locations": "Main Figure 1 PDF page 3 and general MSR-seq Methods; Data 5 Read2 four-base capture hairpin and custom PCR table; NEB M0491 current PCR component table and generic program.",
-      "findings": "Sequence-bearing first ligation, CIP dephosphorylation and selected RT extension rendered. Visible conflict notice reconciles Results hydroxyl wording with deoxy-acceptor experiment and later DNA-end paragraph.",
-      "deferred": [
-        "Exact historical Q5 instructions; read landing, actual sample barcode/run pairing and whole product geometries; product-specific SuperScript IV VILO guide and preparation details not reviewed in this capped pass."
-      ],
-      "oligo_scraper": "Available bundle rescanned, selected CHO sequence checked against source Data 5 modified ordering.",
-      "verification": "15 protocol self-tests, private HTML build, visible-sequence gate and pairing lint passed."
-    },
-    {
-      "round": "post-5220",
-      "reviewer": "bounded-source-review-5220",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
-      "findings": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned.",
-      "deferred": [
-        "Exact study lot and verification of the occupied CHO geometry. No additional primer occupancy inferred."
-      ],
-      "verification": "all 15 checks passed; private build passes; visible sequence passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "2026-12-06-source-curation-5600",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 1,
-      "locations": "Watkins et al. published PMC9072684 JATS text line 65 (free-CHO artifact), PCR and TBE-PAGE extraction lines 197–203.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "Documented possible free capture-hairpin-derived amplicons in the PCR workup and the source’s physical gel-excision mechanism for reducing them. The selected band’s residual carryover remains unassigned.",
-      "deferred": [
-        "Exact first-cycle product population and sample-specific acquisition/primer landing."
-      ],
-      "verification": "15 local checks passed; source review schema validated."
-    },
-    {
-      "round": "15700",
-      "reviewer": "round15700_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Standard deacylated endogenous human total-RNA library, short RT without chemical demethylation or CMC, matching the HEK293T no-stress branch.",
-      "locations": "Published PMC9072684 Figure 1 and JATS Methods lines 163–203, 299–301 and 367–369; official GSE198441 GSM5946907 sample extract and processing fields; original SRX14439707 SRA read statistics. Previously verified Supplementary Data 5 Read2 four-base CHO, L2, and custom primers were retained and exercised by the native suite.",
-      "oligo_scraper": "Defining bundle searched; earlier source-qualified complete modified orders were exercised by the native suite.",
-      "findings": "The selected CHO-linked DNA retains its capture barcode after RNA hydrolysis and periodate treatment and gains L2 at the same DNA 3′ end. The off-bead duplex keeps that barcode separately from the primer-derived index. SRR18302291 confirms two fixed 100-base mates on HiSeq 4000 for the standard short-RT no-treatment branch.",
-      "deferred": [
-        "Complete native folds, insert, primer contacts, specimen-specific capture barcode and index assignments, instrument index mask, and remaining cited NGS methods before raw read analysis.",
-        "The source contrast between the reported requirement for a 2′ hydroxyl in second ligation and the DNA-ended example stays visible. No raw read sampling."
-      ],
-      "verification": "17 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Directly linked source/vendor targets ordinary unread outside selected capped scope; no accepted absence claim.",
-    "deferred_targets": [
-      "Full product molecules and actual sampleCHO/index pairings/read landing; complete native hairpin/RNA occupied geometry.",
-      "Optionalperiodate/β-elimination/CMC/AlkB/overnightRT/mRNA branches not merged; CMC-specificN6UMI meaning not automatically transferred.",
-      "HistoricalSSIVVILO/vendor internals ordinary unread; actual same master components do not establish whole occupied substrate/product."
-    ]
+ "dir": "msr-seq__10.1038+s41467-022-30261-3",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_0",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/PMC9072684.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publishedmain49–65/165–203/301; actualFig1 PDFp3; CMC315 meaning context only, not merged preparation.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "The capture hairpin has a sequence-bearing private preview. Whole sequencing-library geometry and complete delegated-source review remain pending. No accepted absence claim.",
-  "independent_implementation_recheck": {
-    "reviewer": "independent_RNA_round39_peer",
-    "date": "2026-10-30",
-    "type": "same_source_implementation_recheck_not_absence_pass_2",
-    "documents": 3,
-    "scope": "Same3closedpublishedoriginalsonly: PMC9072684main165–203/301plus315CMCmeaningcontext, actualFig1PDFp3render; MOESM8Data5rawZIP/XMLRead2-4ntCHObc1B3/Read1L2B16 andcustomPCRD3-D4/header. Otherfirstfewbarcodefamilyrows/3ntfamilyheaderandfirstrows incidentallyreadinthissameworkbook, notimported. MOESM1SI1Fig1controlscaption35–52. No neworiginals/network/vendor/predecessororwholeabsenceaudit.",
-    "findings": [
-      "IndependentlyverifiedwholemodifiedData5orders: CHO5P/rA, internalbiotin-dTphysicalnucleotideatindex27, terminalrU/3P; L2N6/fullDNAorderingandadditionalterminalphysicalddC; customPCRprimerbodydistinctfromcommercialRPLbody. NarrowiBiodTtextguardexceptionisjustifiedbyrawsourceorderandcompletepolymer/tokentest.",
-      "Main/actualFig1andSIcontrolsagreewithsourceCIPremovalofCHO3P andintramolecularCHOpriming, noexternalRTprimeradded; RNaseHfollowedbyperiodateblocksremainingRNA-rU3OHclasses whileDNA-endedcDNAremainsligation-eligible. Completeoccupiedfold/junction/productgeometryandconversionremainunassembled; foldconstructorinferredbydefault.",
-      "ActualC1capture/unboundremoval, optionalbarcodedbeadpool/contributionremainders,5–10percentbeadslurryPCRallocationanduntransferredstock, off-beadPCR/column/gelworkupfates areexplicit. No perfectselection/recovery orimaginedbeadreleaseprogramme isclaimed.",
-      "SourceONE5ulSSIVVILOmasterprovidescopresentenzyme/nucleotide/othersupplies. Main199specifiesQ5polymerase/dNTP/bufferrecipewithoutassertingcommercialpremixpackaging; modeldoesnotinventone. StandardshortRT/Read2referenceCHO/I1reference andN6readcomplexity remainqualified; main315CMC-specificN6UMI/100bpreadcontextnotmergedintobaseline.",
-      "No blockingimplementationdefectfoundwithinselectedscope; source3nt/4ntandRead1/Read2families, treatment/overnightRTbranchesandwholeexperimentalindexpairingremainseparate/unassigned. No code/notechange requested."
-    ],
-    "verification": "Reran15focusedchecksPASS; sourceguard2exactchecked/0failed/1independentlysourceverifiedinternalbiotindTexception/1N6L2unrepresentedinput; chemistry29steps/29unresolved/0contradictory. Narrow implementationpeeronly, notabsencepass2orcompletechemical/sourceaudit."
+  {
+   "id": "source_1",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/41467_2022_30261_MOESM8_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "ActualSupplementaryData5 originalmodifiedCHO/L2/PCR ordering sheets; read1/read2 and3nt/4nt families kept separate.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9072684.1/41467_2022_30261_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "ActualSI1Figure1 controls/caption includingrU-versusdT oxidation, on-beadRT/CIP and optional branches.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "neb-q5-m0491",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Vendor M0491 current hosted PCR component table and generic thermocycling instructions. Consistent with separately supplied enzyme, buffer, dNTP and primer recipe. Study-specific program controls. Exact historical instructions not established; no new values imported."
+  },
+  {
+   "id": "thermo_vilo_man0015862",
+   "role": "vendor",
+   "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIV_VILO_master_mix_UG.pdf",
+   "source_version": "Thermo MAN0015862 SuperScript IV VILO manufacturer guide, stock class only",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source_0",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5220",
+    "date": "2026-12-06",
+    "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
+    "finding": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "geo_standard_shortrt_15700",
+   "role": "linked_material",
+   "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE198nnn/GSE198441/soft/GSE198441_family.soft.gz",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source_0",
+   "inspection_scope": "GSM5946907 HEK293T no-stress total RNA, no chemical treatment, short RT and no demethylation, archival HiSeq 4000, Read 2 mapping and SRX14439707 link."
+  },
+  {
+   "id": "srx14439707",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX14439707&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_standard_shortrt_15700",
+   "inspection_scope": "SRR18302291 supplies two fixed 100-base mates in the standard no-treatment short-RT preparation."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-6580",
+   "reviewer": "checkpoint_6580_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Baseline human MSR-seq paired acquisition and mapping",
+   "locations": "Published Nature Communications PMC9072684 Methods lines 301 and 315",
+   "findings": "Model both mates acquired and mark selection of the barcode-leading mate for mapping, with sample-specific role. Distinguish the fixed paired 100-base lengths of the separate rRNA-modification workflow.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Baseline sample-specific mapped mate, baseline cycles and unresolved geometry remain open."
+   ],
+   "verification": "Targeted suite and private page built."
+  },
+  {
+   "round": "post-6220",
+   "reviewer": "checkpoint_6220_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Baseline L2 degenerate identifier scope",
+   "locations": "PMC9072684 CMC read processing line 315 and published Supplementary Data 5 MOESM8 worksheet Read 2 4 nt Barcode primers lines 45–60",
+   "findings": "Account for the degenerate_meaning item at the actual L2 reagent. The baseline Read 1 hexamer increases diversity; the Methods report a UMI in the separate CMC readout.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "selected_reference: observed study sample, capture barcode and PCR index selections and occupied native sites. Other source inventory obligations remain."
+   ],
+   "verification": "Suite (15), private preview, visible reaction sequence and graph gate"
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-39",
+   "reviewer": "targeted_owner_round39",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "Published selected originals only; source investigation closed before implementation, not a complete chemistry/source/absence audit.",
+   "locations": "Publishedmain49–65/165–203/301; actualFig1 PDFp3; CMC315 meaning context only, not merged preparation.; ActualSupplementaryData5 originalmodifiedCHO/L2/PCR ordering sheets; read1/read2 and3nt/4nt families kept separate.; ActualSI1Figure1 controls/caption includingrU-versusdT oxidation, on-beadRT/CIP and optional branches.",
+   "findings": "Actual source-defined physical preparation and modified library oligo roles read; no source absence, precursor constructor or modern kit defaults inferred. See note for selectedbranch and source discrepancies.",
+   "deferred": [
+    "Full product molecules and actual sampleCHO/index pairings/read landing; complete native hairpin/RNA occupied geometry.",
+    "Optionalperiodate/β-elimination/CMC/AlkB/overnightRT/mRNA branches not merged; CMC-specificN6UMI meaning not automatically transferred.",
+    "HistoricalSSIVVILO/vendor internals ordinary unread; actual same master components do not establish whole occupied substrate/product."
+   ],
+   "oligo_scraper": "Mandatory bundle scan completed; source orderings verified against selected original library tables, unrelated analytical/alternative oligos not assigned to selected library.",
+   "verification": "15focusedPASS including4wholemodifiedoriginalworkbookorders and completeCHOmodeledpolymer/tokencomparison; sourceguard2exact0fail/1internalbiotindT-nucleotideexception/1unrepresentedN6L2input. Chemistry29unresolved0contradictory. Independent selected implementation peer pending."
+  },
+  {
+   "round": "2026-12-03-notes-holds",
+   "reviewer": "protocol-curation-pass",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Selected first ligation and on-bead RT, and an initial manufacturer-source equivalence check for the delegated PCR.",
+   "locations": "Main Figure 1 PDF page 3 and general MSR-seq Methods; Data 5 Read2 four-base capture hairpin and custom PCR table; NEB M0491 current PCR component table and generic program.",
+   "findings": "Sequence-bearing first ligation, CIP dephosphorylation and selected RT extension rendered. Visible conflict notice reconciles Results hydroxyl wording with deoxy-acceptor experiment and later DNA-end paragraph.",
+   "deferred": [
+    "Exact historical Q5 instructions; read landing, actual sample barcode/run pairing and whole product geometries; product-specific SuperScript IV VILO guide and preparation details not reviewed in this capped pass."
+   ],
+   "oligo_scraper": "Available bundle rescanned, selected CHO sequence checked against source Data 5 modified ordering.",
+   "verification": "15 protocol self-tests, private HTML build, visible-sequence gate and pairing lint passed."
+  },
+  {
+   "round": "post-5220",
+   "reviewer": "bounded-source-review-5220",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
+   "findings": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned.",
+   "deferred": [
+    "Exact study lot and verification of the occupied CHO geometry. No additional primer occupancy inferred."
+   ],
+   "verification": "all 15 checks passed; private build passes; visible sequence passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "2026-12-06-source-curation-5600",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 1,
+   "locations": "Watkins et al. published PMC9072684 JATS text line 65 (free-CHO artifact), PCR and TBE-PAGE extraction lines 197–203.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "Documented possible free capture-hairpin-derived amplicons in the PCR workup and the source’s physical gel-excision mechanism for reducing them. The selected band’s residual carryover remains unassigned.",
+   "deferred": [
+    "Exact first-cycle product population and sample-specific acquisition/primer landing."
+   ],
+   "verification": "15 local checks passed; source review schema validated."
+  },
+  {
+   "round": "15700",
+   "reviewer": "round15700_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Standard deacylated endogenous human total-RNA library, short RT without chemical demethylation or CMC, matching the HEK293T no-stress branch.",
+   "locations": "Published PMC9072684 Figure 1 and JATS Methods lines 163–203, 299–301 and 367–369; official GSE198441 GSM5946907 sample extract and processing fields; original SRX14439707 SRA read statistics. Previously verified Supplementary Data 5 Read2 four-base CHO, L2, and custom primers were retained and exercised by the native suite.",
+   "oligo_scraper": "Defining bundle searched; earlier source-qualified complete modified orders were exercised by the native suite.",
+   "findings": "The selected CHO-linked DNA retains its capture barcode after RNA hydrolysis and periodate treatment and gains L2 at the same DNA 3′ end. The off-bead duplex keeps that barcode separately from the primer-derived index. SRR18302291 confirms two fixed 100-base mates on HiSeq 4000 for the standard short-RT no-treatment branch.",
+   "deferred": [
+    "Complete native folds, insert, primer contacts, specimen-specific capture barcode and index assignments, instrument index mask, and remaining cited NGS methods before raw read analysis.",
+    "The source contrast between the reported requirement for a 2′ hydroxyl in second ligation and the DNA-ended example stays visible. No raw read sampling."
+   ],
+   "verification": "17 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_msr",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the selected_reference hold: representative CHO and PCR-index orders versus study sample pairing; second-ligation substrate wording.",
+   "locations": "Published Supplementary Data 5 (MOESM8) sheets Index PCR primers lines 1–8 and Read 2 4 nt Barcode primers lines 45–50; PMC9072684 JATS Results lines 57–61, Figure 1 caption line 55, Methods lines 175–203 and 301; GSE198441 family SOFT sample extract and processing fields.",
+   "oligo_scraper": "Supplementary Data 5 orders compared directly in the workbook text; native suite compares the complete modified orders.",
+   "findings": "read2_bc1 (TTCC) and index 1 (CGTGAT) are printed as modelled. No source assigns CHO or index orders to samples; the page shows a labelled representative example and states the pairing is unassigned. The 'only 2′,3′ hydroxyls' wording conflicts with the DNA-ended substrate in line 61 and Figure 1d; declared as a SourceDiscrepancy and shown on the page.",
+   "deferred": [
+    "Sample-specific CHO/index pairing and instrument index acquisition are not assigned by any reviewed source; they remain labelled open on the page."
+   ],
+   "verification": "17 native checks, graph publishable, ends gate passes, protocol audit 0 findings."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Directly linked source/vendor targets ordinary unread outside selected capped scope; no accepted absence claim.",
+  "deferred_targets": [
+   "Full product molecules and actual sampleCHO/index pairings/read landing; complete native hairpin/RNA occupied geometry.",
+   "Optionalperiodate/β-elimination/CMC/AlkB/overnightRT/mRNA branches not merged; CMC-specificN6UMI meaning not automatically transferred.",
+   "HistoricalSSIVVILO/vendor internals ordinary unread; actual same master components do not establish whole occupied substrate/product."
+  ]
+ },
+ "missing_claims": [],
+ "conclusion": "The capture hairpin has a sequence-bearing private preview. Whole sequencing-library geometry and complete delegated-source review remain pending. No accepted absence claim.",
+ "independent_implementation_recheck": {
+  "reviewer": "independent_RNA_round39_peer",
+  "date": "2026-10-30",
+  "type": "same_source_implementation_recheck_not_absence_pass_2",
+  "documents": 3,
+  "scope": "Same3closedpublishedoriginalsonly: PMC9072684main165–203/301plus315CMCmeaningcontext, actualFig1PDFp3render; MOESM8Data5rawZIP/XMLRead2-4ntCHObc1B3/Read1L2B16 andcustomPCRD3-D4/header. Otherfirstfewbarcodefamilyrows/3ntfamilyheaderandfirstrows incidentallyreadinthissameworkbook, notimported. MOESM1SI1Fig1controlscaption35–52. No neworiginals/network/vendor/predecessororwholeabsenceaudit.",
+  "findings": [
+   "IndependentlyverifiedwholemodifiedData5orders: CHO5P/rA, internalbiotin-dTphysicalnucleotideatindex27, terminalrU/3P; L2N6/fullDNAorderingandadditionalterminalphysicalddC; customPCRprimerbodydistinctfromcommercialRPLbody. NarrowiBiodTtextguardexceptionisjustifiedbyrawsourceorderandcompletepolymer/tokentest.",
+   "Main/actualFig1andSIcontrolsagreewithsourceCIPremovalofCHO3P andintramolecularCHOpriming, noexternalRTprimeradded; RNaseHfollowedbyperiodateblocksremainingRNA-rU3OHclasses whileDNA-endedcDNAremainsligation-eligible. Completeoccupiedfold/junction/productgeometryandconversionremainunassembled; foldconstructorinferredbydefault.",
+   "ActualC1capture/unboundremoval, optionalbarcodedbeadpool/contributionremainders,5–10percentbeadslurryPCRallocationanduntransferredstock, off-beadPCR/column/gelworkupfates areexplicit. No perfectselection/recovery orimaginedbeadreleaseprogramme isclaimed.",
+   "SourceONE5ulSSIVVILOmasterprovidescopresentenzyme/nucleotide/othersupplies. Main199specifiesQ5polymerase/dNTP/bufferrecipewithoutassertingcommercialpremixpackaging; modeldoesnotinventone. StandardshortRT/Read2referenceCHO/I1reference andN6readcomplexity remainqualified; main315CMC-specificN6UMI/100bpreadcontextnotmergedintobaseline.",
+   "No blockingimplementationdefectfoundwithinselectedscope; source3nt/4ntandRead1/Read2families, treatment/overnightRTbranchesandwholeexperimentalindexpairingremainseparate/unassigned. No code/notechange requested."
+  ],
+  "verification": "Reran15focusedchecksPASS; sourceguard2exactchecked/0failed/1independentlysourceverifiedinternalbiotindTexception/1N6L2unrepresentedinput; chemistry29steps/29unresolved/0contradictory. Narrow implementationpeeronly, notabsencepass2orcompletechemical/sourceaudit."
+ }
 }

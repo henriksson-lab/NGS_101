@@ -1,6 +1,6 @@
 {
   "dir": "gel-seq__10.1039+c7lc00430c",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "jove_followup_materials",
@@ -25,19 +25,36 @@
     {
       "id": "attempted-original-1",
       "role": "defining",
-      "locator": "https://pubs.rsc.org/en/content/articlehtml/2017/lc/c7lc00430c",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gel-seq__10.1039+c7lc00430c/user_gel-seq_c7lc00430c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Original not read. Availability failure recorded by standard fetcher; no absence inference.",
-      "reason": "Published Gel-seq article HTML; why: Exact publisher original inspected for identity; full body availability unresolved.; HTTP 403"
+      "inspection_scope": "Whole publisher PDF word-compared with the eScholarship copy (qt4120h56x); Experimental/Gel-seq protocol pp. 2620–2624 re-read.",
+      "original": "https://pubs.rsc.org/en/content/articlepdf/2017/lc/c7lc00430c",
+      "source_version": "Lab Chip 2017, 17, 2619, publisher PDF (user browser download 2026-12-21, md5 54dfadbb...)",
+      "pass_1": {
+        "reviewer": "moredocs5-gelseq",
+        "date": "2026-12-21",
+        "locations": "Whole text (word diff vs qt4120h56x.pdf.txt); text lines 160–200, 355–445",
+        "finding": "Same typeset version of record as the institutional copy already used: the only differences are the eScholarship cover sheet and download watermarks. Experimental values (CDS Primer II A, SMART-tagged random hexamer, SMART-Seq v4 RT mix, KAPA SYBR qPCR with PCR Primer II A, AMPure cleanup, Nextera XT) unchanged."
+      },
+      "pass_2": null
     },
     {
       "id": "attempted-original-2",
       "role": "supplement",
-      "locator": "https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gel-seq__10.1039+c7lc00430c/user_gel-seq_c7lc00430c1_suppl.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published RSC supplemental PDF, p. 1 sample/control preparation and Sequencing and De-multiplexing; Table S1 p. 10 sample assignment."
+      "inspection_scope": "Published ESI whole text: Additional Experimental Techniques (positive controls cite SMART-Seq v4 manual and Nextera XT 15031942 Rev. E), Sequencing and De-multiplexing, references, Table S1.",
+      "original": "https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf",
+      "source_version": "Published ESI (user browser download 2026-12-21, md5 fb73fad6...)",
+      "pass_1": {
+        "reviewer": "moredocs5-gelseq",
+        "date": "2026-12-21",
+        "locations": "ESI text lines 1–60 and 238–254",
+        "finding": "MiSeq v3, standard sequencing primers, 27–30 pM, at least 50 Read 1 cycles plus 8+8 index cycles, bcl2fastq; matches the modelled SequencingPlan. ESI contains no oligo sequences (scrape_primers: no hits)."
+      },
+      "pass_2": null
     },
     {
       "id": "smart_seq_manual",
@@ -72,6 +89,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Nextera transposase adapter Read 1 and Read 2 entries, core mosaic end shared with the directly named Nextera XT preparation. The actual study barcode members and recovered substrate contact are outside this scope."
+    },
+    {
+      "id": "clontech_pt3656_primer_iia",
+      "role": "vendor",
+      "locator": "https://www.takara.co.kr/file/manual/pdf/PT3656-1.pdf",
+      "source_version": "Clontech Super SMART PCR cDNA Synthesis Kit User Manual PT3656-1 (PR762285), published 6 June 2007",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "§II List of Components: 5′ PCR Primer II A 5′-AAGCAGTGGTATCAACGCAGAGT-3′, SMART II A oligo and 3′ SMART CDS Primer II A. Cached at $CHEM_DATA/sources/flep-seq__10.1038+s41477-020-0688-1/PT3656-1.pdf. Used under the 2026-12-20 standard-vendor rule as the printed sequence of the unmodified Clontech primer; SMART-Seq v4 manual Figure 2 establishes the shared tract."
     }
   ],
   "bounded_checks": [
@@ -229,6 +255,36 @@
       ],
       "verification": "11 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory cached bundle scraper ran. No speculative native oligo was added."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "gel-seq-hold-discharge",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "native_smart_amplification hold: PCR Primer II A sequence and first-copy geometry on the recovered RNA/cDNA fraction",
+      "locations": "SMART-Seq v4 manual 012516 Figure 2 caption, §V.B intro, Appendix C; Clontech PT3656-1 §II List of Components; published Gel-seq Experimental section (qt4120h56x lines 413–436, 490–497).",
+      "findings": "Manual 012516 states the CDS primer, switch oligo and PCR Primer II A share an identical stretch and that the PCR primer is 5′-blocked, without printing bases. PT3656-1 prints 5′ PCR Primer II A AAGCAGTGGTATCAACGCAGAGT, identical to the SMART handle of the Gel-seq random primer. Gel-seq uses the kit primer unmodified, so the standard-vendor rule applies: the sequence is drawn as inferred with SMART-Seq v4 named. The production PCR now uses StrandPCRGeometry with the first contact on the switch-derived 3′ SMART tract of the representative first-strand cDNA; daughter contacts at both ends are a closed detail. Hold covered as modelled at cdna_pcr.",
+      "deferred": [
+        "Switch-oligo bases beyond the shared tract and the primer's 5′ block chemistry are unprinted (placeholders/notes).",
+        "Selected Nextera XT index members and exact Read 1 length remain open.",
+        "Two-reader missing-information gate not performed; no absence claim made."
+      ],
+      "verification": "protocol.py test 11/11; require_publishable passes; page carries data-protocol-complete; audit_sequencing_readouts --ends passes; flow audit 0 findings; lint_pairing 0; audit_pcr_primers 3 assigned; protocol.py audit 0 graph findings.",
+      "oligo_scraper": "Not rerun on the gel-seq bundle (unchanged); PT3656-1 sequence verified by direct reading of its text twin."
+    },
+    {
+      "round": "2026-12-21-user-docs-moredocs5",
+      "reviewer": "moredocs5-gelseq",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publisher PDF and published ESI supplied by the user",
+      "locations": "user_gel-seq_c7lc00430c.pdf.txt (whole, diffed with qt4120h56x); user_gel-seq_c7lc00430c1_suppl.pdf.txt (whole)",
+      "findings": "Publisher PDF equals the institutional VoR copy already modelled; ESI sequencing description matches the model. No new values, no discrepancies. Graph already publishable; no hold remains.",
+      "oligo_scraper": "scrape_primers.py rerun on the source directory; user files give one non-oligo hit in the article and none in the ESI.",
+      "deferred": [
+        "Selected Nextera XT index members and exact Read 1 length remain open (not disclosed)."
+      ],
+      "verification": "protocol.py test 11/11; ends gate passes; flow 0; lint_pairing 0; audit_pcr_primers 3 assigned; protocol.py audit 0 findings."
     }
   ],
   "linked_information": {
@@ -246,7 +302,7 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "conclusion": "The published ESI and exact cited Nextera XT Rev. E are now located and read. Independent review and exact precursor and library readout geometry remain open. The private preview remains available.",
+  "conclusion": "The published ESI and exact cited Nextera XT Rev. E are now located and read. Independent review and exact precursor and library readout geometry remain open. The private preview remains available. 2026-12-20: the native_smart_amplification hold is discharged by the standard-vendor rule (Clontech PT3656-1 prints PCR Primer II A; SMART-Seq v4 Figure 2 gives the shared tract) and the production PCR contact is modelled. 2026-12-21: the user-supplied publisher PDF (identical to the institutional VoR copy) and published ESI are read; no relevant source remains unavailable, so the review is no longer blocked. The two-reader missing-information gate is not claimed.",
   "checkpoint_3560": {
     "source": "Published Lab Chip article institutional qt4120h56x PDF Experimental workflow text lines 232–242 and named Nextera XT Rev E post-PCR cleanup.",
     "finding": "The physical post-PCR recovered stocks now feed both acquisition declarations directly. Unsupported additional loading splits are removed; the native SMART first-copy PCR gate remains.",

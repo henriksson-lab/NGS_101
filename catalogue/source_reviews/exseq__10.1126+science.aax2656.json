@@ -15,24 +15,26 @@
     {
       "id": "associated_methods",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7900882/bin/NIHMS1670746-supplement-Supp_Text_and_Figures.docx",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7900882/NIHMS1670746-supplement-Supp_Text_and_Figures.docx",
+      "availability": "unread",
       "relevance": "relevant",
-      "inspection_scope": "ActualassociatedMethodsDOCX notread: PMCdownloadgate, notintheCloudbucket(TDM). This is not proof of published-SM equivalence or absence.",
+      "inspection_scope": "Manifest identity and complete DOCX verified. Procedural body deferred.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "ActualassociatedMethodsDOCX notread: PMCdownloadgate, notintheCloudbucket(TDM). This is not proof of published-SM equivalence or absence."
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/exseq__10.1126+science.aax2656/NIHMS1670746-supplement-Supp_Text_and_Figures.docx. Earlier: Recovered exact original under #170. Separate from the published combined Science supplement. The procedural comparison is deferred at the three-original cap.",
+      "source_version": "Associated author-manuscript Methods NIHMS1670746, exact EMBL-EBI archive, MD5 8ae2ab7f3fc0053bfde88111f9592def."
     },
     {
       "id": "associated_tables",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7900882/bin/NIHMS1670746-supplement-Supp_Tables.xlsx",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7900882/NIHMS1670746-supplement-Supp_Tables.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualassociatedTablesXLSX notread: standardhostcooldown/downloadgate preserved; no challenge/retry bypass. Publishedtable-equivalenceunverified.",
+      "inspection_scope": "Table S1, two phosphorylated N to N−4 sequencing oligo series. The TCTCGGGAACGCTGAAGA series applies to the selected 50 µm hippocampal slice.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "ActualassociatedTablesXLSX notread: standardhostcooldown/downloadgate preserved; no challenge/retry bypass. Publishedtable-equivalenceunverified."
+      "reason": "Recovered exact workbook under #170. The selected Table S1 primer family matches the published fixed RT sequence and Figure S5 Nptx1 primer landmark.",
+      "source_version": "Associated author-manuscript Table S1 and other tables NIHMS1670746, exact EMBL-EBI archive, MD5 e049537437b81b5e661687d9a05a1869."
     },
     {
       "id": "published_supplement_methods",
@@ -40,9 +42,46 @@
       "locator": "https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Combined published article and SI, Figure 1; SI Passivation, Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing. Mouse 50 µm hippocampal slice, Fig. 2E, distinguished from the 15 µm preparation.",
+      "inspection_scope": "Published Figure S5 (PDF pp. 55–56), Library preparation for in situ sequencing, Automated in situ sequencing, Ex situ sequencing, and Ex situ and in situ sequence matching. The Fig. S5 Nptx1 representative contains the known end and N-primer landmark in the 50 µm specimen.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "source_version": "Exact combined Science version-of-record and supplemental methods, MD5 a06e93eed63d1cf8fe8539ae70910061."
+    },
+    {
+      "id": "illumina_xt_adapters",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v22, original manufacturer PDF MD5 a02253fc76ff8890ee3630acfb1bb8ef.",
+      "inspection_scope": "Nextera transposase adapters and index PCR primer families, p. 3, with N7xx and S5xx appendix. The period kit step provenance uses the already reviewed XT Program Administration and Clean Up Libraries guide. Exact historic kit rev and run index acquisition remain open."
+    },
+    {
+      "id": "lee_fisseq_vor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2014.191",
+      "availability": "unread",
+      "relevance": "relevant",
+      "source_version": "Lee et al. Nature Protocols 2015 detailed original, ref. 25. Author manuscript PMC4327781.",
+      "reason": "Available, unread (2026-12-20 triage): Open full protocol on disk: sources/fisseq__10.1126+science.1250212/PMC4327781.html (Lee et al. 2015 Nat Protoc author manuscript). Earlier: Earlier overview reviewed from the author manuscript. Applicable full procedural areas remain deferred under this cap. New optical landmarks come from ExSeq’s own published example."
+    },
+    {
+      "id": "chen_expansion_procedure",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1126/science.1260088",
+      "availability": "unread",
+      "relevance": "relevant",
+      "source_version": "Chen et al. Science original expansion microscopy, cited ref. 23.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC4312537: /husky/henriksson/NGS101_papers/sources/exseq__10.1126+science.aax2656/NIHMS649590-supplement-Supplementary_Materials.docx (+ .txt). Earlier: Deferred local-application comparison for expansion and re-embedding workflow. Exact optical and XT edits use the study’s own published source."
+    },
+    {
+      "id": "chen_labelx",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4965288/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Chen et al. Nature Methods 2016, ref. 26, earlier reviewed author manuscript of DOI 10.1038/nmeth.3899.",
+      "inspection_scope": "Earlier source pass checked LabelX synthesis and RNA anchoring. Published Alon sample treatment remains the authority for local timing and material scope."
     }
   ],
   "bounded_checks": [
@@ -104,16 +143,55 @@
       ],
       "oligo_scraper": "Local source bundle scan yielded zero representations; read the actual published supplemental Methods and verified the explicit stock sequence.",
       "verification": "Protocol suite, generated page, duplex lint, visible reaction sequence gate, and source-review checker."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "bounded-exseq-native-ends",
+      "documents": 3,
+      "scope": "Selected endogenous Nptx1 and the untargeted 50 µm mouse hippocampal slice. No engineered targets, pathogens or public raw-read sampling.",
+      "locations": "Published Science VOR+SI Fig. S5 and Library Preparation, Automated in situ sequencing, Ex situ sequencing and sequence matching; recovered exact NIHMS Table S1 only; official Illumina #1000000002694 v22 Nextera arms/primers p. 3 and index appendix.",
+      "oligo_scraper": "Ran the source-bundle scraper and verified the optical orders in original Table S1 and the known primer contact independently in published Fig. S5.",
+      "findings": "The same representative internal Nptx1 matching window is present in the open optical production and readout. The completed ex-situ diagram traces both XT transfers and both 5′ terminal PCR tails; it retains representative sequence in each open output. No precise cycles added for index acquisition.",
+      "deferred": [
+        "Associated manuscript DOCX procedural comparison after archive recovery.",
+        "Remaining source-qualified FISSEQ and expansion methods, exact commercial probe stock, historical XT kit revision, NEBNext second-strand kit identity and exact index member or acquired cycles."
+      ],
+      "verification": "Native ExSeq test, pairing and readout audits, PCR assignment, presentation and source checklist checks."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Primer-stripping discard text and SOLiD probe/ligase labels on the published page.",
+      "locations": "Alon et al. 2021 combined article/SI PDF, Ex situ sequencing (strip solution, instrument-buffer wash); NIHMS1670746 Supp_Tables.xlsx Table S1 (RT and offset sequencing primers).",
+      "findings": "Source strips the sequencing primer with strip solution and washes with instrument buffer without reporting removal completeness; label now says so. Table S1 offset primers are already modelled verbatim; notes corrected. SOLiD probe polymers are not printed by ExSeq (commercial pool); label states this.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "associated_methods=C; lee_fisseq_vor=C; chen_expansion_procedure=C",
+      "documents": 1,
+      "deferred": [
+        "associated_methods: available, still to read (BioStudies copy on disk: sources/exseq__10.1126+science.aax2656/NIHMS1670746-supplement-Supp_Text_and_Figures.docx)",
+        "lee_fisseq_vor: available, still to read (Open full protocol on disk: sources/fisseq__10.1126+science.1250212/PMC4327781.html (Lee et al. 2015 Nat Protoc author manuscript))",
+        "chen_expansion_procedure: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC4312537: /husky/henriksson/NGS101_papers/sources/exseq__10.1126+science.aax2656/NIHMS649590-supplem)"
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Published supplementary Methods now inspected in the author-affiliated mirror. Separate workbook, applicable FISSEQ and SOLiD original methods, and NEBNext second-strand and Nextera XT vendor revisions remain open for follow-up before public-read analysis. Associated manuscript supplements were not substituted."
+    "notes": "Exact NIHMS Methods and Table S1 both recovered under #170. Table S1 and the published Figure S5 establish the selected optical primer family and matching boundary. Remaining procedural delegates and kit identities stay open under the cap."
   },
   "missing_claims": [],
-  "conclusion": "Positive visible RT-primer and linear cDNA sequence for the selected non-pathogenic mouse specimen. Full method ancestry, finished library and absent-information review remain open.",
+  "conclusion": "The optical matching interval is positioned inside the published Nptx1 RCA repeat, separately from the 17 acquisition rounds. The visible ex-situ workflow carries the named Nextera XT adapter arms through gap fill and PCR into both fixed library termini with supported mate starts.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round43",
     "date": "2026-10-30",

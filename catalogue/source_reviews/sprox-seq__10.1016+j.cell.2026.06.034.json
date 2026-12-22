@@ -1,15 +1,16 @@
 {
   "dir": "sprox-seq__10.1016+j.cell.2026.06.034",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source1",
       "role": "defining",
       "locator": "https://www.sciencedirect.com/science/article/pii/S0092867426007543",
-      "availability": "unavailable",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13825199.1/PMC13825199.1.xml",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualpublishedmainretrievalHTTP403; no fullpreparationoriginalreceived/read; mandatoryscraper0readablefiles.",
-      "reason": "Actual exact published-main URL returned HTTP403; full source not received."
+      "source_version": "Published article, Cell 189(19):6153-6169.e5 (2026). The ScienceDirect HTML returned HTTP 403; the same article was read as the PMC author manuscript PMC13825199 (NIHMS2223203, PMC Cloud JATS) together with the author-hosted publisher proof.",
+      "inspection_scope": "PMC13825199 JATS text: STAR Methods 'Sprox-seq on 10x Visium platform' (line 237), 'Next generation sequencing' (line 245), Key Resources Table (SPRIselect, PN-1000187, PN-1000196). Standard Visium instructions were followed for the cDNA library after the 0.6x SPRIselect split; U-Fwd primer was added during second-strand synthesis and cDNA amplification (upstream of this page's start)."
     },
     {
       "id": "author_publisher_proof",
@@ -96,6 +97,24 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Official full SRA XML for matched GEO GSM9156297, exact platform and SRR34894003 fixed stored read statistics. Index acquisition from the separate publisher proof."
+    },
+    {
+      "id": "pmc_supplementary_tables",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13825199/bin/NIHMS2223203-supplement-supplementary_material.pdf",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "reason": "Tables S3 and S9 hold the PLA oligomers, PLA amplification primers and custom PLA read primers. This schematic covers only the RNA library, which the Methods say follows standard Visium instructions; the proximity library stays unmodelled. PMC download gate (not in the PMC Cloud bucket) on 2026-12-20.",
+      "inspection_scope": "Not opened: PMC supplement download gate. Relevant to the separate proximity library only."
+    },
+    {
+      "id": "biorxiv_preprint",
+      "role": "other",
+      "locator": "https://www.biorxiv.org/content/10.1101/2025.10.27.684659v1.full.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Superseded preprint of the published Cell article; published version used (AGENTS.md). Identity and supersession checked only.",
+      "inspection_scope": "Identity check: bioRxiv 10.1101/2025.10.27.684659 v1, same title and authors; Europe PMC links PMC12636307 as preprint of the published article."
     }
   ],
   "bounded_checks": [
@@ -181,6 +200,20 @@
         "Exact study guide revision and native oligo contacts, selected indexes and the independent proximity library. No raw reads sampled."
       ],
       "verification": "6 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-holds",
+      "reviewer": "disabled-hold-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the visium_revision hold for the RNA-library schematic.",
+      "locations": "PMC13825199 (fetched via new pmccloud row) STAR Methods lines 237 and 245 and Key Resources Table; CG000239 Rev F cover/inventory, §4 and Appendix pp. 70–71 (oligonucleotide sequences); SRX30024278 XML.",
+      "findings": "The published Methods state that standard Visium instructions were followed for the cDNA library. Visium library construction is standard vendor chemistry (user rule 2026-12-20), so the Rev F appendix adaptor (PN-2000094), Dual Index TT Set A primer patterns and P5/P7 are drawn as inferred; guide revision and index wells remain unreported. Hold covered as modelled (index_visium_cdna). Model rebuilt with the printed adaptor and index-primer patterns, exact ligation and PCR contacts, readout placed after the workflow.",
+      "deferred": [
+        "Proximity (PLA) library chemistry: Tables S3/S9 behind the PMC download gate; not modelled on this page."
+      ],
+      "oligo_scraper": "Run 2026-12-20 on the source directory; Visium appendix oligos match the drawn adaptor and primer patterns; no RNA-library-specific study oligos.",
+      "verification": "7 native checks, protocol audit 0 findings, PCR primers assigned, ends gate pass, pairing lint 0, flow screen 0 rows, require_publishable passes."
     }
   ],
   "linked_information": {
@@ -190,9 +223,9 @@
   "missing_claims": [],
   "pending_sources": [
     {
-      "url": "https://www.sciencedirect.com/science/article/pii/S0092867426007543",
-      "why": "Publisheddefiningmain403;actualpreparationandchemistrySIlinksneeded."
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13825199/bin/NIHMS2223203-supplement-supplementary_material.pdf",
+      "why": "Tables S3/S9 for the separate proximity library (not on this page); PMC download gate."
     }
   ],
-  "conclusion": "Author sample records resolve matched D1 library routing and instrument assignment; chemistry of the spatial PLA library remains open."
+  "conclusion": "RNA-library schematic publishable: published Methods delegate the cDNA library to standard Visium instructions, drawn from CG000239 Rev F as inferred. The proximity library remains open."
 }

@@ -21,7 +21,7 @@
       "inspection_scope": "ActualDOIwebroute403; no final body read.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "ExactDOIroute403; finaloriginalunretrieved."
+      "reason": "ExactDOIroute403; finaloriginalunretrieved. 2026-12-20 triage: still needed (user download requested): Version of record not on disk; accepted manuscript JATS PMC10448999 is on disk (lower priority)."
     },
     {
       "id": "table_s4",
@@ -32,7 +32,7 @@
       "inspection_scope": "Author-manuscript JATS SD5 points here from both depletion-method Table S4 mentions. Workbook contents remain unread.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC download gate recorded in MANIFEST.tsv."
+      "reason": "PMC download gate recorded in MANIFEST.tsv. 2026-12-20 triage: Published Molecular Cell mmc5/mmc6/mmc7 XLSX (oligo tables) are on disk; read to confirm table identity."
     },
     {
       "id": "table_s5",
@@ -43,7 +43,7 @@
       "inspection_scope": "Author-manuscript JATS SD6 points here from the adapter and RT-primer sentences. The PCR sentence displays Table S5 but its JATS link targets SD5, the depletion workbook. Workbook contents are needed to confirm the PCR primer rows.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Direct PMC workbook link returned a browser verification page. Publisher version of record was reachable as an abstract; supplements remained inaccessible."
+      "reason": "Direct PMC workbook link returned a browser verification page. Publisher version of record was reachable as an abstract; supplements remained inaccessible. 2026-12-20 triage: Published Molecular Cell mmc5/mmc6/mmc7 XLSX (oligo tables) are on disk; read to confirm table identity."
     },
     {
       "id": "zeng_dissertation_2020",
@@ -72,6 +72,19 @@
         "date": "2026-12-05",
         "locations": "Hybridize Probes and Remove rRNA, printed pp. 12–13; compared associated CoLa-seq STAR Methods lines 224–226",
         "finding": "The kit-family guide describes probe binding, magnetic capture and supernatant recovery. These stages are upstream of the separate CoLa-seq biotinylated antisense depletion. Actual study kit revision and probe sequences remain open."
+      }
+    },
+    {
+      "id": "published_table_s4",
+      "role": "supplement",
+      "locator": "Published Mol Cell Table S4, https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc5.xlsx; 1-s2.0-S1097276522010668-mmc5.xlsx.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "prose_round_b03",
+        "date": "2026-12-20",
+        "locations": "Sheet Table S4, all 28 rows (target, sequence, 3' end modification)",
+        "finding": "Prints 28 ncRNA depletion oligo orders (25 distinct sequences), every one with /3BioTEG/. Supersedes the gated PMC author-manuscript supplement 6 for this table."
       }
     }
   ],
@@ -171,6 +184,33 @@
         "Actual phosphorylation occupancy through ExoSAP, whole native PCR products and study index settings."
       ],
       "verification": "Scoped self-test, canonical private preview, source review schema and pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_round_b03",
+      "date": "2026-12-20",
+      "scope": "ncRNA depletion oligo inventory and ligation/annealing input labels",
+      "documents": 2,
+      "locations": "Published Table S4 mmc5.xlsx (all rows); PMC10448999 STAR Methods lines 226 and 230",
+      "findings": "Assigned the Table S4 depletion oligos verbatim (3' BioTEG) as the probe input state and pinned them in selftest(). Moved 82.5 pmol/µg, 2X SSC/5 mM EDTA, the annealing program, PEG/buffer/adapter/ligase concentrations and 22 °C 3 h into the CONDITION inputs; the Methods do not state total reaction volumes.",
+      "deferred": [
+        "catalogue/extra_sources.tsv needs a row for the published Table S4 workbook so the source-oligo text guard can see it (exception declared meanwhile).",
+        "Other visible input labels in the chromatin fractionation and cleanup steps still carry 'Actual …/unassigned' wording."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "final_main=A; table_s4=C; table_s5=C",
+      "documents": 0,
+      "deferred": [
+        "final_main: still needed (user download)",
+        "table_s4: available, unread",
+        "table_s5: available, unread"
+      ]
     }
   ],
   "linked_information": {

@@ -127,7 +127,7 @@
       "role": "linked_material",
       "locator": "https://www.neb.com/en-us/protocols/protocol-for-ssdna-rna-ligation-m0319; alternate /en/protocols/ route",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
       "withdrawn_checks": [
         {
@@ -140,7 +140,7 @@
           "correction": "Withdrawn: the earlier entry overstated indexed protocol text as a read of the actual original body. Fresh actual opens show only title/footer shells. No scientific reading pass is retained from that extract."
         }
       ],
-      "reason": "Actual canonical/en-us/en-au/en-gb protocol opens currently expose title/footer shells without scientific body; standard registered downloads return403. Installed Chromium direct rendering returned a Just-a-moment challenge, not protocol text. This is a concrete route barrier, not evidence of absent chemistry or an exhaustive all-route conclusion.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB Thermostable 5' AppDNA/RNA ligase protocol. Earlier: Actual canonical/en-us/en-au/en-gb protocol opens currently expose title/footer shells without scientific body; standard registered downloads return403. Installed Chromium direct rendering returned a Just-a-moment challenge, not protocol text. This is a concrete route barrier, not evidence of absent chemistry or an exhaustive all-route conclusion.",
       "next_action": "Recover actual scientific body through a legitimate public original route; obtain first and independent second readings."
     },
     {
@@ -170,7 +170,7 @@
       "locator": "https://rnajournal.cshlp.org/content/suppl/2015/11/03/rna.054809.115.DC1/SuppLegends_Tables.docx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Identified actual publisher DOCX is not retrieved locally: its registered public route returned HTTP403 in the elevated standard fetcher. The actual publisher SupplementalMaterial index names it, while the recovered PMC Cloud set omits this object. This is a route-specific failure; legitimate author/publisher alternatives remain to be attempted, not a global unavailability or absence finding.",
+      "reason": "Identified actual publisher DOCX is not retrieved locally: its registered public route returned HTTP403 in the elevated standard fetcher. The actual publisher SupplementalMaterial index names it, while the recovered PMC Cloud set omits this object. This is a route-specific failure; legitimate author/publisher alternatives remain to be attempted, not a global unavailability or absence finding. 2026-12-20 triage: still needed (user download requested): RNA journal SuppLegends_Tables.docx (rna.054809.115.DC1) not obtained; may carry oligo tables.",
       "next_action": "Recover and read actual supplementary legends/TablesS1–S4, then obtain independent P2."
     },
     {
@@ -199,8 +199,8 @@
       "discovered_from": "neb_m0319_product",
       "locator": "https://www.neb.com/en/protocols/protocol-for-one-step-adenylation-and-ligation",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual product-linked protocol opens as a title/footer shell in canonical English and Japanese routes. No scientific body was read. Standard source fetch is registered; recovery remains pending, with no source-absence conclusion."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB one-step adenylation and ligation (E2610/M0319) protocol. Earlier: Actual product-linked protocol opens as a title/footer shell in canonical English and Japanese routes. No scientific body was read. Standard source fetch is registered; recovery remains pending, with no source-absence conclusion."
     },
     {
       "id": "mohr_2013_switch_predecessor",
@@ -215,6 +215,21 @@
         "date": "2026-12-06",
         "locations": "Qin 2016 defining PMC4691826 lines 49–73 and 193 onward. Mohr 2013 original PMC3683930, template-switching section around lines 114–124. NEB M0319 protocol landing.",
         "finding": "Registered the foundational template-switch comparison within native analytical scope. Qin's selected method defines the adapter substrate and subsequent cDNA ligation in its own paper. The predecessor experimental circularization supplies no physical transition to the Qin route. Manufacturer landing is accessible but still exposes no protocol steps."
+      }
+    },
+    {
+      "id": "illumina_adapter_sequences_v11",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/2019-illumina-adapter-sequences-1000000002694-11.pdf.txt:8405-8440",
+      "discovered_from": "paper",
+      "reason": "Standard Illumina Index PCR Primer family matching the printed Fig. S1 barcode-primer design; supplies the inferred 6-nt width and representative index.",
+      "pass_1": {
+        "reviewer": "prose-b05",
+        "date": "2026-12-20",
+        "locations": "TruSeq DNA Methylation Index PCR Primers and Index 1-12 table",
+        "finding": "Index PCR primer = P7-[6 bases]-GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT; Index 1 sample sheet ATCACG."
       }
     }
   ],
@@ -517,6 +532,30 @@
       "findings": "Used the retained R2R-linked single-stranded cDNA and activated R1R stock for the displayed bond, retaining the donor block in the product and subsequent cleanup material.",
       "deferred": [
         "Dataset-specific enzyme choice and composition of excluded column fractions remain outside the selected junction."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Indexed P7 barcode PCR primer index width and representative bases",
+      "locations": "Qin 2016 Supplemental Fig. S1 (FigS1.eps.txt, Illumina Barcode PCR primer row); Illumina Adapter Sequences 1000000002694 v11, TruSeq DNA Methylation 'Index PCR Primers' (raisin-rna-seq bundle, txt lines 8405-8440)",
+      "findings": "Fig. S1 prints P7-[BARCODE]-TruSeq Read 2, identical in design to Illumina's Index PCR Primers (P7-[6 bases]-TruSeq Read 2). Model now draws a 6-nt i7 index with Illumina Index 1 (CGTGAT primer strand) as an inferred representative; per-dataset index not printed by Qin 2016.",
+      "deferred": [
+        "Per-dataset index identities and index-read cycles are not printed in the Qin 2016 paper or supplements."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "neb_m0319_ligation_protocol=B; original_legends_tables=A; neb_one_step_protocol=B",
+      "documents": 0,
+      "deferred": [
+        "original_legends_tables: still needed (user download)"
       ]
     }
   ]

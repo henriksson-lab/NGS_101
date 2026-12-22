@@ -91,6 +91,18 @@
       ],
       "scope": "Two-region single-digit RNA branch only",
       "verification": "28 local checks, source guard 10 exact oligos, page build and pairing passed"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "RNA library PCR, sequencing primers and BL621 N8 role",
+      "locations": "pnas.2527896123 SI Appendix pp. 7-8 (RT, library PCR; .sapp.pdf.txt lines 336-378), p. 16 (demultiplexing, lines 565-575), Fig. S1 legend (lines 799-812)",
+      "findings": "Declared standard TruSeq Read 1/Index 1/Read 2 as inferred contacts on the library assembled from printed universal and A0XX primers; Read 2 begins in the 6N UMI. The source states no role for BL621's N8; only the 6N terminal UMI is extracted.",
+      "deferred": [
+        "Index-read length not printed; complete occupied RT/ligation products not shown by the source."
+      ]
     }
   ],
   "linked_information": {

@@ -380,6 +380,18 @@
       "deferred": [
         "No executed instrument settings are assigned."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_round_b03",
+      "date": "2026-12-20",
+      "scope": "Pre-Amp Primers C and Dual Index TS/TN primer assignment",
+      "documents": 2,
+      "locations": "10x CG000674 Rev C §3.2, §4.1, §5.1, Appendix p. 85 (Oligonucleotide Sequences); CG000529 Rev C p. 4",
+      "findings": "No Pre-Amp or TS/TN primer sequence is printed. Assigned inferred primers fitted to the printed library constants: Pre-Amp partial Read 1T, LHS constant and partial Nextera Read 2 contacts (reverse contacts checked on the recovered reporter strands); TS/TN i5 P5-N10-partial TruSeq Read 1, TS i7 P7-N10-Small RNA Read 2S arm, TN i7 P7-N10-Nextera Read 2 arm, with exact inferred index-PCR geometry. All three PCR steps now have assigned primers.",
+      "deferred": [
+        "Physical Pre-Amp Primers C 5' extensions and which primer adds the Nextera GTCTCGTGGGCTCGGA bases are not printed by 10x."
+      ]
     }
   ],
   "checkpoint_3460": {

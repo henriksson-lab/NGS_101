@@ -35,6 +35,24 @@
         "locations": "Figure 4A and Example 4; Fluorescent, Biotinylated Adaptors; SEQ IDs 4–6; cached en.html.txt lines 11133–11212 for the explicitly assigned oligos",
         "finding": "Oligo identities explicitly apply to the Figure 4 sequencing experiment. Exact retained adapter and primer contact are supported for the figure comparison; native rU/USER interpretation is unresolved."
       }
+    },
+    {
+      "id": "published_science_som",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.aad7701",
+      "source_version": "Shema et al., Science 352:717–721 (2016), published Supplementary Materials (version of record)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-20 single interactive-style request returned HTTP 403 Cloudflare 'Just a moment' challenge; not retried. Holds the Materials and Methods for surface adapter, uracil, ligation/tether and SBS chemistry."
+    },
+    {
+      "id": "published_science_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1126/science.aad7701",
+      "source_version": "Shema et al., Science 352:717-721 (2016), version of record",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Not on disk; only the PMC author manuscript PMC4904710 was read. science.org returned a Cloudflare challenge on 2026-12-20 (published SOM route); not retried. Requires user download."
     }
   ],
   "bounded_checks": [
@@ -108,6 +126,33 @@
       ],
       "oligo_scraper": "Defining cache rechecked against the author patent’s exact Figure 4 oligo section.",
       "verification": "15 native checks; private build; four open reactions and one authoritative source hold; visible sequence and zero pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Attempt to discharge graph hold strand_fates (native surface adapter, uracil, ligation/tether geometry and SBS acquisition)",
+      "locations": "Retrieval attempts only: Europe PMC REST supplementaryFiles PMC4904710 (HTTP 500 HTML), europepmc.org/articles/PMC4904710/bin/NIHMS791916-supplement-1.docx (HTTP 403 HTML), science.org/doi/suppl/10.1126/science.aad7701 (HTTP 403 Cloudflare challenge). pmc.ncbi.nlm.nih.gov carries an active cool-down marker and was not requested.",
+      "findings": "Neither the published Science Supplementary Materials nor the PMC author-manuscript supplement could be retrieved. The hold remains uncovered and the protocol stays disabled; no source-absence conclusion is drawn.",
+      "deferred": [
+        "Published Science Supplementary Materials https://www.science.org/doi/suppl/10.1126/science.aad7701 (interactive browser download needed)",
+        "PMC author-manuscript supplement https://pmc.ncbi.nlm.nih.gov/articles/instance/4904710/bin/NIHMS791916-supplement-1.docx after PMC cool-down"
+      ],
+      "verification": "Page builds; require_publishable still fails only on strand_fates; no model change."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of unavailable sources",
+      "locations": "MANIFEST.tsv; PMC Cloud PMC4904710 already fetched (XML only, NIHMS DOCX gated); science.org SOM row",
+      "findings": "Published Science article and SOM are both still needed and not on disk; the NIHMS DOCX would only be the author-manuscript SI. Protocol stays disabled; strand_fates hold not discharged.",
+      "deferred": [
+        "https://doi.org/10.1126/science.aad7701 (version of record)",
+        "https://www.science.org/doi/suppl/10.1126/science.aad7701 (published SOM)"
+      ]
     }
   ],
   "linked_information": {

@@ -180,6 +180,20 @@
         "Native Nextera XT terminal geometry and selected indexes, complete CR1P register, and upstream source inventory. The authoritative pending completeness item remains open. No raw reads sampled."
       ],
       "verification": "14 native checks, direct private build, notes render, readout before 6 open reactions, visible sequence, 12 graph findings, 0 pairing findings."
+    },
+    {
+      "documents": 4,
+      "scope": "Discharge of the 'pending' hold (Nextera XT kit and occupied sequencing template); source-inventory scope for tissue selection steps.",
+      "locations": "Published PMC8371137 Methods lines 298-312; Supplementary Table 1 (MOESM1); correction PMC8417131; Seq-Well S3 master protocol (seq-well source dir, Hughes.et_.al_.Master.Protocol.pdf) Nextera PCR mix and reagent list.",
+      "findings": "CR1P fixes the barcode-end structure; cited Seq-Well New-P5-SMART hybrid oligo plus Nextera N7xx drawn inferred; exact PCR contact on the bead-handle end and full final library. Tissue staining, photoactivation, dissociation, viability staining and sorting declared reviewed from Methods lines 298-300. 'pending' covered as modelled at xt_index.",
+      "deferred": [
+        "N7 index member; the exact revision of the Hughes 2020 supplementary master protocol versus the June 2019 lab copy was not compared (the hybrid oligo is fixed independently by CR1P plus P5)."
+      ],
+      "verification": "protocol.py test 15/15, audit 0 findings, ends gate passes, page checks pass, PCR primer audit assigned, source oligos 3/3, pairing 0, flow screen 0.",
+      "oligo_scraper": "Prior mandatory scan retained; Table 1 read directly.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "linked_information": {

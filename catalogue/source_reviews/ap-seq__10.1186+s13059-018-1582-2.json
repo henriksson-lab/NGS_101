@@ -244,5 +244,10 @@
     "source": "Published AP-seq PMC6284305 Methods line 183; named KAPA KK8504 technical data sheet KR0961 v5.16, pp. 5 and 11 Step 3.",
     "finding": "Added conditional physical post-ligation bead recovery across both assays and their inputs, retaining the representative adapter junction state and unresolved native library finishing.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "publication_review_2026_12_20": {
+    "hold": "historical_reagent_and_library_assembly",
+    "disposition": "modelled (direct_submitted): PreCR per NEB M0309 standard reaction; KAPA KR0961 v5.16 end prep and 3'-dT adapter ligation; standard HiSeq PE sequencing requires the P5/Read1 and Read2/P7 interface, drawn as an inferred TruSeq-family interval under the 2026-12-20 vendor-chemistry rule. Adapter vendor, index presence/member and optional amplification unassigned.",
+    "discrepancy": "Methods 125-bp PE HiSeq 2000 with FC-401-4002 (HiSeq 2500 v4 kit) vs SRA HiSeq 2000 ~100-base variable mates; declared as SourceDiscrepancy."
   }
 }

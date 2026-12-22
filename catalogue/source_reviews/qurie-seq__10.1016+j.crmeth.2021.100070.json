@@ -8,11 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/qurie-seq__10.1016+j.crmeth.2021.100070/j.crmeth.2021.100070_PMC9017125.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Results overview104; STAR Methods281\u2013327: antibody labeling, BJAB fixation/permeabilization/staining, bead/RT microfluidics, post-RT recovery and RNA/protein preparation. Other experiment/analysis branches not comprehensively reviewed.",
+      "inspection_scope": "Results overview104; STAR Methods281–327: antibody labeling, BJAB fixation/permeabilization/staining, bead/RT microfluidics, post-RT recovery and RNA/protein preparation. Other experiment/analysis branches not comprehensively reviewed.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5820",
         "date": "2026-12-06",
-        "locations": "Published PMC9017125 Size separation of mRNA and protein libraries lines 317\u2013319",
+        "locations": "Published PMC9017125 Size separation of mRNA and protein libraries lines 317–319",
         "finding": "The recovered aqueous layer contains both copied classes before ExoI and size selection. Breaking the emulsion and separating oil and debris does not add a new DNA sequence."
       }
     },
@@ -22,7 +22,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/qurie-seq__10.1016+j.crmeth.2021.100070/j.crmeth.2021.100070_supp_mmc1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "TableS3 text1073\u20131125 and rendered PDF14/printed13 checked for sequence letters/column assignment. Other table/figure sections deferred."
+      "inspection_scope": "TableS3 text1073–1125 and rendered PDF14/printed13 checked for sequence letters/column assignment. Other table/figure sections deferred."
     },
     {
       "id": "mmc2",
@@ -30,7 +30,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/qurie-seq__10.1016+j.crmeth.2021.100070/j.crmeth.2021.100070_supp_mmc2.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "STAR Methods library preparation and FASTQ processing, extracted lines 817\u2013875. Table S3, extracted lines 1990\u20132034. Combined publisher file repeats article and table evidence."
+      "inspection_scope": "STAR Methods library preparation and FASTQ processing, extracted lines 817–875. Table S3, extracted lines 1990–2034. Combined publisher file repeats article and table evidence."
     },
     {
       "id": "indrop_original",
@@ -57,11 +57,11 @@
       "availability": "read",
       "relevance": "not_relevant",
       "reason": "The defining Introduction cites RAID as earlier plate-based intracellular measurement. RAID Results identify a modified plate SORT-seq/CEL-Seq2 readout, while the defining QuRIE Methods explicitly use droplet inDrop adaptations. The citation supplies background and does not establish a delegated native QuRIE library stock or material.",
-      "inspection_scope": "QuRIE-seq published PDF Introduction, lines 84\u201392 and STAR Methods microfluidic library branch; RAID PMC6365588 Results, simultaneous quantification section, lines 122\u2013126.",
+      "inspection_scope": "QuRIE-seq published PDF Introduction, lines 84–92 and STAR Methods microfluidic library branch; RAID PMC6365588 Results, simultaneous quantification section, lines 122–126.",
       "pass_1": {
         "reviewer": "round-7160-original-scope",
         "date": "2026-12-06",
-        "locations": "QuRIE published PDF lines 84\u201392; published RAID PMC6365588 Results lines 122\u2013126",
+        "locations": "QuRIE published PDF lines 84–92; published RAID PMC6365588 Results lines 122–126",
         "finding": "The defining Introduction cites RAID as earlier plate-based intracellular measurement. RAID Results identify a modified plate SORT-seq/CEL-Seq2 readout, while the defining QuRIE Methods explicitly use droplet inDrop adaptations. The citation supplies background and does not establish a delegated native QuRIE library stock or material."
       }
     },
@@ -72,6 +72,22 @@
       "relevance": "relevant",
       "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162461/soft/GSE162461_family.soft.gz",
       "inspection_scope": "Original GEO family file, matched BJAB 0-minute RNA GSM4952447 and reporter GSM4952455 sample titles and processing fields. Documents transcript or tag read content in Read 1 and two barcode parts, adapter and UMI in Read 2."
+    },
+    {
+      "id": "biorxiv_v1_named_reporter_primers",
+      "role": "supplement",
+      "locator": "https://www.biorxiv.org/content/biorxiv/early/2020/12/02/2020.12.02.408120/DC1/embed/media-1.pdf?download=true",
+      "source_version": "Rivello et al. bioRxiv 2020.12.02.408120 v1 supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The published STAR Methods retain the two named reporter primers and supplier. Earlier original supplies their scoped order references where final Table S3 omits the rows.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Supplementary Table 3, rendered printed p. 25.",
+        "finding": "Next1 and BioHash2 each consist of the shared 32-nt PE2-derived tract, a four-base random slot and a distinct 16-nt reporter target. The two patterns have the exact names used in final STAR Methods. The alternate v1 PE2-Nextera2 row supplies no final chemistry because final Methods name PE1/PE2."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -80,7 +96,7 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",
       "scope": "BJAB QuRIE-seq source-limited RNA/protein branches, not primary-B-cell efficacy or complete source review",
-      "locations": "Published article281\u2013327 and Results104; supplementary TableS3 1073\u20131125, rendered PDF14/printed13",
+      "locations": "Published article281–327 and Results104; supplementary TableS3 1073–1125, rendered PDF14/printed13",
       "findings": "Reversible DSP/SPDP fixation and5prime azide/DBCO-S-S conjugation; UV/DTT droplet barcoding; retain both0.6x fractions. RNA IVT37C versus protein IVT50C kept as source-specific conditions. RNA second-strand/fragment/randomRT branch differs from protein sequence-specific RT; post-IVT protein backup and qPCR aliquots explicit. TableS3 PE2-N6 prints5Ns/37characters versus declared38/randomhexamer; no silent correction.",
       "documents": 2,
       "deferred": [
@@ -103,7 +119,7 @@
       "scope": "Source-qualified public-page pass; no complete chemistry or missing-information audit",
       "documents": 2,
       "locations": "Published main PMC9017125STARMethods281-327; published mmc1 TableS3 originalPDFp14/printed13 rendered and inspected; preprints/mmc2/predecessor/vendor originals unopened.",
-      "findings": "The BJAB graph now represents physical encapsulation of cell/bead/RT supplies before DTT reduction and UV primer release. It uses one aggregate droplet collection with unassigned occupancy/multiplicity, plus the continuous emulsion phase carried to actual recovery. No cell/barcode array or exact bead/polymers are fabricated. DSP/SPDP, blocking dextran-sulfate/RNasin, BSA/RNasin suspension, Optiprep, RTinlet and T7/PCR components are explicit source supply views. The actual source PrimeScript enzyme/dNTP/buffer/RNaseOUT additions remain separately typed stocks rather than an invented premix; second-strand buffer is distinct from the source enzyme supply. Both0.6x fractions continue. Source10uL protein backup,0.5uL qPCR versus9.5uL final-PCR templates, final QC selections, joint library-pool contributions and untransferred library/pool remainders remain separate. The qPCR analytical continuation is explicitly unresolved, with its separate source KAPA/EvaGreen/primer setup noted; it is not returned to the library. The rendered published TableS3 has a32-base PE2 arm plus five printed Ns (37characters), although the primer is named PE2-N6/randomhexamer and its length column says38. The model preserves the printed fiveNs and does not claim effective priming geometry or manufactured order. Protein IVT Methods also call the nucleotide supply \u201cdNTP\u201d while listing ATP/CTP/GTP/UTP: listed ribonucleotides are preserved with the wording conflict visible. Source RNAIVT37C and proteinIVT50C remain separate, and the printed RT10nM dNTP wording is not silently changed. Effective PE2-N6 tract defaults to inferred, with public preamble, marked RT caption and inferred bases; printed reference is not a claim of actual manufactured length.",
+      "findings": "The BJAB graph now represents physical encapsulation of cell/bead/RT supplies before DTT reduction and UV primer release. It uses one aggregate droplet collection with unassigned occupancy/multiplicity, plus the continuous emulsion phase carried to actual recovery. No cell/barcode array or exact bead/polymers are fabricated. DSP/SPDP, blocking dextran-sulfate/RNasin, BSA/RNasin suspension, Optiprep, RTinlet and T7/PCR components are explicit source supply views. The actual source PrimeScript enzyme/dNTP/buffer/RNaseOUT additions remain separately typed stocks rather than an invented premix; second-strand buffer is distinct from the source enzyme supply. Both0.6x fractions continue. Source10uL protein backup,0.5uL qPCR versus9.5uL final-PCR templates, final QC selections, joint library-pool contributions and untransferred library/pool remainders remain separate. The qPCR analytical continuation is explicitly unresolved, with its separate source KAPA/EvaGreen/primer setup noted; it is not returned to the library. The rendered published TableS3 has a32-base PE2 arm plus five printed Ns (37characters), although the primer is named PE2-N6/randomhexamer and its length column says38. The model preserves the printed fiveNs and does not claim effective priming geometry or manufactured order. Protein IVT Methods also call the nucleotide supply “dNTP” while listing ATP/CTP/GTP/UTP: listed ribonucleotides are preserved with the wording conflict visible. Source RNAIVT37C and proteinIVT50C remain separate, and the printed RT10nM dNTP wording is not silently changed. Effective PE2-N6 tract defaults to inferred, with public preamble, marked RT caption and inferred bases; printed reference is not a claim of actual manufactured length.",
       "oligo_scraper": "/tmp/unlinked-qurie6-scraper.log; relevant originalS3 table checked. Preprint hits excluded; no absence conclusion.",
       "deferred": [
         "Full antibody/bead/tag/promoter designs and specific Next1/BioHash2 primers",
@@ -118,8 +134,8 @@
       "reviewer": "rna_library_curation",
       "date": "2026-12-03",
       "documents": 2,
-      "locations": "Published PMC9017125 STAR Methods \u201cmRNA library preparation\u201d and published mmc1 Table S3 (original PDF p. 14, printed p. 13). Defining bundle oligo scraper run.",
-      "findings": "The methods identify PE2-N6 in RNA-branch reverse transcription. The original rendered supplement confirms the 32 fixed bases followed by five printed Ns with a stated total of 38. The product diagram retains the fixed 5\u2032 primer arm and leaves effective random-tract length open.",
+      "locations": "Published PMC9017125 STAR Methods “mRNA library preparation” and published mmc1 Table S3 (original PDF p. 14, printed p. 13). Defining bundle oligo scraper run.",
+      "findings": "The methods identify PE2-N6 in RNA-branch reverse transcription. The original rendered supplement confirms the 32 fixed bases followed by five printed Ns with a stated total of 38. The product diagram retains the fixed 5′ primer arm and leaves effective random-tract length open.",
       "deferred": [
         "Klein/Zilionis original applicability for the capture bead",
         "Protein RT primer designs and remaining library/read geometry"
@@ -133,7 +149,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Published BJAB droplet barcoding and applicability of the cited inDrop protocol.",
-      "locations": "Defining published PDF p. e4 text 772\u2013792 and Zilionis 2017 Figure 1 and Single-cell transcriptome barcoding in drops, text 151\u2013156 and 470\u2013486.",
+      "locations": "Defining published PDF p. e4 text 772–792 and Zilionis 2017 Figure 1 and Single-cell transcriptome barcoding in drops, text 151–156 and 470–486.",
       "findings": "The defining method provides local pairing geometry for the bead-primer dT tail on both mRNA poly(A) and antibody-tag DNA poly(dA). The antecedent supports photorelease and RNA capture as platform operations. The exact purchased bead sequence and antibody-tag branch derive no geometry from the antecedent.",
       "deferred": [
         "Exact purchased 1CellBio primer structure and full tag sequences",
@@ -147,7 +163,7 @@
       "reviewer": "primary-curator",
       "date": "2026-12-06",
       "scope": "Bounded library handoff and acquisition check",
-      "locations": "STAR Methods library preparation and FASTQ processing, extracted lines 817\u2013875. Table S3, extracted lines 1990\u20132034. Combined publisher file repeats article and table evidence.",
+      "locations": "STAR Methods library preparation and FASTQ processing, extracted lines 817–875. Table S3, extracted lines 1990–2034. Combined publisher file repeats article and table evidence.",
       "findings": "Joint NextSeq 500 submission yields separate demultiplexed RNA and protein FASTQ outputs. Table S3 lists three custom sequencing primers.",
       "documents": 1,
       "oligo_scraper": "Ran the local source primer scanner and checked the cited sections.",
@@ -168,6 +184,34 @@
       ],
       "oligo_scraper": "Re-ran bundle oligo scraper and verified the PE2, PE2-N6 arm and custom Read 1 orders at published Table S3.",
       "verification": "Native suite with both matched metadata cases, regional PE2 product invariant, publication check, visible sequence and pairing passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 3,
+      "scope": "Ordinary BJAB RNA and antibody-reporter libraries, their compatible post-IVT PCR products and read entries.",
+      "locations": "Rivello published STAR Methods lines 313–327 and Fig. 1C–E. Published mmc1 rendered Tables S1 and S3 printed pp. 9 and 13. Exact bioRxiv v1 supplement rendered Supplementary Table 3 printed p. 25.",
+      "oligo_scraper": "Bundle scraper returned 24 hits in three files; final and selectively used v1 oligos visually checked.",
+      "findings": "Named PE1 contributes the P7 arm and i7 slot. The custom Read 2 and custom Index orders are exact reverse complements, and PE1's 16-base 3′ arm is the Read 2 prefix. The inferred continuation into the barcode end accommodates both. PE2 joins at the 18-base copy of the RT arm and recovers the full custom Read 1 interval. Both named reporter RT orders survive only as v1 scoped references, tied to the explicitly named final Methods. The documented reporter IVT route leaves its starting promoter duplex unresolved. No additional public reads were sampled.",
+      "deferred": [
+        "Source 1CellBio bead lot, exact oligo, promoter and the reporter promoter-duplex handoff.",
+        "Manufactured PE2-N6 tract, native reporter register, actual loading/index acquisition and study index members.",
+        "Exact reporter barcode coordinates in the stored reads."
+      ],
+      "verification": "Native suite 31/31. Both compatible views pass ends audit; full modeled R1/I1/R2 contacts and pairing were checked."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "QuRIE-seq PE2-N6 tract, antibody azide tags, 1CellBio bead primers and visible condition labels (queue row kind=prose).",
+      "locations": "Published STAR Methods PMC9017125 JATS 285 (antibody labelling) and 323–327 (library preparation); published mmc1 Table S1 (Ab barcode sequences) and Table S3 (PE2-N6 row, printed p. 13).",
+      "findings": "PE2-N6: name, 38-bp length and Methods random hexamer support six Ns; five printed Ns treated as a table error (SourceDiscrepancy model choice updated). Antibody tags: the 13 printed 8-base Ab barcodes now form a whitelist feature on the 5′-azide tag input; the rest of the tag order and the poly(dA) length are not printed. 1CellBio bead primer order is not published by the vendor or the authors. Conditions moved out of the ExoI step and dNTP input labels.",
+      "deferred": [
+        "Full 5′-azide antibody tag order (not printed by Rivello et al.); 1CellBio bead primer and T7 promoter orders (not published by 1CellBio)."
+      ]
     }
   ],
   "linked_information": {
@@ -185,7 +229,7 @@
     "Final read-cycle/primer geometry and QC scope",
     "Independent source review"
   ],
-  "conclusion": "Eligible for a source-qualified public page of the selected preparation with explicit stock/fate scope and unresolved molecular geometry. Representation published_instance does not establish sequence-exact study molecules, assay performance or full source audit. No absence claim accepted.",
+  "conclusion": "The source-named PE1 and PE2 ordered bodies and all three custom sequencing-primer orders support compatible post-IVT PCR library boundaries for both selected branches. The physical occupancy, actual index acquisition and members, bought bead architecture, native reporter register and the reporter IVT promoter-duplex handoff remain open.",
   "pass_1": null,
   "pass_2": null,
   "checkpoint_5820_scope": "Carried the existing regional post-RT molecular views through the broken emulsion and actual recovered aqueous preparation."

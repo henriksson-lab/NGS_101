@@ -28,9 +28,36 @@
       "relevance": "relevant",
       "reason": "Explicit Methods/Data Availability record Zenodo v2 8388902. Read complete deposited Illumina reference and verified publisher MD5 eb90cd3f9ab672591d421a95f78d5073.",
       "discovered_from": "source1"
+    },
+    {
+      "id": "zenodo_illumina_reads",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "https://zenodo.org/api/records/8388902/files/2309_Illumina_seq.zip/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Authors' deposited Illumina FASTQ (Data availability); bounded header and prefix check only.",
+      "pass_1": {
+        "reviewer": "disabled_restoration_epseq",
+        "date": "2026-12-20",
+        "locations": "Zip central directory; first 1,628,560 records of 321771_09-Tyr1_1_S16_R1_001.fastq.gz and 531,523 of 321771_10-Tyr1_2_S10_R1_001.fastq.gz",
+        "finding": "101-base untrimmed Read 1; 10+10-base dual index in headers; reads begin at the F3 arm, staggers about 0.1%."
+      }
     }
   ],
   "bounded_checks": [
+    {
+      "round": "disabled-restoration-2026-12-20",
+      "reviewer": "disabled_restoration_epseq",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge of the 'unassembled' hold, source inventory for yeast display/labeling/sorting/regrowth steps, Nextera indexing and read layout, bounded deposit read check; finished-page restoration.",
+      "locations": "Published PMC10902396 JATS lines 176–206 (mutant library construction and barcoding, PacBio sequencing, expression and display, tyramide labeling, FACS, regrowth, DNA prep for Illumina sequencing), Results line 82, Data availability line 298; Supplementary Information MOESM1 Tables 2–3; Zenodo 8388902 record file list; 2309_Illumina_seq.zip central directory and the first 30 MB / 10 MB of activity replicate 1 bin 1 and bin 2 Read 1 members.",
+      "findings": "Every staining, tyramide-labeling, sorting and regrowth input and step was checked against Methods lines 190–202 and declared as reviewed inventory. Upstream nicking mutagenesis, F1/R1 barcoding, HiFi assembly and the PacBio SMRTbell tag-to-variant map prepare the starting yeast library and a separate long-read lookup; they do not act on the Illumina activity-bin molecules ('unassembled' covered as excluded with this reason). The Methods say only 'unique Nextera indexing sequences'; standard Nextera-style dual-index PCR primers are now drawn inferred (2026-12-20 standard-chemistry rule). Deposited FASTQ headers show 10-base i7 and i5 index reads and 101 recorded Read 1 cycles (Results: SE100); index kit and members remain unreported. In 1,628,560 bin 1 and 531,523 bin 2 records, 98.6–98.7% of reads begin with the F3 target arm and stagger-prefixed reads total 0.10%, conflicting with the Methods' equimolar F3–F6/R3–R6 staggered pools; declared as a SourceDiscrepancy on bin1_pcr. Sequencing plan now carries Nextera Read 1 and both index primers on the indexed construct with a deposited read layout.",
+      "oligo_scraper": "Previously run on the bundle; F3–F6/R3–R6 whole orders rechecked against Supplementary Table 3 by the native self-test.",
+      "deferred": [],
+      "verification": "Native self-test 29/29, page build, protocol audit 0 findings, pairing lint 0, PCR primer audit assigned (8), ends gate pass, no placeholder-only visible outputs. Read probe bytes kept under the source directory reads_probe/ with a MANIFEST.txt, outside the checkout."
+    },
     {
       "round": "2026-10-30-ngs-expansion-34",
       "reviewer": "bounded-source-model-pass",
@@ -120,5 +147,5 @@
     "findings": "Verified source15Ninstalled-upstreamclone/variantidentity (featurebarcode) instead of freshper-NGSmoleculededupUMI, fixedstaggerbasesnotidentifier, actualprotein-displayantibody/BSA/AF488tyramide/HRP/D-alanine/alginate molecular contributions andFACSphysical4bins. Binregrowth/50Maliquots/Zymolyasewallhydrolysis/whole15ulDNAelute+PCRstock18literalcycles/eightstaggeredwholeprimers/indexpool remain sourcequalified. Independentlookup/PacBio/factory/parallel-expressionroutes notinventedinside selectedactivitybranch. No criticaldefect found.",
     "verification": "25focusedchecks independently rerunPASS; no fullwhole-plasmid/reaction/source/absenceaudit."
   },
-  "conclusion": "The deposited reference resolves representative pre-index amplicon geometry. Exact final indexing, acquisition and upstream preparation remain open."
+  "conclusion": "Bounded publication review completed 2026-12-20. Defining Methods, Supplementary Tables 2–3 and the authors' Zenodo deposit were inspected, including a bounded read check. The yeast display, labeling and sorting inventory is reviewed; upstream library construction and the PacBio map are outside the Illumina activity-bin route; Nextera-style dual-index primers are drawn as inferred with the 10-base index length observed in the deposit. The near-absence of primer staggers in the deposited reads conflicts with the Methods and is declared. Index kit and members remain unreported. No missing-information claim is accepted; the two-pass absence gate is not claimed."
 }

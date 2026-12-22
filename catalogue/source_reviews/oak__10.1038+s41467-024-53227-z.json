@@ -1,6 +1,6 @@
 {
   "dir": "oak__10.1038+s41467-024-53227-z",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -182,14 +182,18 @@
       "reason": "Figure source-data matrices only; apparent scraper hits are data identifiers, not primer rows."
     },
     {
-      "id": "historical_10x_revisions",
-      "role": "linked_material",
-      "locator": "Exact 10x Chromium 3-prime v3 PN-1000095/PN-1000079 and Multiome kit document revisions or bead lots used for OAK experiments",
-      "availability": "unavailable",
+      "id": "cg000338_reva",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Authors name 10x kits and workflow but do not identify exact vendor guide revision or bead lot; local official CG000183 Rev A and CG000338 Rev F establish generic architectures but not their historical OAK reagent versions.",
       "discovered_from": "paper",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Steps 4 and 8–9, printed Appendix p. 80 and extracted lines 5620–5665. Original PDF checked after manifest revalidation.",
+        "finding": "The guide prints the GEX partial Read 1 handle, the ATAC bead P5/N16/spacer, and the complete P5/N16/spacer/Read 1/insert/Read 2/N8/P7 duplex for its Single Index N branch. It supports a compatible model for the study's named index kit."
+      },
       "pass_2": null
     },
     {
@@ -255,7 +259,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent reads cover the defining paper, eight preprint/publisher source files and original 10x CG000183 Rev A and CG000338 Rev F guides. The graph now puts Multiome transposition before GEM formation, uses 12-base RNA UMIs, and separates RNA-only from paired Multiome branches. Exact historical OAK 10x kit revisions/lots and full custom primer family remain unresolved, so no missing claim is accepted.",
+  "conclusion": "Representative final strands are supported on all three drawn routes. In the ATAC branch the named Single Index Kit N, its compatible Rev A library architecture and the reported run layout support both sequencing boundaries and four directional contacts. The exact OAK guide revision, bead lot, preamplification primer orders, Sample Index N well and cause of the one-base Read 2 discrepancy remain open. No absence claim is made.",
   "bounded_checks": [
     {
       "round": "post-7360",
@@ -372,6 +376,33 @@
         "Cause of the 49-cycle versus 50-base discrepancy, historical Multiome primer identities and physical ATAC primer geometry. No raw reads were sampled."
       ],
       "verification": "Local suite, graph publication gate, closed first-reading render, pairing and source-oligo guard."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Wu published PMC11499997 Methods 186–205, CG000338 Rev A Steps 4 and 8–9 and Appendix p. 80, plus CG000183 Rev A Appendix p. 54. Used the separately reviewed SRX26306325 metadata record for the existing declared deposit comparison.",
+      "oligo_scraper": "OAK bundle scraper rerun after manifest validation. Published orders and Rev A architecture checked in the listed originals.",
+      "scope": "Representative RNA-only, Multiome RNA and Multiome ATAC routes through the supplied library readout.",
+      "findings": "ATAC acquires the P5, N16 and spacer interval at bead barcoding and retains it through mixed preamplification, then gains the inferred indexed P7 end at the named-kit PCR. i5 covers the reverse-complemented eight-base spacer and N16. The Multiome RNA route retains the already installed P5, aliquot i5 and Read 1 through fragmentation and ligation. The readout retains the 49-cycle Methods and 50-base archive discrepancy.",
+      "deferred": [
+        "Historical vendor revision, exact primer mix orders, index well and native first-cycle footprints. No raw reads sampled."
+      ],
+      "verification": "Twenty focused checks, no pairing issues, all three ends gates pass and no placeholder-only visible reaction outputs."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-review-b01C",
+      "date": "2026-12-20",
+      "scope": "OAK unresolved primer/adapter prose (unresolved-primers prose row)",
+      "locations": "OAK Methods PMC11499997 JATS lines 185-205; 10x CG000338 Rev A pp. 17 (bead oligos), step 4 Pre-Amp Primers, step 8c Sample Index N, Appendix p. 80; 10x CG000183 Rev A cDNA amplification, Sample Index PCR and Appendix p. 54 (PN 2000094 adapter).",
+      "findings": "Multiome GEX bead widths (16/12) inferred from CG000338 Rev A p. 17; RNA endpoint adapter interval filled with the CG000183 Rev A Read 2 strand start (GATCGGAAGAGC) after the cDNA dA; Amp Mix named as standard Chromium reagent. 10x does not print Pre-Amp Primer sequences (PN 2000271/20002714/2000207) or complete Sample Index N oligos; those remain undrawn with precise page text.",
+      "documents": 3,
+      "deferred": [
+        "10x Pre-Amp Primer sequences: not published by 10x.",
+        "Sample Index N well used by OAK: not stated in Methods."
+      ]
     }
   ]
 }

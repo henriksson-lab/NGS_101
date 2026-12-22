@@ -8,7 +8,7 @@
       "locator": "https://arep.med.harvard.edu/pdf/Zhu_PLATO_13.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed published title/DOI,2013NatureBiotechnology main approach and RNA3\u2032 recovery workflow; source_pdf_a5d474dd04edc863d82f.pdf.txt43\u201365"
+      "inspection_scope": "Printed published title/DOI,2013NatureBiotechnology main approach and RNA3′ recovery workflow; source_pdf_a5d474dd04edc863d82f.pdf.txt43–65"
     },
     {
       "id": "source2",
@@ -16,7 +16,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2539/MediaObjects/41587_2013_BFnbt2539_MOESM14_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI OnlineMethods: Ribosome display/ORFeome precipitation, mRNA preparation/Illumina sequencing/Analysis; txt100\u2013251; FigS2/S5captions for separate diagnostic scope"
+      "inspection_scope": "PublishedSI OnlineMethods: Ribosome display/ORFeome precipitation, mRNA preparation/Illumina sequencing/Analysis; txt100–251; FigS2/S5captions for separate diagnostic scope"
     },
     {
       "id": "source3",
@@ -24,7 +24,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4110636.1/PMC4110636.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated author-manuscript identity and selected Methods90\u2013100 encountered during retrieval; not model recipe authority, no whole-version equivalence claim"
+      "inspection_scope": "Associated author-manuscript identity and selected Methods90–100 encountered during retrieval; not model recipe authority, no whole-version equivalence claim"
     },
     {
       "id": "deferred_table",
@@ -33,6 +33,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Table 4 workbook, Primers for PLATO system: TolA100RT, Adaptor-(dT)24, P5-PRDREV, INDEX, PRDREV-attB2-SP and attB2 rows. Contact compatibility checked against the selected published Online Methods."
+    },
+    {
+      "id": "ref5_amstutz2006",
+      "role": "predecessor",
+      "locator": "Amstutz P, Binz HK, Zahnd C, Pluckthun A. Ribosome display: in vitro selection of protein-protein interactions. Cell Biology: A Laboratory Handbook, 3rd ed., Vol. 1, 497-509 (Elsevier, 2006)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "User decision 2026-12-21: outside the procedural scope of the sequenced library. The chapter describes the ribosome-display plasmid from which pRD-DEST was built. It bears only on the template PCR (T7B/TolAk) and the TolA100RT-PRDREV spacer, neither of which lies in the sequenced PRDREV-to-INDEX amplicon; every primer in the library route is printed in Table 4.",
+      "inspection_scope": "Not read; judged outside the procedural scope (see reason)."
     }
   ],
   "bounded_checks": [
@@ -42,7 +51,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Capped published-first selected source reading and source-local private incomplete operational graph; no missing-information audit",
-      "locations": "Printed published title/DOI,2013NatureBiotechnology main approach and RNA3\u2032 recovery workflow; source_pdf_a5d474dd04edc863d82f.pdf.txt43\u201365; PublishedSI OnlineMethods: Ribosome display/ORFeome precipitation, mRNA preparation/Illumina sequencing/Analysis; txt100\u2013251; FigS2/S5captions for separate diagnostic scope; Associated author-manuscript identity and selected Methods90\u2013100 encountered during retrieval; not model recipe authority, no whole-version equivalence claim",
+      "locations": "Printed published title/DOI,2013NatureBiotechnology main approach and RNA3′ recovery workflow; source_pdf_a5d474dd04edc863d82f.pdf.txt43–65; PublishedSI OnlineMethods: Ribosome display/ORFeome precipitation, mRNA preparation/Illumina sequencing/Analysis; txt100–251; FigS2/S5captions for separate diagnostic scope; Associated author-manuscript identity and selected Methods90–100 encountered during retrieval; not model recipe authority, no whole-version equivalence claim",
       "findings": "Known source operations and physical fractions retained; incomplete geometry stays explicit. Independent selected-source critical review by coordinator closed after full corrected modified-oligo transcription checks; not absence-gate approval.",
       "deferred": [
         "PublishedTable4 whole primer sequences/modifications and read-primer landing; workbook available, not retrieval-blocked",
@@ -65,6 +74,32 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/plato__10.1038+nbt.2539-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "11 native checks; private build; structured readout ahead of 3 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings. Table 4 slash placeholder checked by the scoped native INDEX-order test."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge the 'unassembled' publication hold; typed every construct-changing step; final readout",
+      "locations": "Published MOESM14 Online Methods: Plasmids and antibodies; Ribosome display of human ORFeome v5.1; mRNA sample preparation and Illumina sequencing; Analysis of Illumina data. MOESM15 Table 4 'Primers for PLATO system', all 12 rows.",
+      "findings": "Every primer used in the route carries its printed Table 4 sequence. Second PCR exact P5-PRDREV/INDEX geometry; first PCR single P5-PRDREV contact with carried-over Adaptor-(dT)24. TruSeq Index 1 shown as an inferred candidate barcode-read primer (standard-chemistry rule). Ribosome-display backbone ref. 5 (Amstutz et al. 2006 Elsevier handbook chapter) was not read. It describes the source plasmid of pRD-DEST, so template-PCR sites and the TolA100RT–PRDREV spacer are left unplaced. Both lie outside the sequenced PRDREV-to-INDEX amplicon.",
+      "deferred": [
+        "Amstutz et al. 2006 Cell Biology: A Laboratory Handbook 3rd ed. Vol 1 497-509 (ribosome-display backbone; unread, outside sequenced amplicon)",
+        "7-nt barcode members and index cycles (not published)"
+      ],
+      "verification": "12 native checks pass; protocol audit 0 graph findings; pairing 0; PCR primer audit 4 assigned; source oligo guard 6 checked 0 failed; ends gate passes."
+    },
+    {
+      "round": "2026-12-21-user-decisions",
+      "reviewer": "user decision",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Disposition of ref. 5",
+      "locations": "PLATO main text ref. 5",
+      "findings": "User decision 2026-12-21: outside the procedural scope of the sequenced library. The chapter describes the ribosome-display plasmid from which pRD-DEST was built. It bears only on the template PCR (T7B/TolAk) and the TolA100RT-PRDREV spacer, neither of which lies in the sequenced PRDREV-to-INDEX amplicon; every primer in the library route is printed in Table 4.",
+      "deferred": [
+        "7-nt barcode members and index cycles (not published)"
+      ]
     }
   ],
   "linked_information": {
@@ -72,9 +107,5 @@
     "notes": "Published Table 4 has been checked for the two primers used at the local first-extension boundary. Whole amplification and sequencing geometry and other linked sources remain open."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "PublishedTable4 whole primer sequences/modifications and read-primer landing; workbook available, not retrieval-blocked",
-    "Source-cited ribosome-display backbone original and exact pRD-DEST/vector/end geometry",
-    "Exact bait-specific upstream manufacturing recipes, original kit revisions and qPCR/input-reference sample allocation beyond selected representative route"
-  ]
+  "pending_sources": []
 }

@@ -427,7 +427,7 @@
         "locations": "Original s3-ATAC protocols.io PDF Prepare oligoes and transposases section lines 139–151; local MANIFEST.tsv lists only scg_s3_oligos.xlsx as a scg_lib_structs mirror",
         "finding": "The author PDF explicitly names an attached s3_oligos.xlsx workbook containing molecular layout and i5/i7 primer tabs. An independently retrieved protocols.io original attachment is not in the source bundle; the scg mirror alone cannot prove its contents."
       },
-      "reason": "Original linked attachment has not been retrieved or independently authenticated; relevant source remains unavailable.",
+      "reason": "Original linked attachment has not been retrieved or independently authenticated; relevant source remains unavailable. Still needed (2026-12-20 triage): protocols.io s3-ATAC attachment s3_oligos.xlsx (author oligo workbook); only a scg_lib_structs mirror (scg_s3_oligos.xlsx) of unverified identity is on disk.",
       "pass_2": {
         "reviewer": "s3_second_pass",
         "date": "2026-10-16",
@@ -441,7 +441,7 @@
       "locator": "https://www.protocols.io/view/s3-gcc-kxygxeo2ov8j (named attachment Example_sciTn5_Oligos.xlsx; direct file URL unresolved)",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The linked s3-GCC original protocol names this Tn5-loading oligo workbook, but its original attachment is absent from the source bundle and anonymous PDF exports contain no public file annotation. Do not infer absence of sequence from failed access.",
+      "reason": "The linked s3-GCC original protocol names this Tn5-loading oligo workbook, but its original attachment is absent from the source bundle and anonymous PDF exports contain no public file annotation. Do not infer absence of sequence from failed access. Still needed (2026-12-20 triage): protocols.io s3-GCC attachment Example_sciTn5_Oligos.xlsx (Tn5-loading oligos); not on disk.",
       "discovered_from": "sibling_s3_gcc",
       "pass_1": {
         "reviewer": "review_fast_hybrid",
@@ -549,6 +549,19 @@
       "findings": "Verified separate retained pooled stock, Qubit aliquot and concentration-dependent sizing preparation. Existing graph already represents these separately. Exact native precursor and loading amounts beyond the selected guide scope remain open.",
       "deferred": [
         "Exact native precursor and loading amounts beyond the selected guide scope remain open."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "author_oligos_original=A; gcc_example_sci_tn5_original=A",
+      "documents": 1,
+      "deferred": [
+        "author_oligos_original: paper still needed, not obtainable automatically",
+        "gcc_example_sci_tn5_original: paper still needed, not obtainable automatically"
       ]
     }
   ]

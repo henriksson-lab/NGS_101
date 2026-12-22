@@ -225,12 +225,17 @@
     {
       "id": "katibah2014_si",
       "role": "linked_material",
-      "locator": "http://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1412842111/-/DCSupplemental/pnas.201412842SI.pdf?targetid=nameddest=STXT",
+      "locator": "/husky/henriksson/NGS101_papers/sources/dm-trna-seq__10.1038+nmeth.3478/1412842111_pnas.201412842SI.pdf.txt",
       "discovered_from": "katibah2014_main",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Identified actual SI original not retrieved locally: publisher HTTP/HTTPS returned403 in elevated standardfetch; PMCattachment route returned Preparing-to-download gate; PMCCloud no usablefile. Author-copy recovery still pending, so no globalunavailability or absence conclusion.",
-      "next_action": "Check legitimate author repository supplement routes; read actual SI and obtain independent P2."
+      "original_url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4143023/bin/1412842111_pnas.201412842SI.pdf",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "SI Methods, \"Thermostable Group II Intron Reverse Transcriptase Sequencing\" (txt lines 94-135), \"RNA Sequence Analysis\" (txt 137-150), Fig. S5 legend (txt 266-277); scrape_primers 5 hits checked.",
+        "finding": "Same 41-nt RNA /3SpC3/ starter and same multiplex and BARCODE PCR primers as DM 2015. Differs from DM 2015: complementary 32P-labeled 42-nt DNA primer with equimolar A/C/G/T 3-prime overhangs (DM: single T), TeI4c-MRF with C-terminal truncation 2 uM (DM: GsI-IIC MalE rigid fusion 500 nM), 1 mM DTT (DM 5 mM), 10 min 60 C extension (DM 30 min), glycogen carrier (DM linear acrylamide), Phusion-HF from NEB (DM Thermo Scientific), 15 cycles (DM 12), gel pools excluding the 83-nt cDNA from template switches to Read1,2 RNA, MiSeq 250/100 PE with read 1 only analysed (DM HiSeq). The 42-nt length = 41 nt plus one overhang in this cited predecessor supports, but does not establish for DM, the full-length minimal DNA reconstruction. Label position not given."
+      }
     }
   ],
   "linked_information": {
@@ -300,11 +305,6 @@
   ],
   "pending_linked_targets": [
     {
-      "source": "katibah2014_main",
-      "target": "PNAS SI original pnas.201412842SI.pdf",
-      "next_action": "Author-repository supplement recovery after actualpublisher403/PMCgate."
-    },
-    {
       "source": "mohr2013_original",
       "target": "Original journal Supplemental Material link",
       "next_action": "Inventory actualtarget/chemistry relevance; no completeSI/whole-paperabsence claim."
@@ -327,7 +327,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Native tRNA PCR using actual circular material and representative indexed copy",
-      "locations": "Published PMC4624326 “Template switching reactions”, extracted line 90",
+      "locations": "Published PMC4624326 \u201cTemplate switching reactions\u201d, extracted line 90",
       "findings": "Verified both ordered primer roles and retained circle/copy distinction; existing checked first-copy contacts are bounded",
       "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
       "deferred": [
@@ -376,6 +376,21 @@
       ],
       "oligo_scraper": "Cached bundle scanned and Methods oligos reread in original.",
       "verification": "Protocol suite, standard page and notes builds, direct circle/primer and material checks, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected HEK293T tRNA treated-1 branch, reciprocal PCR and matched read layout.",
+      "locations": "Published PMC4624326 JATS Methods lines 80, 90 and 114; GSM1624820 full SOFT extraction and sample file fields; ENA SRR1836125 run descriptor, Sample/Experiment and spot decode fields.",
+      "oligo_scraper": "Defining source bundle scraped and both published primer orders and starter verified in the Methods.",
+      "findings": "GEO sample records T4 PNK before template switching. The two printed primer orders on successive inferred copies give P5/P7 termini and a compatible RA5-side Read 1 footprint. The ENA record describes one forward application read. The processed file name contains TTAGGC.",
+      "deferred": [
+        "Exact physical index order, loaded sequencing primer, instrument cycle mask and separate index acquisition. No raw reads were sampled.",
+        "The cited Katibah 2014 Supporting Information remains access-gated (request 192)."
+      ],
+      "verification": "Six native tests, local build, output order, sequencing boundary and contact audits, PCR assignment and duplex lint."
     }
   ],
   "checkpoint_5300_scope": "Show the selected ss cDNA leaving denaturing PAGE and recovery before the source circle chemistry. No source-specific unselected fractions assigned by species."

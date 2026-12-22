@@ -267,6 +267,18 @@
         "Exact SMART-Seq v4 kit oligo and relevant historical manual remain open."
       ],
       "verification": "Seven checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_A",
+      "date": "2026-12-20",
+      "scope": "Visible TSO 'physical sequence unassigned' input and condition text in input names",
+      "documents": 2,
+      "locations": "Handa et al. Nature Protocols 2020, Reagent setup, Procedure Steps 28-49 and 84; Supplementary Information Table 4",
+      "findings": "No sequence for the SMART-Seq v4 Oligonucleotide is printed in the article or supplements (proprietary Takara component); its switched end lies outside the Ad1_noMX/Ad2_index library. Label rewritten precisely; RT, RNeasy and PCR conditions moved to CONDITION inputs. Step 84 gives 51 single-end cycles and no index read.",
+      "deferred": [
+        "Takara SMART-Seq v4 user manual not read; expected to list the oligo without sequence."
+      ]
     }
   ]
 }

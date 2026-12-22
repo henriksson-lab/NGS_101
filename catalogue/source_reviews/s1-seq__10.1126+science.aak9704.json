@@ -63,6 +63,16 @@
       "relevance": "relevant",
       "source_version": "Epicentre manufacturer Enzymes and Kits catalogue, p. 46.",
       "inspection_scope": "End-It DNA End-Repair Kit product description, blunt end and 5′ phosphorylation; applied to the already captured sheared end explicitly named in GSM2263206. Exact historical kit stock remains open."
+    },
+    {
+      "id": "published_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1126/science.aak9704",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Science version of record is not on disk; only the PMC author manuscript is, which does not substitute for the published version (user decision 2026-12-20). science.org is not reachable by the fetchers.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -185,6 +195,20 @@
       ],
       "verification": "Thirteen native checks and private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing reports zero. One defining source gate remains.",
       "oligo_scraper": "Twelve candidates in two cached source-bundle text files. Exact P7 adapter orders retained from the author deposit."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Unavailable-entry triage",
+      "locations": "MANIFEST.tsv; PMC Cloud listing (licence TDM, no supplements); Science supplement route (HTTP 403).",
+      "findings": "The NIHMS841208 Supplemental_material.pdf remains gated (PMC TDM, not in the Cloud bucket) and the Science supplement route is not reachable. The published article is not on disk; only the PMC author manuscript is.",
+      "documents": 0,
+      "deferred": [
+        "Published Science article doi:10.1126/science.aak9704 — unavailable.",
+        "Published Science Supplementary Materials (Materials and Methods, Tables S1-S2) — unavailable."
+      ],
+      "verification": "Review JSON only; model unchanged this round."
     }
   ]
 }

@@ -31,12 +31,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/methyl-snp-seq__10.1101+gr.277080.122/(manual) gr.277080.122_supp_supp_32_11-12_2079__DC1.html",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9808626.1/supp_32_11-12_2079__DC1.html",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "source_version": "Manifestinventory; originalnotchemistryread",
       "pass_1": null,
       "pass_2": null,
-      "reason": "supplementary file (PMC Cloud); no article content (358 characters of text)"
+      "reason": "PMC Cloud PMC9808626.1/supp_32_11-12_2079__DC1.html is a 358-character landing index with no article content. 2026-12-21 bucket listing shows its attachments are exactly source_7, source_8 and source_9, all on disk and read."
     },
     {
       "id": "source_4",
@@ -44,11 +44,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/methyl-snp-seq__10.1101+gr.277080.122/(manual) gr.277080.122_supp_supp_32_11-12_2079__DC1__0044daa4ec19.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9808626/bin/supp_32_11-12_2079__DC1.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifestinventory; originalnotchemistryread",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "reason": "Duplicate request for the same DC1 landing index (source_3) blocked by a host cool-down; the index has no article content and its three attachments are on disk and read (source_7-9)."
     },
     {
       "id": "source_5",
@@ -133,7 +133,7 @@
       "source_version": "Manifestinventory; originalnotchemistryread",
       "pass_1": null,
       "pass_2": null,
-      "reason": "supplementary file (PMC Cloud)",
+      "reason": "Supplementary code archive on disk. 2026-12-21: Read_Processing/README.pdf and TrimRead.py read; Trim Galore --illumina (standard AGATCGGAAGAGC adapter) then the two hairpin motifs.",
       "inspection_scope": "Published code archive, Read_Processing/TrimRead.py, Trim() paired Cutadapt invocation. Read original Python as text without executing. Mate-trimming motifs support the existing conditional hairpin-copy view, not a physical sequencing-primer contact."
     },
     {
@@ -258,28 +258,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Main156/160andSIprotocol NEBE7546/M0367/M0280/M0304/E7536/E7165/E7140/M0597; historicalmanufacturer originals",
-      "scope": "Actual vendor originals unreviewed; exact kit/version identity andfullhairpin/Yprimerends pending."
-    },
-    {
-      "locator": "Main156AbcamFastBisulfiteab117127 versusSIp8ab11727",
-      "scope": "Preserveprintedcatalogueidentifiers; no manufactureridentity resolutionwithin cap."
-    },
-    {
-      "locator": "Main160TwistHumanCoreExome102025 guide andNEBM0544/E7603",
-      "scope": "Exact PN 102025 confirmed as biotinylated DNA probe panel in the original SDS. Period comparator guide covers different part numbers; exact study instructions and native capture geometry remain open. NEB postcapture primer discrepancy is recorded separately."
-    },
-    {
-      "locator": "SupplementalProtocol commands linked Read_Processing/README.pdf GitHuboriginal",
-      "scope": "Computationalhairpin/readcycleassembly unreviewed; sourceoperations known without inventingcyclegeometry."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Fullstrand/end/primer/index/readgeometry and unreviewedhistoricalkit details remain unassembled, not confirmed absent."
   ],
-  "conclusion": "Publishedsource-qualified notes and incomplete local graph through sourceknownacquisition only; no fullpublication/sourcecoverage claim.",
+  "conclusion": "Published article, supplement, tables and code read. Hairpin, end prep, ligation, incision and conversion are source-qualified; E7165 adapter arms and index/read primers drawn as inferred standard NEBNext/TruSeq chemistry (user rule 2026-12-20); three printed catalogue discrepancies declared. Graph publishable. Not a missing-information absence claim.",
   "bounded_checks": [
     {
       "round": "13700",
@@ -431,6 +414,21 @@
       ],
       "verification": "Fifteen native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. The audit drops from three graph findings to one historical assembly hold.",
       "oligo_scraper": "Four candidates in three defining-bundle text files. Original primer stock roles were checked without assigning new exact PCR oligo orders."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge the 'pending' hold and unavailable DC1 rows for the NA12878 whole-genome Methyl-SNP-seq library.",
+      "locations": "Published PMC9808626 main Methods lines 156-162 and 200; Supplemental Materials protocol Steps 3-7 (pp. 7-9) and data-processing commands; SupplementaryCode Read_Processing/README.pdf and TrimRead.py; NEB PS-E7140S v1.0 (kit components); PMC Cloud listing of PMC9808626.1.",
+      "findings": "DC1 html is a landing index whose attachments are on disk. E7140 lists E7165 as the NEBNext EM-seq Adaptor with 24 EM-seq index primers. Standard NEB reagents (E7546, M0367, M0280, M0304, M0597) are used unmodified; adapter arms and index/read primers are drawn as inferred standard NEBNext/TruSeq chemistry. The lane identifier ATTACTCGCCTATCCT equals the NEBNext i701 and i503 index reads. TrimRead.py trims the standard Illumina adapter before the hairpin motifs. Three printed discrepancies (E7536 vs E7165; EndoVI vs Endonuclease IV M0304; ab117127 vs ab11727) are declared on the page and in the graph.",
+      "deferred": [
+        "The adapter's joining loop or fork and its cytosine modification state are not printed by NEB; first PCR contacts are not drawn. Index read lengths are not reported. Twist exome capture is a separate branch not shown. No reads were sampled."
+      ],
+      "oligo_scraper": "Re-run: 4 candidate rows; the published hairpin is the only study oligo.",
+      "verification": "19 native checks pass; protocol audit 0 graph findings; ends gate passes; pairing lint 0; PCR primer audit assigned; source-oligo guard 1 checked 0 failed.",
+      "cap": "Within cap; four documents."
     }
   ],
   "checkpoint_5800_scope": "Verified the exact scope of the Q5U procedure. The later target capture PCR uses different stock and remains outside this assignment."

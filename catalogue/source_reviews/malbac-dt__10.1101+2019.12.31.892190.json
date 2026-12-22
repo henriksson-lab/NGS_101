@@ -130,6 +130,128 @@
         "date": "2026-12-06",
         "locations": "Published PLOS ONE e0120889, Results and Discussion, Figure 1 and Conclusions",
         "finding": "Native transcriptome precursor design performs MALBAC on first-strand cDNA. It is an adaptation precedent with distinct primer and amplification design and supplies no direct MALBAC-DT reagent order."
+      },
+      "primer_followup": {
+        "reviewer": "malbac_dt_ends",
+        "date": "2026-12-19",
+        "locations": "Exact published PLOS article p. 4, Primer sequences.",
+        "finding": "GAT-7N and GAT-COM print the same 27-base common sequence and the named seven-N family. The 2022 native paper names both roles. Displayed as scoped inherited candidates for original plate."
+      }
+    },
+    {
+      "id": "illumina_v00_s5xx_arms",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "malbac_dt_ends",
+        "date": "2026-12-19",
+        "locations": "Illumina Adapter Sequences v00 Oct 2015 pp. 10–11, Nextera transfer, index-kit PCR and S501 family.",
+        "finding": "Original MALBAC-DT names Nextera and retains S5XX. Provides the source-compatible S5–ME transferred arm and fixed P5 end across the eight-position S5XX family. No evidence for the custom Ix-Tru2 side or the automated TruePrep."
+      }
+    },
+    {
+      "id": "ena_u2os_original_srx15262748",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX15262748",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "malbac_dt_ends",
+        "date": "2026-12-19",
+        "locations": "ENA experiment XML Title and library/platform, BioSample SAMN28233568 organism/cell line, public PRJNA837885 run filereport row SRR19197940.",
+        "finding": "Original U2OS human library 210_1 is paired and the instrument is Illumina HiSeq 2500. The official archive row supports paired layout only; exact cycles and index acquisition remain open. No reads were sampled."
+      }
+    },
+    {
+      "id": "nextera_dna_2016",
+      "role": "vendor",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nextera DNA LP 15027987 v01 January 2016",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 8–14, tagmentation, cleanup and amplification.",
+        "finding": "The standard DNA protocol transfers adapter ends with the transposase, purifies tagmented fragments and uses two standard indexes in its PCR. The local MALBAC-DT preparation supplies its own cDNA and replaces the normal S7XX-side PCR oligo with Ix-Tru2. This guide leaves that oligo open."
+      }
+    },
+    {
+      "id": "nextera_xt_2018",
+      "role": "vendor",
+      "locator": "https://genome-test.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nextera XT LP 15031942 v03 February 2018",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Amplify Tagmented DNA pp. 9–12 and Nextera XT Index Kit part FC-131-1002.",
+        "finding": "The standard XT uses the named S5XX i5 family and calls the usual i7 family N7XX. The PNAS Methods instead print S7XX as the oligo replaced for the asymmetric cDNA and do not assign a kit SKU. Local Ix-Tru2 and any occupied adapter/read sites require independent native evidence."
+      }
+    },
+    {
+      "id": "ena_original_u2os_filereport",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SAMN28233568&result=read_run&fields=run_accession,experiment_accession,library_name,instrument_model,library_layout,read_count,base_count,fastq_ftp,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "ENA filereport SAMN28233568, exact original U2OS entries 210_1 and 210_6, experiment identities in PRJNA837885.",
+        "finding": "SRR19197940 and SRR19197952 are matched original-plate U2OS cDNA libraries sequenced on paired Illumina HiSeq 2500. The archive count ratios are exactly 302 bases per spot. The files are archive-produced FASTQ and leave original trim history and index reads open. Scope is technical intervals only."
+      }
+    },
+    {
+      "id": "ncbi_original_u2os_210_1_run_package",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19197940&rettype=full&retmode=xml",
+      "source_version": "NCBI exact SRR19197940 / SRX15262748 full XML, HTTP 200, 8,670 bytes, MD5 0986066f96078ec61cd351f21bbb7a35",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original Experiment/Library descriptor, instrument model, run alias, SRAFiles Original entries and Statistics.",
+        "finding": "The file names for the submitted U2OS 210_1 pair begin PR10_XXL_801_S1_L001. The HiSeq 2500 run records 240,255,475 spots and 151 bases for each mate with zero standard deviation. The original-file list contains neither a separate index file nor a native primer order. No read sequences opened."
+      }
+    },
+    {
+      "id": "wipo_original_malbac_dt",
+      "role": "linked_material",
+      "locator": "WO2018222548 A1 (2018-12-06), PCT/US2018/034689, https://patentimages.storage.googleapis.com/8e/60/7c/0f29187c52aa56/WO2018222548A1.pdf; exact cached WO2018222548A1.pdf, MD5 951f6d99a7bd25d6c61d4ddb66e747c8. Indexed at https://patents.google.com/patent/WO2018222548A1/en.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original scan cover; Table 1 at PDF p. 25 (printed p. 24; cached OCR lines 844–850 include GAT and RT3); Figure 3 at PDF p. 53 (drawing 3/7); Examples II–IV in the indexed text, compared with published PNAS disclosure and original MALBAC-DT Methods.",
+        "finding": "The exact patent identifies the same three inventors/authors and Harvard. Its cover corrects the transposition in the abbreviated PNAS declaration. The Tru2-side priming region precedes the column barcode, RT3, row barcode, UMI and poly(dT), and exists before tagmentation. The Figure 3 Read 2 index adapter adds the sample index and capture-arm roles beyond this region, opposite S5XX on the gap-repaired tagged side. Table 1 lists RT3 and example identifier families but no complete custom Read 2 index adapter order. The endogenous U2OS example uses HiSeq 4000, unlike deposited PNAS 210_1 HiSeq 2500. The figure supports the role-level inference; actual oligo order, productive Read 2 register, terminal bases and acquisition remain unassigned."
+      }
+    },
+    {
+      "id": "vazyme_trueprep_v2_library_structure",
+      "role": "linked_material",
+      "locator": "Vazyme TruePrep DNA Library Prep Kit V2 for Illumina (TD501/TD502/TD503) instruction manual, Library Structure; TruePrep Index Kit V2 (TD202) v5.1 sheet; https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_successor",
+      "cached_file": "vazyme_TD501_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "source_version": "Vendor-hosted copy fetched 2026-12-20; manual revision number not printed in the extracted text. Standard vendor chemistry: exact revision not required.",
+      "pass_1": {
+        "reviewer": "ends-gate-repair",
+        "date": "2026-12-20",
+        "locations": "Library Structure figure (P5, i5, TCGTCGGCAGCGTC, ME, insert, ME', i7, P7 cap); TD202 index table header.",
+        "finding": "The kit library carries the standard P5 and P7 caps with Nextera-class arms. This supports inferred outer termini for the automated K562 library. It does not assign the Tru2-side orientation, the index words used, or the automated primer orders. A second independent pass is pending."
       }
     }
   ],
@@ -156,7 +278,7 @@
       "evidence_update": "PNAS article and SI were independently read. The separate MALBAC-RNA precedent is reference 4 (Chapman 2015), and the older genomic MALBAC original is reference 22. Chapman 2015 has one scoped original pass. Reference 33 is an unrelated study and leaves the intended automated protocol unidentified. The study-specific primer and adapter claim stays blocked."
     }
   ],
-  "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
+  "conclusion": "The inferred Nextera S5 end and oriented Tru2 identifier region survive the original U2OS library route. WO2018222548 A1 Figure 3 and the PNAS Ix-Tru2 substitution support the inferred roles of Tru2 PCR before tagmentation and opposite sample-index addition during library PCR. NCBI identifies two 151-base deposit fields for the selected 210_1 HiSeq 2500 run. Productive native Ix-Tru2 order, Read 2 primer bases/contact, P7-side terminal bases and original acquisition settings remain open. The separate TruePrep branch retains its unresolved source and terminal assignments.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -247,6 +369,101 @@
         "Native original and automated primer/adapter geometry and class-specific recovery"
       ],
       "verification": "Standard public build, both graph endpoints, direct material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "malbac_dt_ends",
+      "documents": 3,
+      "scope": "Selected original endogenous U2OS plate and separately reported automated K562 endpoint.",
+      "locations": "PNAS published Results and original plate Methods and data access; Chapman 2015 PLOS original p. 4; Illumina v00 pp. 10–11. Matched SRX15262748 metadata additionally verifies paired archive layout.",
+      "findings": "Inferred historical GAT orders carried explicitly in one product class. Known compatible S5–ME and the S5XX P5 terminus now carry through the retained original route. Both physical library classes are shown openly. The original acquisition is paired for the verified U2OS example. Exact Ix-Tru2 and TruePrep outer arms remain held.",
+      "deferred": [
+        "Native Ix-Tru2 order, register and opposite termini, plus exact automated protocol behind the erroneous PNAS reference 33 and historical TruePrep stock.",
+        "No exact gated downloadable original identified for these missing specifications."
+      ],
+      "oligo_scraper": "Ran refreshed source bundle scraper. Verified GAT-7N and GAT-COM p. 4 in the published PLOS and the complete named S5XX family in the dated vendor original.",
+      "verification": "Seven native checks, zero pairing, visible sequence and expected holds on both library classes."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Original U2OS library preparation and cited Nextera product family only, before matched archive read sampling.",
+      "locations": "PNAS 2022 published original-plate Methods, original currently inventoried predecessors and Illumina 15027987 v01, 15031942 v03.",
+      "findings": "Both original Illumina guides support transposase tagging followed by PCR, with S5XX specifically identified for the XT index family. The separately cited automated procedure and the older superseded preprint do not supply a step of the selected original U2OS cDNA library. The paper’s own Ix-Tru2 replacement is documented as its local selection. No raw read contents were inspected in this source pass.",
+      "oligo_scraper": "Run over the exact source bundle. Published Nextera element and S5XX orders are checked in the vendor oligo appendix separately from the standards for the workflow.",
+      "deferred": [
+        "Bounded sample of paired SRR19197940 and SRR19197952 for preserved technical read starts and read-through.",
+        "Physical Ix-Tru2 stock and original primer register if archive calls do not resolve them."
+      ],
+      "verification": "Both guide identities checked against printed cover/date and archived with exact provenance. ENA sample/run identifiers cross-checked."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Original U2OS endogenous transcript-library technical intervals. Scope excludes the independent automated library.",
+      "locations": "Verified PRJNA837885 SAMN28233568, 210_1 SRR19197940 and 210_6 SRR19197952, first 3 MiB per archive-generated FASTQ mate, HTTP 206.",
+      "findings": "Paired file-order IDs match across 29,226 and 30,709 complete pairs. Both mates give 151 bases. Five and 33 Read 1 records carry the full P7 complement at Q20. All five from 210_1 carry adjacent ATCACG. In 210_6, 32 of 33 carry adjacent CGATGT; 31 show the contiguous 36 bases before P7 covering the TruSeq-family arm and index. No P7-positive pair also shows an upstream Read 1 A10 tract or a mate 2 T10 in the first 83 bases. A few exact opposite S5-arm read-throughs provide separate information. Recurrent TruSeq-family technical signal does not identify a productive Ix-Tru2 junction or occupied Read 2 primer. Archive trim and index acquisition remain open.",
+      "deferred": [
+        "Identify productive Ix-Tru2 primer order and opposite native terminus, and independently resolve the automated TruePrep method from the misdirected citation."
+      ],
+      "verification": "Counts independently reproduce in two exact runs; only aggregate technical observations retained. Focused source, native, pairing and ends checks."
+    },
+    {
+      "round": "2026-12-20-malbac-dt-original-u2os-hiseq-handoff",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original U2OS endogenous transcript-library 210_1 only. The automated K562 route remains outside this pass.",
+      "locations": "Chapman et al. published MALBAC-DT Methods and Sequencing Processing; original Illumina Nextera XT reference guide 15031942 v03, Introduction and Tagment Genomic DNA and Amplify DNA workflow headings; original SRR19197940 full NCBI XML and filed mate statistics.",
+      "findings": "Declared the original Nextera operation as tagmentation and preserved the already-scoped one-strand S5 view, with local opposing geometry open. Connected the same retained PCR product to its HiSeq 2500 endpoint. Exact NCBI metadata identifies the original mate-file stem and the paired 151-base deposited fields separately from acquisition cycles. No exact positive linkage was found from the earlier technical P7 fragments to the productive Ix-Tru2 junction. Exact name searches found no order or verified gated original. Readout follows all visible and disclosed library production.",
+      "oligo_scraper": "Reran the source-bundle scraper, retaining original S5 kit-family evidence and leaving the local Ix-Tru2 order unassigned.",
+      "deferred": [
+        "Productive native Ix-Tru2 junction or exact order, matching original stock register and instrument acquisition. No newly inspected read sequences."
+      ],
+      "verification": "Native graph and kind checks, scratch pairing and readout order, source-schema and primer audits, intended end holds."
+    },
+    {
+      "round": "2026-12-20-malbac-dt-original-u2os-inventor-disclosure",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous U2OS HiSeq 2500 cDNA library. Inventor disclosure example used to infer only the shared original Tru2 topology, not stock or configuration.",
+      "locations": "PNAS 2022 published Methods and disclosure; WO2018222548 A1 cover, scan PDF pp. 25, 53 and Examples II–IV; Chapman dissertation Fig. 5.7.",
+      "findings": "Shows the Tru2-bearing architecture before Nextera transfer, then an inferred Read 2-side index stock and opposite S5XX finishing the asymmetric library. The earlier archival P7-adjacent snippets lack paired identifier support. A figure position does not report an acquired index read. No new raw content inspected.",
+      "oligo_scraper": "Reran on the selected source bundle after patent OCR. Verified the Figure 3 layout and Table 1 orders against the scanned original.",
+      "deferred": [
+        "Verified native Ix-Tru2 complete order/terminal bases, productive physical Read 2 contact and run/trim records. No verified exact access-blocked original found for those specifications."
+      ],
+      "verification": "Exact WIPO PDF identity and archive validation. Native carried-product, scratch readout order, pairing, existing end holds, PCR and source checks."
+    },
+    {
+      "round": "sequencing-library-ends-b108",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous original-plate U2OS 210_1 transcriptome library, excluding the later automated preparation. No sequence records downloaded or analyzed.",
+      "locations": "PNAS original MALBAC-DT Methods and Sequence Processing (PMC9907105, original plate line 247 and Sequence Processing line 259); rendered WO2018222548 A1 Fig. 3 (PDF p. 53) and Example III (printed p. 38); original Illumina Nextera DNA library guide 15027987 v01, Clean Up Libraries (printed pp. 14–16).",
+      "findings": "Figure 3 places tagmentation-side gap repair before opposed index primer annealing and PCR. The inventor's Example III and period vendor guide both support a post-PCR bead recovery. The selected U2OS graph now shows both handoffs as inferred at that molecular scope, with no imported example ratio, size selection or reaction conditions. The open view differentiates original archived mate fields and downstream barcode assignment and stripping.",
+      "oligo_scraper": "Reran on defining Methods, inventor disclosure and period kit guide. The named architecture and previously observed P7 fragments do not establish an exact productive native Ix-Tru2 order.",
+      "deferred": [
+        "Exact native Ix-Tru2 primer order, productive Read 2 contact, physical P7-side terminus and instrument index acquisition. No new verified gated source locator."
+      ],
+      "verification": "16 native checks, scratch route, paired-molecule lint, source and PCR audits. Expected single-representative end hold in the selected original U2OS view and separate existing hold for the automated route."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Review queued placeholder rows for supportable bases",
+      "locations": "PNAS 2022 published Methods, original MALBAC-DT Exonuclease I step (as already reviewed)",
+      "findings": "Both flagged rows are carried reaction-mixture rows (RNA plus Exo I hydrolysis products; excess primers, hydrolysis products and non-target copies), not primer or adapter placeholders. Labels now name contents and state that no separation occurs and amounts are not reported; no bases added.",
+      "deferred": []
     }
   ],
   "checkpoint_5000_scope": "The page identifies the erroneous published delegation without substituting a contemporary kit or treating the old preprint revision as a source error.",

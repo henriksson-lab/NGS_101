@@ -1,94 +1,104 @@
 {
-  "dir": "protseq-barcode-cycle-sequencing__10.1016+j.isci.2021.103586",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/PMC8717419.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published VOR Results262–278,STARMethods588–609/643–657/669–673;general DNA1/6cycle route,bridge modification,NGS finish"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/mmc1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SI TableS2 foundation/bridge and TableS4 selected binder identifiers;FigS3 sixDNA-DNAcycle caption;other tables deferred"
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-15",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Published-first bounded selected-source pass;associatedMSNGGM explicit,no abstract-only fullgraph,no absenceaudit",
-      "locations": "Published VOR Results262–278,STARMethods588–609/643–657/669–673;general DNA1/6cycle route,bridge modification,NGS finish; Published SI TableS2 foundation/bridge and TableS4 selected binder identifiers;FigS3 sixDNA-DNAcycle caption;other tables deferred",
-      "findings": "Selected physicalclasses/operations and limitations in protocol note;ordinary unread targets deferred,actualgates blocksourcecoverage.",
-      "deferred": [
-        "Whole FC/RC,source target–foundation/binder pair assignments and full per-cycle barcode/ligation/EcoRI geometry;TablesS2–S8 full original scope",
-        "Peptide–nanobody and thrombin physical conjugation branches,POC/modifier manufacturing,independent TargetSwitchSELEX branch and its original oligos",
-        "Specific run45–600cycle choice,full primer landing/read geometry and actual measured six-cycle sequences",
-        "Other source-linked chemistry originals/buffer/manufacturing details deferred;no complete version/source audit"
-      ],
-      "verification": "Combined 20 local checks (9 NGGM / 11 ProtSeq), two private builds, schema and pairing (zero problems) pass; sourceguard: three checked, zero failed, zero exemptions, 14 unrepresented inputs; chemistry: zero established, 60 unresolved, zero contradictory. No complete chemistry/source validation claimed.",
-      "oligo_scraper": "Mandatory standard bundle scraper run;relevant selectedoriginal pointers checked;zeroNGGMhits/cPTMretrievedfiles doesnotestablish absence."
-    },
-    {
-      "round": "unlinked-pages-batch24",
-      "reviewer": "targeted_publication_reader",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Closed existing originals only; bounded private physical/molecular corrections, not complete chemistry/source/absence review.",
-      "locations": "Exactsourceidentities/sections in /tmp/unlinked-targeted35-preflight.json andcounter /tmp/unlinked35-source-counts.json. S1associatedmain30–38/Fig1A440. ProtSeqpublishedmainResults262–278/STARMethods588–609,643–657,669–673; selectedpublishedS2/S4/FigS3 inventory.",
-      "findings": "Bounded correction of the demonstrated DNA–DNA barcode-cycling route, not complete amino-acid sequencing. The source per-target hybridization array feeds its100ul FoundationMix and two actual30ul chip loads, retaining untransferred stock; actual loaded T4 function is copresent rather than another fresh addition. The actual six-cycle foundation/member assignments remain unassembled; Fd7 stays a source-inventory reference helper, not an asserted measured six-cycle target. Six rounds use independent portions of the source12residue5-nitroindole bridge stock with retained remainder; BSA is added after binder/bridge annealing and before chip incubation. Ligation is a real molecular transformation with source T4 functions, and EcoRI digestion has an actual catalyst and exact known restriction-bridge DNA contributor. Cleavage companions remain until source washing; no peptide/amino-acid degradation is inserted. Known NGS adapter/bridge are copresent components of their actual preparation;100ul finishing mixture supplies two30ul loads with remainder, then source ligation/washes. Actual20ul20pMPhiX+580ulHT1 is a separate cartridge-control preparation, not ligated into every barcode chain. Runtime graph enumeration is replaced by fixed genuinely reviewed target groups. The broad required whole-assignment/junction/source scope remains uncovered; no opaque endpoint or coverage waiver, no public promotion.",
-      "deferred": [
-        "Selected main/SI are availableandchemistrypositive; actualwholefoundation/cololinker/target/binderassignments, percycleligation/EcoRIgeometry andrunlayout remainunassembled andparts ordinaryunread. Existingbroadrequireditem stays uncovered. No newidentifiedinaccessibleoriginalcurrentlyjustifies callingallofthissource-unavailable. Runtime tuple(graphmaterials)+tuple(graphsteps) coverage mustnotstandasreview."
-      ],
-      "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked35-protseq-scraper.log. Genericexternalguard doesnot validateproducedstocks/5NitIndclass; localconstructedNGSadaptor/bridge whole-source fixtures tie producedbodies toactualmaintext.",
-      "verification": "17 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedguard6exact/0fail/15externalunknownstates; producedunknown/modifiedinventory remainsunassembled. Chemistry76unresolved/0contradictory; requireditems preserved."
-    },
-    {
-      "round": "2026-12-03-molecular-transition-post-660",
-      "reviewer": "root",
-      "date": "2026-12-03",
-      "documents": 1,
-      "locations": "Published PMC8717419 STAR Methods, NGS sequencing subsection, lines 669–673",
-      "findings": "Draw and verify the nine-base adapter-side bridge contact and carry the declared loading portions into a typed ligation step.",
-      "deferred": [
-        "Retained chain member, opposite bridge contact, sealed junction and instrument primer assignments"
-      ],
-      "scope": "Bounded molecular and rendering review of the demonstrated DNA barcode chain adapter handoff.",
-      "verification": "17 focused checks, 6 guarded oligos, private build and pairing passed",
-      "oligo_scraper": "Bundle scrape returned 15 sequence hits. The full source adapter and bridge orders were verified against the defining Methods."
-    },
-    {
-      "round": "15400",
-      "reviewer": "checkpoint_15400_analytical_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Two local 9/5 bridge contacts and exact six-cycle archive identity.",
-      "locations": "Published PMC8717419 Methods lines 591–609, 671–673 and 705–711; Supplementary Table S4 Binder 10 order and Table S6 six-cycle results; cited Mendeley version 1 file metadata.",
-      "findings": "EcoRI leaves a selected Binder 10 terminal window TAACG that pairs with the five-base chip arm of the printed 9/5 bridge. The other nine bases pair with the source adapter. The conditional joined molecule preserves the adapter and unknown upstream chain. The readout describes ordered binder barcode counting after truncating at P7. The file inventory identifies the original six-cycle DNA–DNA base call FASTQ separately from the other experiments.",
-      "deferred": [
-        "Actual six-cycle occupied binder members, full chip junction and acquisition settings remain open. Check the linked preparation and read-processing originals before sampling the identified FASTQ. No raw reads sampled."
-      ],
-      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
-      "verification": "19 native checks, direct private build with two visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Pendingdirectoriginals listed;no recursive source chase or complete absence review."
+ "dir": "protseq-barcode-cycle-sequencing__10.1016+j.isci.2021.103586",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/PMC8717419.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published VOR Results262–278,STARMethods588–609/643–657/669–673;general DNA1/6cycle route,bridge modification,NGS finish"
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/mmc1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SI TableS2 foundation/bridge and TableS4 selected binder identifiers;FigS3 sixDNA-DNAcycle caption;other tables deferred"
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-15",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Published-first bounded selected-source pass;associatedMSNGGM explicit,no abstract-only fullgraph,no absenceaudit",
+   "locations": "Published VOR Results262–278,STARMethods588–609/643–657/669–673;general DNA1/6cycle route,bridge modification,NGS finish; Published SI TableS2 foundation/bridge and TableS4 selected binder identifiers;FigS3 sixDNA-DNAcycle caption;other tables deferred",
+   "findings": "Selected physicalclasses/operations and limitations in protocol note;ordinary unread targets deferred,actualgates blocksourcecoverage.",
+   "deferred": [
     "Whole FC/RC,source target–foundation/binder pair assignments and full per-cycle barcode/ligation/EcoRI geometry;TablesS2–S8 full original scope",
     "Peptide–nanobody and thrombin physical conjugation branches,POC/modifier manufacturing,independent TargetSwitchSELEX branch and its original oligos",
     "Specific run45–600cycle choice,full primer landing/read geometry and actual measured six-cycle sequences",
     "Other source-linked chemistry originals/buffer/manufacturing details deferred;no complete version/source audit"
-  ]
+   ],
+   "verification": "Combined 20 local checks (9 NGGM / 11 ProtSeq), two private builds, schema and pairing (zero problems) pass; sourceguard: three checked, zero failed, zero exemptions, 14 unrepresented inputs; chemistry: zero established, 60 unresolved, zero contradictory. No complete chemistry/source validation claimed.",
+   "oligo_scraper": "Mandatory standard bundle scraper run;relevant selectedoriginal pointers checked;zeroNGGMhits/cPTMretrievedfiles doesnotestablish absence."
+  },
+  {
+   "round": "unlinked-pages-batch24",
+   "reviewer": "targeted_publication_reader",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Closed existing originals only; bounded private physical/molecular corrections, not complete chemistry/source/absence review.",
+   "locations": "Exactsourceidentities/sections in /tmp/unlinked-targeted35-preflight.json andcounter /tmp/unlinked35-source-counts.json. S1associatedmain30–38/Fig1A440. ProtSeqpublishedmainResults262–278/STARMethods588–609,643–657,669–673; selectedpublishedS2/S4/FigS3 inventory.",
+   "findings": "Bounded correction of the demonstrated DNA–DNA barcode-cycling route, not complete amino-acid sequencing. The source per-target hybridization array feeds its100ul FoundationMix and two actual30ul chip loads, retaining untransferred stock; actual loaded T4 function is copresent rather than another fresh addition. The actual six-cycle foundation/member assignments remain unassembled; Fd7 stays a source-inventory reference helper, not an asserted measured six-cycle target. Six rounds use independent portions of the source12residue5-nitroindole bridge stock with retained remainder; BSA is added after binder/bridge annealing and before chip incubation. Ligation is a real molecular transformation with source T4 functions, and EcoRI digestion has an actual catalyst and exact known restriction-bridge DNA contributor. Cleavage companions remain until source washing; no peptide/amino-acid degradation is inserted. Known NGS adapter/bridge are copresent components of their actual preparation;100ul finishing mixture supplies two30ul loads with remainder, then source ligation/washes. Actual20ul20pMPhiX+580ulHT1 is a separate cartridge-control preparation, not ligated into every barcode chain. Runtime graph enumeration is replaced by fixed genuinely reviewed target groups. The broad required whole-assignment/junction/source scope remains uncovered; no opaque endpoint or coverage waiver, no public promotion.",
+   "deferred": [
+    "Selected main/SI are availableandchemistrypositive; actualwholefoundation/cololinker/target/binderassignments, percycleligation/EcoRIgeometry andrunlayout remainunassembled andparts ordinaryunread. Existingbroadrequireditem stays uncovered. No newidentifiedinaccessibleoriginalcurrentlyjustifies callingallofthissource-unavailable. Runtime tuple(graphmaterials)+tuple(graphsteps) coverage mustnotstandasreview."
+   ],
+   "oligo_scraper": "Mandatoryclosed-pass /tmp/unlinked35-protseq-scraper.log. Genericexternalguard doesnot validateproducedstocks/5NitIndclass; localconstructedNGSadaptor/bridge whole-source fixtures tie producedbodies toactualmaintext.",
+   "verification": "17 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedguard6exact/0fail/15externalunknownstates; producedunknown/modifiedinventory remainsunassembled. Chemistry76unresolved/0contradictory; requireditems preserved."
+  },
+  {
+   "round": "2026-12-03-molecular-transition-post-660",
+   "reviewer": "root",
+   "date": "2026-12-03",
+   "documents": 1,
+   "locations": "Published PMC8717419 STAR Methods, NGS sequencing subsection, lines 669–673",
+   "findings": "Draw and verify the nine-base adapter-side bridge contact and carry the declared loading portions into a typed ligation step.",
+   "deferred": [
+    "Retained chain member, opposite bridge contact, sealed junction and instrument primer assignments"
+   ],
+   "scope": "Bounded molecular and rendering review of the demonstrated DNA barcode chain adapter handoff.",
+   "verification": "17 focused checks, 6 guarded oligos, private build and pairing passed",
+   "oligo_scraper": "Bundle scrape returned 15 sequence hits. The full source adapter and bridge orders were verified against the defining Methods."
+  },
+  {
+   "round": "15400",
+   "reviewer": "checkpoint_15400_analytical_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Two local 9/5 bridge contacts and exact six-cycle archive identity.",
+   "locations": "Published PMC8717419 Methods lines 591–609, 671–673 and 705–711; Supplementary Table S4 Binder 10 order and Table S6 six-cycle results; cited Mendeley version 1 file metadata.",
+   "findings": "EcoRI leaves a selected Binder 10 terminal window TAACG that pairs with the five-base chip arm of the printed 9/5 bridge. The other nine bases pair with the source adapter. The conditional joined molecule preserves the adapter and unknown upstream chain. The readout describes ordered binder barcode counting after truncating at P7. The file inventory identifies the original six-cycle DNA–DNA base call FASTQ separately from the other experiments.",
+   "deferred": [
+    "Actual six-cycle occupied binder members, full chip junction and acquisition settings remain open. Check the linked preparation and read-processing originals before sampling the identified FASTQ. No raw reads sampled."
+   ],
+   "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+   "verification": "19 native checks, direct private build with two visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+  },
+  {
+   "round": "wave3-rebuild-2026-12-21",
+   "reviewer": "rebuild-agent-05",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Rebuilt the on-chip graph and page from PMC8717419 Results and STAR Methods and Supplementary Tables S1-S4.",
+   "locations": "j.isci.2021.103586_PMC8717419.pdf.txt lines 326-440 (Results, Figure 2, binder/bridge/foundation design); xml.txt STAR Methods 588-673; mmc1.pdf.txt Tables S1-S4 (lines 85-330)",
+   "findings": "Chain drawn P7 oligo, foundation Fd7, six binder cycles (Binder 10 and Target 10 as examples), NGS adapter and Read 1 site. FC/RC lengths 100 with 44/40 T spacers verified. Three published discrepancies declared: printed DNA binders lack the 9-nt ligation spacer the Methods describe (13-base gap on the printed bridge), NGS bridge 16 nt (7+9) in Results versus 14 nt (9/5) in Methods, Fd21 and Fd22 identical in Table S2. Six-cycle run read length unassigned (45-600 cycle range).",
+   "deferred": [
+    "Tables S5-S8 (counts, target-foundation associations) not inspected; per-cycle barcodes and run settings of the measured six-cycle run",
+    "Peptide-nanobody, thrombin and Target-Switch SELEX branches are separate demonstrations, not drawn"
+   ],
+   "verification": "tools/protocol.py test/build/audit, lint_pairing, audit_sequencing_readouts --ends, selftest_source_oligos pass.",
+   "oligo_scraper": "Table S2/S4 sequences checked against mmc1.pdf.txt in selftest."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Pendingdirectoriginals listed;no recursive source chase or complete absence review."
+ },
+ "missing_claims": [],
+ "pending_sources": []
 }

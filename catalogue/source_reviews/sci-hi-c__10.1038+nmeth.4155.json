@@ -146,7 +146,7 @@
       "role": "linked_material",
       "locator": "https://raw.githubusercontent.com/VRam142/combinatorialHiC/master/outer_barcodes.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_sci_hic",
         "date": "2026-10-16",
@@ -159,7 +159,7 @@
         "locations": "Original author repo tree lines 151–170 lists inner_barcodes.txt and outer_barcodes.txt; independently attempted both GitHub blob URLs after source-bundle oligo scraper",
         "finding": "Author README identifies the two files as required references, and repository tree lists them. Web blob file bodies failed; their exact 96-member sequences remain unverified, so missing claim stays blocked."
       },
-      "reason": "The original repository lists this file, but raw, blob and API retrieval did not expose its body. The inner list now has a separate source row.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): barcode whitelist file; the drawing uses barcode placeholders. Earlier: The original repository lists this file, but raw, blob and API retrieval did not expose its body. The inner list now has a separate source row.",
       "discovered_from": "analysis_code"
     },
     {
@@ -232,6 +232,29 @@
         "Independent comparison to the published workbook, exact author commit anchoring and readable outer barcode list body."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "MOESM254 Supplementary Protocol Buffers and Materials, Primers (text lines 773, 845-846); Supplementary Spreadsheet 1 sheet 'Illumina Y adaptor sequences' (SeqShort_BC1 HI/LO); oligo scraper on the source bundle.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Right-arm PCR junction and the ten-base PCR barcode of the final library.",
+      "findings": "The printed Barcoded Illumina R 3' arm TGACTGGAGTTCAGACGTGTGCT pairs with the SeqShort_BC1_LO tail AGCACACGTCTGAACTCCAGTCA, leaving the LO 3'-terminal C unpaired; the model now draws the product Read 2 side from these printed oligos and checks both primer contacts. No list of the ten-base PCR barcodes and no index-read recipe is printed in the article, supplement or workbook. The overview vs Supplementary Methods digestion-order conflict is declared as a SourceDiscrepancy.",
+      "deferred": [
+        "Author code or deposit listing the ten-base PCR barcodes (unread)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "code_barcode_lists=D",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

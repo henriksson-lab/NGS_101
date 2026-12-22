@@ -5,7 +5,7 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Sun et al Nat Commun 2023 doi:10.1038/s41467-023-38409-5 PMC10182092",
+      "locator": "Xu et al Nat Commun 2023 doi:10.1038/s41467-023-38409-5 PMC10182092",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -51,13 +51,14 @@
     {
       "id": "supp_data",
       "role": "supplement",
-      "locator": "Original MOESM4 source-data workbook",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10182092.1/41467_2023_38409_MOESM4_ESM.zip",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Large source-data workbook not independently classified for chemistry relevance in this pass.",
-      "discovered_from": "paper"
+      "reason": "Every sheet is keyed to a plotted main or supplementary figure. The workbook inventory contains no protocol, primer, adapter or sample-sheet tab. Its plotted values were not used as procedural evidence.",
+      "discovered_from": "paper",
+      "inspection_scope": "Names of every sheet in Source Data.xlsx from the original MOESM4 archive."
     },
     {
       "id": "delley2021",
@@ -69,11 +70,18 @@
         "reviewer": "bounded-precursor-source-check-5020",
         "date": "2026-12-06",
         "locations": "Published PMC8149635 JATS lines 48–61, Compact barcode synthesis by split-pool ligation; original in pip-seq source bundle",
-        "finding": "The cited modular scaffold and split-pool ligation are relevant to bead ancestry. The snRandom-seq article specifies its own deoxyuridine substitution and supplied barcode oligos."
+        "finding": "Bead design comparison supports the general concept of split-pool ligation. This does not assign the source of the snRandom-seq platform or its local deoxyuridine substitution."
       },
       "pass_2": null,
-      "reason": "Exact predecessor located in the pip-seq bundle and bounded bead section read; see source pass.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-curation",
+          "date": "2026-12-19",
+          "locations": "Published Delley and Abate JATS lines 108–114 and 148–152, Enzymatic barcode release and cleavage assay. Defining Xu reference 19 at Results line 119.",
+          "finding": "Delley is the actual citation for enzymatic barcode release. It supports a deoxyuridine cleavage class and describes a complementary helper oligo on its own tested substrate. Xu leaves enzyme formulation, auxiliary oligos and released-end chemistry open."
+        }
+      ]
     },
     {
       "id": "vazyme_nd607",
@@ -88,9 +96,205 @@
         "finding": "Verified the original vendor reference for the named kit; it separates the available PCR primer inventory from alternatives and confirms the adapter tip class. The study also explicitly measures input concentration and fragment size before end repair. Added those QC withdrawals and retained production input; final-library QC is a later action."
       },
       "pass_2": null,
-      "reason": "Actual vendor original for the exact named product; clinical-study kit lot and oligo choice still open.",
+      "reason": "Original documentation for the named kit identifies multiple working-adapter classes and is available. The particular study adapter, PCR primer orders and index acquisition remain open.",
       "discovered_from": "paper",
       "source_version": "Vazyme manufacturer manual ND607 v8.1"
+    },
+    {
+      "id": "wang2020_droplet_platform",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1002/advs.201903463",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Published original, PMC7175265",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Published PMC7175265 JATS Results, Fig. 1A–B and “Single-Cell RNA Analysis in Drops”.",
+        "finding": "The cited platform co-encapsulates the sample and barcode beads. That precursor uses disulfide-crosslinked bead dissolution. Xu specifies a locally customized deoxyuridine tether and three split-pool ligations."
+      }
+    },
+    {
+      "id": "ko2021_droplet_platform",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1021/acsnano.1c00782",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Published original, PMC8742254",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "PMC8742254 author manuscript, figure 1A, Methods Devices, Barcoded bead fabrication and encapsulation.",
+        "finding": "This reference supplies the microfluidic platform. Its analytical molecules are antibody-associated barcodes, and its bead release uses disulfide reduction. Xu gives its local chip figures and different deoxyuridine tether."
+      }
+    },
+    {
+      "id": "mouse_ffpe_gsa_rnaseq",
+      "role": "linked_material",
+      "locator": "https://ngdc.cncb.ac.cn/gsa/browse/CRA010745; https://ngdc.cncb.ac.cn/gsa/browse/CRA010745/CRR820073",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Official CRA010745 experiment/run listing. Mouse liver CRX737303/CRR820073, SAMC1213855, NovaSeq 6000. The archive names paired files CRR820073_f1.fq.gz and CRR820073_r2.fq.gz. On 2026-12-20 the project index again identified two original file names for the Liver run and listed the data-owner workbook CRA010745.xlsx. The per-run URL returned an ordinary browser verification page. The HTTPS download host declined the two conventional file-header probes before returning metadata. No file paths inferred from naming conventions were accepted as verified links.",
+      "finding": "Regular shell request to the archive listing received SecurityCheck HTML. The indexed official listing provided specimen metadata. The archive HTTPS download host declined connection from this environment for both candidate file paths. No FASTQ content was downloaded or sampled. Rechecked the official run page on 2026-12-19 and received the archive SecurityCheck HTML. No reads were sampled.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Indexed official CRA010745 Experiments & Runs, CRX737303 and CRR820073 Liver lines 110–113; official project download locations lines 72–82.",
+        "finding": "The original project page names CRR820073_f1.fq.gz and CRR820073_r2.fq.gz. Listing-only checks returned a connection failure to https://download.cncb.ac.cn/gsa2/CRA010745 and curl error 56 to ftp://download.big.ac.cn/gsa2/CRA010745. No direct file URL or deposit trimming verified and no reads were sampled."
+      }
+    },
+    {
+      "id": "mouse_ffpe_gsa_crx737303_search_metadata",
+      "role": "linked_material",
+      "discovered_from": "mouse_ffpe_gsa_rnaseq",
+      "locator": "https://ngdc.cncb.ac.cn/search/api/specific?q=CRX737303&db=gsa&size=10; external archive gsa_CRX737303_CRR820073_search.json, MD5 b478df3f9318eb84f3940ca64a6c627d",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official GSA search API JSON result records CRX737303 and CRR820073; experiment attributes and depositor LibDesign; matching indexed CRA010745 experiment/run listing.",
+        "finding": "GSA names Liver, Mus musculus, SAMC1213855, PRJCA014083, PAIRED NovaSeq 6000, RANDOM and TRANSCRIPTOMIC SINGLE CELL. Depositor LibDesign specifies S4 150 bases per mate and the VAHTS Universal DNA Library Prep Kit for Illumina V3, covering QC, fragmented DNA at end preparation, unspecified working adapter, amplification and final QC. The study paper specifies ND607-01 and gives the subsequent analysis roles for both reads. The metadata do not assign adapter stock, physical read-primer orientation, index acquisition, per-mate archived length or preprocessing before submission. The indexed study page lists filenames CRR820073_f1.fq.gz and CRR820073_r2.fq.gz, but the official study browser served a SecurityCheck page when fetched and the linked HTTPS file host previously declined connection. No reads were sampled."
+      }
+    },
+    {
+      "id": "zilionis2017_device_design",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2016.154",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Nature Protocols 12, 44–73 (2017)",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Published nprot.2016.154 original, Fig. 1 and Procedure 81 and 127; verified institutional cache under indrop-v2.",
+        "finding": "Defining reference 20 is cited for fabrication of the device in the timing test, not the enzymatic bead-release sentence. The original inDrops releases primers by photolysis. That mechanism does not apply to the snRandom-seq deoxyuridine anchor."
+      }
+    },
+    {
+      "id": "datlinger2021_preindexing",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41592-021-01153-z; PMC7612019",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Published PMC7612019 Methods “Reverse transcription” and “Cell/nuclei recovery and pooling” and Figure 1a.",
+        "finding": "The precedent places a well-specific first index during RT before pooling. Its oligo(dT) handles and second-round bridge-mediated tag are independent of the snRandom-seq local sequences."
+      }
+    },
+    {
+      "id": "n801_n802_single_index",
+      "role": "vendor",
+      "locator": "https://www.lifesct.com/download/Manuals/N801-802-VAHTS-DNA-Adapter-Set.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Vazyme N801/N802 VAHTS DNA Adapter Sets 1–2 version 5.1",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 1–2, library structure and exact full adapter orders.",
+        "finding": "The vendor supplies the Universal Adapter and indexed arms. The six-base called index can be adjacent to P7 or have additional downstream adapter bases, depending on the listed member. The shared arms shown in the composer are printed."
+      },
+      "discovered_from": "vazyme_nd607"
+    },
+    {
+      "id": "n805_n808_single_index",
+      "role": "vendor",
+      "locator": "https://www.cellagentech.com/content/product_files/Vazyme/N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Vazyme N805–N808 VAHTS DNA Adapter Sets 3–6 version 5.1",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 1–2, Sequence and named index table.",
+        "finding": "The manual prints the same universal adapter and same two regions around the eight-base i7 interval. Its own literature names the historical ND604; ND607 v8.1 separately lists these full-length adapters as compatible."
+      },
+      "discovered_from": "vazyme_nd607"
+    },
+    {
+      "id": "xu_2025_highlight",
+      "role": "other",
+      "locator": "https://www.m20genomics.com/wp-content/uploads/2025/01/2025013011335553.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Xu et al. Nature Reviews Genetics research highlight, doi:10.1038/s41576-025-00812-7",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Author-hosted publisher PDF, pages 1–2, Fig. 1 and Workflow.",
+        "finding": "The later author summary corroborates blocking, RT, tailing, bead barcoding and library construction at method level. It is a research highlight, with no selected kit or adapter table. It cannot assign the earlier run stock."
+      },
+      "reason": "Later method summary without any native terminal structure or preparation instructions."
+    },
+    {
+      "id": "matched_gsa_public_search_metadata",
+      "role": "other",
+      "locator": "https://ngdc.cncb.ac.cn/search/api/specific?q=CRX737303&db=gsa&size=10",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Public GSA JSON exact CRX737303 and CRR820073 entries, depositor LibDesign and layout, archived as gsa_CRX737303_CRR820073_search.json. Metadata only.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Archived official GSA JSON, run and experiment records for CRA010745, PRJCA014083 and SAMC1213855.",
+        "finding": "Matched mouse liver random-primed single-cell transcriptome library has paired NovaSeq 6000 S4 PE150 metadata. The depositor names the VAHTS Universal DNA Library Prep Kit for Illumina V3 and working adapter without specifying the adapter order or index orientation. The separate project download directory could not be reached. Original-file trimming and sequence windows remain open."
+      }
+    },
+    {
+      "id": "nd607_v83_indexed_comparison",
+      "role": "vendor",
+      "locator": "https://device.report/m/89941c7c603120c1353ad09a05ceaa143ebb6a211ca63c37656c49692678cfd6",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "vazyme_nd607",
+      "reason": "Exact document identified in public indexed manufacturer text as ND607 Version 8.3, §§6.2, 6.6 and Steps 2–3. The index distinguishes full-length indexed adapters and Adapter-S with DM5xx/DM7xx. The document mirror itself returned HTTP 403 on 2026-12-20, and no direct original PDF locator was verified. The indexed passages leave stock assignment open. The mirror indexes the printed Version 8.3 and offers a PDF. The checked public PDF route returned HTTP 403. See request #231 for the exact document landing. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
+    },
+    {
+      "id": "nd607_v231_vendor_listing",
+      "role": "vendor",
+      "locator": "https://bio.vazyme.com/product/171.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vazyme_nd607",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official manufacturer ND607-01/02/03/04 product listing, v23.1 file metadata in public fileList HTML.",
+        "finding": "Lists ND607-单页-V23.1.pdf and its exact CDN download. The listing gives no explicit manual publication date. Neither defining study nor depositor metadata identifies a study-used revision."
+      }
+    },
+    {
+      "id": "nd607_v231_vendor_pdf",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20240706105811id_/https://v4.cecdn.yun300.cn/100001_2005205005%2FND607%EF%BC%88%E5%8D%95%E9%A1%B5%EF%BC%89V23.1.pdf",
+      "source_version": "Vazyme ND607 VAHTS Universal DNA Library Prep Kit for Illumina V3, printed Version 23.1. 20 pages, 16832043 bytes, MD5 99e48347126c8bdbb4378d484c421d9c.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nd607_v231_vendor_listing",
+      "reason": "Official Vazyme companyfile/2417.html links https://v4.cecdn.yun300.cn/100001_2005205005/ND607%EF%BC%88%E5%8D%95%E9%A1%B5%EF%BC%89V23.1.pdf. The direct original route still returns HTTP 403 JSON. The official archive availability lookup identifies the July 2024 capture of the exact file, and the replay returned HTTP 200 application/pdf. Printed version and relevant pages verified visually because text is outlined. Recovered exact source for request 221; the study's manual revision remains unassigned.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Rendered original cover and printed pp. 01, 04, 07, 09–12, §§06-2, 06-7 and 08-1–3. Reviewed component table, full-length and truncated adapter options, and PCR and QC sections.",
+        "finding": "The original specifies compatible TA ligation, options spanning full-length or shorter N321/N322 adapters, and alternative amplification primers. Generic full-length preparation uses PCR Primer Mix 3 where PCR is performed. N321/N322 uses separate DM5XX and DM7XX. The end-prep schedule is 20 and 65 °C for 15 minutes each. The mouse-liver record reports 30 and 65 °C for 30 minutes each. These sources identify different workflow scopes, and the recovered manual does not assign the specimen's adapter, primer order or physical termini."
+      }
+    },
+    {
+      "id": "mouse_ffpe_gsa_project_workbook",
+      "role": "linked_material",
+      "locator": "https://ngdc.cncb.ac.cn/gsa/browse/CRA010745 (Dataset Download, MetaData, CRA010745.xlsx)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "mouse_ffpe_gsa_rnaseq",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): GSA data-portal metadata workbook. Earlier: The official dataset page identifies this exact workbook. The file download itself remains unverified. Request #232 asks for the workbook or the original record for the selected mouse-liver run."
     }
   ],
   "linked_information": {
@@ -106,16 +310,17 @@
       "date": "2026-10-16",
       "locations": "Independently checked the available original Methods, supplement inventory and cited predecessor/vendor routes recorded in the checklist",
       "finding": "Available originals were checked, but relevant historical supplements, vendor manuals or molecular predecessors still require reading; linked-information closure remains blocked."
-    }
+    },
+    "notes": "The primary paper and its published methods supplement support the selected amplicon and paired read roles. Vazyme ND607 v8.1 supports a shared inference for local TA joins and gives multiple candidate adapter families. Actual references 16–17 for upstream bead and barcoding methods are identified and require original procedural review before checking the archived reads."
   },
   "missing_claims": [
     {
       "claim": "Vazyme terminal adapter strands and geometry",
       "disposition": "blocked",
-      "evidence": "Final library kit named, but vendor source unavailable; no fixed chemistry absence accepted."
+      "evidence": "The available ND607 v8.1 guide lists multiple compatible adapter families and primer options. The selected stock is unassigned. No information-absence claim is accepted."
     }
   ],
-  "conclusion": "The named ND607-01 kit has a located original comparator. Study-specific working adapter and primer choices, independent source checks and remaining supplements stay open.",
+  "conclusion": "The normal mouse-liver open workflow follows qualified nuclei through blocking, copying, library preparation and separate analytical measurements to the retained GSA-matched library at the NovaSeq 6000 S4 handoff. The local TA interfaces are compatible, and the retained molecule distinguishes bead T20 from any copied dA-tail interval. The recovered official Version 23.1 manual independently describes several adapter and PCR pathways. It differs from the deposited sample's end-prep schedule and leaves study-selected stock, exact outer termini, index acquisition and physical read contacts open.",
   "bounded_checks": [
     {
       "round": "post-6280",
@@ -188,6 +393,102 @@
         "Actual loaded Vazyme adapter/primer set, historical lot and exact analytical withdrawals remain unassigned."
       ],
       "verification": "Source review schema; snRandom-seq 8 checks and page build passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "focused-library-end-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Xu et al. JATS lines 135, 245–262, 324, 454–469. Published MOESM1 Supplementary Table 1 and Supplementary Note 1 §5–6, extracted text 844–893. ND607 v8.1 §6.2, Fig. 2 and Step 3. Source workbook sheet names and GSA metadata inventory checked separately.",
+      "oligo_scraper": "Ran the original bundle scraper and read the matched Table 1 and the relevant native primer and preparation text.",
+      "scope": "Selected amplicon and endogenous mouse-tissue readout scope. Figure 2c establishes no further fragmentation for its human–mouse test mixture. Mouse liver archived sample is a separate future evidence target.",
+      "findings": "Supplementary Note 1 specifies 20 PCR cycles for the barcoded cDNA. Source-supported cDNA handles and features now carry through end preparation and inferred TA joins. Readout follows the route and uses the graph’s library. The kit permits multiple adapter/primer families. References 16–17 are Wang and Ko. No reads were sampled.",
+      "deferred": [
+        "Wang 2020 and Ko 2021 original delegated barcoding/platform details.",
+        "Scope Zilionis 2017, cited for bead release, against the locally modified deoxyuridine tether.",
+        "Exact adapter stock, outer library termini, native read-primer contacts, index acquisition and archive trimming."
+      ],
+      "verification": "Nine native checks, rendered duplex pairing clean, PCR audit assigned one primer pair and one scoped exception. Open end audit retains its flag and the preceding production views establish both local TA interfaces."
+    },
+    {
+      "round": "2026-12-19-snrandom-platform-originals",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Earlier droplet platform and inDrops device design for the endogenous FFPE preparation.",
+      "locations": "Wang PMC7175265 Fig. 1; Ko PMC8742254 Fig. 1A and microfluidic Methods; Zilionis nprot.2016.154 Fig. 1 and steps 81,127.",
+      "findings": "Wang and Ko supply platform precedence with disulfide-released beads. Zilionis reference 20 concerns device fabrication, while Xu cites Delley reference 19 for its bead-release concept.",
+      "deferred": [
+        "Check Datlinger 2021 pre-indexing and relevant matched-run file availability before attempting any raw-read analysis."
+      ],
+      "verification": "The route now displays the co-encapsulation, the two releases and copying by the released primer with unresolved cleavage-site chemistry."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Candidate adapter structures for the 2023 endogenous mouse FFPE snRandom-seq library.",
+      "locations": "Vazyme N801/N802 and N805–N808 v5.1 printed pp. 1–2; later Xu et al. Research Highlight PDF pages 1–2.",
+      "findings": "Both single-index families share the same full universal adapter and fixed regions around their distinct index arrangements. The compared library retains the same endogenous amplicon and TA joins. Computation places both sequence reads and Index 1 on this stock-comparison view only. ND607 also allows indexed-PCR families, and neither the later author highlight nor the primary Methods selects a stock. No reads were acquired due to GSA access.",
+      "oligo_scraper": "Both exact vendor tables were inspected after the bundle scrape. The large study results workbook was excluded from this specific terminal-oligo search.",
+      "deferred": [
+        "Find positive evidence for the selected ND607 working adapter, primer order or a suitable matching mouse FASTQ."
+      ],
+      "verification": "All three candidate contacts compute; focused native, source, pairing and ends checks."
+    },
+    {
+      "round": "2026-12-20-snrandom-mouse-liver-workflow-and-nd607",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Archived endogenous mouse liver only; historical and current ND607 revision locators and exact official GSA project file inventory.",
+      "locations": "ND607 v8.3 indexed §§6.2, 6.6 and Steps 2–3; official v23.1 product download metadata; GSA CRA010745 matched rows and download endpoints. Reused the reviewed defining Methods and Supplementary Table 1.",
+      "oligo_scraper": "Expanded original source bundle reviewed with the primer scraper. Block primer and bead barcode inventory checked against the original Supplementary Table 1.",
+      "findings": "Added representative DNA-blocking primer extension and the variable dA-tail-derived interval distinct from bead T20. The visible route reaches the retained sequencing stock from qualified nuclei. The author pipeline removes primer and dA-tail sequence before extraction. It leaves original deposited trimming unknown. No checked document assigns the study-selected adapter or occupancy of sequencing contacts.",
+      "deferred": [
+        "Exact selected ND607 working adapter, final PCR stock, native physical termini, occupied contacts and original trimming. Exact official v23.1 comparator is gated; no direct FASTQ locator validated. No reads were sampled."
+      ],
+      "verification": "Native tests, source review, source oligo guard, PCR assignment, pairing, scratch order and retained native adapter hold."
+    },
+    {
+      "round": "2026-12-20-snrandom-mouse-liver-nd607-v231-original",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse-liver CRX737303 / CRR820073 and vendor finishing options. No public sequence files opened.",
+      "locations": "Exact recovered Vazyme ND607 v23.1 printed cover and pp. 01, 04, 07, 09–12; Xu published Library preparation Methods; exact GSA CRX737303 library design metadata. Official product listing used as the locator for the archive recovery.",
+      "findings": "The verified original fulfills access request 221 via a legitimate archive replay. It names full-length and short forms and confirms independent choices for kit PCR. Study PCR cannot select the actual form. Reported study end prep stays at 30 and 65 °C for 30 minutes each on 50 ng input rather than inheriting the newer manual's 20 and 65 °C for 15 minutes each. After final AMPure, the model now follows separate final Qubit and Qsep100 measurements and the retained cDNA to its documented NovaSeq 6000 S4 handoff. No new identified access gate.",
+      "oligo_scraper": "Reran the source-bundle scraper and visually reviewed the recovered ND607 outlines. Relevant current-manual codes identify candidate stocked families, with no assigned native adapter order.",
+      "deferred": [
+        "Actual historical stock and working adapter choice, native occupied read contacts and both termini, original index acquisition and matched trim record. No reads were sampled while the source and matched trim prerequisites remain open."
+      ],
+      "verification": "Native tests, scratch pairing and full visible production/readout ordering, source schema and primer audits, intended native end hold."
+    },
+    {
+      "round": "sequencing-library-ends-b107",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected endogenous mouse liver library. Matched file inventory and period kit options only.",
+      "locations": "Official GSA project CRA010745 Dataset Download and Experiments and Runs sections. Vazyme ND607 Version 8.3 indexed original, §6-2 and Standard Protocol step 3.",
+      "findings": "The GSA page lists CRA010745.xlsx and two original FASTQ names for CRR820073. The per-run route returned browser verification and the HTTPS host declined connections before returning file headers. Both filenames now appear directly beside the readout, distinct from the depositor’s PE150 setting. The indexed Vazyme manual distinguishes the complete adapter options from N321/N322 with indexed PCR. It does not choose the native study stock.",
+      "deferred": [
+        "Obtain the complete Vazyme ND607 8.3 original (#231).",
+        "Obtain the original CRA010745 RunInfo workbook or CRR820073 file manifest (#232) for exact paired file locators, indices and any trimming evidence."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "nd607_v83_indexed_comparison=A; mouse_ffpe_gsa_project_workbook=D",
+      "documents": 2,
+      "deferred": [
+        "nd607_v83_indexed_comparison: still needed (download requested)"
+      ]
     }
   ],
   "checkpoint_5020_scope": "Added separate final library QC assay samples and retained sequencing stock. Read the Delley original; leave exact ND607 stock and other unresolved preparations open."

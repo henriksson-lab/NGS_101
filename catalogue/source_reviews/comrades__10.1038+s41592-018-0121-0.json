@@ -19,6 +19,15 @@
       "relevance": "relevant",
       "discovered_from": "publisher_header_and_abstract",
       "inspection_scope": "Public bibliographic header and abstract corroborate the DOI and study scope."
+    },
+    {
+      "id": "published_version_of_record",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41592-018-0121-0",
+      "source_version": "Published Nature Methods article (Methods) and published Supplementary Information",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-21: publisher page served the institutional-access paywall (no full text) from the university network; only the NIHMS/PMC accepted manuscript is on disk. Under the 2026-12-20 rule an accepted manuscript cannot substitute for the paywalled published version. Needs manual retrieval of doi:10.1038/s41592-018-0121-0."
     }
   ],
   "linked_information": {

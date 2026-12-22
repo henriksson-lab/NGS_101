@@ -150,6 +150,20 @@
       "deferred": [
         "Exact cellular populations and occupied complexes remain open. No engineered reagent was reviewed or changed."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 2,
+      "locations": "Published PMC10864177 standard ARTR Methods and Primary data processing, lines 218–220 and 244. NEB E7335 Set 1 primer table, printed p. 5, https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf.",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed and source RT primer and ligation adapter checked against Methods.",
+      "scope": "Standard 40k HepG2/PTBP1 library, production PCR through gel recovery and matching archived single-read record already reviewed.",
+      "findings": "E7335S is a named example. Its Universal and indexed PCR arm families support reciprocal candidate contacts on the source adapter and copied RT handle. Both ends are carried through gel recovery and the candidate Read 1 contact enters adapter N8 before the RNA-derived sequence.",
+      "deferred": [
+        "Actual study primer stock, index member, occupied sequencing primer and original cycle mask. No reads sampled."
+      ],
+      "verification": "Native test, page build, sequencing ends and primer contact audits, PCR assignment, and pairing lint."
     }
   ],
   "linked_information": {

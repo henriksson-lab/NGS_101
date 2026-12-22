@@ -39,11 +39,11 @@
       "id": "original_supp",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5894354/bin/NIHMS956226-supplement-supplement_1.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods. Separate browser checks of the named PMC attachment, Science DOI supplemental landing and candidate direct Science SOM still returned no readable original.",
+      "reason": "Available, unread (2026-12-20 triage): BioStudies copy on disk: sources/sci-rna-seq__10.1126+science.aam8940/biostudies_NIHMS956226-supplement-supplement_1.pdf. Earlier: Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods. Separate browser checks of the named PMC attachment, Science DOI supplemental landing and candidate direct Science SOM still returned no readable original.",
       "discovered_from": "paper",
       "inspection_scope": "Published Cao et al. Science article mirrored at cole-trapnell-lab.github.io, PDF p. 8 supplementary locator, and Science supporting-material URL. Confirmed that the author mirror ends with the original supplemental link and contains no appended methods. The Science attachment route does not return the PDF."
     },
@@ -333,11 +333,11 @@
       "role": "linked_material",
       "locator": "http://waterston.gs.washington.edu/sci_RNA_seq_gene_count_data and https://waterston.gs.washington.edu/sci_RNA_seq_gene_count_data/",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Live downloads of both the actual HTTP link and the HTTPS trailing-slash target return an unrelated Lineagomics/EPIC RNAi site. Both wrong-identity artifacts were quarantined under _invalid. The actual sample-description CSV returns HTML and was rejected. The browser-cached primary directory lists a 2017 vignette, sample description, counts and Monocle files, but the live original target is not recovered. No publication-absence claim is made."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Author gene-count data directory; data portal, not chemistry. Earlier: Live downloads of both the actual HTTP link and the HTTPS trailing-slash target return an unrelated Lineagomics/EPIC RNAi site. Both wrong-identity artifacts were quarantined under _invalid. The actual sample-description CSV returns HTML and was rejected. The browser-cached primary directory lists a 2017 vignette, sample description, counts and Monocle files, but the live original target is not recovered. No publication-absence claim is made."
     },
     {
       "id": "archive_experiment_metadata",
@@ -508,6 +508,18 @@
         "Original NIHMS956226 supplementary Methods PDF, actual historical sample directory and any unresolved component orders; no raw reads sampled."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "original_supp=C; author_data_directory=D",
+      "documents": 1,
+      "deferred": [
+        "original_supp: available, still to read (BioStudies copy on disk: sources/sci-rna-seq__10.1126+science.aam8940/biostudies_NIHMS956226-supplement-supplement_1.pdf)"
+      ]
     }
   ],
   "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified.",

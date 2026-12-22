@@ -3,6 +3,38 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "poretools_0_6_0_original",
+      "role": "linked_material",
+      "locator": "https://files.pythonhosted.org/packages/57/28/b680b8515e4d02b583211c2287fd9e49700dc6cfa0b2b6d6a11f54d0b8a1/poretools-0.6.0.tar.gz",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/mc-4c__10.1038+s41588-018-0161-5/poretools-0.6.0.tar.gz",
+      "source_version": "Official PyPI source distribution 0.6.0, SHA256 4d22e45f1e080fb5131dad47c72391f37d08abe9e70b7266ca6ef971c9ec0fb2",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Original Fast5File.py, get_fastqs and get_best_type.",
+        "finding": "The exact release used by the published study chooses the 2D call first, then the available strand call. If both strands exist without a 2D call, it chooses the lower estimated error and breaks ties toward template. This is an export rule. The input basecaller clipping, historical kit and pore entry remain open."
+      }
+    },
+    {
+      "id": "vermeulen_2020_mc4c_comparison",
+      "role": "other",
+      "locator": "https://www.hubrecht.eu/app/uploads/2017/11/Multi-contact-4C_-long-molecule-sequencing-of-complex-proximity-ligation-products-to-uncover-local-cooperative-and-competitive-chromatin-topologies.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/mc-4c__10.1038+s41588-018-0161-5/vermeulen_mc4c_hubrecht_2020.pdf",
+      "source_version": "Vermeulen et al. Nature Protocols 15:364–397 (2020), DOI 10.1038/s41596-019-0242-7, 34 pages, MD5 8f1e1e44b2cf3d769dbdab9e3c7b2b38",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Later comparison for the same method. It supplies guidance for a separate historical period and reuses the 2018 project deposit in its analysis walkthrough. The selected native library follows the defining 2018 procedure.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Steps 63–64 printed p. 383, data availability printed p. 395 and key references printed p. 397.",
+        "finding": "The later route selects 1.5–8 kb products and specifies SQK-LSK109 without shearing. It names project PRJEB23327 for public sequencing data and cites the 2018 paper as the key precedent. This supports a separately labelled comparison without transferring the kit identity to the selected runs."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://www.hubrecht.eu/app/uploads/2020/11/DeLaat_2018_Key_Allahyar_Enhancer-hubs-and-loop-collisions-identified-from-single-allele-topologies.pdf",
@@ -64,7 +96,62 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "Exact defining Methods reference 17, full preparation deferred to a follow-up source pass.",
-      "reason": "Defining MC-4C Methods explicitly delegates regular 4C template preparation to refs. 17 and 27. Erasmus repository confirms Methods 58:221–230 and DOI 10.1016/j.ymeth.2012.04.009 but exposes bibliography and abstract only. DOI opening did not expose the original full procedural text in this pass."
+      "reason": "Defining MC-4C Methods explicitly delegates regular 4C template preparation to refs. 17 and 27. PubMed confirms the exact publisher PII S1046202312001144 for DOI 10.1016/j.ymeth.2012.04.009. The publisher page and PDF route return HTTP 403. The Erasmus record supplies bibliography/abstract. Shared download request #201 covers this exact original. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
+      "alternate_locator": "https://www.sciencedirect.com/science/article/pii/S1046202312001144",
+      "archive_preview_2026_12_20": {
+        "locator": "https://web.archive.org/web/20180406130234id_/https://www.sciencedirect.com/science/article/pii/S1046202312001144",
+        "result": "The original April 2018 publisher capture shows the exact citation and abstract with institutional access and purchase links. Its article body is unavailable. The Wayback availability endpoint returned no PDF capture for the standard pdfft route."
+      },
+      "access_attempt_2026_12_20": {
+        "result": "The KNAW fingerprint and OpenAlex W1986030515 identify the Methods 58(3):221–230 article with no full-text file listed. The Hubrecht de Laat publication page links other, distinct 4C papers. Exact PII Wayback lookup returned no successful capture. Generic Utrecht searches returned 403 and yielded no item locator.",
+        "bibliographic_record": "https://pure.knaw.nl/portal/en/publications/dfeb8d4c-cebb-499e-b8f7-d5695d2e01dd",
+        "author_list": "https://www.hubrecht.eu/research-groups/de-laat-group/"
+      },
+      "independent_access_followup": {
+        "date": "2026-12-20",
+        "publisher_xml": "https://api.elsevier.com/content/article/PII:S1046202312001144?httpAccept=text/xml",
+        "result": "The official Crossref-linked XML route returned HTTP 200 with core bibliographic metadata only. Europe PMC MED/22609568 identifies the DOI as subscription required. Arquivo.pt returned zero captures for both the exact standard publisher article URL and the PDF URL. The exact-titled coauthor Academia.edu record displays a different Nature Methods News & Views article that cites the target paper. No matching procedural text was recovered. Publisher PDF HTTP 403 under request #201 remains the exact original access blocker."
+      },
+      "utrecht_archive_record": {
+        "date": "2026-12-20",
+        "record": "https://researchinformation.umcutrecht.nl/en/publications/determining-long-range-chromatin-interactions-for-selected-genomi/",
+        "finding": "The institutional Pure record f5c05efc4516459ea72c167783a34935 matches the exact authors, Methods 58(3) and pp. 221–230. The visible record provides the abstract and bibliographic exports. No full-text or attachment link is listed. The original methods remain open under request #201."
+      },
+      "epo_citation_lookup": {
+        "date": "2026-12-20",
+        "citation_page": "https://data.epo.org/publication-server/rest/v1.2/patents/EP3540074NWA1/document.pdf#page=52",
+        "public_register": "https://register.epo.org/application?number=EP19155684&lng=en&tab=doclist",
+        "result": "The European Search Report names the exact Splinter article, pages 221–230, and assigns non-patent literature identifier XP055110274. The file register returns a browser verification page (HTTP 403). Enclosure availability is unverified. Shared request 201 now includes that possible retrieval route."
+      }
+    },
+    {
+      "id": "published_hs2_run_counts",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-018-0161-5/MediaObjects/41588_2018_161_MOESM3_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Published Supplementary Table 1, Fetal Liver HS2 row.",
+      "finding": "Fetal-liver HS2 used three sequencing runs and 1,571,364 raw reads."
+    },
+    {
+      "id": "author_hs2_run_identity",
+      "role": "other",
+      "locator": "https://raw.githubusercontent.com/aallahyar/MC-4C_Processed-Datasets/d04613670c559a2a62d6f7161a09397eff710b2d/MC4C_LVR-HS2_run-info.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Pinned author run record for native LVR-HS2 only.",
+      "finding": "Lists LVR-HS2-NP, LVR-HS2-NP2 and LVR-HS2-96x and identifies DpnII/HindIII, mm9 chr7 viewpoint. Archive classes remain distinct."
+    },
+    {
+      "id": "hs2_ena_archival_runs",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB23327&result=read_run&fields=run_accession%2Cexperiment_accession%2Csample_accession%2Csample_alias%2Csample_title%2Crun_alias%2Cexperiment_alias%2Cexperiment_title%2Clibrary_name%2Cinstrument_model%2Cread_count%2Csubmitted_format%2Csubmitted_ftp%2Cfastq_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "PRJEB23327 metadata restricted to the three recorded native mouse HS2 run aliases. Exact experiment XML IDs ERX2246948, ERX2246949, ERX2246950, ERX2285140, ERX2285141, ERX2285142, ERX2358403, ERX2358404 and ERX2358405.",
+      "finding": "Submitted FASTQs NP ERR2190834, NP2 ERR2190835 and 96x ERR2190833 sum to the published total. The distinct native archives are ERR2231798, ERR2231799 and ERR2231800 and the later basecalled archives are ERR2307112, ERR2307113 and ERR2307111 in that order. XML establishes MinION but no kit, flow-cell model, strand class or adapter clipping. No raw files were requested."
     }
   ],
   "bounded_checks": [
@@ -108,6 +195,70 @@
       "deferred": [
         "Exact historical kit/flow-cell mapping and adapter ends remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "native-fetal-liver-hs2-ont-metadata",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous E14.5 mouse fetal-liver HS2 only. Published MinION finish and accession metadata; no other experimental branch or read data.",
+      "locations": "Published main Methods, MinION library preparation and sequencing and Data availability; published Supplementary Table 1, Fetal Liver HS2 row; pinned author LVR-HS2 run record. Matched ENA study file and experiment metadata checked as above.",
+      "findings": "The three original FASTQ deposits match the sample by run alias and read count. Kit and exact molecular ends remain unresolved. The retained PCR amplicon and Pippin selection now precede the unresolved historical preparation and MinION readout. Exact Splinter original publisher access remains gated under request #201.",
+      "deferred": [
+        "Splinter reference 17 delegated regular 4C source, request #201.",
+        "Per-run ONT stock and flow-cell assignment, adapter continuity and pore-entry direction."
+      ],
+      "verification": "Native test, scratch page order and pairing, expected incomplete boundary, and source review/schema. No checkout diagram HTML regenerated during the site snapshot."
+    },
+    {
+      "round": "2026-12-20-mc4c-exact-export",
+      "reviewer": "sequencing-library-ends",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous fetal-liver HS2 retained route and FASTQ call semantics.",
+      "locations": "Allahyar et al. 2018, viewpoint PCR and MinION Methods; Poretools 0.6.0 original Fast5File.py; Vermeulen et al. 2020 steps 63–64, data availability and key references.",
+      "findings": "Exposed AMPure recovery before the Pippin selection. The published export settings and exact code establish preferential 2D output or a particular single-strand call. The later workflow uses a different library kit. The selected 2018 pore-entry geometry and the clipping before export remain open.",
+      "oligo_scraper": "Reran the source-bundle scraper to identify any relevant technical intervals. No new oligo was assigned from these sources.",
+      "deferred": [
+        "Exact Splinter 2012 methods (#201), run-specific kit/flow-cell and historical adapter structure."
+      ],
+      "verification": "Verified exact software archive digest and published protocol PDF; no raw data sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: ONT adapter/motor boundary wording on the MinION library.",
+      "locations": "Published Methods MinION library preparation (kit list SQK-NSK007/LSK108/LSK208); ENA PRJEB23327 run records already in notes; lib/nanopore_library.py (current CHTD adapters, later kits)",
+      "findings": "KEPT: ONT does not publish adapter strands or motor assembly for SQK-NSK007/LSK108/LSK208 and the study assigns no kit per HS2 run; current-kit CHTD adapter sequences not substituted. Visible labels rewritten to state exactly this (ont_kit, ont_finish product, end-role tokens, library, limitation, caption, caveat). Read-backed adapter-motif check not attempted: historical ONT kit protocols unread (cited-method gate).",
+      "documents": 1,
+      "deferred": [
+        "Historical ONT SQK-LSK108/SQK-LSK208/SQK-NSK007 protocols (vendor community; unread)",
+        "Nakayama guide-template overlap reverse primer original (unread)"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "splinter_2012=A",
+      "documents": 1,
+      "deferred": [
+        "splinter_2012: still needed (download requested)"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "Wording only. The kit for the HS2 runs is not assigned (SQK-NSK007, SQK-LSK108 or the 2D SQK-LSK208), so no adapter end is drawn. The page now states that the R9-era read-start templates (Dorado for LSK109; read-derived Porechop for NSK007) share AATGTACTTCGTTCAGTTACGTATTGCT, instead of saying the adapter strands are unpublished. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "linked_information": {
@@ -117,7 +268,7 @@
     "notes": "Citedregular4C/NakayamaRNAguidePCRtemplate/historicalONTvendor originals ordinaryunread; no inheritedrecipe.; WholeRNAguidebody/targetcleavageends/PCRproducts/actualkit-flowcellmapping andreadgeometryunassembled, notabsence.; PublishedSI2reportingsummary/otherworkbookTable1 notread; no chemistry irrelevance or complete versionaudit asserted."
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositiveboundedprivatepartial, notcompletechemistry/source/absenceaudit.",
+  "conclusion": "The selected endogenous fetal-liver HS2 workflow reaches the retained MinION library after PCR, AMPure recovery and Pippin selection. Its documented FASTQ export prefers a 2D call, with fallback to a template or complement call. The individual historical kit and both library boundaries remain open. The directly cited Splinter 2012 methods remain gated under request #201.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round39",
     "date": "2026-10-30",
@@ -178,5 +329,20 @@
       }
     }
   },
-  "checkpoint_4900_scope": "The second regular 4C reference and the historical MinION kit-to-library assignment remain open. No assumption of equal PCR or acquisition configurations between regular 4C and MC-4C was introduced."
+  "checkpoint_4900_scope": "The second regular 4C reference and the historical MinION kit-to-library assignment remain open. No assumption of equal PCR or acquisition configurations between regular 4C and MC-4C was introduced.",
+  "dissertation_and_retained_handoff": {
+    "date": "2026-12-20",
+    "scope": "Selected endogenous mouse fetal-liver HS2 contact library.",
+    "original": "Allahyar, Molecular interactomes, TU Delft dissertation (2018), DOI 10.4233/uuid:3d65f306-0e41-4d5c-b53d-a536b845851b. Institutional final version, 195 PDF pages, MD5 51ca37c71a94967756a728b04f9ba4c4.",
+    "locator": "https://pure.tudelft.nl/ws/portalfiles/portal/47249226/dissertation_Amin_ALLAHYAR.pdf",
+    "locations": "Dissertation chapter 6, printed pp. 115–116; chapter 7, pp. 133–135 (§§7.1–7.3); defining article Online Methods, MC-4C template preparation and MinION library preparation.",
+    "findings": "The graph retains the primary contact junctions through cross-link reversal and P-bead recovery, and retains the HindIII circular class through cleanup and allocation. The dissertation supports separating processed, sometimes split contact records from the original sequencing calls. It does not assign a kit, pore-entry contact or physical ends for the selected HS2 runs.",
+    "additional_lookup": "The complete pinned aallahyar/MC-4C_Processed-Datasets tree has one LVR-HS2 run-info file and no separate specimen kit or flow-cell sheet identified by filename. The contemporaneous paper keeps those assignments open.",
+    "deferred": "Splinter 2012 exact original (request #201). The dissertation independently cites it and does not reproduce the delegated procedure. No study reads sampled."
+  },
+  "checkpoint_ends_repair_2026_12_20": {
+    "scope": "Sequencing-ends gate; no new source read; Splinter 2012 (#201) remains unavailable and unread.",
+    "finding": "Library strand shown between the published HS2 FWD and REV primer-derived ends (Table 2 orders, already reviewed). Historical ONT end structures remain unassigned and are drawn as separate placeholder rows; no adapter base added.",
+    "status": "view edges only"
+  }
 }

@@ -26,7 +26,7 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5635824/bin/NIHMS649130-supplement-Zipped.zip",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "reason": "PMC download gate; original zipped supplementary procedures not cached.",
       "pass_1": {
         "reviewer": "audit_i_r",
@@ -40,7 +40,7 @@
         "locations": "MANIFEST.tsv manual row; original JATS line 269",
         "finding": "Original zipped supplement remains unavailable; do not infer sequence absence from transcription."
       },
-      "scope_note": "2026-10-17: the Extended Experimental Procedures text that the zip is expected to carry was read by two readers from the mirrored published PDF (row published_extended_mirror). The zip itself remains unretrieved, so whether it holds further files (for example other Data S1 sections or tables) is unchecked; availability stays unavailable."
+      "scope_note": "The legacy author ZIP is still gated at its PMC route and returns object missing from PMC Cloud. Published Cell Document S1 and Table S1 are now separately retrieved originals and supply the relevant library procedure, experiments and applicable appendix. The archive packaging need not serve as a substitute for them."
     },
     {
       "id": "published_extended_mirror",
@@ -83,11 +83,19 @@
     {
       "id": "illumina2007",
       "role": "linked_material",
-      "locator": "Illumina (2007), Preparing Samples for Sequencing Genomic DNA Using the Genomic DNA Sample Prep Oligo Only Kit, document 1003492 Rev. A, cited in Rao Extended Experimental Procedures Supplemental References.",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20150511051555id_/http://support.illumina.com/content/dam/illumina-support/documents/myillumina/ee4267b1-4dc8-4692-b7db-ac55b8637de3/genomic_dna_sample_prep_oligoonly_1003492_rev_a.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact printed historical part and revision were verified from Rao. An original body of 1003492 Rev. A was not retrievable; the available numbered 11251892 Rev. A remains a comparator.",
-      "discovered_from": "encode_transcription"
+      "reason": "Exact provider asset verified from two historical official document pages; live provider path returns HTTP 404. 2015 and 2016 Wayback PDF replays are byte-identical. Archived with source text in the external protocol bundle.",
+      "discovered_from": "cell_document_s1",
+      "source_version": "Illumina ©2007, printed part 1003492 Rev. A, 18 PDF pages; MD5 10b941ce11c3a5f3cf7d86669a7eab67.",
+      "pass_1": {
+        "reviewer": "delegated-illumina-guide-recovery",
+        "date": "2026-12-20",
+        "locations": "Document title and revision footers; Fig. 1 on p. 3; stock names p. 5; dA/dT geometry pp. 11–12; Enrich the Adapter-Modified DNA Fragments by PCR p. 15.",
+        "finding": "Guide documents the 3′ dT adapter geometry, primers 1.1/2.1 (1000537/1000538) and Phusion HF for its own Genomic Adapter Oligo Mix 1000521. It shows a molecular cartoon and names stocks but prints no ordered oligo sequences in those sections. Rao explicitly delegates PCR in step 60 and sets 4–12 cycles using T1-associated DNA; step 54 supplies a separate indexed adapter identity by role only."
+      },
+      "pass_2": null
     },
     {
       "id": "illumina_11251892_reva",
@@ -101,26 +109,143 @@
         "locations": "Original Illumina copyright 2007, part 11251892 Rev A, Fig. 2 and pp. 11–12",
         "finding": "Guide describes dA-tailing after 5′ phosphorylation and ensuing adapter ligation; supports conditional complementary terminal dT without proving indexed study oligo order."
       }
+    },
+    {
+      "id": "cell_document_s1",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867414014974-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Final Cell supplemental Document S1, DOI 10.1016/j.cell.2014.11.021",
+      "inspection_scope": "Publisher Document S1 first-party PDF, verified contents and pp. S31–S37, especially I.a.1 steps 26–70, II.a.1–2 and supplemental reference Illumina 2007. Also I.c and Table S5 scope for 3D-FISH.",
+      "finding": "Step 32 identifies degraded RNA and short DNA in the discarded second-cut supernatant. Steps 48–55 locate dA on the insert and indexed adapter ligation. Step 60 directly delegates the PCR protocol to exact 1003492 Rev. A. Steps 61–70 describe post-PCR cleanup. No pre-alignment trimming or quality filtering in II.a.1. The RNase A-containing FISH preparation is separate."
+    },
+    {
+      "id": "cell_table_s1",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867414014974-mmc2.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Final Cell Table S1, Hi-C Experiments",
+      "inspection_scope": "Hi-C Experiments sheet lines 3–10, focus HIC003 and variation controls HIC001/HIC002.",
+      "finding": "HIC003 is standard in situ GM12878 replicate 1, MboI and bio-dATP. HIC001 and HIC002 are tethered and use bio-dCTP. HIC003 lists 486,848,169 sequenced paired spots and 393,983,023 contacts."
+    },
+    {
+      "id": "matched_hic003_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR1658572?download=false",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cell_table_s1",
+      "inspection_scope": "ENA SRR1658572 run XML SPOT_DECODE_SPEC, ENA SRX764938 experiment XML, and ENA filereport reference links.",
+      "finding": "The matched HiSeq 2000 run has a 202-base spot with two application reads beginning at 1 and 102, establishing archived 2×101 and no separate archived index read. This does not establish instrument index acquisition. The aggregate 98,343,330,138 bases across 486,848,169 spots agrees with Table S1. ENA lists archive-export FASTQs and no submitted original file links."
+    },
+    {
+      "id": "gsm1551552_original",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1551552&targ=self&view=full&form=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "matched_hic003_metadata",
+      "inspection_scope": "Original GEO sample SOFT, sample identity, extraction protocol, instrument, data processing and BioSample/SRA cross-references.",
+      "finding": "GSM1551552 is HIC003 in situ Hi-C from Homo sapiens GM12878 genomic DNA and links SAMN03203268 and SRX764938. Its submitted preparation summary gives 8–12 PCR cycles and 400–600 bp for the final library including adapters. It documents independent alignment of each mate and later contact filters, without establishing clipping or adapter retention before submission."
+    },
+    {
+      "id": "hic003_original_file_inventory",
+      "role": "linked_material",
+      "locator": "https://locate.ncbi.nlm.nih.gov/sdl/2/locality?acc=SRR1658572",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "matched_hic003_metadata",
+      "inspection_scope": "Official SRA Data Locator locality metadata for SRR1658572; original-file status corroborated by the full NCBI Eutils SRA experiment package record https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=1104673&rettype=full&retmode=xml.",
+      "finding": "The original submitted files are HIC003_R1.fastq.bz2 (31,428,744,698 bytes, MD5 2d028d3d627ea1b9648423b65a4b8cac, object remote|36599879) and HIC003_R2.fastq.bz2 (31,761,348,922 bytes, MD5 794bc0ba79b8aa2fe501a94030d4e977, object remote|36631953). Both require rehydration from AWS us-east-1 cold storage. The direct original-file inventory returns no location; open normalized archive copies are separate. No statement establishes the original submitter or archive loader clipping policy."
+    },
+    {
+      "id": "hic003_ena_paired_exports",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR1658572&result=read_run&fields=run_accession,library_layout,fastq_ftp,fastq_bytes,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "matched_hic003_metadata",
+      "inspection_scope": "ENA paired file report and two HTTP 206 gzip export ranges, bytes 0–16,777,215 per mate.",
+      "finding": "The normalized archive provides paired gzip files while the submitted-file field is empty. Both ranges supplied at least 100,000 matched 101-base pairs. Nine reciprocal short-insert pairs support TruSeq-compatible adapter read-through."
+    },
+    {
+      "id": "gse63525_author_overall_readme",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE63nnn/GSE63525/suppl/GSE63525_OVERALL_README.rtf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author-submitted GSE63525_OVERALL_README.rtf, 100472 bytes, MD5 a5146b49f587c8bcfc3ebbb60d01ee9a.",
+      "inspection_scope": "Header, Raw Data, and Post-alignment and Duplicate Filtering Data sections. The exact original RTF was converted with catdoc. It identifies SRA data per HIC sample and the separate GEO aligned products and refers to Table S1 and the individual sample records. It provides no sample sheet, original preprocessing, stock order or clipping assignment."
+    },
+    {
+      "id": "sanbornrao_gsm1909123",
+      "role": "other",
+      "discovered_from": "gsm1551552_original",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1909123&targ=self&view=full&form=text",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Exact public GEO sample SOFT, 4,853 bytes, MD5 1222dd51464aa07a0f0699d2db723ca7.",
+      "reason": "The similarly named SanbornRao-2015-HIC003 record concerns Hap1, SAMN04192017 and SRX1341873. The title alone does not match the selected GM12878 preparation.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Sample title, source name, cell-line characteristic, extract protocol and BioSample/SRA relations.",
+        "finding": "The record belongs to a distinct Hap1 library. Its generic description of Illumina adapter ligation and later instruments cannot be assigned to Rao 2014 GM12878 HIC003."
+      }
+    },
+    {
+      "id": "gm12878_hic003_reanalysis_gsm2360313",
+      "role": "other",
+      "discovered_from": "gsm1551552_original",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2360313&targ=self&view=full&form=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Exact public GEO sample SOFT, 6,188 bytes, MD5 2f0f1be0bcd37d075b0530cbdec3bbc4.",
+      "reason": "The same GM12878 preparation appears as reanalysis input. Later generic protocol fields must be distinguished from the original run metadata.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Sample title, GM12878 characteristic, description and Reanalysis of relation; extract protocol and processed collisions attachment inventory.",
+        "finding": "Explicitly reanalyzes GSM1551552. Its generic HiSeq X Ten/NextSeq/HiSeq2500 description does not identify the original HiSeq 2000 acquisition. The attached collisions file is a processed contact record, with no stock, ordered oligo or original run worksheet in this sample metadata."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-15",
       "locations": "PMC article Extended Experimental Procedures link and local ENCODE transcription; MANIFEST.tsv",
       "finding": "Original supplemental zip is gated and original 2007 Illumina protocol has not been obtained, so sequence absence cannot be accepted."
-    }
+    },
+    "notes": "Published Cell Document S1, Table S1 and the directly delegated Illumina 1003492 Rev. A were read. I.a.10 names Illumina paired-end platforms without a further preparative reference. The matched HIC003 archive has two 101-base mates per spot. Normalized ENA pairs were sampled. Submission-side preprocessing remains unverified, and NCBI lists both original submitted files as requiring rehydration."
   },
   "missing_claims": [
     {
       "claim": "Exact ligated indexed adapter and PCR primer bases",
       "disposition": "blocked",
-      "evidence": "Original zipped Methods inaccessible and transcribed procedure delegates indexed adapter/primers to Illumina 2007 guide, not yet verified."
+      "evidence": "Rao step 54 specifies an indexed adapter without stock or sequence; step 60 cites Illumina 1003492 Rev. A for the PCR. Since 2026-12-20 the schematic draws standard TruSeq single-index arms and TruSeq-compatible P5/P7 primers as inferred standard vendor chemistry. The study-specific i7 bases, index width and primer stocks remain open; no absence is accepted."
     }
   ],
-  "conclusion": "Independent second source review recorded where originals were read; inaccessible originals or linked evidence remain blocked.",
+  "conclusion": "The exact delegated PCR guide and relevant published supplements are recovered and read. The visible route carries inferred standard TruSeq single-index arms through the sample-scoped HIC003 library to a HiSeq 2000 flow cell, with exact P5/P7 PCR geometry and TruSeq read contacts. A published primer-to-adapter mismatch in the cited guide is declared. The HIC003 i7 member, index acquisition and primer stocks remain open.",
   "bounded_checks": [
+    {
+      "round": "b101-hic003-covaris-transfer-and-source-search",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous GM12878 HIC003 only.",
+      "locations": "Rao et al. Document S1, section I.a.1 steps 26–30 and 53–60; original GSM1551552 source record; Aiden Lab Rao and Huntley 2014 GM12878 data index https://aidenlab.org/data.html.",
+      "findings": "Step 27 transfers the sheared DNA together with a Covaris-vial rinse and checks a diluted aliquot on a gel. The route now carries the transferred stock separately into the first AMPure cut. The authors' data index lists GEO and processed matrices and annotations. Searches on matched sample, run and original mate filenames did not locate the native sample-index worksheet or actual adapter order.",
+      "deferred": [
+        "Exact HIC003 sample-to-index worksheet, physical distal arms, occupied primer footprints and pre-submission trimming. No new exact access-blocked worksheet locator found. No FASTQ was sampled."
+      ]
+    },
     {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
@@ -207,6 +332,118 @@
         "Exact historical kit stock and actual PCR contacts remain open."
       ],
       "verification": "Empty-source focused suite and schematic build passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "focused-retained-contact-and-source-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Standard MboI, bio-dATP, endogenous human cell-line chromatin. Matched HIC003 metadata only.",
+      "locations": "Published Cell Document S1 pp. S31–S37 steps 26–70 including I.a.1(32, 54, 60), II.a.1–2, the Illumina supplemental reference, plus separate 3D-FISH and Table S5. Cell Table S1 Hi-C Experiments, HIC003 row. Official Illumina retired-kit contents page.",
+      "oligo_scraper": "Original source bundle scraper yielded CTCF motif hits in their reported validation/analytical scope. Checked native library procedure directly using the publisher document.",
+      "findings": "The inferred local adapter dT and insert dA bases are preserved from the ligated input into the copied library. The route places degradation products in the observed second-cut waste and precedes the graph-backed readout. The matched archive metadata and no-trimming pipeline support a future bounded adapter check after prerequisite review.",
+      "deferred": [
+        "Exact delegated Illumina 1003492 Rev. A original. Bibliographic locator verified. No verified direct download asset discovered.",
+        "Any archive sampling, outer adapter assignment, phased primer geometry and observed index acquisition."
+      ],
+      "verification": "105 native tests, page pairing clean, no visible placeholder-only reaction outputs. Readout contains the graph endpoint and both source-declared genomic mates. The outer-end audit remains open."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "focused-delegated-library-pcr-follow-up",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Endogenous GM12878 MboI/bio-dATP route and HIC003 archive metadata previously verified. No FASTQ sampling.",
+      "locations": "Rao published Document S1 I.a.1 steps 53–70, II.a.1–2 and Illumina supplemental reference. Beckman Coulter SPRIworks Fragment Library System I A87325A (2010), p. 15 reference 2, public transcription at https://www.scribd.com/document/931372553/A87325.",
+      "oligo_scraper": "Source bundle scraper was rerun and reports analytical CTCF motif hits; indexed adapter and PCR order assignment stays open.",
+      "findings": "Native PCR uses washed T1 bead-bound ligated DNA and is followed by magnetic separation. Step 60 gives an alternate pre-PCR release for inhibitory bead lots. The open readout states the actual chimeric alignment rule and separates the already verified per-pair archival average from source-reported per-mate lengths for most runs. Beckman citation independently confirms the historical guide title; its mirror masks the corresponding link target and provides no sequence evidence for Rao.",
+      "deferred": [
+        "Exact Illumina 1003492 Rev. A; no verified direct asset after targeted provider, reference and archive lookups.",
+        "Exact indexed adapter arms, index acquisition and primer footprints, and matched raw-read checks pending that procedural source."
+      ],
+      "verification": "Native self-tests and focused page, PCR, visible ends, readout contact and source checks."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "delegated-illumina-guide-recovery",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Recovered Illumina 1003492 Rev. A pp. 3–5, 11–12, 15; Rao published Cell Document S1 I.a.1 steps 53–70 and I.a.10. Vendor documentation, landing and exact PDF replay URL tracked above.",
+      "oligo_scraper": "Native source text and kit manual checked; the recovered guide registers no oligo scraper hits. Confirmed the source’s stock list and structure cartoon directly.",
+      "scope": "Endogenous GM12878 MboI/bio-dATP route and HIC003 run metadata. No read sequences analyzed.",
+      "findings": "Both archival copies of the correct manual match. Model assigns the guide’s Phusion HF by procedural inference and distinguishes named kit primers from unassigned native orders. Manual p. 11 supplies the reference terminal dT, while the actual indexed stock remains open.",
+      "deferred": [
+        "Actual indexed adapter stock and arms, occupied primer footprints, exact index acquisition and future bounded raw comparison after source review."
+      ],
+      "verification": "Native and source checks run with the existing rendered page preserved through the site snapshot."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "independent-hic003-archive-metadata",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Original GSM1551552 GEO SOFT, ENA SRR1658572 XML read specification and archive cross-references, and NCBI SRR1658572 original-file locality metadata. Confirmed sample identity against Table S1 and alignment scope in published Document S1 II.a.1.",
+      "scope": "Matched endogenous human GM12878 HIC003 only; metadata and original-file provenance. No data downloads.",
+      "findings": "Table S1, GEO, ENA and NCBI identify the matching HiSeq 2000 run. The archive declares two 101-base reads without a deposited index read. The paper describes untrimmed alignment input, and the archive records leave clipping or adapter retention before submission or loading unverified. The two confirmed original FASTQs require rehydration.",
+      "deferred": [
+        "Study-specific indexed adapter and primer junction evidence. Revisit raw comparison only if archive preprocessing provenance and access are established."
+      ],
+      "verification": "Source review schema, exact metadata cross-references and candidate retention limits checked. No protocol HTML built during the active site snapshot."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hic003-normalized-short-insert-check",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Official ENA paired file report and exact normalized SRR1658572 mate gzip exports. Preparation identity and downstream alignment assigned from previously verified Table S1, Document S1 II.a.1 and GEO GSM1551552.",
+      "scope": "Endogenous GM12878 HIC003. First 100,000 normalized pairs across four 25,000-spot windows, paired by matching spot ID, 101 bases per mate, no extra trimming.",
+      "findings": "Require reverse-complement TruSeq Read 2 primer in Read 1 and reverse-complement TruSeq Read 1 primer in Read 2 after 20 bases, at equal offsets after exactly reciprocal inserts. The four windows yield 2, 1, 0 and 6 pairs. All nine span 24–66 insert bases and lack GATCGATC. Six Read 1 tails share GACCTAAC followed by 4–24 bases matching the start of reverse-complement P7. Seven Read 2 tails extend the P5 overlap 12–25 bases beyond the primer interval. Spot 94879 spans both extents. None of the sampled mates 1 matches the full older paired-end Read 2 primer complement beyond the first 20 bases.",
+      "deferred": [
+        "TruSeq-compatible read-through on this short subset leaves the production contact-library arms, physical occupied sites and index acquisition open. Seek a contact-positive junction or the exact study indexed adapter assignment."
+      ],
+      "verification": "Both HTTP content ranges, stable paired spot IDs, deposited lengths and exact reciprocal-insert control checked. See the protocol research note for the test and counts."
+    },
+    {
+      "round": "2026-12-20-hic003-matched-flow-cell-and-author-readme",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous GM12878 HIC003 contact library only; re-evaluate existing paired archive evidence without extracting sequences.",
+      "locations": "Rao Document S1 I.a.1 steps 54–70, I.a.10 and II.a.1; matched NCBI SRA SRX764938 full experiment XML library construction and instrument fields; original author GEO GSE63525_OVERALL_README.rtf, published experiment files and processing sections.",
+      "findings": "Shows the 8–12-cycle HIC003 preparation range and the selected HiSeq 2000 flow-cell handoff with the same retained contact product. The matched summary describes clustering and a 400–600 bp cleaned library including adapters, distinct from its sheared DNA interval. The study README separates the raw SRA records from post-alignment and post-duplicate-filtering data. The previous rare short read-through observations lack a contact junction, so the sequence or occupancy of the corresponding arms on the intended contact library remains unresolved. No verified preparation-specific index order or direct sample sheet surfaced.",
+      "oligo_scraper": "Reran on the existing archival sources; indexed-adapter stock remained unassigned.",
+      "deferred": [
+        "Exact indexed adapter and primer orders, distal physical ends, run index acquisition and preprocessing before SRA submission. No new raw reads sampled and no new exact gated procedural-original URL."
+      ],
+      "verification": "Native 109/109, scratch graph/output/readout verification and pairing, preserved distal-end hold, source schema and primer audit."
+    },
+    {
+      "round": "2026-12-20-hic003-b92-sample-index-and-elution",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous GM12878 HIC003 contact library only; follow sample identity and after-PCR selection.",
+      "locations": "Rao Document S1 section I.a.1 steps 53–55 and 61–70; exact GEO SOFT for distinct GSM1909123 and the GSM2360313 reanalysis of GSM1551552.",
+      "oligo_scraper": "Reran the source-bundle scraper, yielding six candidates in three files; no indexed stock assignment.",
+      "findings": "Step 54 explicitly requires recording the sample-index combination at ligation. Neither later GEO record supplies that sheet for the selected original run. Steps 66–70 retain the library on the second AMPure bead fraction and transfer it in the final Tris eluate. The open graph places that physical transfer before flow-cell submission.",
+      "deferred": [
+        "Find the sample-index record described by step 54 or another matched original assigning actual ordered adapter stock and occupied primer sites. No verified public worksheet URL and no new raw reads sampled."
+      ],
+      "verification": "Native graph tests, rendered pairing/first-view/readout checks, expected retained distal-end hold, source-review schema and PCR checks."
+    },
+    {
+      "round": "2026-12-20-hic003-inferred-truseq-ends",
+      "reviewer": "sequencing_ends_repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native GM12878 HIC003 library ends under the 2026-12-20 standard-vendor-chemistry decision.",
+      "locations": "Rao Document S1 section I.a.1 steps 48–60 (rao-cell-2014-mmc1.pdf.txt lines 3800–3839); Illumina 1003492 Rev. A pp. 5, 11 and 15; Illumina Adapter Sequences 1000000002694 v00, TruSeq LT section (methyl-hic source bundle, lines 1439–1453 and PE primers 2312–2320); Hodges et al. 2009 Table 1 (plac-seq source bundle PMC2990409 lines 861–873).",
+      "oligo_scraper": "No new scrape; the Rao bundle prints no adapter or primer bases.",
+      "findings": "Step 54 names an unspecified Illumina indexed adapter; step 60 names Illumina primers and the 2007 guide. Standard TruSeq single-index Y-adapter arms and TruSeq-compatible P5/P7 enrichment primers are now drawn as inferred, consistent with the recorded paired HIC003 TruSeq read-through. The guide's Primer 2.1 (Hodges Table 1) cannot extend on a TruSeq indexed arm; declared as a SourceDiscrepancy on library_pcr. The final library passes the sequencing-ends gate.",
+      "deferred": [
+        "The HIC003 i7 member, width and index-read acquisition, and the primer stocks used, remain open; a sample sheet or index FASTQ for SRR1658572 would resolve the i7 interval."
+      ],
+      "verification": "Native selftest, page build, lint_pairing, audit_pcr_primers (assigned), audit_sequencing_readouts --ends (passes), selftest_source_oligos, presentation flow audit, build_docs."
     }
   ],
   "checkpoint_6300_renderer_check": {

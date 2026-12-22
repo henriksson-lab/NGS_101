@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6710248.1/PMC6710248.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainFig1/Methods163–187 andtagmeaning/sourceanalysisoverview"
+      "inspection_scope": "Published Methods Fig. 1, reporter PCR, indexing, library PCR, sample sources and readout, JATS lines 163–199, Data availability. No external method is delegated for these PBA PCR stages. The SP-PLA vendor delegation belongs to the separate comparator and antibody conjugation is upstream of the selected prepared reporters."
     },
     {
       "id": "source2",
@@ -16,7 +16,16 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6710248.1/41467_2019_11486_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows"
+      "inspection_scope": "Published Supplementary Note 1 and Table 1 pp. 10–11. Source Ab1, padlock, template, blocker, both unstarred Universal orders, P5-D506, P7-D703 and terminal P5 and P7. Starred streptavidin validation orders excluded."
+    },
+    {
+      "id": "figshare_serum_exosomes_2",
+      "role": "linked_material",
+      "locator": "https://ndownloader.figshare.com/files/14808791",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Article-linked Figshare 10.6084/m9.figshare.7956023. File 14808791 Serum_exosomes_#2.fastq.gz (111324480 bytes entire file, archive MD5 ee847adca83db6715cd5837205e91d31). API record https://api.figshare.com/v2/articles/7956023 confirms study-matched name. HTTP 206 compressed bytes 0–2097151 verified. The paper describes bcl2fastq demultiplexing with paired indexes. No further trimming history is assigned."
     }
   ],
   "bounded_checks": [
@@ -74,6 +83,31 @@
       "deferred": [
         "The extent of processing and actual partner occupancy and native PCR contacts remain open. No reagent-design change."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-curator-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous human serum exosome PBA reporter and its two productive PCR-derived physical ends. Starred STV and comparison SP-PLA excluded.",
+      "locations": "Published PMC6710248 Methods, text 163–199 and Data availability. Original Supplementary Table 1 pp.10–11, text 1145–1232. Study Figshare file 14808791, uploaded name Serum_exosomes_#2.fastq.gz.",
+      "findings": "The exact unstarred D506 and D703 index words match the selected sample in reverse-complement orientation. Universal primer 1 and 2 can produce the reportable strand bounded by compatible TruSeq arms. Index PCR adds full P5 and P7 with both index words. Unstarred full P5 and P7 fit the subsequent library PCR and carry both boundaries through pooling and QIAquick cleanup. The Methods stage names and categorized oligo names differ, so this is a source- and read-supported inference.",
+      "read_check": "Sampled first 20,000 complete records from gzip range bytes 0–2097151 after confirming HTTP 206 and Figshare sample identity. Run NB501365:226:H75YJBGX7; all 76 bases, Read 1 header; 18,230 exact CGCTCATT+TAAGATTA dual indexes. Of all reads, 18,024 have ACCTGAGACATCATAATAGCA at zero-based offset 15. Among those, 16,897 have CATTACTAGGAATCACACGCAGAT at offset 52, and 17,406 have AGAT at offset 72. Range and motifs are recorded, not the FASTQ data. No assuming raw i5/i7 cycle masks.",
+      "oligo_scraper": "Ran local original bundle scraper then verified unstarred orders in the original Supplementary Table 1.",
+      "deferred": [
+        "The exact serum i7/i5 recipe or sequencer oligo order, complete sample multiplex composition, separate MiSeq run layout, native full occupied RCA blocker and the specific antibody identity represented by Ab1."
+      ],
+      "verification": "Native source and graph checks, rendered template termini and sequencing contacts, PCR audit, pairing, source review schema and scope checks."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-review-b01C",
+      "date": "2026-12-20",
+      "scope": "RCA primer adjustment prose and graph label clean-up (unresolved-primers prose row)",
+      "locations": "Published Methods PMC6710248 XML line 167 (Preparation of RCA products), lines 173-187; Table 1 (SI p. 11) template/RCA primer order.",
+      "findings": "RCA primer identity is printed (same oligo as the ligation template, Table 1). The Methods do not report surviving template after Exo I/III or the added primer amount; page text now states this precisely. Spaceless visible graph labels rewritten; conditions moved into CONDITION inputs.",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -119,5 +153,6 @@
     "findings": "Source-qualified public page adds literal inventory with original selected SourceItem retained and covered. RCA ATP/nucleotides and extension dNTP are actual molecular contributions. Same PCR bulk stock exposes physical nucleotide/dye/DMSO inventory without a new enzyme addition. Actual source PCR pool consumes the selected contribution plus other prepared products, not cloned copies of one product. Prepared exosome/AOC input boundaries remain visible. ProteinTag/sample-index meanings are structured unpositioned metadata; index members/whole primer coordinates remain unresolved. Known complexTag/moleculeTag and five2primeO-methylU blocker remain. No STARRED-STV-only recipe or MPX secondcycle imported.",
     "scope_limit": "Same selected originals only; no new acquisition, inherited vendor recipe, complete version equivalence or accepted absence audit.",
     "verification": "Normalgate0; focusedchecks/build/sourceguard/chemistry/pairing/HTML in /tmp/unlinked-positive-final-b.json"
-  }
+  },
+  "conclusion": "The unstarred Universal, D506/D703, P5/P7 oligo orders and matched NextSeq archive support both inferred distal library ends and a 76-base read plus the dual 8-base header index words for the selected human serum reporter. A source disclosure names the PCT patent as a competing interest, with no inheritance into the selected Methods. Other source sample and acquisition details remain open."
 }

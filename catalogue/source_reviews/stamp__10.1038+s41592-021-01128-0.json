@@ -566,6 +566,16 @@
         "finding": "The isolated poly(A)-selected RNA undergoes a TapeStation analytical check. A selected aliquot of the retained RNA enters SQK-DCS109, with PromethION acquisition from the cDNA preparation."
       },
       "availability": "read"
+    },
+    {
+      "id": "pacbio_101_742_600_v04",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pacbio-smrtbell-express-template-prep-kit-2-0/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf.txt",
+      "original": "https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PN 101-742-600 Version 04 (November 2021); not the study-period revision. Standard vendor chemistry under the 2026-12-20 rule.",
+      "inspection_scope": "Workflow overview (damage repair, end repair/A-tailing, barcoded adapter ligation, pooling, 0.45X AMPure PB); Barcoded Overhang Adapter Kits 8A/8B (bc1001-bc1022, Sequencing Primer v4 included); Sequel_16_Barcodes_v3 listing p. 32 (16-base barcode followed by the adapter T overhang). Supplies the inferred adapter 3' dT end. Sample-to-barcode assignment is not in the study."
     }
   ],
   "linked_information": {
@@ -581,16 +591,13 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://www.nature.com/articles/s41592-021-01128-0",
-      "scope": "Defining final published full Methods/source-version applicability remains unreviewed"
-    },
-    {
       "locator": "AssociatedMethods136/174–202 named vendor originals",
-      "scope": "Historical TruSeqStrandedmRNA,KAPARiboErase,NEBE7490L,SQK-DCS109,IsoSeqExpress,SMRTbell2.0/BarcodedOverhangAdapterKit and Chromium3primev3 originals unreviewed at cap"
+      "scope": "Historical TruSeqStrandedmRNA, KAPARiboErase, NEBE7490L, SQK-DCS109 and Chromium3primev3 originals for the unpublished bulk, nanopore and single-cell branches. Not needed for the PacBio cDNA page."
     }
   ],
   "open_questions": [
-    "Exact complete molecular library/end/primer geometry and source-version boundaries remain as described in note, not confirmed absent."
+    "Exact complete molecular library/end/primer geometry and source-version boundaries remain as described in note, not confirmed absent.",
+    "PacBio route: which Barcoded Overhang Adapter member each sample received (study-specific value, not printed); Iso-Seq Express template-switch/RT oligo internals not drawn."
   ],
   "conclusion": "Source-qualified notes and incomplete protocol-local graph only. Ordinary deferred reading; no accepted absence claim or full-publication promotion.",
   "bounded_checks": [
@@ -678,6 +685,16 @@
         "Exact 2.0 guide applicability, barcoded adapter member, occupied SMRTbell junctions and upstream inventory remain open. No reads sampled."
       ],
       "verification": "14 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Selected PacBio audit retains 13 source and inventory findings."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled_reenable_stamp",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the PacBio-route hold only.",
+      "locations": "Author-hosted VOR brannan_2021.pdf.txt Methods: stable lines and STAMP editing (2840-2877), RNA isolation and Direct cDNA PacBio sequencing (3040-3095); PacBio PN 101-742-600 v04 workflow, adapter kits and barcode listing; Iso-Seq Express PN 101-763-800 v02 (earlier read; current URLs return 404). Scraper rerun on the bundle: the PacBio primer hits at VOR 3083-3084 match the model.",
+      "findings": "PacBio route modelled: Iso-Seq Express with the study primers, SMRTbell Express 2.0 end prep and Barcoded Overhang Adapter dT end (standard vendor chemistry, inferred), equimolar pooling and rebalance, Sequel II CCS. TruSeq/KAPA/Chromium/SQK-DCS109 and eCLIP are not applicable to this page; the other branches keep their 'pending' hold.",
+      "deferred": []
     }
   ],
   "unlinked_page_adjudication": {

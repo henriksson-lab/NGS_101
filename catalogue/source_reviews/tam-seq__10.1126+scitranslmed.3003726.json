@@ -114,6 +114,20 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tam-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "15 native checks, private build, structured readout ahead of 4 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-review",
+      "reviewer": "disabled_hold_reviewer",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of the pending historical kit/vendor/predecessor/read-geometry hold for publication. No missing-information conclusion.",
+      "locations": "Published article (PTAB exhibit copy, identity checked): Results amplification paragraph text lines 420–441, Fig. 1 legend 300–315, Materials and Methods 2119–2140; Supplementary Methods pp. SI 2–3 text lines 2585–2673, Fig. S1 caption 2718–2727, Table S1 header 2793–2796, Table S2 header 3118–3125.",
+      "findings": "All TAm-Seq reactions are specified locally; no predecessor protocol is delegated. Vendor reagents and instruments are used at printed amounts and programmes. Plasma DNA extraction (QIAamp CNA kit) precedes the modelled starting material. Main-text \"additional 10 cycles using the barcode sequencing primer\" is the 10-cycle index read, not barcode PCR cycles; the earlier recorded 10-vs-15-cycle discrepancy was a repository misreading and is withdrawn. PE1/PE2 barcode placement (SI p. 3 vs SI p. 2/Table S2/Fig. S1) and the Fig. S1 caption 3′-adaptor wording are declared SourceDiscrepancy. Pending item covered as modelled at library.",
+      "deferred": [
+        "Exact custom sequencing primer lengths, experiment-level PE1/PE2 barcode placement and sample alleles remain open questions."
+      ],
+      "oligo_scraper": "Scraper rerun on the source directory; CS1/CS2, PE1/PE2, FLD0001 and EGFR exon 19 primers rechecked in text.",
+      "verification": "selftest 15 PASS, require_publishable passes, page marker present, ends gate passes, protocol audit 0 findings, pairing 0, PCR primer audit 4 assigned."
     }
   ],
   "linked_information": {
@@ -122,9 +136,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Full final main comparison where only associated main read",
-    "Full historical kit/adapter/probe/end/read geometry and sample assignments",
-    "Other originals/sections explicitly outside this capped pass"
+    "Exact custom sequencing primer lengths and experiment-level PE1/PE2 barcode placement are open study values, not unreviewed sources."
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round21",

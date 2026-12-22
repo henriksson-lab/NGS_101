@@ -749,6 +749,20 @@
       "deferred": [
         "Partition of each adapter-product class and generated RT primer connectivity remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Vendor E3420 v2.0_5/26 short-insert route 8A with the named LV UDI family.",
+      "locations": "E3420 manual pp. 7–11, sections 7 and 8A and Sequencing and Data Processing; LV UDI manual v2.0_6/26 §3 expected dual index reads; Illumina 15057455 v08 pp. 8–9, dual-index flow-cell layout.",
+      "oligo_scraper": "Mandatory bundle scraper used; E3420 trim motifs and named LV UDI amplification checked directly in the manual.",
+      "findings": "The named LV UDI PCR and standard TruSeq trim intervals support one inferred standard dual-index library with P5/P7 termini. The full Read 1 footprint and 32-base optional Read 2 contact match the printed motifs and enter the insert. The 8A bead selections and elution carry the same indexed product.",
+      "deferred": [
+        "Complete ligation adapter and splint orders, native first-copy primer footprints and possible linking bases, exact UDI well and executed read acquisition."
+      ],
+      "verification": "Seven native checks, local build, boundary and visible contact audits, source-specific PCR exception, and pairing lint."
     }
   ],
   "checkpoint_5100_scope": "Scoped optional dilution to the analytical sample; sizing and concentration remain separate from production and from the read-length recommendation."

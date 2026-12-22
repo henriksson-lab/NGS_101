@@ -220,9 +220,9 @@
       "id": "wuarin1994_pdf",
       "role": "predecessor",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC359256/pdf/molcellb00011-0193.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The applicable Methods have since been inspected on the verified publisher page scans (wuarin1994_page_scans).",
+      "reason": "Available, unread (2026-12-20 triage): Publisher page scans of pp. 7219-7220 (chromatin isolation Methods) on disk as molcellb00011-0193.png / -0194.png with PMC359256 HTML; full PDF gated but Methods pages available. Earlier: The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The applicable Methods have since been inspected on the verified publisher page scans (wuarin1994_page_scans).",
       "discovered_from": "wuarin1994",
       "inspection_scope": "Wuarin and Schibler 1994 PMC359256 abstract and publisher full-PDF endpoint. Rechecked the named predecessor and the ASM full-PDF route. The abstract identifies the chromatin pellet and released-RNA supernatant as different fractions."
     },
@@ -317,7 +317,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded source-owned route correction in_progress. Actual ChRO operations and sample-specific identifier assignments recovered; exact oligo and run/member assignments remain open model questions. Full source gate not met for actual recorded originals/links; no missing-information claim accepted.",
+  "conclusion": "The selected Jurkat display now has both inferred TruSeq outer arms and the VRA3-side sequencing contact. The two Jurkat deposits support the VRA5 branch in the cited PRO-seq procedure. Actual stock identities, acquired index and other library variants remain open, and the broader source review stays in progress.",
   "history": [
     {
       "date": "2026-10-16",
@@ -417,6 +417,21 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "jurkat-chro-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected published Jurkat ChRO-seq route, prior matched VRA5 read evidence and cited TruSeq oligo architecture.",
+      "locations": "Chu et al. published PDF pp. 13–14 extracted lines 2095–2130; Kwak et al. original Science Supporting Online Material pp. 2–3, verified author-hosted PDF in the PRO-seq source bundle; Mahat et al. original PRO-seq Table 1.",
+      "oligo_scraper": "Ran cached ChRO bundle scraper and checked VRA3/VRA5/RP1/RPI-n against the paper table and the selected Kwak option passages.",
+      "findings": "The existing bounded screen found the full VRA5-derived motif in both deposits and no complete GX motif. The relevant Kwak option combines this adapter with RP1 for RT and carried RP1 plus RPI for PCR. Mahat Table 1 supplies the complete printed families. The displayed route now uses the derived VRA5 and VRA3 contacts to construct both P5/P7 arms and to support an inferred VRA3-side Read 1 footprint. The measured motif counts and archive spot lengths are distinct from the inferred molecule.",
+      "deferred": [
+        "Actual loaded sequencing oligo, cycle mask, i7 member, and details of other clinical/UMI/leChRO libraries. No new raw reads sampled.",
+        "Kwak author mirror is usable from its verified cache in the PRO-seq bundle despite the failed duplicate retrieval in the ChRO manifest. The historical NEB Q5 revision is not identified."
+      ],
+      "verification": "Native test suite, local render, concrete output check, PCR primer and sequencing end/contact audits, duplex lint and source ledger validation."
+    },
     {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
@@ -554,6 +569,18 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. Previous raw-read evidence remains in its bounded record.",
       "verification": "14 native tests, direct build, 5 open reactions after structured readout, visible sequence, zero pairing or scoped chemistry contradictions. Assembled standard publication HTML and toggled each disclosure in a DOM check. A local Chrome launch was blocked by the sandbox."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "wuarin1994_pdf=C",
+      "documents": 1,
+      "deferred": [
+        "wuarin1994_pdf: available, still to read (Publisher page scans of pp. 7219-7220 (chromatin isolation Methods) on disk as molcellb00011-0193.png / -0194.png with PMC359256 HTML; full )"
+      ]
     }
   ],
   "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply.",

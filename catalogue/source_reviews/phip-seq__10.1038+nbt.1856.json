@@ -1,6 +1,6 @@
 {
   "dir": "phip-seq__10.1038+nbt.1856",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article_manuscript",
@@ -8,11 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/phip-seq__10.1038+nbt.1856/nbt.1856_PMC4169279.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Identity and manuscript flags; Introduction/Results60\u201393; background101\u2013103; Discussion127\u2013135; Fig1caption353.",
+      "inspection_scope": "Identity and manuscript flags; Introduction/Results60–93; background101–103; Discussion127–135; Fig1caption353.",
       "pass_1": {
         "reviewer": "coordinator_bounded_pass",
         "date": "2026-10-28",
-        "locations": "Identity and manuscript flags; Introduction/Results60\u201393; background101\u2013103; Discussion127\u2013135; Fig1caption353.",
+        "locations": "Identity and manuscript flags; Introduction/Results60–93; background101–103; Discussion127–135; Fig1caption353.",
         "finding": "Associated accepted manuscript; final version-of-record procedural text not reconciled."
       }
     },
@@ -22,11 +22,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/phip-seq__10.1038+nbt.1856/nbt.1856_supp_NIHMS284271-supplement-1.pdf.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Methods1055\u20131088; detailed protocol1107\u20131178; originalPDFpp14\u201315 rendered including color/underline primer marks and image-based PCR table.",
+      "inspection_scope": "Methods1055–1088; detailed protocol1107–1178; originalPDFpp14–15 rendered including color/underline primer marks and image-based PCR table.",
       "pass_1": {
         "reviewer": "coordinator_bounded_pass",
         "date": "2026-10-28",
-        "locations": "Methods1055\u20131088; detailed protocol1107\u20131178; originalPDFpp14\u201315 rendered including color/underline primer marks and image-based PCR table.",
+        "locations": "Methods1055–1088; detailed protocol1107–1178; originalPDFpp14–15 rendered including color/underline primer marks and image-based PCR table.",
         "finding": "Detailed assay and oligos recorded provisionally, not promoted over final published source."
       }
     },
@@ -50,15 +50,35 @@
       "locator": "https://www.nature.com/articles/nbt.1856",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Retrieved nbt.1856.html/.txt:publisher identity/abstract around615;explicit subscription-preview/access-options statement around640\u2013700. No final procedural text inspected."
+      "inspection_scope": "Retrieved nbt.1856.html/.txt:publisher identity/abstract around615;explicit subscription-preview/access-options statement around640–700. No final procedural text inspected."
     },
     {
       "id": "vor_pdf",
       "role": "defining",
-      "locator": "https://www.nature.com/articles/nbt.1856.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/phip-seq__10.1038+nbt.1856/user_larman_nbt.1856.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual publisher citation_pdf_url;standard fetch returnedHTML rather than PDF,validated and rejected in MANIFEST. No paywall/challenge workaround."
+      "source_version": "Nature Biotechnology 29:535–541 (2011) version of record PDF, user browser download 2026-12-22 (MANIFEST moredocs6)",
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "Online Methods: Cloning of T7-Pep; Detailed PhIP-Seq protocol (primers, IP procedure, PCR, pooling, sequencing primer, seven-call parsing); RPA2 screen",
+        "finding": "Published primers (HsORF-FL-mmBC1–8-F, P7-T7Down, mmBC-FL_seq_prim) and assay steps match the author supplement used by the model. Two independent IP reactions per sample. T7FNS2 vector and oligo-pool sequences not printed. Published-vs-manuscript agreement; no published error found."
+      }
+    },
+    {
+      "id": "publisher_supplement_user",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/phip-seq__10.1038+nbt.1856/user_larman_41587_2011_BFnbt1856_MOESM57_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Information MOESM57 (user download 2026-12-22); same document as publisher_supplement",
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "Identity and scraper pass",
+        "finding": "Same published supplement already listed; no additional chemistry oligos found by the scraper."
+      }
     }
   ],
   "linked_information": {
@@ -73,7 +93,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Capped source pass; provisional author-supplement assay branch only.",
-      "locations": "Identity and manuscript flags; Introduction/Results60\u201393; background101\u2013103; Discussion127\u2013135; Fig1caption353.; Methods1055\u20131088; detailed protocol1107\u20131178; originalPDFpp14\u201315 rendered including color/underline primer marks and image-based PCR table.; Document identity;13pages; rendered finalp13 Table3 and reference. Remaining pages uninspected.",
+      "locations": "Identity and manuscript flags; Introduction/Results60–93; background101–103; Discussion127–135; Fig1caption353.; Methods1055–1088; detailed protocol1107–1178; originalPDFpp14–15 rendered including color/underline primer marks and image-based PCR table.; Document identity;13pages; rendered finalp13 Table3 and reference. Remaining pages uninspected.",
       "findings": "Qualitative phage genotype/display association, antibody incubation and physical bead selection, heat release, inline-barcoded PCR, gel purification and mass pooling. Exact PCR geometry and final procedural applicability unverified.",
       "deferred": [
         "Version-of-record procedural text at https://doi.org/10.1038/nbt.1856 and remaining publisher-supplement pages.",
@@ -103,19 +123,41 @@
       "date": "2026-12-10",
       "documents": 1,
       "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
-      "locations": "NIHMS284271 original author supplement pp. 14\u201315, sequencing and read parsing (text lines 1173\u20131177), plus already recorded version-of-record access history. Mandatory cache scraper ran.",
+      "locations": "NIHMS284271 original author supplement pp. 14–15, sequencing and read parsing (text lines 1173–1177), plus already recorded version-of-record access history. Mandatory cache scraper ran.",
       "findings": "The private source-scoped readout shows the provisional seven-call window and subsequent library-reference match. It identifies three variable sample bases and four fixed calls.",
       "deferred": [
         "The published procedure and correspondence to the selected author-supplement sample, acquired cycles, and study-specific assignments remain open. No scoped archive match or raw reads."
       ],
       "verification": "12 native checks, private build and structured readout, 1 graph finding, visible-sequence gate missing, 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_11",
+      "date": "2026-12-21",
+      "scope": "stale unavailable mark",
+      "locations": "get_sources --slugs phip-seq; MANIFEST.tsv nbt.1856.pdf row; Europe PMC record PMC4169279 (author manuscript)",
+      "findings": "Version-of-record PDF still unavailable to automated retrieval; protocol stays disabled.",
+      "documents": 2,
+      "deferred": [
+        "https://www.nature.com/articles/nbt.1856.pdf requested for user download."
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_D",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "User-supplied version-of-record article and MOESM57",
+      "locations": "Online Methods, Cloning of T7-Pep and Detailed PhIP-Seq protocol",
+      "findings": "VOR agrees with the author supplement; two independent IP reactions modelled; upstream T7-Pep library declared as starting input per user decision 2026-12-22 ('fair enough for now'), hold covered as excluded. Graph publishable; ends gate passes; audit 0 findings.",
+      "deferred": []
     }
   ],
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_model_scope",
-    "source_scope": "nbt.1856_PMC4169279.xml.txt60\u201385 actualmanuscript flags and conceptual preparation;139\u2013141 directs detailedMethods to online materials;349\u2013355 Fig1caption. AuthorSI nbt.1856_supp_NIHMS284271-supplement-1.pdf.txt1055\u20131088 actual23independentoligopools/constructfactory and1107\u20131178 printedprimerfamily, independentIPreplicates, beadwash/release/PCR/pooling protocol. Existing originalimage/color/PCR-table proof retained as historical source review; not newly reopened or independently reverified. PublishedMOESM57SI remains unexpanded.",
+    "source_scope": "nbt.1856_PMC4169279.xml.txt60–85 actualmanuscript flags and conceptual preparation;139–141 directs detailedMethods to online materials;349–355 Fig1caption. AuthorSI nbt.1856_supp_NIHMS284271-supplement-1.pdf.txt1055–1088 actual23independentoligopools/constructfactory and1107–1178 printedprimerfamily, independentIPreplicates, beadwash/release/PCR/pooling protocol. Existing originalimage/color/PCR-table proof retained as historical source review; not newly reopened or independently reverified. PublishedMOESM57SI remains unexpanded.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,

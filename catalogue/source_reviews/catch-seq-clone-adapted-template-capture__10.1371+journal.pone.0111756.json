@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4214737.1/PMC4214737.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedPMC4214737 identity/Methods47\u201366/Results76\u201385/Fig1caption83 and actualoriginalPDFp2T7wholeorders/p3capture/p4Fig1.",
+      "inspection_scope": "PublishedPMC4214737 identity/Methods47–66/Results76–85/Fig1caption83 and actualoriginalPDFp2T7wholeorders/p3capture/p4Fig1.",
       "pass_1": null,
       "pass_2": null
     },
@@ -21,9 +21,72 @@
       "inspection_scope": "ActualpublishedTableS1s005DOCXZIP/XML headers andregion6row:24hyb/24seq/144samples/HiSeqPE100; noimage-basedtable, nofullcohortrecipeassignment.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "day_2013_same_lab_adapter_comparator",
+      "role": "other",
+      "locator": "https://link.springer.com/article/10.1186/gb-2013-14-9-r102",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Targeted bisulfite sequencing, acknowledgements and reference 62. The earlier preparation credits Phil Dexheimer, uses a named inline-barcode software tool, and specifies PE1/PE2 amplification of methylated iXpressGenes libraries. The 2014 nonmethylated Oblique Bio adapter set and exact PCR orders remain unassigned."
+    },
+    {
+      "id": "hudsonalpha_inline_barcode_software",
+      "role": "linked_material",
+      "locator": "http://constellation.haib.org/software/barcode/index.html",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "discovered_from": "day_2013_same_lab_adapter_comparator",
+      "source_version": "HudsonAlpha Inline barcodes design and demuxing software for Illumina next generation sequencing, as cited in September 2013, no revision stated",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Barcode-design software web page on a dead host with no archive; not a paper or procedural document; the study-specific barcode members stay an open value. Earlier: The original hostname fails DNS resolution. HTTP and HTTPS browser routes failed, and the Internet Archive availability API returned no snapshot for the exact locator. The tool could establish design conventions and candidate barcode positions. Its relationship to the exact 2014 Oblique Bio set would still require confirmation."
+    },
+    {
+      "id": "ncbi_srp042633_submitted_alignment_metadata",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=812783%2C812782%2C812779%2C799904%2C799899%2C799900&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "source_version": "Original NCBI SRA SRP042633 experiment-package XML, all six public runs, retrieved 2026-12-20. Archived as ncbi-srp042633-catch-seq-experiment-packages.xml (MD5 5ddff058d711423360578105a5f71b61).",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "EXPERIMENT_PACKAGE records SRX559896 (selected chr11 CATCH), SRX559895 (merged WGS), and SRX569927/SRX559900/SRX569930/SRX569931 (Cot-1 series). SRR1313342 Original DataBlock SRAFile and Statistics/Read fields.",
+        "finding": "SRR1313342 is the 2014 chr11_target1 CATCH-Seq alignment deposit, original chr11_target1.bam, assembly hg19, MD5 98a3e0453f50c837b0c92f6a45928ec2. The archive reports 239,852 records in mate class 0 and 234,471 in class 1, each 93 bases (zero length deviation) and 474,323 spots total. The original source reports PE100 acquisition in Table S1. Archive length therefore cannot specify which seven bases differ, assign a barcode width, or establish that both mates of each native molecule survived processing. The same study includes a distinct merged WGS deposit SRR1313308 and four separate Cot-1 alignments. No BAM or FASTQ contents were opened."
+      }
     }
   ],
   "bounded_checks": [
+    {
+      "round": "b109-catch-seq-region6-archive-and-loading",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native human chromosome 11 standard nonmethylated analytical capture and its archive accession only.",
+      "locations": "Published Fig. 2, Table 1, and Results comparison of CATCH-Seq with merged WGS; original Table S1 region 6j and footnote j; NCBI SRP042633 experiment-package originals. The ENA file inventory corroborates the archive format distinction without examining sequence data.",
+      "oligo_scraper": "Reran the standing defining bundle scrape. No exact native Oblique Bio oligo orders or index bases were assigned.",
+      "findings": "The 209.2 kb chromosome 11 target within the ten-target median-coverage capture matches the chr11:118399273–118608438 interval of Table S1 region 6j. The original named CATCH alignments match that comparison and the companion WGS records are distinct. The graph exposes the retained post-capture cleanup and loading after PCR and QC. The readout separates the reported 100-base acquisition, inline demultiplexing and adapter removal from the alignment deposit's observed 93-base records.",
+      "deferred": [
+        "Complete native Oblique Bio adapter and final amplification orders, barcode read position/width and mate orientation, exact analysis trimming coordinates, and both loaded physical terminal sequences. Prior HudsonAlpha software locator remains blocked; no new exact required source found."
+      ],
+      "verification": "37 native checks, two source oligo checks, one existing scoped PCR primer exception, manifest and source schema, scratch pairing/readout order, a connected visible loading endpoint and one expected unresolved end hold. Sixteen visible sample-route output panels still lack three consecutive source-known bases. The restored cleanup, QC and loading panels intentionally carry that unresolved sample DNA."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native standard 24-plex capture and DNA readout, plus the independently produced BAC RNA probe precursor.",
+      "locations": "Day 2014 published PMC4214737 JATS Methods lines 46–70, Results line 76 and Fig. 1. Original Table S1 DOCX standard region 6 row. Day 2013 Genome Biology R102 Targeted bisulfite sequencing, acknowledgements and reference 62. Public ENA run metadata checked without sampling reads.",
+      "findings": "Shows the sample barcode from its independently ligated source through probe hybridization, bead capture, release and DNA PCR into the actual terminal. Region 6 reports paired 100-base reads and 24-plex capture/sequencing. Optional additional PCR indexing remains separate from inline sample barcodes. The two printed T7 adapter orders and Results wording support the inferred identification and placement of the forward oligo T7F at the reconstituted duplex promoter. The same laboratory's earlier PE1/PE2 preparation used a methylated stock from a different vendor and cannot establish the exact later nonmethylated terminal structures.",
+      "deferred": [
+        "Exact 2014 Oblique Bio inline adapter orders, standard Illumina PCR primer orders, complete library termini and sequencing primer sites.",
+        "The original barcode-tool URL fails DNS and no indexed Internet Archive snapshot was found for the exact path.",
+        "ENA SRP042633 lists six paired HiSeq 2000 chr11 runs. A match to the selected Table S1 region 6 preparation and trimming status remain unverified. No reads were sampled."
+      ],
+      "oligo_scraper": "Complete external bundle scraped. Four pointer hits from two representations of the main were checked against the printed 27- and 26-base T7 adapter orders.",
+      "verification": "35 native checks, build, graph/pairing and source-review schema checks passed. PCR audit records one source-specific exception. Ends audit still returns review_required for unknown 5′ and 3′ library termini."
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
@@ -43,7 +106,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Cappedpublishedstandard24plex referencepreparation plusregion6sourceacquisitionexample. Sourceinvestigationclosed beforeimplementation; thirdoriginalslotunused/reservedpeer same-source.",
-      "locations": "PublishedPMC4214737 identity/Methods47\u201366/Results76\u201385/Fig1caption83 and actualoriginalPDFp2T7wholeorders/p3capture/p4Fig1. ActualpublishedTableS1s005DOCXZIP/XML headers andregion6row:24hyb/24seq/144samples/HiSeqPE100; noimage-basedtable, nofullcohortrecipeassignment.",
+      "locations": "PublishedPMC4214737 identity/Methods47–66/Results76–85/Fig1caption83 and actualoriginalPDFp2T7wholeorders/p3capture/p4Fig1. ActualpublishedTableS1s005DOCXZIP/XML headers andregion6row:24hyb/24seq/144samples/HiSeqPE100; noimage-basedtable, nofullcohortrecipeassignment.",
       "findings": "KnownT7whole27/26ntorders/26bpcore/3T andactual24independentlibrarypreps pooledonlyafterprep; BACweightedpool/three12ulIVTs/2ulpooledQC/C1boundcapture/standardNaOH-Tris/PCR/loadingfates source-local. Sampleadapter/T7F/PCRwholeorders unassembled; not borrowedcanonicalIllumina recipe. Methods40foldCot1 andResults20foldcondition scopes retained.",
       "deferred": [
         "SupplementaryS2costcomparison andTIFFresultsgraphs ordinary unread; no chemistryfactsadopted.",
@@ -60,20 +123,43 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Boundedindependentreinspectionofpreviouslyselectedoriginals forpublicpage; no recipe/sourceexpansion orabsencepass.",
-      "locations": "PublishedPMC4214737Methods47\u201366/Results76\u201385; actualPDFp2wholeT7orders/p3capture/p4Fig1; originalpublishedTableS1s005DOCXheaders/region6ZIPXMLrow. Samepreselected2originalsreinspected, no neworiginal/fetch.",
+      "locations": "PublishedPMC4214737Methods47–66/Results76–85; actualPDFp2wholeT7orders/p3capture/p4Fig1; originalpublishedTableS1s005DOCXheaders/region6ZIPXMLrow. Samepreselected2originalsreinspected, no neworiginal/fetch.",
       "findings": "Actual24independentsamplepreps/weightedBACstockshares/THREE12ulIVTs preserved;76analyticalfractionstypedK.QC. Literalcuratorstock/stepinventoriesparameterizedonlybysource24samplesand3IVTs, no graph-scanningautocover. Publictwo-branchcaptureoverview/twoT7wholeorders/localduplex/PE100example/Cot1Methods40versusResults20scope; expandablecompleteWorkflowSectionwithallwarnings/fates. PostcaptureSPRIchemicalmetadata correctedtocarrysameunassignedprofileasitslabel, notborrowinitialNaCl/PEGstockrecipe; regressionadded.",
       "deferred": [
         "Completeoccupiedgenomicproducts, wholevendor/customoligos andsource-executedunknownparameters remainunassembled. Publicationgateisnotfullmolecularvalidation."
       ],
       "oligo_scraper": "Mandatorywholeavailablebundlererun:Chem-map9hits2files/CATCH4hits2representations. Relevantoriginalwholeoligos/figures andTableS1rowinspected; pointerhitsnotfacts.",
       "verification": "33focusedPASS; localpage/notebuild; sourceguard2exact0failed25wholeexternaloligoinventoriesunassembled; chemistry462steps4localduplexclaimsestablished463unresolved0contradictory. Typedgraphpublication_problems=[]; pairinglint0."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: custom adapter ends and sealed junctions; post-capture PCR primer pair.",
+      "locations": "PMC4214737 JATS lines 50 and 66 (library construction, post-capture PCR); Day et al. 2013 PMC4053985 JATS lines 581-586 (inline methylated barcoded adapters, PE1/PE2 amplification primer mix), fetched into sources/doi_10.1186+gb-2013-14-9-r102.",
+      "oligo_scraper": "scrape_primers.py on the Day 2013 bundle: only T7 probe primers (S24); no adapter or barcode oligos.",
+      "findings": "Standard Illumina PE adapter arms and PE PCR Primer 1.0/2.0 drawn as inferred; post-capture PCR exact; PE read primers declared. Oblique Bio adapter oligos (barcode bases, width, stem placement) are not printed in either paper.",
+      "deferred": [
+        "Inline barcode width/position could be tested on SRR1313342 reads if unprocessed FASTQ were available; only processed alignments are archived."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "hudsonalpha_inline_barcode_software=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Twooriginalscappedpass, actualsupplementrolesmappedfrompublishedmain. Vendor/predecessor/detailsordinaryunread, noacceptedabsence orrecipeinheritance."
+    "notes": "Bounded passes identify the verified T7 adapter orders, the inferred T7F promoter contact and the source-reported inline sample barcode. The complete sample-library adapter and amplification orders remain open."
   },
   "missing_claims": [],
   "conclusion": "Source-qualifiedpublicpreparationpage withreviewedinventory/typedQC/completeworkflowfates; molecular/sourcecompleteness remainsboundedandpartial, noacceptedabsence.",
@@ -82,7 +168,7 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 2,
-    "scope": "SamepublishedPMC4214737mainMethods47\u201366/Results76\u201385andactualPDFp2T7wholeorders/p3hybridizationcapture/p4Fig1; actualpublishedTableS1s005DOCXrawZIPXMLheaders/region6row. No additionaloriginal/vendor/predecessor/networkopened.",
+    "scope": "SamepublishedPMC4214737mainMethods47–66/Results76–85andactualPDFp2T7wholeorders/p3hybridizationcapture/p4Fig1; actualpublishedTableS1s005DOCXrawZIPXMLheaders/region6row. No additionaloriginal/vendor/predecessor/networkopened.",
     "findings": [
       "Verified sourceT7whole27/26ntorders produce26bpcoreandterminal3T withoutinvented5P; T7Fseparateannealingoligo and standardPCRwholeorders remainunassembled ratherthanassignedfromnames.",
       "Verified24actualindependentsamplelibrarypreparations,QCandselectedcontributionsbeforephysicalpool. RequestedandverifiedBACweightedcontributionallocationafteridentityQCwithuntransferredsourceBACstockremainder; cardinalityandindividualmassesremainunassembled.",

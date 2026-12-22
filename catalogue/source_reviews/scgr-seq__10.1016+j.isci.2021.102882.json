@@ -168,6 +168,19 @@
       ],
       "verification": "17 native checks passed, readout before 3 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Discharge of hold 'unassembled' (study-specific linked kit revisions and occupied products).",
+      "locations": "Published Methods lines 330-350 (re-read: conjugation, RamDA kit handoff, PowerUp/Takara qPCR, NovaSeq 151 PE); RMD-101 202011 manual Library preparation A-D as recorded in the earlier pass.",
+      "findings": "The RNA branch's library chemistry after RamDA cDNA is the standard Nextera XT route named by the RMD-101 manual. Under the 2026-12-20 standard-chemistry rule it is drawn inferred: s5/s7 mosaic-end tagmentation with nine-base gaps, gap filling, and Nextera XT i5/i7 index PCR (exact PCRGeometry); Nextera Read 1/Read 2 primers on the readout. The photocleavable linker remnant stays on the released template class and does not enter the indexed tag library. Hold covered as modelled (target ramda_index_product).",
+      "deferred": [
+        "Exact RMD-101 revision used in 2021, RT-RamDA primer formulation, Nextera XT index members and index acquisition; qPCR primers of the analytical library quantification (not named; recorded in PCR_PRIMER_EXCEPTIONS)."
+      ],
+      "verification": "Selftest 18/18, page build, ends gate passes, pairing lint 0, PCR primer audit 2 assigned + 1 explicit exception, protocol.py audit 0 findings, require_publishable passes."
     }
   ],
   "linked_information": {

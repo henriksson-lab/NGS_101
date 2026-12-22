@@ -18,7 +18,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03061-z/MediaObjects/41587_2026_3061_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1materials/synthesis; Fig4/6/13\u201317 andTable7 actualPDFp16/p38 rendered, controls vsselectedFig5 context.",
+      "inspection_scope": "PublishedSI1materials/synthesis; Fig4/6/13–17 andTable7 actualPDFp16/p38 rendered, controls vsselectedFig5 context.",
       "pass_1": null,
       "pass_2": null
     },
@@ -28,7 +28,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03061-z/MediaObjects/41587_2026_3061_MOESM3_ESM.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "OriginalTable2workbookZIP/XML nineteenwholemodifiedordersS24/28/29/31/33/41\u201354; sourcepurposecells.",
+      "inspection_scope": "OriginalTable2workbookZIP/XML nineteenwholemodifiedordersS24/28/29/31/33/41–54; sourcepurposecells.",
       "pass_1": null,
       "pass_2": null
     },
@@ -39,17 +39,29 @@
       "discovered_from": "0",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Article-linked author code pinned at f649781, batched_tbb.cpp lines 97\u2013127. UMI between motifs and three-base reporter after second motif. No read sampling or physical geometry assignment."
+      "inspection_scope": "Article-linked author code pinned at f649781, batched_tbb.cpp lines 97–127. UMI between motifs and three-base reporter after second motif. No read sampling or physical geometry assignment."
     }
   ],
   "bounded_checks": [
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "w3_16_source_reader",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Triage of publication blockers",
+      "locations": "Model protocol_graph() publication_problems; probe page checks",
+      "findings": "The graph designates no sequencing terminal, the published_scope hold is open, about 60 cycle, PCR and pooling inputs and steps lack source-inventory coverage, and no visible reaction carries three known bases. This needs a model rebuild against the published article and supplements; not attempted in this capped pass.",
+      "deferred": [
+        "Designate the sequenced library terminal with a SequencingPlan; cover cycle/PCR/pool steps against the published Methods; add a visible sequence-bearing reaction."
+      ]
+    },
     {
       "round": "2026-10-30-ngs-expansion-40",
       "reviewer": "dna_owner_round40",
       "date": "2026-10-30",
       "documents": 3,
       "scope": "SelectedFig5four-cycle sourcepositivepartialpreparation, notcompletechemistryaudit.",
-      "locations": "Published identity/abstract/dataavailability/changehistory25March2026; subscriptionpreview, mainchemistrybodyunavailable.; PublishedSI1materials/synthesis; Fig4/6/13\u201317 andTable7 actualPDFp16/p38 rendered, controls vsselectedFig5 context.; OriginalTable2workbookZIP/XML nineteenwholemodifiedordersS24/28/29/31/33/41\u201354; sourcepurposecells.",
+      "locations": "Published identity/abstract/dataavailability/changehistory25March2026; subscriptionpreview, mainchemistrybodyunavailable.; PublishedSI1materials/synthesis; Fig4/6/13–17 andTable7 actualPDFp16/p38 rendered, controls vsselectedFig5 context.; OriginalTable2workbookZIP/XML nineteenwholemodifiedordersS24/28/29/31/33/41–54; sourcepurposecells.",
       "findings": "Publishedupdateispeer-reviewinformationamendment; modifiedDNAinventory, peptideUMI/antibodyidentity andseparateretainedpeptide/releasedreporterfates retained. Wholeoccupiedmolecules/productionformulationsunassembled.",
       "deferred": [
         "PublishedMOESM2SupplementaryMethods ordinaryunread undercap; selectedmainbodyunavailableinpreview.",
@@ -63,7 +75,7 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "Selected downstream analytical preparation and sequencing readout.",
-      "locations": "3 originals, Zheng Nature abstract and Data availability lines 623/903\u2013913, Supplementary Information Fig. 5 Table 7 p.37, original Table 2 XLSX ODN-S31/S33/S41/S46\u201354; mandatory scraper 18 hits/1 file",
+      "locations": "3 originals, Zheng Nature abstract and Data availability lines 623/903–913, Supplementary Information Fig. 5 Table 7 p.37, original Table 2 XLSX ODN-S31/S33/S41/S46–54; mandatory scraper 18 hits/1 file",
       "findings": "Readout explains peptide N30 identifier, phenylalanine and tryptophan code assignment in Fig. 5, and position by cycle. Two graph-derived steps after recovered first-cycle fraction explain the antibody reporter and cycle-specific reporter preparation. Conditional primer contact and full four-cycle handoff are folded.",
       "deferred": [
         "Full main Methods and finished reporter termini/acquisition, exact cycle-to-read mapping, physical pooling and the complete library route unresolved. Single-molecule BioProject PRJNA1423337 is a project-level lead. Abbreviated stage and undetermined archive titles do not identify the selected Fig. 5 reporter library. No raw reads."
@@ -85,7 +97,7 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 3,
-    "scope": "Same three selected published originals only: main preview abstract623/changehistory917\u2013919; SI1Fig4/6/13\u201317 captions and actualTable7PDFp38/Fig4p16; actualTable2 originalXLSX ZIP/XML nineteen selected whole modified orderings/purpose cells. No full main chemistry, MOESM2, neworiginal or retrieval.",
+    "scope": "Same three selected published originals only: main preview abstract623/changehistory917–919; SI1Fig4/6/13–17 captions and actualTable7PDFp38/Fig4p16; actualTable2 originalXLSX ZIP/XML nineteen selected whole modified orderings/purpose cells. No full main chemistry, MOESM2, neworiginal or retrieval.",
     "findings": [
       "Selected four-cycle releasedDNA-amino-acid versus retainedshortenedpeptide branches, subsequent antibody-proximity reporting and sourcePCR-stagger orders match scoped positive original evidence; no perfect cleavage/yield or source-control conditions inherited as production.",
       "Table7 Fig5 actual FWFWGGGX/N30 peptide moleculeUMI, GGGGGGX carrier, anti-PTC-F tag4 and anti-PTC-W tag2 checked in original rendered table. Whole source DNA tag orderings retain orientation independently of reported complementary barcode orientation; stagger N windows not assigned extraUMIs.",

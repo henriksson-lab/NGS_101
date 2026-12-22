@@ -47,6 +47,12 @@
           "date": "2026-12-06",
           "locations": "Exact published Supplementary Methods mirrored by Caltech, sequencing paragraph lines 226–232",
           "finding": "The 18-cycle Read 1 captures the UMI and RT barcode. The two ten-cycle indexes report PCR well barcodes. The 52-cycle Read 2 may read the cDNA transcript or independent spatial hash. This common acquisition has class-specific processing."
+        },
+        {
+          "reviewer": "sequencing library ends round",
+          "date": "2026-12-19",
+          "locations": "Supplementary Methods pp. 6–7, Assigning spatial labels from hash reads",
+          "finding": "Hash-read classification checks a matching experiment barcode at Read 2 bases 1–10 and poly(A) at bases 12–16 before slide assignment. The declared interval does not establish a complete section oligo, its native distal primer-binding footprint or the acquisition junction."
         }
       ]
     },
@@ -74,11 +80,16 @@
       "id": "grid_ordering_workbook",
       "role": "linked_material",
       "discovered_from": "grid_preparation_protocol",
-      "locator": "all_plates_for_ordering.xlsx, attachment named in grid-preparation protocol step 7.1",
-      "availability": "unavailable",
+      "locator": "https://content.protocols.io/private/9d243aa6d1b0e1c42531b47e3d2e42938a42d28d053748db7fe740344c3aeee3/cts3baqbf.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The author protocol names the attachment, but the fetched PDF and source manifest do not include it; the complete spot/sector barcode panel remains uninspected.",
-      "pass_1": null,
+      "reason": "Exact workbook filename and URL appear in the published protocol bm64k9gw metadata for protocol 42940, step 7.1. Validated workbook MD5 b8c1732b77287e5f4e29e5bab7cdbe85.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "all_plates_for_ordering.xlsx, Plate14 F2, Plate16 F2 and all 19 order worksheets; compared with both author layout archives",
+        "finding": "Both archives contain 1,824 RT entries, each matching the workbook’s same-numbered Hash_oligo entry after restoring the printed B and A32. Plate14 F2 gives the full v2 RT_1261 order; Plate16 F2 gives the full v1 RT_1453 order. The grid guide identifies this as the spot and sector panel."
+      },
       "pass_2": null
     },
     {
@@ -126,6 +137,12 @@
           "date": "2026-12-06",
           "locations": "Author protocols.io v1 purifying library and sequencing steps 55–59, text lines 623–646",
           "finding": "The selected source-compatible library service uses concentration and average fragment size for a molarity estimate after pooling. Generic cleanup and sequencing settings remain subordinate to the study-specific supplement."
+        },
+        {
+          "reviewer": "sequencing library ends round",
+          "date": "2026-12-19",
+          "locations": "Printed DOI and date, steps 49–51, pp. 13–14.",
+          "finding": "Confirmed both fixed indexed PCR oligo flanks. The P5 terminal TCT continues after the page break. Both are compatible with the source-linked RT and N7 duplex contacts."
         }
       ]
     },
@@ -154,11 +171,64 @@
       "id": "cao_2017_original_supplement",
       "role": "supplement",
       "discovered_from": "cao_2017_predecessor",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5894354/bin/NIHMS956226-supplement-supplement_1.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5894354/NIHMS956226-supplement-supplement_1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The predecessor original supplementary PDF is a (manual) PMC gate entry in the sci-rna-seq-family source manifest; inherited primer details may reside there.",
-      "pass_1": null,
+      "reason": "BioStudies S-EPMC5894354 exposes the same NIHMS956226 named supplementary PDF and links it to the published Cao 2017 article. The exact PDF is manifest-verified; download request #182 is recovered.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Published original supplementary methods pp. 37–39, two-level indexing RT and PCR orders; source bundle transcription scraper",
+        "finding": "The p. 37 dT30VN family carries the exact preceding RT handle, 8 Ns and 10-base index. The p. 38 indexed P5 and P7 orders agree with the linked guide. The native sci-Space supplement delegates those primer families, while supplying its own N7-only tagmentation and PCR conditions."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "author_first_oligo_layout",
+      "role": "linked_material",
+      "discovered_from": "grid_preparation_protocol",
+      "locator": "https://zenodo.org/api/records/4698159/files/Oligo_layout.zip/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Validated exact first Zenodo archive, 933,432 bytes, official MD5 944ed13afd6560010e82502033e5d681.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Oligo_layout/oligo_plate_layout.tsv row 1 and matching RT_1453 in all_hashes.tsv; Oligo Printer Layout.xlsx worksheets",
+        "finding": "The first mapped spot is Plate18_L4/RT_1453 in sector16 and carries TTGACCGCGG. The matching oligo table gives the full N7 prefix. This archive maps v1 locations independently of the v2 layout; its printer workbook describes print positions."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "author_v2_oligo_layout",
+      "role": "linked_material",
+      "discovered_from": "grid_preparation_protocol",
+      "locator": "https://zenodo.org/api/records/4698159/files/Oligo_layout_2.zip/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Validated author second archive, MD5 6176386170ab70eda0756dcee62a9e38.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Oligo_layout_2/oligo_plate_layout_2.tsv first mapped spot and Oligo_layout_2/all_hashes.tsv RT_1261 record.",
+        "finding": "The mapped spot Plate18_L4/RT_1261 lies in sector16. The oligo record carries the full N7 arm and AATTAATAAC. The first map field is an unlabeled row ID. The v2 archive supports this example separately from the named original workbook and first layout."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "author_section_analysis_release_20210416",
+      "role": "linked_material",
+      "discovered_from": "srivatsan_2021_article",
+      "locator": "https://zenodo.org/api/records/4698159/files/cole-trapnell-lab/sci-Space-init-release.zip/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Author-released study processing code, archive MD5 09d1d26d75a46d8a059e7bb65b6b0432 per Zenodo metadata. Links the selected slide cohort and molecular hash categories.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "code/Notebook0.5_preprocess_RNA_data.R lines 71–84, 102–107, 217–225",
+        "finding": "Slides 1–6 are experiment 1. Stored input is a processed per-nucleus table of counted oligos and axis assignments. Axis 1 is the soluble slide hash; Axis 2 is the sector and Axis 3 the spot. The notebook leaves the order bases and native junction open."
+      },
       "pass_2": null
     }
   ],
@@ -184,12 +254,12 @@
       "evidence": "The author-linked grid-preparation protocol step 7.1 prints the handle, 10-base barcode placeholder, B base and poly(A) tail; this is now in the note and public page."
     },
     {
-      "claim": "Individual grid/section hash and RT-barcode panel members are unavailable",
+      "claim": "Individual section-hash and RT-barcode panel members are unavailable",
       "disposition": "blocked",
-      "evidence": "The exact final Science Supplemental Materials have been located and read for the native library handoff. The separately cited ordering workbook and exact grid/section assignments still need review."
+      "evidence": "The original grid workbook and both layout archives resolve the grid orders. The recovered Cao supplement gives the inherited PCR and RT families. The native section-hash order, selected variable index members and capture/Read 2 junction remain open."
     }
   ],
-  "conclusion": "The exact published Science Supplemental Materials are recovered and the actual indexed PCR aliquot is represented. The source review remains open for its independent original read, the exact ordering workbook and predecessor supplement.",
+  "conclusion": "The transcript and compatible intact grid-hash classes retain both traced sequencing ends. The selected section-hash daughter shows the fixed P5 and P7 primer-derived arms inferred from the same reported index PCR. Its native capture register, distal P7 binding and full Index 1 and Read 2 contacts remain open. The Cao supplementary methods verify the inherited oligo families. No absence claim is supported.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -299,6 +369,64 @@
         "Independent read of the recovered publication supplement, author-linked grid ordering workbook and same-study reference 39 supplement scope."
       ],
       "verification": "Source review schema validated. Targeted sci-Space self-test and schematic build passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 3,
+      "locations": "Published Science Supplementary Methods pp. 4–5, including N7 tagmentation, initial 75 °C extension and acquisition. Cited two-level sci-RNA-seq original bquamwse v1 pp. 13–14, steps 49–51. Cited grid guide bm64k9gw v1 step 7.1.",
+      "oligo_scraper": "Run on the source bundle. All three reported hits checked against the originals.",
+      "findings": "The fixed P5/P7 oligo flanks and inherited RT handle support the reciprocal PCR contacts. The transcript example retains the RT end and acquires the compatible N7 end by tagmentation. The intact grid-hash example retains the N7 copy acquired during RT. Source read roles and widths are preserved. The section-hash distal junction is kept open.",
+      "deferred": [
+        "Cao et al. 2017 supplementary chemistry, geturl.txt #182.",
+        "Exact grid-order workbook attachment identity and first author archive pending #199.",
+        "Section-hash sequence, distal PCR and Read 2 entry, and actual study index members.",
+        "Matching public reads held pending review of the cited Cao preparation supplement."
+      ],
+      "scope": "Original published preparation for slides 1–6, fixed PCR arms and compatible transcript and grid-hash routes."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-v2-followup",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 1,
+      "locations": "Validated author Zenodo Oligo_layout_2.zip, the first mapped spot and the matching RT_1261 entry in all_hashes.tsv.",
+      "findings": "The order table and map give the exact illustrated v2 spot sequence. The independent v1 download and inherited Cao supplement remain open.",
+      "scope": "Spot order/map example and the complete represented transcript and grid-hash boundaries.",
+      "verification": "Native suite 30/30. The transcript and spot diagrams pass the sequencing ends gate, and the partial section-hash view raises the sole expected boundary finding. Four modeled contacts remain visible. PCR assignment, pairing, local source transcription and source-review checks pass.",
+      "deferred": [
+        "Section-hash distal library geometry and the actual experimental grid layout assignment."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-layout-followup",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 3,
+      "locations": "Original first Zenodo layout files; exact grid guide step 7.1 order workbook and metadata; published Supplementary Methods pp. 6–7 for the section assignment",
+      "findings": "The published first layout was recovered from the official API. Each of the 1,824 grid order rows agrees with both author layout oligo tables, while the two maps place distinct oligos at the example coordinate. Published computational processing supports the section hash criterion at Read 2 bases 1–10 and poly(A) at 12–16. It leaves the physical distal contact open.",
+      "scope": "Endogenous mouse slides 1–6, source-defined acquisition, published grid orders and two separately labelled layout examples.",
+      "verification": "Native suite 32/32 and reference manifest revalidation passed. Pairing, source oligo match, assigned PCR primers, source review schema and Markdown checks passed. Four modeled contacts are visible. The open readout still raises exactly the section-hash boundary finding.",
+      "deferred": [
+        "Cited Cao 2017 supplementary PDF (#182).",
+        "Selected slide-specific section hash order, exact PCR junction and assignment of example grid order to an individual experimental slide."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-cao-original",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 3,
+      "locations": "Cao 2017 published supplementary methods pp. 37–39 two-level indexing; sci-Space published Supplementary Methods pp. 3–7 native section transfer, RT, library PCR and read processing; original author release Notebook0.5 lines 71–84, 102–107 and 217–225",
+      "findings": "The original RT and PCR families corroborate the linked guide. The native study explicitly cites Cao for indexed RT and both PCR orders. A sequenced section daughter from the shared index PCR inherits both ends, while the path from the ordered section oligo to the P7 priming site remains unassigned. Author processing independently assigns soluble slide hash to Axis 1 and grid hashes to Axes 2 and 3.",
+      "scope": "Endogenous mouse slides 1–6. Cao primer family inheritance, native sci-Space reaction conditions, and final fixed regions of the separate section library. No imported enzyme or reaction conditions from the predecessor and no raw reads.",
+      "verification": "37 native checks pass, including source orders, section daughter PCR-to-loading retention, supported contact scope and the visible sequencing ends audit. Focused page builds with zero duplex pairing problems. Source review schema passes.",
+      "deferred": [
+        "Selected native section-hash order, capture register, distal P7, full Index 1 and Read 2 contacts and study index members.",
+        "Matching experiment 1 library in GSE166692 and preservation of raw acquisition intervals. No raw subset sampled in this capped pass."
+      ],
+      "oligo_scraper": "Targeted scraper includes verified Cao RT and PCR handle hits at text lines 222 and 339. Source line numbers interrupt printed P5 order, which was joined directly from the original."
     }
   ],
   "checkpoint_5440_scope": "Native RNA library path. No inference about pool fractions or physical separation of read classes.",

@@ -7,8 +7,8 @@
       "role": "vendor",
       "locator": "https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Template-Preparation-for-Sequel-Systems.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The original manufacturer URL returned HTTP 404. The accessible version 02 and later Express checklist have distinct printed revisions. Jia et al. cite version 05 for pilot PCR optimization, which informs cycle choice for the selected MinION library. The unread exact original blocks sequencing-read analysis for that preparation. The checkpoint 12100 retry confirmed that the UC Davis mirror prints PN 101-070-200-02 on p. 13. It cannot resolve the cited Version 05. Checkpoint 12500: exact vendor/PN search recovered independent papers that cite Version 05, including the institutional Nile rat publication, but no original checklist body. The archived Nature Plants Methods pp. 6–7 independently prints the v05 assignment to cycle optimization and distinguishes production PCR and LSK109 MinION prep."
+      "relevance": "not_relevant",
+      "reason": "Not needed (2026-12-21 wave 4, case c): the cited Version 05 checklist only selects the pilot PCR cycle count, a condition that does not change the drawn molecule; the study modifies no vendor chemistry there and the 2026-12-20 user rule says not to queue 404 period manuals for standard vendor procedures. Earlier history: The original manufacturer URL returned HTTP 404. The accessible version 02 and later Express checklist have distinct printed revisions. Jia et al. cite version 05 for pilot PCR optimization, which informs cycle choice for the selected MinION library. The unread exact original blocks sequencing-read analysis for that preparation. The checkpoint 12100 retry confirmed that the UC Davis mirror prints PN 101-070-200-02 on p. 13. It cannot resolve the cited Version 05. Checkpoint 12500: exact vendor/PN search recovered independent papers that cite Version 05, including the institutional Nile rat publication, but no original checklist body. The archived Nature Plants Methods pp. 6–7 independently prints the v05 assignment to cycle optimization and distinguishes production PCR and LSK109 MinION prep."
     },
     {
       "id": "smarter_634926_pt4097_reference",
@@ -36,7 +36,7 @@
       "pass_1": {
         "reviewer": "rna_round06_reader",
         "date": "2026-10-29",
-        "locations": "Original title/DOI, FigS1 caption48, FigS2 workflow85\u2013141, FigS4 caption441\u2013446",
+        "locations": "Original title/DOI, FigS1 caption48, FigS2 workflow85–141, FigS4 caption441–446",
         "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
       },
       "pass_2": null
@@ -83,8 +83,8 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Methods on PDF page 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio; Nanopore processing and PolyAcaller. Cached conversion lines 1257\u20131285.",
-        "finding": "Exact source 3\u2032 linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio."
+        "locations": "Methods on PDF page 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio; Nanopore processing and PolyAcaller. Cached conversion lines 1257–1285.",
+        "finding": "Exact source 3′ linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio."
       },
       "pass_2": null,
       "source_version": "Defining paper author-lab typeset copy, DOI and title verified; publication date placeholders on final pages"
@@ -117,7 +117,7 @@
         "reviewer": "checkpoint_2720_source_reader",
         "date": "2026-12-05",
         "locations": "Product Information, Reagents Supplied and Companion Products.",
-        "finding": "M0242 is the truncated 1\u2013249 product. K227Q is listed separately. The actual study variant remains open; both support the named activated-end ligation."
+        "finding": "M0242 is the truncated 1–249 product. K227Q is listed separately. The actual study variant remains open; both support the named activated-end ligation."
       },
       "pass_2": null
     },
@@ -165,18 +165,6 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://www.takarabio.com/products/cdna-synthesis/first-strand-cdna-synthesis-kits/smarter-pcr-cdna-synthesis-kit",
-      "scope": "Named SMARTer PCR cDNA Synthesis Kit Takara 634926; verify historical revision, switch and amplification oligos."
-    },
-    {
-      "locator": "PacBio PN 101-070-200 Version 05",
-      "scope": "Iso-Seq Template Preparation for Sequel Systems, PCR cycle optimization."
-    },
-    {
-      "locator": "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol",
-      "scope": "Named historical Nanopore library preparation."
-    },
-    {
       "locator": "PacBio SMRTbell Template Prep Kit 1.0-SPv3",
       "scope": "Named historical PacBio platform library preparation."
     }
@@ -184,7 +172,7 @@
   "open_questions": [
     "Named kit revision and template-switch/PCR geometry, exact platform preparations, and analytical cDNA adapter boundaries are still open."
   ],
-  "conclusion": "The private preview now models the verified linker attachment, purified RNA handoff and linker-primed first-strand extension. Downstream template-switch and platform preparation are explicitly unresolved.",
+  "conclusion": "Wave 4 (2026-12-21): all graph source items are accounted for; the MinION route is publishable with inferred SMART handle/PCR primer and AMX end, an open switch-oligo 3' end and a declared ligase catalogue discrepancy. Previous: The private preview now models the verified linker attachment, purified RNA handoff and linker-primed first-strand extension. Downstream template-switch and platform preparation are explicitly unresolved.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
@@ -221,7 +209,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Identity/processing source check only; insufficient accessible preparative chemistry for a molecular review/model",
-      "locations": "Original title/DOI, FigS1 caption48, FigS2 workflow85\u2013141, FigS4 caption441\u2013446; First library-information table headers; scraper validation-primer/dataset false-hit contexts only; rest unreviewed; Published article identity/abstract only; full Methods gated",
+      "locations": "Original title/DOI, FigS1 caption48, FigS2 workflow85–141, FigS4 caption441–446; First library-information table headers; scraper validation-primer/dataset false-hit contexts only; rest unreviewed; Published article identity/abstract only; full Methods gated",
       "findings": "Full defining biochemical Methods, RNA ends/tails/adapters, actual pore substrate and sequencing preparation are unreviewed. No source-specific ancestry established.",
       "deferred": [
         "https://doi.org/10.1038/s41477-020-0688-1",
@@ -236,7 +224,7 @@
       "documents": 1,
       "scope": "Defining original typeset manuscript mirrored by author lab; selected Arabidopsis long-read genomic RNA workflow.",
       "locations": "Methods on PDF page 7, Adapter ligation and cDNA synthesis and Library construction and sequencing using Nanopore and PacBio; Nanopore processing and PolyAcaller.",
-      "findings": "Exact source 3\u2032 linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio.",
+      "findings": "Exact source 3′ linker and RT primer establish purified linker-RNA to first-strand cDNA handoff. Purified dsDNA feeds Nanopore and PacBio.",
       "deferred": [
         "https://www.takarabio.com/products/cdna-synthesis/first-strand-cdna-synthesis-kits/smarter-pcr-cdna-synthesis-kit",
         "PacBio PN 101-070-200 Version 05",
@@ -269,7 +257,7 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Published-study linker order and actual reagent provenance, including conflicting ligase identifiers.",
-      "locations": "DOI-matched author-lab typeset PDF p. 7 text 1257\u20131271; NEB M0242 Product Information and Companion Products; NEB S1315 Product Information and Sequence.",
+      "locations": "DOI-matched author-lab typeset PDF p. 7 text 1257–1271; NEB M0242 Product Information and Companion Products; NEB S1315 Product Information and Sequence.",
       "findings": "Carry the same activated linker from joint preheating into ligation and distinguish buffer, PEG and RNaseOUT added with the ligase. Record the M0242/K227Q discrepancy. Classify the existing inferred SMARTer step as template switching.",
       "deferred": [
         "Exact study ligase variant, final version equivalence and named long-read preparations beyond existing scoped evidence",
@@ -340,13 +328,36 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "Retained RNA boundary marker and measured tail interval",
-      "locations": "Jia author-lab typeset Methods lines 1257\u20131285 and Nanopore analysis lines 1358\u20131386; historical SQK-LSK109 Lambda checklist lines 106\u2013172 and 216\u2013272; official SRX7222211 archived sample and SRR10538401 statistics.",
+      "locations": "Jia author-lab typeset Methods lines 1257–1285 and Nanopore analysis lines 1358–1386; historical SQK-LSK109 Lambda checklist lines 106–172 and 216–272; official SRX7222211 archived sample and SRR10538401 statistics.",
       "findings": "The readout shows the graph's retained MinION duplex and representative inferred AMX end before the route. It identifies the linker-derived boundary and explains which raw signal interval supplies a poly(A) or poly(T) estimate.",
       "deferred": [
         "Keep disabled. Cited PacBio PN 101-070-200 Version 05 manufacturer location returned 404. Native SMARTer primer and switch geometry and exact study motor-contact geometry stay open. No raw reads sampled."
       ],
       "verification": "6 native checks passed, private build and audit with two graph findings, visible sequence and zero pairing findings. Structured readout precedes six open reactions and research note renders.",
       "oligo_scraper": "Mandatory scraper ran. No study-specific oligo was newly attributed from the historical checklist."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The AMX strand continuation placeholder is replaced by the 22-nt partner on the cDNA strand and the AATGT + arm on the adapter strand (disabled page). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Wave-4 triage of the unavailable Iso-Seq checklist and the two uncovered graph source items (smarter, isoseq).",
+      "locations": "Author-lab typeset Nature Plants Methods (source_pdf_9a7f9b4cbdadc0f5af55.pdf.txt lines 1252-1281: Adapter ligation and cDNA synthesis; Library construction and sequencing); Clontech PT3656-1 PR762285 Section II component list (txt lines 410-430) and LD PCR (line 813); MANIFEST rows for the Takara x33052 and device.report PT4097-1 retries (both HTTP 403 on 2026-12-21).",
+      "findings": "Case (c) for pacbio_isoseq_101_070_200_v05: the checklist only selects the pilot PCR cycle count; the study modifies no chemistry there and the drawing does not depend on its revision, so under the 2026-12-20 vendor-chemistry rule the 404 Version 05 is not needed (relevance not_relevant with reason). Graph item isoseq covered as not applicable. Graph item smarter covered as modelled at amplified_cdna: the study replaces only the CDS primer, whose printed 5' tail is the AAGCAGTGGTATCAACGCAGAGTAC SMART handle shared with the switch oligo and 5' PCR Primer II A (PT3656-1 prints 5'-AAGCAGTGGTATCAACGCAGAGT-3'); exact kit revision not needed (standard vendor chemistry); the switch oligo 3' terminal bases are an undisclosed vendor formulation (case d) kept as a labelled open component. Methods K227Q vs NEB M0242 declared as a SourceDiscrepancy. Readout moved below the workflow; page carries data-protocol-complete.",
+      "deferred": [
+        "PacBio Sequel II SMRTbell 1.0-SPv3 branch remains notes-only (secondary platform; MinION is the represented route)."
+      ]
     }
   ],
   "integration_verification": {
@@ -363,22 +374,22 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/flep-seq__10.1038+s41477-020-0688-1/s41477-020-0688-1_41477_2020_688_MOESM1_ESM.pdf",
         "version": "Published publisher SI DOIheader",
-        "sections": "Identity1\u201318; FigS1caption49\u201350; FigS2processingtext80\u2013141+actualPDFp3render /tmp/unlinked-multi31-flep-si3.png; FigS4caption445\u2013450",
+        "sections": "Identity1–18; FigS1caption49–50; FigS2processingtext80–141+actualPDFp3render /tmp/unlinked-multi31-flep-si3.png; FigS4caption445–450",
         "scope": "Cell-fraction marker validation, Nanoporeprocessing filters/adapterfinding/polyAcaller; no biochemicaladapter/order/reactionproducer inferred."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/flep-seq__10.1038+s41477-020-0688-1/s41477-020-0688-1_41477_2020_688_MOESM3_ESM.xlsx",
         "version": "Published publisherworkbook",
-        "sections": "OriginalXLSX workbook sheetnames, firstsheetrows1\u20138/headerA3:F3",
+        "sections": "OriginalXLSX workbook sheetnames, firstsheetrows1–8/headerA3:F3",
         "scope": "Firsttable explicitlyIlluminaRNAseqsampleinfo(CB/NP fractions/replicates/readcounts); not aNanoporeFLEPlibraryoligo/protocoltable. Otherdata/primer/tablebodies unreviewed."
       }
     ],
-    "scope": "Published SI actualprocessingFigS2p3 and original workbook firsttable is Illumina statistics; no RNA\u2192pore-library molecular producer established or fabricated. Existing actual fullMethods target retained.",
+    "scope": "Published SI actualprocessingFigS2p3 and original workbook firsttable is Illumina statistics; no RNA→pore-library molecular producer established or fabricated. Existing actual fullMethods target retained.",
     "missing_claims": [],
     "verification": "No tools/*.py/PAGE_FILE/graph/builders; no normal gate/test/render fabricated. Mandatoryscraper3sequences/1file; no absence inference. Review schema and note render verified."
   },
   "minion_priming_exact_version_review": {
-    "locations": "Author-lab typeset Nature Plants Methods lines 1272\u20131285 (bundle scraped); primary ONT CDE_9062_v109_revA_23May2018 pp. 4\u20135; accessible primary PacBio Iso-Seq Template Preparation checklist printed PN 101-070-200-02 p. 13 and PCR Cycle Optimization pp. 3\u20134.",
+    "locations": "Author-lab typeset Nature Plants Methods lines 1272–1285 (bundle scraped); primary ONT CDE_9062_v109_revA_23May2018 pp. 4–5; accessible primary PacBio Iso-Seq Template Preparation checklist printed PN 101-070-200-02 p. 13 and PCR Cycle Optimization pp. 3–4.",
     "finding": "Separate buffer-only priming through the priming port and library transfer through the SpotON sample port. The accessible PacBio checklist is version 02 and does not establish exact Version 05 procedure.",
     "gate": "Three uncovered source obligations remain: smarter (native switch/amplification), isoseq (exact Version 05), pacbio (SMRTbell 1.0-SPv3)."
   }

@@ -1,24 +1,27 @@
 {
   "dir": "nebnext-ultra-ii-fs-dna-pcr-free",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
-      "id": "manual_cited",
-      "role": "defining",
-      "locator": "NEB E7430/E7435 manual v3.0 September 2025, cited by protocol note",
-      "availability": "unavailable",
+      "id": "neb_cohesiveends_2022_e7430_e7435",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-ca/-/media/nebca/files/cohesiveends_issue_ii_2022.pdf?rev=cbb9fb21af07499fbe3e4143f7955301&sc_lang=en-ca",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "No cited E7430/E7435 original in source bundle.",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "New England Biolabs Cohesive Ends, Issue II 2022, archived as neb_cohesiveends_issue_ii_2022.pdf, MD5 d51eaa558d225bfdb65f9b63953eb780.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed p. 13, PCR-free Options for NEBNext Ultra II (FS) DNA Library Prep, ordering and complete workflow illustration. E7395 v2.0_2/21 index table and v4.0_6/26 Section 3, Table 3.1 were checked separately.",
+        "finding": "The original 2022 illustration explicitly shows a PCR-free E7430/E7435 product with Set 1 and an 11-base UMI, consistent with the earlier E7395 stock manual. Both E7395 tables report A1 i7 TTACCGAC and i5 CGAATACG in forward or CGTATTCG in reverse-complement workflows. The diagram and index table preserve the distinction between expected read words, the 11- and 12-base designs, and the still unresolved physical boundaries and exact stock assembly."
+      }
     },
     {
       "id": "manual_web",
-      "role": "linked_material",
+      "role": "defining",
       "locator": "NEB E7430/E7435 manual v2.0 June 2025, https://www.neb.com/en/-/media/nebus/files/manuals/manuale7430_e7435.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "manual_cited",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
@@ -76,6 +79,92 @@
         "locations": "Printed Introduction, Figure 1 workflow and §§1.2–1.5, compared with E7430/E7435 v2.0_6/25 §1.3.25.",
         "finding": "The original defines the one supplied P5/P7 primer mix, independent library dilution and separate standard reactions. It supports the analytical path of the named kit without supplying literal primer oligos, touched template registers or a claim that the 2025 defining guide fixes companion revision."
       }
+    },
+    {
+      "id": "udi_oligo_manual_v3_indexed_replay",
+      "role": "vendor",
+      "locator": "https://www.neb.cn/-/media/nebus/files/manuals/manuale7395_e7874_e7876_e7878.pdf?hash=9B29747B4443A84D5C19D042768ED9C9&rev=47659a4f817e482bbfcd8a515a1aee2c#page=4",
+      "source_version": "E7395/E7874/E7876/E7878 v3.0_9/25 archived web-indexed PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "udi_manual_web",
+      "reason": "Exact cover and text verified through the indexed PDF. The direct original URL returns HTTP 200 with printed revision 4.0 June 2026 instead of 3.0. No validated v3.0 binary was archived in this pass.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Cover; pp. 2–3 Workflow and trim references; p. 24 run segment table; p. 25 Revision History.",
+        "finding": "The September 2025 companion material for the four named kits supports single-base TA ligation, the 8/12-base index and UMI windows, and 8 or 20 Index 1 cycles with 8 Index 2 cycles. The vendor explicitly withdrew an inaccurate older adapter sequence without printing the corrected orders."
+      }
+    },
+    {
+      "id": "neb_udi_umi_position_faq",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/faqs/how-long-are-the-umis-and-where-are-they-on-the-adaptors",
+      "source_version": "Official undated UMI position FAQ, publicly accessible December 2026",
+      "reason": "Official original read through its indexed page. The standard source-fetcher request returned HTTP 403, so the exact inspected page is linked and the external manifest retains the automated failure.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "udi_manual_web",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "FAQ answer and linked catalogue sets.",
+        "finding": "NEB places the 12-base UMI 3′ of i7. Together with Figure 1 and the mode-specific cycle table, this supports the relative i5 and i7–UMI architecture and i7-first read order for the UMI mode."
+      }
+    },
+    {
+      "id": "e7395_2021_set_1_manual",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7395.pdf?hash=B328BE928B97FEEC309B4587B73AFE99&rev=6a15de3371b844ba88f1147b9e340b32",
+      "source_version": "NEB E7395S/L Set 1 Version 2.0_2/21, 10 pages, MD5 5d03d29ff5b13d48e69c35da61433165",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "udi_manual_web",
+      "reason": "Historical original for the same Set 1 catalogue number. Its evidence limits transfer of the later UMI length rather than identifying a particular lot of the selected preparation.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed cover; pp. 2–3 workflow and compatible kit list; pp. 7–9 index sequences and sequencing cycle table.",
+        "finding": "The original HTTP 200 PDF names E7395S/L Set 1 and reports an 11-base UMI, with i7 cycles of 8 without UMI or 19 with UMI, and 8 i5 cycles. It does not identify a June 2025 lot or validate complete terminal oligo orders. This is a separate early design from the later 12/20 reference under the same catalogue number."
+      }
+    },
+    {
+      "id": "neb_pcrfree_e7430_coverage_benchmark",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/products/e7430-nebnext-ultra-ii-fs-dna-pcr-free-library-prep-kit-for-illumina",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Manufacturer product information and original indexed Figure 1A–B and Figure 2 captions. Figure 1A is a 350 bp NA19240 yield comparison. Figure 2 documents 250 ng NA19240, NovaSeq 6000 S4 v1.5 PE 2 × 150 and downstream fastp adapter trimming. These experiments leave the adapter lot and exact archive accession open."
+    },
+    {
+      "id": "neb_udi_umi_standard_sequencing_primer_faq",
+      "role": "vendor",
+      "locator": "https://www.neb.com/faqs/do-i-need-to-spike-in-custom-sequencing-primersith-nebnext-multiplex-oligos-for-illumina-when-sequencing-libraries-made-wunique-dual-index-umi-adaptors-dna-set-1-on-the-illumina-platforms",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Manufacturer indexed FAQ answer for exact UDI–UMI DNA Sets 1–4. Defines standard TruSeq HT sequencing-primer compatibility and older single-read flow-cell dual-index primer box exception. Complete oligo orders and occupied contacts remain open. Direct HTTPS returned 403, while the original indexed answer was readable."
+    },
+    {
+      "id": "neb_e7395_set_1_release_spec_v1",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/e/7/e7395s_l_v1.pdf?hash=294B3A1A5FEB8913EFC5DC0143F14DB6&rev=57ac069ce845435f993dd5686d34f997",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "source_version": "NEB E7395S/L v1 product specification label E7395S_L_v1 on the exact NEB E7395 product documentation tab.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB E7395 UDI UMI adaptor stock; E7395 manuals v2.0 and v4.0 on disk. Earlier: Check for structural, sequence identity or validation constraints on the named plate's adaptor stock. Direct GET at the manufacturer link and equivalent NEB China locale returned HTTP 403. The official US locale link also failed in the browser lookup. Download request #225 records the exact stock specification. The generic selected workflow and NA19240 comparative benchmark designate no applicable lot certificate."
+    },
+    {
+      "id": "illumina_cd_indexes_v22_pcrfree_windows",
+      "role": "vendor",
+      "locator": "Illumina Adapter Sequences #1000000002694 v22, TruSeq DNA and RNA CD Indexes (formerly TruSeq HT), https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Read 1 and Read 2 trim rows, example dA notation, Index 1 and Index 2 adapter orders; compared with NEB June 2025 original p. 1 and NEB TruSeq HT primer FAQ.",
+        "finding": "Both NEB trim motifs match the Illumina reference. After omitting the leading A, each known NEB motif supplies 32 contiguous complementary positions to a corresponding standard TruSeq sequencing primer in the inferred template. This leaves both 3′ positions and the Read 2 primer 5′ position outside the established windows. The Illumina source assigns the leading A to its own dA-tailed library. It has no substitute E7395 terminal order or physical register."
+      }
     }
   ],
   "linked_information": {
@@ -93,14 +182,8 @@
       "finding": "Followed original kit guide to original UDI-UMI adaptor guide and recovered index/UMI read architecture; cited September 2025 v3 manual remains unavailable for historical comparison."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "Exact full-length UDI-UMI synthesis adapter for the cited v3.0 workflow",
-      "disposition": "blocked",
-      "evidence": "Cited revision absent; older and newer web revisions do not establish it."
-    }
-  ],
-  "conclusion": "Two readers checked available official kit and adaptor manuals, including 12-nt UMI and i7/i5 read lengths. The specific cited September 2025 kit revision remains unavailable; historical-variant claims stay blocked.",
+  "missing_claims": [],
+  "conclusion": "The selected June 2025 kit workflow retains two forked strands through two bead recoveries, followed by analytical allocation. The September 2025 companion manual and later Figure 1 and FAQ support the shown 12-base identifier layout. The verified February 2021 Set 1 original has the same E7395 catalogue number and instead reports 11 bases. The physical termini, lot and actual plate selection remain open. No external sequencing reads sampled. The manufacturer’s DNA prep trim reference and TruSeq HT compatibility support 32 contiguous bases of each candidate template contact. Both primer 3′ registers and the distal physical endpoints remain open.",
   "bounded_checks": [
     {
       "round": "post-7160",
@@ -203,7 +286,110 @@
         "Historical adapter lot, assignment of the leading A, full stem and native UDI or UMI positions remain open."
       ],
       "verification": "4 focused checks, public build and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "Selected PCR-free 100–500 ng path and separately named UDI–UMI adaptor stock family.",
+      "locations": "E7430/E7435 v2.0_6/25 Figure 1 and Revision History; companion E7395/E7874/E7876/E7878 v4.0_6/26 original PDF Figure 1, p. 23 and Revision History.",
+      "findings": "The companion shows BC2 toward the 5′ fork end and BC1 plus an adjacent UMI toward the 3′ fork end. The sequencing table assigns i7 plus a potential 12-base UMI to Index 1 and i5 to Index 2. The regional relative layout is shown as a later compatible model. Historical exact bases and offsets remain open. The former September 2025 v3.0 identity is retained as a historical citation correction, not an unavailable original of the selected kit.",
+      "deferred": [
+        "Match the exact native adapter strand orders to the separately sold kit and historical lot through positive vendor evidence."
+      ],
+      "verification": "Verified the rendered Figure 1 and both original revision histories. The graph preserves the paired TA contact and unknown platform ends."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-follow-up",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected high-input PCR-free genomic library; comparison among the September 2025 and June 2026 vendor companion revisions and family UMI-position FAQ.",
+      "locations": "Companion v3.0 pp. 2–3, 24–25; v4.0 Figure 1 and p. 23 sequence-run reference; official UMI-position FAQ.",
+      "findings": "Both forked strands now show the local TA joints and regional intervals, with the two eight-base index windows and the 12-base UMI in the source-supported relative order. No amplification-derived strand is substituted. Platform compatibility and analytical quantification do not assign either complete native physical terminus.",
+      "oligo_scraper": "Ran mandatory original-bundle scraper. Both read-through tracts and identifier widths were checked in inspected original text or figures.",
+      "deferred": [
+        "Exact ordered native adapter, lot, terminal bases, offsets and validated synthesis geometry. No executed sequence run is assigned to the generic vendor protocol."
+      ],
+      "verification": "Focused native and source checks, graph/pairing and endpoint audit. Endpoint hold expected."
+    },
+    {
+      "round": "2026-12-20-pcr-free-e7395-historical-original",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected high-input benign genomic DNA branch and the E7395 historical stock comparison. No public sequence reads.",
+      "locations": "Exact E7395 v2.0_2/21, pp. 1–3 and 7–9; E7430/E7435 v2.0_6/25 high-input §§1.3.1–26 and Figure 1; four-set E7395/E7874/E7876/E7878 v4.0_6/26 pp. 2–3, 23 and 25.",
+      "findings": "The recovered original provides a historical same-SKU counterexample to treating the 12-base UMI as fixed across all revisions. Assign the 12-base regional model only to the later documented adapter design. Neither checked stock guide assigns the valid complete physical termini. The defining preparation manual supports separate retained bead eluates and describes upward apparent Bioanalyzer size due to the single-stranded arms. The open workflow derives from the native graph and terminates at the same forked material as the readout.",
+      "oligo_scraper": "Reran the source-bundle scraper and verified the trimming references in the original defining and later stock manuals. Checked the separately recovered Set 1 manual's workflow and index table directly.",
+      "deferred": [
+        "Lot-specific valid adapter orders or external terminal-sequence validation, exact register, selected plate/well and any executed platform run. No new identified access-blocked original."
+      ],
+      "verification": "Native graph, open lineage endpoint and pairing checks, rendered readout order and intended physical-end hold, source schema and primer audits. Pre-ligation outputs carry known local A/T contacts and unassigned genomic sequence."
+    },
+    {
+      "round": "2026-12-20-ultra-ii-fs-pcrfree-benchmark-and-cleanup-input",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Generic selected high-input E7430/E7435 intact genomic DNA PCR-free branch and exact-family vendor execution comparison. No raw reads.",
+      "locations": "Selected vendor E7430/E7435 kit manual v2.0_6/25 §§1.3.1–1.3.26 and Figure 1; official E7430 product-page Figure 1A–B and Figure 2; official UDI–UMI DNA Set 1–4 sequencing-primer FAQ answer.",
+      "findings": "The modeled complete ligation mixture enters the first bead recovery, which carries the intended forked library through the 100 µL and 20 µL eluate transfers. Separate qPCR and sizing samples leave the retained library PCR-free. The manufacturer confirms TruSeq HT primer compatibility and gives an older single-read indexing exception. Its 250 ng NA19240 coverage benchmark reports a NovaSeq 6000 S4 v1.5 PE 2 × 150 acquisition and downstream fastp trimming. No sample-matched adapter lot or accession was verified. Both physical library ends and occupied sequencing contacts remain open.",
+      "oligo_scraper": "Reran on the cached originals. Sequence anchors continue to use the defining manual's trimming references and the separately documented identifier views.",
+      "deferred": [
+        "Exact E7395S/L v1 release specification at the original manufacturer URL in the checklist, verified HTTP 403. A queried certificate for lot 10177459 is a stock comparator with unestablished applicability.",
+        "Native adaptor orders, verified physical terminal sequences and sequencing-primer contacts. Generic example has no assigned execution and no reads were sampled."
+      ],
+      "verification": "16 native checks, source-checklist and PCR/oligo checks, scratch pairing/readout, and no split flows. The two existing local pre-ligation outputs still fall below the known-base requirement. Existing physical-end hold preserved."
+    },
+    {
+      "round": "2026-12-20-neb-pcrfree-truseq-partial-contacts",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Generic selected endogenous genomic DNA high-input PCR-free library and documented standard sequencing compatibility. No executed native run or raw reads.",
+      "locations": "NEB E7430/E7435 v2.0_6/25 p. 1; NEB UDI–UMI DNA Set 1–4 sequencing-primer FAQ; Illumina #1000000002694 v22 CD Indexes adapter/trim sequence paragraphs. Separate retrieval checks only for the already blocked E7395S_L_v1 specification.",
+      "oligo_scraper": "Reran on defining cached source bundle and verified trim motif strings in the cited original p. 1.",
+      "findings": "The two 32-base carried adapter intervals match partial standard Read 1 and Read 2 primer footprints on the respective inferred templates. The complete occupied 3′ positions remain open, and no stock-end sequence was assigned. Both exact manufacturer specification links from request #225 returned HTTP 403 again.",
+      "deferred": [
+        "E7395S/L v1 specification download #225, exact stock oligo orders and complete native fork and read geometries. No new exact relevant gated URL."
+      ],
+      "verification": "Native carry-through and partial-contact tests, source schema and primer audits, scratch presentation and intended exact-ends hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Adapter-strand prose and ligation-ready adapter stem only (queue row prose).",
+      "locations": "NEB E7430/E7435 manual v2.0_6/25 p.1 adaptor trimming sequences and §1.2 ligation (already read 2026-12-03); lib/illumina.py STEM/STEM_COMPLEMENT and TruSeq arms (standard vendor chemistry).",
+      "findings": "No new source read. Ligation-ready adapter view now draws the standard 12-base TruSeq stem (inferred) instead of an XXXXX placeholder; ligation statement, adapter input label, caveat and readout prose now state exactly what NEB does not print (complete UDI-UMI strand order, E7630 qPCR primer orders) and that i5/i7 depend on an unselected well while the UMI is random.",
+      "documents": 0,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "neb_e7395_set_1_release_spec_v1=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
-  "checkpoint_5100_scope": "Represented two independent final QC samples at the selected high-input endpoint. Exact E7630 formulation and historical vendor revisions remain open; the known high-input endpoint is retained."
+  "checkpoint_5100_scope": "Represented two independent final QC samples at the selected high-input endpoint. Exact E7630 formulation and historical vendor revisions remain open; the known high-input endpoint is retained.",
+  "historical_revision_entry": {
+    "former_checklist_entry": {
+      "id": "manual_cited",
+      "role": "defining",
+      "locator": "NEB E7430/E7435 manual v3.0 September 2025, cited by protocol note",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "No cited E7430/E7435 original in source bundle.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    "disposition": "The earlier note attributed September 2025 v3.0 to E7430/E7435. The verified June 2025 kit manual revision history lists 1.0 and 2.0. September 2025 v3.0 is a verified revision of the separately numbered companion oligo manual. No independently identified E7430/E7435 document with the former locator is used for this selected workflow."
+  }
 }

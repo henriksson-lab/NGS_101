@@ -1,6 +1,6 @@
 {
   "dir": "scm-t-seq__10.1038+nmeth.3728",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -32,6 +32,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC4770512, Online Methods and Single-cell sequencing",
           "finding": "The transcriptome and bisulfite routes share a sorted cell but retain independent library preparation and acquisition branches. The DNA route names scBS-seq changes locally."
+        },
+        {
+          "reviewer": "sequencing-library-ends-scmt",
+          "date": "2026-12-19",
+          "locations": "Published Methods JATS 82–96, both library preparations and read alignment.",
+          "finding": "Confirms inherited scBS with two N6 primer tails, omitted first-strand capture, extra 0.8× AMPure before PCR, and separate paired-125 HiSeq 2000 lanes. Defining method delegates to Nextera XT with one-fifth volumes. Both methylome mates have the priming bases clipped."
         }
       ]
     },
@@ -80,12 +86,12 @@
       "id": "gtseq_supplement",
       "role": "predecessor",
       "locator": "Macaulay et al. 2015 G&T-seq original Supplementary Text and Figures, CaltechAUTHORS https://authors.library.caltech.edu/records/9f5m8-s4p41/files/nmeth.3370-S1.pdf?download=1",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "gtseq",
-      "reason": "Author repository lists the original 18.2 MB S1 PDF with MD5 4b32bc429cb4e17ca253fec7d0e30b12, but browser delivery redirects to an expiring object URL and the supplement has not been independently read."
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/scm-t-seq__10.1038+nmeth.3728/nmeth.3370-S1_caltech.pdf. G&T-seq supplement already on disk; needs reading. Earlier: Recovered exact CaltechAUTHORS PDF, HTTP 200, valid 18.2 MB PDF with repository MD5 4b32bc429cb4e17ca253fec7d0e30b12. The contents remain uninspected because three originals were already used in this round."
     },
     {
       "id": "scbsseq",
@@ -129,7 +135,7 @@
       },
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Original explicitly says per manufacturer instruction, one-fifth volume; period-specific guide not located in this bundle.",
+      "reason": "Previously read exact contemporary vendor guide in the independently verified SNARE-seq source bundle; the actual one-fifth-volume scM&T kit revision remains open.",
       "source_version": "Illumina 15031942 Rev. C; exact study revision remains unassigned"
     },
     {
@@ -148,10 +154,40 @@
       "discovered_from": "scbsseq",
       "reason": "The recovered plates cover diagnostic mapping, size profiles, coverage summaries and comparison outputs. They supply no additional native scM&T library chemistry. This inspection does not establish exact Word/PDF equivalence.",
       "inspection_scope": "Original cached Word document NIHMS59406-supplement-1.doc: analyzed 13 embedded JPEG plates recovered from the original binary, the caption exposed by catdoc, and publisher MOESM643 matching captions for Supplementary Figures 1, 2 and 13."
+    },
+    {
+      "id": "quail_ipcrtag_supplement",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.1814/MediaObjects/41592_2012_BFnmeth1814_MOESM37_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "scbsseq",
+      "source_version": "Quail et al. 2012 publisher Supplementary Table 1 from scBS-seq source bundle",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-scmt",
+        "date": "2026-12-19",
+        "locations": "Supplementary Table 1: historical Read 2 and iPCRTag sequencing primer, indexed iPCRtagT-family rows.",
+        "finding": "The ordered family shares the P7, eight-base i7 interval, and inward scBS oligo2 contact; stock selection for scM&T remains open. PE1.0 and the N6 changes come from Smallwood and Angermueller respectively."
+      }
+    },
+    {
+      "id": "illumina_nextera_adapter_sequence",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nextera_xt",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-scmt",
+        "date": "2026-12-19",
+        "locations": "Nextera Transposase Adapters and PCR Primers tables, both s5/s7 transfer strands and terminal i5/i7 PCR families.",
+        "finding": "Establishes an inferred compatible XT heterologous transfer, gap-fill and PCR product. Exact kit revision and index words remain unassigned."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
@@ -163,16 +199,11 @@
       "date": "2026-10-16",
       "locations": "Angermueller JATS refs 3/7 and Methods lines 80-88; Smallwood PMC4117646 Methods; G&T original publisher PDF Online Methods p. 4–5 web lines 569–625; CaltechAUTHORS S1 attachment list",
       "finding": "Traced scBS predecessor correctly and found the G&T DOI swap in the earlier checklist. Subsequently read G&T Online Methods and identified its AC TSO and modified biotin capture primer, correcting the scM&T model. G&T S1, the period Nextera XT guide and Smallwood binary supplementary Word document remain unread; linked chemistry cannot yet be declared complete."
-    }
+    },
+    "notes": "G&T S1 recovered but queued for substantive review. The previous historical Nextera XT and Smallwood-original lookup gaps have since been investigated. No missing-information claim is made."
   },
-  "missing_claims": [
-    {
-      "claim": "Full branch-specific sequence/reagent details",
-      "disposition": "blocked",
-      "evidence": "Inherited G&T and scBS chemistry plus vendor kit must be resolved before any missing claim is accepted."
-    }
-  ],
-  "conclusion": "Independent defining-paper and source-supplement passes found an observed first-strand primer concatemer off-product and corrected swapped predecessor citations. Two independent readings of G&T original Online Methods establish the AC TSO and modified bead capture primer used to correct the scM&T model; two readings of the scBS original establish that branch. G&T S1, Smallwood's binary supplement and the historical Nextera XT guide remain unread, so no missing-information claim is accepted.",
+  "missing_claims": [],
+  "conclusion": "The two scM&T libraries have inferred source-supported sequencing ends. The source-named Nextera XT gives both transcriptome boundaries, while the inherited iPCRTag family and study-specific N6 design account for the methylome PCR boundaries. Exact stocks/acquisition remain open. The previously unavailable G&T supplement is now recovered.",
   "bounded_checks": [
     {
       "round": "post-6800",
@@ -276,6 +307,33 @@
         "Extent of native TSO copying and whole PCR geometry remain unresolved."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-scmt",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Angermueller published Methods82–96; Quail original Supplementary Table 1; Illumina Nextera Transposase Adapters and PCR Primers.",
+      "scope": "Both published scM&T library boundaries and their visible production paths.",
+      "findings": "Placed both XT transfer arms, two nine-base gaps and index PCR after RNA preamplification. Computed both PCR contacts on the N6 methylome precursor using the named inherited iPCRTag family. Both final readouts follow their separate purification and loading paths, with the primer-derived DNA class retained.",
+      "deferred": [
+        "Substantive G&T-seq S1 review after recovery of the original PDF. No raw read sampling during this pass.",
+        "Exact historical TSO stock, index members and cycles, and primer-derived product structure remain open."
+      ],
+      "oligo_scraper": "Mandatory bundle scraper ran. Verified transferred arms, Quail orders and the defining experimental modifications in originals.",
+      "verification": "9 native tests, both library ends, all five computed contacts visible, three PCRs assigned, notes and source review checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "gtseq_supplement=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "gtseq_supplement: read /husky/henriksson/NGS101_papers/sources/scm-t-seq__10.1038+nmeth.3728/nmeth.3370-S1_caltech.pdf"
+      ]
     }
   ],
   "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred.",

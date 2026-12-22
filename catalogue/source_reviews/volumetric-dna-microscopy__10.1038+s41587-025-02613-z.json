@@ -1,154 +1,181 @@
 {
-  "dir": "volumetric-dna-microscopy__10.1038+s41587-025-02613-z",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/PMC12339006.2.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedPMC12339006.2 main40–76/190–240 end-to-endembryoRT/Tn5/anchoring/adapter/CIP/circles/RCA/UEI/USER-IVT/RT/4+2PCR/readout; distinctcontext32uMembryoRT versus32nMinitialculturedoptimization.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSI1 captionsS1–S4 plus originalS2/S3/S4PDFp6–8 rendered: circleendpairing/samplebarcode6X/USER releasesdUnanoballs/RCA-UEI versusIVT-UEI.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "oligo_table",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM5_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSupplementaryTable3 originalZIP/XML wholemodifiedorderings/assignedreagentroles; 5P/3P/phosphorothioate anddegenerateUMI/UEI/samplebarcode inventory inspected.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "reagent_table_2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM4_ESM.xlsx",
-      "source_version": "Published Supplementary Table 2, workbook 41587_2025_2613_MOESM4_ESM",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5440",
-        "date": "2026-12-06",
-        "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
-        "finding": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "zebrafish_set_a_project_15620",
-      "role": "linked_material",
-      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1004618",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "inspection_scope": "Official project inventory, Zebrafish set A cDNA and UEI runs; zf1-cDNA-1 and zf1-UEI-1 are paired NextSeq 500 archives on the same specimen SAMN46855558."
-    },
-    {
-      "id": "srx27695193",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695193&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "zebrafish_set_a_project_15620",
-      "inspection_scope": "The zf1-cDNA-1 experiment and SRR32360557 archive document NextSeq 500 and fixed 112/44 stored mates."
-    },
-    {
-      "id": "srx27695159",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695159&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "zebrafish_set_a_project_15620",
-      "inspection_scope": "The zf1-UEI-1 experiment and SRR32360591 archive document NextSeq 500 and fixed 112/44 stored mates."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-38",
-      "reviewer": "dna_owner_round38",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "PUBLISHED CC-BY-NC-ND PMC12339006.2 (not associatedAM); publishedSI1 andactualSupplementaryTable3MOESM5XLSX. Three originals. Superseded2023preprint and later companionprotocol are not recipe authorities. Modality is RNA through DNA/RNA intermediates.",
-      "locations": "PublishedPMC12339006.2 main40–76/190–240 end-to-endembryoRT/Tn5/anchoring/adapter/CIP/circles/RCA/UEI/USER-IVT/RT/4+2PCR/readout; distinctcontext32uMembryoRT versus32nMinitialculturedoptimization.; PublishedSI1 captionsS1–S4 plus originalS2/S3/S4PDFp6–8 rendered: circleendpairing/samplebarcode6X/USER releasesdUnanoballs/RCA-UEI versusIVT-UEI.; PublishedSupplementaryTable3 originalZIP/XML wholemodifiedorderings/assignedreagentroles; 5P/3P/phosphorothioate anddegenerateUMI/UEI/samplebarcode inventory inspected.",
-      "findings": "Sourcepositive ordered physicalpreparation andknownmodification/fate/identifier scopes retained; whole catalytic/end/read products remainunassembled.",
-      "deferred": [
-        "PublishedSupplementaryTable2reagentlist andreportingsummary notread; mainrecipesonly, no uninspectedvendorformulation imported.",
-        "WholeheterogeneousRNA/adapter/context andactual UMI/UEI/readlanding products unassembled; publication sourcealias24-versus21 bodies notassertedequivalent.",
-        "OriginalDNA microscopy/splint circularization predecessor/companionprotocols ordinaryunread, no recipeinheritance."
-      ],
-      "oligo_scraper": "Mandatorybundle scan. Firsttwo main0hits notabsence; actualgatedSI tablebodyunread. VolumetricactualTable3ZIP/XML modifiedwholeorders andoriginalSI1S2–S4 rendered/read."
-    },
-    {
-      "round": "post-5440",
-      "reviewer": "bounded-source-review-5440",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
-      "findings": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint.",
-      "deferred": [
-        "Exact study output cartridge assignments per endpoint and occupied molecules/index/primer landings."
-      ],
-      "verification": "all 37 checks passed; no private renderer; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "15620",
-      "reviewer": "round15620_spatial",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Downstream cDNA and proximity-event branches of the published 24-hpf zebrafish RNA-derived method.",
-      "locations": "Published PMC12339006.2 Methods lines 228–252 and Data availability line 491; published MOESM1 Supplementary Figure S1 final library panel; previously verified Supplementary Table 3 orderings reused via native checks. Independent archive registration verified the PRJNA1004618 experiment identities and the SRX27695193 and SRX27695159 stored read statistics.",
-      "oligo_scraper": "Defining bundle searched. Previously verified Table S3 full orderings were rechecked by the native suite without reopening unrelated source scope.",
-      "findings": "Adds separate inferred 21.085 and 21.077 primed classes to the recovered stock and fixes the orientation of the split reverse-primer parts in the conditional cDNA duplex. Figure S1 supports the sample index and type I UMI in the representative transcript product, and type II UMI, event identifier and type I UMI in the separate UEI product. The matched zf1 cDNA and UEI records each store 112/44.",
-      "deferred": [
-        "Published predecessor chemistry and Supplementary Table 2 reagent assignments; actual internal adapter and transcript junctions, occupied PCR sites and native index acquisition.",
-        "Specific SBS3B spike allocation, recipe alias and upstream source inventory, and cited methods before raw read analysis."
-      ],
-      "verification": "43 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 112 graph findings and 0 pairing findings."
-    },
-    {
-      "round": "16720",
-      "reviewer": "round16720_spatial",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Ordinary zebrafish stage cDNA and proximity-event sequencing products.",
-      "locations": "Published PMC12339006 Methods line 234, separate cDNA and UEI amplification and NextSeq acquisition, and original published Supplementary Figure S1 final library panel. Existing matched SRX27695193/SRX27695159 archive scope reused.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
-      "findings": "Connected the single SBS3B stock to a shared analytical acquisition-context declaration while keeping physical stock allocation open. Declared each PCR nucleotide supply in its own mix. The readout names type I UMI and transcript cDNA separately from the UEI product with type I/II UMIs and event identifier.",
-      "deferred": [
-        "Upstream source inventories, reagent/source nomenclature, occupied PCR and sequencing contacts, individual feature spans and SBS3B physical allocation. No raw reads sampled."
-      ],
-      "verification": "45 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence, graph findings 112 to 110 and 0 pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "PublishedSupplementaryTable2reagentlist andreportingsummary notread; mainrecipesonly, no uninspectedvendorformulation imported.; WholeheterogeneousRNA/adapter/context andactual UMI/UEI/readlanding products unassembled; publication sourcealias24-versus21 bodies notassertedequivalent.; OriginalDNA microscopy/splint circularization predecessor/companionprotocols ordinaryunread, no recipeinheritance."
+ "dir": "volumetric-dna-microscopy__10.1038+s41587-025-02613-z",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/PMC12339006.2.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedPMC12339006.2 main40–76/190–240 end-to-endembryoRT/Tn5/anchoring/adapter/CIP/circles/RCA/UEI/USER-IVT/RT/4+2PCR/readout; distinctcontext32uMembryoRT versus32nMinitialculturedoptimization.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Sourcepositive boundedprivatepartial only, notcomplete reaction/source/absence review.",
-  "independent_implementation_recheck": {
-    "reviewer": "independent_targeted_reader_round38",
-    "date": "2026-10-30",
-    "scope": "Same three already-selected published originals only: PMC12339006.2 main40–76/190–240; published SI1 actual S2/S3/S4 original PDFp6–8 and their workflow scope; published Table3 MOESM5 original workbook ZIP/XML header/row purposes and all23 whole modified orderings. No new original, companion recipe or source retrieval.",
-    "findings": "Independently verified all23 full modified source orderings, PS and3P positions/classes, source typeI/II circle UMI versus UEI event and6-base sample identifiers, with RTN8 and adapterN6 retained as priming/binding degeneracy rather than UMIs. Checked enhanced preRCA before dU-containing RCA, source USER/T7/PEG compound IVT/release scope, actual DNase/RNA recovery followed by primers/NT-before-SSIII and ExoI. Four cDNA and two UEI PCRs consume separate allocations of one postRT stock;3P interference oligos are not PCR primers. Replicate workup/pooling/custom-SBS3B run allocations remain unassembled. Detailed embryo32uM aminoallyldUTP versus cultured-optimization32nM contexts and SI24/Workbook21 oligo labels remain qualified, not silently merged. Two narrow owner fixes preserve typed local adapter5P/N6 splinted ends with3P/PS unchanged and explicit actual Pronase catalytic input; whole occupiedRNA/junctions remain unassembled.",
-    "verification": "Independently reran37 focused checks PASS, including23 original workbook whole-ordering fixtures; source guard14exact0failed0exemptions/3 unrepresented external input states, without relabelling priming degeneracy as barcode to satisfy scanner. Scoped chemistry73unresolved0contradictory. Selected implementation closure only, not complete molecular/spatial fidelity validation or accepted source-absence review."
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSI1 captionsS1–S4 plus originalS2/S3/S4PDFp6–8 rendered: circleendpairing/samplebarcode6X/USER releasesdUnanoballs/RCA-UEI versusIVT-UEI.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "oligo_table",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM5_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSupplementaryTable3 originalZIP/XML wholemodifiedorderings/assignedreagentroles; 5P/3P/phosphorothioate anddegenerateUMI/UEI/samplebarcode inventory inspected.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "reagent_table_2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM4_ESM.xlsx",
+   "source_version": "Published Supplementary Table 2, workbook 41587_2025_2613_MOESM4_ESM",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5440",
+    "date": "2026-12-06",
+    "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
+    "finding": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "zebrafish_set_a_project_15620",
+   "role": "linked_material",
+   "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1004618",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "inspection_scope": "Official project inventory, Zebrafish set A cDNA and UEI runs; zf1-cDNA-1 and zf1-UEI-1 are paired NextSeq 500 archives on the same specimen SAMN46855558."
+  },
+  {
+   "id": "srx27695193",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695193&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "zebrafish_set_a_project_15620",
+   "inspection_scope": "The zf1-cDNA-1 experiment and SRR32360557 archive document NextSeq 500 and fixed 112/44 stored mates."
+  },
+  {
+   "id": "srx27695159",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695159&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "zebrafish_set_a_project_15620",
+   "inspection_scope": "The zf1-UEI-1 experiment and SRR32360591 archive document NextSeq 500 and fixed 112/44 stored mates."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "wave3-disabled-2026-12-21",
+   "reviewer": "w3_16_source_reader",
+   "date": "2026-12-21",
+   "documents": 0,
+   "scope": "Triage of publication blockers",
+   "locations": "Model protocol_graph() publication_problems; tools/chem.py steps prepare through ivt",
+   "findings": "Besides the context_and_names hold, about 60 embryo-preparation, Tn5, adapter, circle, RCA, UEI and IVT inputs and steps carry no source-inventory coverage, and many step labels embed reaction conditions. Discharging these needs a step-by-step re-check against Methods lines 200-230 and a model rewrite; not attempted in this capped pass.",
+   "deferred": [
+    "Cover each embryo-to-IVT step against the published Methods and Table 3; move conditions out of step labels; resolve the context_and_names hold."
+   ]
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-38",
+   "reviewer": "dna_owner_round38",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "PUBLISHED CC-BY-NC-ND PMC12339006.2 (not associatedAM); publishedSI1 andactualSupplementaryTable3MOESM5XLSX. Three originals. Superseded2023preprint and later companionprotocol are not recipe authorities. Modality is RNA through DNA/RNA intermediates.",
+   "locations": "PublishedPMC12339006.2 main40–76/190–240 end-to-endembryoRT/Tn5/anchoring/adapter/CIP/circles/RCA/UEI/USER-IVT/RT/4+2PCR/readout; distinctcontext32uMembryoRT versus32nMinitialculturedoptimization.; PublishedSI1 captionsS1–S4 plus originalS2/S3/S4PDFp6–8 rendered: circleendpairing/samplebarcode6X/USER releasesdUnanoballs/RCA-UEI versusIVT-UEI.; PublishedSupplementaryTable3 originalZIP/XML wholemodifiedorderings/assignedreagentroles; 5P/3P/phosphorothioate anddegenerateUMI/UEI/samplebarcode inventory inspected.",
+   "findings": "Sourcepositive ordered physicalpreparation andknownmodification/fate/identifier scopes retained; whole catalytic/end/read products remainunassembled.",
+   "deferred": [
+    "PublishedSupplementaryTable2reagentlist andreportingsummary notread; mainrecipesonly, no uninspectedvendorformulation imported.",
+    "WholeheterogeneousRNA/adapter/context andactual UMI/UEI/readlanding products unassembled; publication sourcealias24-versus21 bodies notassertedequivalent.",
+    "OriginalDNA microscopy/splint circularization predecessor/companionprotocols ordinaryunread, no recipeinheritance."
+   ],
+   "oligo_scraper": "Mandatorybundle scan. Firsttwo main0hits notabsence; actualgatedSI tablebodyunread. VolumetricactualTable3ZIP/XML modifiedwholeorders andoriginalSI1S2–S4 rendered/read."
+  },
+  {
+   "round": "post-5440",
+   "reviewer": "bounded-source-review-5440",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
+   "findings": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint.",
+   "deferred": [
+    "Exact study output cartridge assignments per endpoint and occupied molecules/index/primer landings."
+   ],
+   "verification": "all 37 checks passed; no private renderer; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "15620",
+   "reviewer": "round15620_spatial",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Downstream cDNA and proximity-event branches of the published 24-hpf zebrafish RNA-derived method.",
+   "locations": "Published PMC12339006.2 Methods lines 228–252 and Data availability line 491; published MOESM1 Supplementary Figure S1 final library panel; previously verified Supplementary Table 3 orderings reused via native checks. Independent archive registration verified the PRJNA1004618 experiment identities and the SRX27695193 and SRX27695159 stored read statistics.",
+   "oligo_scraper": "Defining bundle searched. Previously verified Table S3 full orderings were rechecked by the native suite without reopening unrelated source scope.",
+   "findings": "Adds separate inferred 21.085 and 21.077 primed classes to the recovered stock and fixes the orientation of the split reverse-primer parts in the conditional cDNA duplex. Figure S1 supports the sample index and type I UMI in the representative transcript product, and type II UMI, event identifier and type I UMI in the separate UEI product. The matched zf1 cDNA and UEI records each store 112/44.",
+   "deferred": [
+    "Published predecessor chemistry and Supplementary Table 2 reagent assignments; actual internal adapter and transcript junctions, occupied PCR sites and native index acquisition.",
+    "Specific SBS3B spike allocation, recipe alias and upstream source inventory, and cited methods before raw read analysis."
+   ],
+   "verification": "43 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 112 graph findings and 0 pairing findings."
+  },
+  {
+   "round": "16720",
+   "reviewer": "round16720_spatial",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Ordinary zebrafish stage cDNA and proximity-event sequencing products.",
+   "locations": "Published PMC12339006 Methods line 234, separate cDNA and UEI amplification and NextSeq acquisition, and original published Supplementary Figure S1 final library panel. Existing matched SRX27695193/SRX27695159 archive scope reused.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+   "findings": "Connected the single SBS3B stock to a shared analytical acquisition-context declaration while keeping physical stock allocation open. Declared each PCR nucleotide supply in its own mix. The readout names type I UMI and transcript cDNA separately from the UEI product with type I/II UMIs and event identifier.",
+   "deferred": [
+    "Upstream source inventories, reagent/source nomenclature, occupied PCR and sequencing contacts, individual feature spans and SBS3B physical allocation. No raw reads sampled."
+   ],
+   "verification": "45 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence, graph findings 112 to 110 and 0 pairing findings."
+  },
+  {
+   "round": "rebuild-2026-12-21",
+   "reviewer": "rebuild_rb_07",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "Re-check of the in situ route against the published Methods; no read analysis.",
+   "locations": "Published PMC12339006 Methods: Preparation of zebrafish embryos, In situ RT, Tagmentation, Crosslinking and transposome denaturation, 3′ adaptor ligation and circDNA annealing, Generation of cDNA-anchored DNA nanoballs, UEI oligo annealing and T4 DNA extension and ligation, IVT, IVT RNA isolation and cDNA synthesis, Library preparation, Summary of protocol optimization; Supplementary Information 1 circle/splint figure captions; Supplementary Tables 2 and 3.",
+   "findings": "Every input and step from embryo preparation through IVT is now covered by a source-inventory item naming its Methods section (about 120 targets). Step labels carry no conditions: temperatures, times, buffers and amounts moved to condition inputs; labels name the molecular change. Added the dehydration, rehydration, fixation, RT wash and post-RT exonuclease steps the Methods describe. The PCR programs are now condition inputs. Two source conflicts declared and shown on the page: aminoallyl-dUTP 32 uM (Methods RT mix) versus 32 nM (optimization summary); circle precursor names 24.006G1/24.007G1 (Supplementary Information) versus 21.006G1/21.007G1 (Table 3). The page is assembled from the graph with the completion marker; the manual transcript-library workflow was replaced by the graph-derived route.",
+   "deferred": [
+    "Occupied RNA/cDNA/adaptor geometry, nanoball size, UMI and UEI occupancy and the SBS3B physical allocation stay unassigned by the sources (explicit limits on the page).",
+    "The sample barcode of 21.046G1-BC is printed as XXXXXX; its value is not given."
+   ],
+   "verification": "protocol.py test 46 checks, audit 0 graph findings, ends gate passes, pairing lint 0, PCR primer audit 2 assigned and 4 explicit exceptions (XXXXXX barcode), source-oligo guard 14 checked 0 failed.",
+   "oligo_scraper": "Table 3 orderings were compared whole with the workbook in selftest."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "PublishedSupplementaryTable2reagentlist andreportingsummary notread; mainrecipesonly, no uninspectedvendorformulation imported.; WholeheterogeneousRNA/adapter/context andactual UMI/UEI/readlanding products unassembled; publication sourcealias24-versus21 bodies notassertedequivalent.; OriginalDNA microscopy/splint circularization predecessor/companionprotocols ordinaryunread, no recipeinheritance."
+ },
+ "missing_claims": [],
+ "conclusion": "Sourcepositive boundedprivatepartial only, notcomplete reaction/source/absence review.",
+ "independent_implementation_recheck": {
+  "reviewer": "independent_targeted_reader_round38",
+  "date": "2026-10-30",
+  "scope": "Same three already-selected published originals only: PMC12339006.2 main40–76/190–240; published SI1 actual S2/S3/S4 original PDFp6–8 and their workflow scope; published Table3 MOESM5 original workbook ZIP/XML header/row purposes and all23 whole modified orderings. No new original, companion recipe or source retrieval.",
+  "findings": "Independently verified all23 full modified source orderings, PS and3P positions/classes, source typeI/II circle UMI versus UEI event and6-base sample identifiers, with RTN8 and adapterN6 retained as priming/binding degeneracy rather than UMIs. Checked enhanced preRCA before dU-containing RCA, source USER/T7/PEG compound IVT/release scope, actual DNase/RNA recovery followed by primers/NT-before-SSIII and ExoI. Four cDNA and two UEI PCRs consume separate allocations of one postRT stock;3P interference oligos are not PCR primers. Replicate workup/pooling/custom-SBS3B run allocations remain unassembled. Detailed embryo32uM aminoallyldUTP versus cultured-optimization32nM contexts and SI24/Workbook21 oligo labels remain qualified, not silently merged. Two narrow owner fixes preserve typed local adapter5P/N6 splinted ends with3P/PS unchanged and explicit actual Pronase catalytic input; whole occupiedRNA/junctions remain unassembled.",
+  "verification": "Independently reran37 focused checks PASS, including23 original workbook whole-ordering fixtures; source guard14exact0failed0exemptions/3 unrepresented external input states, without relabelling priming degeneracy as barcode to satisfy scanner. Scoped chemistry73unresolved0contradictory. Selected implementation closure only, not complete molecular/spatial fidelity validation or accepted source-absence review."
+ }
 }

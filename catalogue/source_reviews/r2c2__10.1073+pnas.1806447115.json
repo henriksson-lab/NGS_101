@@ -90,17 +90,6 @@
       "discovered_from": "paper"
     },
     {
-      "id": "ont_1d_rad4",
-      "role": "vendor",
-      "locator": "Historical ONT 1D and RAD4 kit guides",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Original lines 169-171 uses different historical kits; motor-adapter strands and loading chemistry not independently obtained.",
-      "discovered_from": "paper"
-    },
-    {
       "id": "rad004_rev_k_comparator",
       "role": "vendor",
       "locator": "https://dbsloan.github.io/todos_santos_ngs2019/protocols/rapid-sequencing-sqk-rad004-RSE_9046_v1_revK_14Aug2019-minion.pdf",
@@ -119,7 +108,8 @@
         "date": "2026-12-06",
         "locations": "Original 2019 ONT Rapid Sequencing SQK-RAD004, RSE_9046_v1_revK_14Aug2019, printed p. 5 reagent inventory and pp. 7–8 handoff",
         "finding": "Separates FRA and RAP roles and does not use the packaged sequencing tether. This later kit document describes gDNA and does not establish a tether or motor identity for the native B-cell cDNA preparation."
-      }
+      },
+      "source_version": "Exact archived 2019 Oxford Nanopore RSE_9046_v1_revK_14Aug2019, MD5 200edf77feec29e97c611efc53b7a63e"
     },
     {
       "id": "c3poa_author_repository",
@@ -135,6 +125,114 @@
         "locations": "Volden published PMC6166824 ONT sequencing and C3POa data processing lines 169–191. Exact study-linked C3POa author repository README, main program output and postprocessing lines 262–313.",
         "finding": "The native human single B-cell amplified cDNA uses RAD4; the ONT 1D non-shearing exception describes the separate comparison material. Repeat detection, splitting, consensus, trimming and reorientation are data transformations after acquisition. Author README documents that separation without establishing the 2018 setting for all flags."
       }
+    },
+    {
+      "id": "historical_splint_reference",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/rvolden/C3POa/fe3700369785f62964332483e3533f85916603fb/splint.fasta",
+      "discovered_from": "c3poa_author_repository",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Splint1 FASTA and first-commit identity, contrasted with Table S3 lines 378–388; independent NCBI reference NC_001416.1:25989–26272",
+        "finding": "The 284-nt reference is unchanged from the initial January 2019 commit. It exactly matches one lambda reference interval and both source primer-binding ends. The publication describes approximately 200 bp. The study-selected junction model explicitly uses the Table S3 23-base tails as the two shared cDNA overlaps."
+      }
+    },
+    {
+      "id": "nextera_universal_corroboration",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://patents.google.com/patent/US11319576B2/en",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Vollmers and Cole US11319576B2, Table 1, Nextera_Primer_A_Universal SEQ ID 37 and Nextera_Primer_A_5 row",
+        "finding": "The related patent prints the common 29-base unindexed sequence. It corroborates the inferred order for the B-cell reamplification against the source-named order, published Table S3 prefix and matching Lambda_R_NextA overlap."
+      }
+    },
+    {
+      "id": "bcell_reads_metadata",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR6924616",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "ENA PRJNA415475 filereport matching MinION SRR6924616 / SRX3871254 and archive file roles",
+        "finding": "The BioProject contains 192 Illumina records and one MinION record for the original human B-cell R2C2 experiment. ENA lists one FASTQ and no original signal files through submitted_ftp. No biological reads were sampled."
+      }
+    },
+    {
+      "id": "bcell_SRX3871254_sra_exact",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=5321053&retmode=xml",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-r2c2-rad004",
+        "date": "2026-12-20",
+        "locations": "Exact official SRX3871254 experiment Design Description, MinION platform, SRR6924616 alias, SRAFiles and Statistics, compared PNAS B-cell Results and ONT Sequencing Methods.",
+        "finding": "Native human B-cell endogenous Tn5Prime cDNA, debranching and RAD4 are named. Four original base-called FASTQ files 1D_combined_Run1 through Run4 are aggregated under one SRA run accession. There are 2,873,159 variable-length stored records, mean 5,098.29 bases, with no original signal files listed. The paper reports 2,064,911 raw reads across four runs. The count difference and original trim rules remain unassigned. No read content was analyzed."
+      }
+    },
+    {
+      "id": "sim_2018_rad004_locator_citation",
+      "role": "other",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Independent period confirmation of the exact manufacturer document locator only; no experimental assumptions transferred to Volden.",
+      "locator": "https://researchportal.murdoch.edu.au/esploro/outputs/graduate/The-evaluation-of-in-field-whole-genome/991005539998207891",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-r2c2-rad004",
+        "date": "2026-12-20",
+        "locations": "Murdoch University 2018 original Sim thesis, printed p. 70, reference 37 only.",
+        "finding": "Cites the exact manufacturer protocol RSE_9046_v1_revB_17Nov2017 for SQK-RAD004, consulted June 5, 2018. This establishes that a period revision existed without establishing Volden used it."
+      }
+    },
+    {
+      "id": "rad004_revb_historical_original",
+      "role": "vendor",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "locator": "https://community.nanoporetech.com/protocols/rapid-sequencing-sqk-rad004/v/rse_9046_v1_revb_17nov2017",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard ONT Rapid Sequencing SQK-RAD004 chemistry; exact rev B not required. Earlier: Historic manufacturer protocol for the same named kit, independently cited in June 2018. Both official revision locators return HTTP 500. Exact and prefix Wayback checks found no rev B capture. The unversioned public vendor guide is now rev AE dated 11 March 2026. A separate study independently corroborates FRA and RAP roles for rev B. Request 217 stays open for the manufacturer original. No exact native revision assigned."
+    },
+    {
+      "id": "danilevsky_2022_rad004_revb_use",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://academic.oup.com/bib/article/23/4/bbac251/6634223",
+      "source_version": "Danilevsky et al. Briefings in Bioinformatics 23(4):bbac251 (2022), DOI 10.1093/bib/bbac251; publisher HTML archived as oup_Danilevsky_2022_bbac251.html, MD5 36b71ab78adbd5447ec39810cc55d998.",
+      "inspection_scope": "Exact published section DNA extraction, library preparation and MinION sequencing, available via OUP's public article rendition https://oup.silverchair-cdn.com/article-minimal/6634223. A separate human genomic DNA preparation explicitly uses RSE_9046_v1_revB_17Nov2017 and reports FRA fragmentation and transposase tagging followed by RAP attachment. This corroborates the kit roles. It does not supply Volden's substrate-specific conditions, adapter orders, attachment register or flow-cell provenance.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Publisher HTML text conversion, DNA extraction, library preparation and MinION sequencing, lines 313–320.",
+        "finding": "The exact rev B human HEK-293T genomic DNA comparison shows FRA then RAP. It suspends the prepared library in sequencing buffer, loading beads and water before loading the primed R9.4 or R9.4.1 flow cell. The 2019 rev K guide corroborates those components on p. 8. The inferred loading suspension retains the same B-cell molecular interval; native R9.5 volumes, port, installed adapter and physical ends remain open."
+      }
+    },
+    {
+      "id": "timp_rad004_period_topology",
+      "role": "other",
+      "locator": "https://www.timplab.org/wp-content/uploads/2018/05/timp_ontap_180517b.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Winston Timp, Researching Cancer with the minION: Methylation and Structural Variation, Agilent on Tap May 2018; 29-page PDF, 2,995,521 bytes, MD5 97602e31859cb5f1a06f794885a40317, archived as timp_ontap_may2018_rad004.pdf.",
+      "reason": "Contemporaneous original RAD004 genomic DNA schematic provides a topology comparison, without assigning residues, exact assembly chemistry, guide revision or B-cell product occupancy.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Title slide 1, and visually inspected PDF slide 7 Improving Read Lengths: Rapid kit RAD004, workflow schematic.",
+        "finding": "The diagram shows the transposome fragmenting and tagging genomic DNA, followed by addition of sequencing adapters at opposite ends on opposite duplex strands. It supports potential entry through either tagged end as a generic historical RAD004 model. The exact linkage and both physical ends in the selected endogenous B-cell preparation remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -159,8 +257,36 @@
       "evidence": "Original uses 1D or RAD4 branch without kit molecular manual; base-level adapter remains blocked."
     }
   ],
-  "conclusion": "First located pass only; historical vendor and predecessor chemistry remain blocked.",
+  "conclusion": "The endogenous B-cell route retains both splint overlaps and indexes and carries the FRA/RAP-tagged linear concatemer into the reported R9.5 loading. Exact SRA metadata contains four original base-called FASTQs under one accession and a stored-record count that differs from the publication raw-read count. The exact 2017 RAD004 guide is located through an independent dated citation and is currently inaccessible. The study revision, native ends and first translocated bases remain unresolved. No missing-information claim is accepted.",
   "bounded_checks": [
+    {
+      "round": "b93-r2c2-circle-recovery-and-rad004-revb",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected human B-cell endogenous RCA and RAD004 output, with separately identified genomic-DNA and later vendor comparisons.",
+      "locations": "Volden et al. published Materials and Methods, Circularization of cDNA, Rolling circle amplification and ONT Sequencing; Danilevsky et al. published human genomic-DNA preparation citing rev B; Oxford Nanopore rev K pp. 5 and 7–8.",
+      "oligo_scraper": "Reran on the external bundle, then verified the circularization, RCA and load handoffs in the original Methods.",
+      "findings": "The published Methods elute SPRI-selected circles in ultrapure water, divide that eluate among five RCA reactions and supply dNTPs for amplification. The graph now records the aqueous recovery and nucleotide input. The public exact revision and filename search yielded secondary citations only. Arquivo.pt did not serve results for either existing rev B locator. No public copy of the exact manufacturer revision was recovered.",
+      "deferred": [
+        "Request 217 remains open. Study-specific guide revision, occupied FRA/RAP register and fragment-specific physical endpoints remain open. No reads were acquired or analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected human B-cell splint, circle, concatemer and sequenced RAD004 molecule",
+      "locations": "PNAS defining Methods and Table S3 revisited; study-linked historical C3POa Splint1 FASTA, NCBI lambda reference interval and same-method-family universal oligo table; archive sample identity verified from ENA metadata.",
+      "oligo_scraper": "Reran on the source bundle. Verified ISPCR, both splint orders and the indexing family in published Table S3.",
+      "findings": "The archived splint backbone agrees base for base with lambda and terminates in both published binding sites. The inferred assembly uses the 23-base matches at both joins. Both original B-cell indexes lie on the same cDNA side. Phi29 produces a complementary repeat strand, and the nanopore reads one linear fragment after FRA and RAP. Its internal repeated material is distinct from algorithmic consensus and from unresolved physical boundaries.",
+      "verification": "Twelve native checks, scoped page build, pairing lint, open reaction output checks, source review schema, and direct inspection of both B-cell PCR geometries passed. The ends audit still requires review for the variable RAD004 fragment termini.",
+      "deferred": [
+        "Exact historical RAD004 revision and installed junction remain unassigned. No newly identified exact original download gate.",
+        "Matching raw-read sampling deferred because the historical relevant library-preparation delegate has not been identified and reviewed."
+      ]
+    },
     {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
@@ -213,8 +339,95 @@
       "deferred": [
         "Individual random-hexamer sites and complete downstream commercial adapter contacts remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-r2c2-historical-rad004",
+      "reviewer": "round-sequencing-library-ends-r2c2-rad004",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous human B-cell RAD004 product only. Checked exact archive custody and period vendor locator against the defining paper and previous linked RNA and RCA source records. No original read data were sampled.",
+      "locations": "PNAS B-cell Results and ONT Sequencing and C3POa Methods; exact official SRX3871254 experiment package; exact verified 2019 RAD004 rev K pp. 5, 7–8; independent historical locator citation Sim 2018 p. 70 ref. 37. The period rev B document itself remains unavailable.",
+      "oligo_scraper": "Ran on full scoped local bundle. Confirmed defining Table S3 records and the later reference stock roles against the original text. The archived 2019 guide does not establish native end bases.",
+      "findings": "Source-qualified graph now shows R9.5 loading as the end of the visible molecular route. Author C3POa methods screen for splint sequence then call tandem repeats by self-alignment and process the computed consensus. Readout distinguishes aggregate base-called FASTQ custody from paper raw-read and downstream consensus counts. Exact earlier ONT comparator URL and failure are recorded in #217.",
+      "deferred": [
+        "Recover RAD004 period rev B per request 217 and evaluate its scope. The original paper does not state the exact installed revision.",
+        "Native FRA/RAP junction, termini and first translocated base positions; newly established availability is for base-called FASTQs without original signal."
+      ],
+      "verification": "Native 14 checks including exact original XML filenames and stored-record count, 14 open reactions, zero split graph lineage and placeholder-only outputs, pairing and source schema. The default graph now matches the open human RAD004 view, so the contacts audit reports the intended open human boundary and the source and PCR audits check 3 exact oligos and 2 assignments. The endpoints gate stays open."
+    },
+    {
+      "round": "2026-12-20-r2c2-rad004-revb-recovery",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native human B-cell RAD004 acquisition and the reported C3POa output.",
+      "locations": "Volden PNAS B-cell Results and ONT Sequencing, Consensus calling and Postprocessing sections; Danilevsky DOI 10.1093/bib/bbac251 DNA extraction, library preparation and MinION sequencing; official ONT Chemistry Technical Document legacy RAD004 and Sequencing kit reagents sections.",
+      "findings": "A separately reported exact rev B use confirms FRA first and RAP second. The current general manufacturer reagent descriptions corroborate their roles, with no B-cell-specific sequence or register. The open readout clarifies the original computational handoff from Albacore 2.1.3 base calls to consensus seeded by at least one full repeat and refined by full and partial subreads. The declared readout follows both rendered workflows. No physical span was assigned.",
+      "deferred": [
+        "Exact 2017 manufacturer manual, request 217, and whether that edition applied to the B-cell preparation.",
+        "Native FRA/RAP junction, fragment ends and pore-entry sequence."
+      ],
+      "verification": "The original cited and canonical rev B vendor URLs returned HTTP 500 and public archival searches did not locate the revision. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-r2c2-period-rad004-topology",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous human B-cell concatemer and period RAD004 references. SIRV workflow outside this pass.",
+      "locations": "PNAS Methods Rolling circle amplification and ONT Sequencing, JATS lines 165–171. Technically distinct manufacturer rev K pp. 5, 7–8. Exact May 2018 Timp original slide 7, rendered schematic.",
+      "oligo_scraper": "Reran on the protocol bundle. The period slide contributes geometry only. Existing printed cDNA, splint and index intervals remain unchanged.",
+      "findings": "Methods distinguish the post-T7 0.5x SPRI selection from the 15 µL water elution, now carried into B-cell FRA as a separate handoff. The 2018 period schematic adds two-end topology evidence without a native sequence register; the figure's motor interpretation is scoped by the separate ONT RAP inventory. No independent exact earlier RAD004 revision surfaced through revision-string or filetype searches.",
+      "deferred": [
+        "Exact historical vendor rev B original remains request 217 and does not establish study-specific edition. FRA/RAP bonding, occupied leader, native cut windows and translocated termini remain open. No reads sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose placeholder on the published page (FRA transposase adapter attachment region) plus drawn SIRV-route adapter/splint placeholders and LSK108/RAD004 adapter labels.",
+      "locations": "Volden et al. 2018 PMC6166824 Methods lines 145-171; SI Appendix Table S3 (text lines 305-390); ONT RSE_9046_v1_revK_14Aug2019 pp. 3-8; ONT CHTD_500 rev AV section 15 (rapid-sequencing-v14 bundle).",
+      "findings": "SIRV E2 cDNA shares the Tn5Prime ends and the single lambda splint with the B-cell route; the SIRV graph now uses the printed Nextera_Primer_A/P5 end, TSO Nextera arm and Lambda_R_NextA/Lambda_F_ISPCR splint PCR, removing [Nextera A site] and [DNA splint] placeholders. ONT publishes no LSK108 1D adapter, RAD004 FRA adapter or RAD004 RAP sequence (CHTD lists Kit 14 strands only); labels now say so.",
+      "deferred": [
+        "LSK108 1D adapter, RAD004 FRA transposase adapter and RAP sequences (not published by ONT)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "rad004_revb_historical_original=B",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "RAD004 branch: the 5′ continuation of the tagged fragment now carries GCTTGGGTGTTTAACC + MuA end (RBK004 flank, class a, inferred for RAD004) and the RAP stock shows the read-observed R9 rapid start AATGTACTTCGTTCAGTTACG (Porechop, class d). SQK-LSK108 SIRV branch: the AMX 22-nt arm + dT and the distal partner are drawn (Dorado LSK109, class b); the AATGT start stays in the bracketed role. Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "checkpoint_5160_scope": "Read the original upstream method and distinguished the historical RAD4 stock comparator from the inherited cDNA stock.",
-  "checkpoint_5500_scope": "Downstream native B-cell cDNA sequencing only. Historical study-specific RAD4 revision and exact motor geometry remain open."
+  "checkpoint_5500_scope": "Downstream native B-cell cDNA sequencing only. Historical study-specific RAD4 revision and exact motor geometry remain open.",
+  "open_model_questions": [
+    {
+      "question": "Native historical RAD004 guide revision, FRA-to-RAP attachment and sequenced B-cell fragment boundaries",
+      "status": "unassigned",
+      "reason": "The defining Methods name RAD004 but no exact ONT guide identity. The available dated comparator supports the reagent roles. No separately identified original disclosure document or individual breakpoint is established."
+    }
+  ],
+  "checkpoint_ends_repair_2026_12_20": {
+    "scope": "Sequencing-ends gate; no new source read.",
+    "finding": "Strand shown from the first to the last verified lambda splint primer interval (Table S3/C3POa Splint1 reference, already reviewed). Physical termini remain unassigned because FRA cutting is variable and RAD004 adapter bases are undisclosed; nothing proprietary was added.",
+    "status": "view edges only"
+  }
 }

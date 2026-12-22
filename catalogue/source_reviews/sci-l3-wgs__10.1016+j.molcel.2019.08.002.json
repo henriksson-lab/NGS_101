@@ -1,161 +1,205 @@
 {
-  "dir": "sci-l3-wgs__10.1016+j.molcel.2019.08.002",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/sci-l3-wgs__10.1016+j.molcel.2019.08.002/j.molcel.2019.08.002_PMC6874760.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6874760.1/PMC6874760.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "AssociatedAMPMC6874760 main276\u2013298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "table_s5",
-      "role": "supplement",
-      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published Molecular Cell Table S5, exact mmc4 XLS.",
-      "inspection_scope": "Workbook TableS5 title, Lianti WGS first- and second-round orders and liantSSS third-round examples. The associated NIHMS1537467 supplement-5 XLS has a different checksum and identical cell export. Cell mmc5 is Table S6."
-    },
-    {
-      "id": "molecular_cell_star_methods_final",
-      "role": "defining",
-      "locator": "https://allen-lineage.org/documents/yin_molecular%20cell_2019.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Molecular Cell 76:676–690.e10 (2019), author-mirrored typeset version of record doi:10.1016/j.molcel.2019.08.002",
-      "inspection_scope": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing. Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Table S5 now supplies named examples. Native archive-to-well assignments remain unresolved.",
-      "pass_1": null,
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "sci-l3-wgs__10.1016+j.molcel.2019.08.002",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_0",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/sci-l3-wgs__10.1016+j.molcel.2019.08.002/j.molcel.2019.08.002_PMC6874760.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6874760.1/PMC6874760.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated author manuscript PMC6874760 (JATS); superseded for chemistry by the typeset version of record, which is on disk and was read.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Positive selected-source preparation/private incomplete graph. No complete linked-source/absence audit or public promotion.",
-  "bounded_checks": [
-    {
-      "round": "post-7660",
-      "reviewer": "checkpoint_7660_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native cultured-cell WGS and read-processing boundary",
-      "locations": "Associated author manuscript PMC6874760 Fig. 1 caption and read processing, extracted 110–116 and 336–340",
-      "findings": "Added private preview of whole genome library and paired acquisition; raw mate layout distinct from computed mate ordering",
-      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
-      "deferred": [
-        "Table S5 actual barcode members, final kit scope, and exact instrument cycle lengths"
-      ],
-      "verification": "Cached and empty graph tests and preview; pairing lint"
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-25",
-      "reviewer": "dna_round25",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Before-open original counter /tmp/round25-dna-original-counts.tsv; source investigation closed2/1/2, no overrun.",
-      "locations": "AssociatedAMPMC6874760 main276\u2013298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.",
-      "findings": "sci-L3-WGS selected cultured-cell DNA route",
-      "deferred": [
-        "Publishedfinal/associatedSI/TableS5original andhistoricalkitfinish;bc1widthgarbledasxrefXXinJATS, notinvented. RNAprimer/foldbackRT andone-versus-two-sidedligation remain explicit unassembledsubstrateclasses."
-      ],
-      "oligo_scraper": "MandatoryscrapersSMM6/2,Sci13/1,Methyl18/1; originalSMMp4 andMethylSITablep4inspected.",
-      "verification": "39focusedchecks pass across3graphs;guard9wholetextmatches0failed8independentlyverifiedformattingexemptions5unassembledinputs;chemistry81unresolved0contradictory. No complete molecularvalidation oracceptedabsence claim."
-    },
-    {
-      "round": "post-4760",
-      "reviewer": "checkpoint_4760_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing",
-      "findings": "Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Exact barcode members remain unresolved.",
-      "deferred": [
-        "Original Table S5 orders and exact study sequencing kit geometry and run lengths."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "16 focused checks pass; publication graph blocked; no local renderer"
-    },
-    {
-      "round": "post-5660",
-      "reviewer": "bounded-source-review-5660",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native analytical library readout.",
-      "locations": "Associated PMC6874760 Read processing, alignment and SNV calling and Table S5 file reference; publisher supplement path",
-      "findings": "The pipeline uses paired reads and reorders them to put all three cell barcode tracts into processed R1. The acquisition now records both paired roles and distinguishes reordered R1 from the instrument-side landing. Retrieved endpoints did not provide the exact linked workbook.",
-      "deferred": [
-        "Obtain Table S5, establish instrument-side cycle/primer/index assignments, and add a private renderer."
-      ],
-      "verification": "all 16 checks passed; graph-only, no private renderer; publication blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "6440",
-      "reviewer": "checkpoint_6440_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
-      "locations": "Defining associated PMC6874760, Figures 1B and 2, JATS lines 764 and 770.",
-      "findings": "The native mouse adapter-bearing WGS product now retains both strands of the insert interval through the actual PCR input, with native adapter arms and either source P5/P7 orientation left unassigned.",
-      "deferred": [
-        "Exact historical adapter stock and actual strand contacts, including final finishing PCR. No configured private page wrapper."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "Graph/self-test and product-state verification"
-    },
-    {
-      "round": "15400",
-      "reviewer": "checkpoint_15400_dna_source_review",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Native cultured-cell WGS barcode continuity and read processing",
-      "locations": "Associated PMC6874760 STAR Methods lines 282–298 and 340, Fig. 1B and Fig. 2C–F; exact SRA SRR8369762 and SRR8369763 XML read statistics, matched by the PRJNA511715 metadata.",
-      "findings": "Show the two locally joined cell barcodes on the selected regional RNA and complementary cDNA before the SSS primer contributes barcode 3 and the RNA-copy UMI. Keep the four tag regions and regional adapter arms through the amplified product. Describe processed read roles after mate reordering. The selected NextSeq 550 archives have different fixed field lengths, with instrument-side biological roles open.",
-      "deferred": [
-        "Native barcode orders in Table S5, alternate precursor/RT occupancy, historical WGS adapter stock and exact occupied sequencing contacts remain open. No reads sampled."
-      ],
-      "verification": "21 native checks, structured five-reaction private view, visible sequence and zero pairing findings. Graph audit has 67 remaining findings.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
-    },
-    {
-      "round": "16620",
-      "reviewer": "checkpoint_16620_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Cultured-cell ordinary WGS analytical library. Targeted method and co-assay excluded.",
-      "locations": "Published Molecular Cell final STAR Methods pp. e5–e7 and Figures 1B/2; exact published mmc4 Table S5, representative WGS first/second/third barcode rows. Official SRR8369762 and SRR8369763 archive fields remain scoped as stored, without native role assignment.",
-      "findings": "Shows independently named examples of all three barcode rounds from published Table S5 and retains the actual archive assignments as open. Adds the published dA tail handoff to the compact route, names the 8/7/6-base barcode widths and four-base transcript UMI in processed Read 1, and source-covers ten graph inventory nodes.",
-      "deferred": [
-        "Individual archived barcodes, native full copy/ligation and primer geometry, historical WGS kit and instrument-side read and index order remain open. No reads were sampled."
-      ],
-      "verification": "Twenty-two native checks, private build and updated private note pass. Structured readout precedes six visible reactions. Visible sequence passes, pairing has zero findings and graph findings fell from 67 to 57.",
-      "oligo_scraper": "Thirty-three candidates in three cached file representations after recovery. Whole workbook title and selected barcode intervals independently checked from original orders."
-    }
-  ],
-  "independent_implementation_review": {
-    "reviewer": "independent_targeted25_reader",
-    "date": "2026-10-30",
-    "scope": "AssociatedAM276\u2013298 including numberedhairpin/SSSpatterns andRNAprimerorder; finalversionunreviewed. Selected critical implementation and all8text-formattingexceptions independentlyverified; notfull linked-source orabsenceaudit.",
-    "finding": "Both whole-format exceptions match all fixed source components and variable-window meanings. External RNA primer is introduced once before annealing; a produced same-tube retained oligo component is then consumed as STRUCTURAL at RT, without asserting intramolecular geometry. Source cell-barcode/IVT-transcript UMI and one/two-sided ligation limits preserved; 15 checks pass."
+  {
+   "id": "table_s5",
+   "role": "supplement",
+   "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Molecular Cell Table S5, exact mmc4 XLS.",
+   "inspection_scope": "Workbook TableS5 title, Lianti WGS first- and second-round orders and liantSSS third-round examples. The associated NIHMS1537467 supplement-5 XLS has a different checksum and identical cell export. Cell mmc5 is Table S6."
   },
-  "text_matching_exceptions": {
-    "bc2_ligate_oligo_0": "Allsix numberedsourcecomponents/variablebc2windows verified inAM288.",
-    "sss_oligo_0": "Fullsourcepattern N4UMI/Z6bc3/sp2 verified inAM296; concretecellcodesunassigned."
+  {
+   "id": "molecular_cell_star_methods_final",
+   "role": "defining",
+   "locator": "https://allen-lineage.org/documents/yin_molecular%20cell_2019.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Molecular Cell 76:676–690.e10 (2019), author-mirrored typeset version of record doi:10.1016/j.molcel.2019.08.002",
+   "inspection_scope": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing. Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Table S5 now supplies named examples. Native archive-to-well assignments remain unresolved.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "implementation_followup": {
-    "reviewer": "root_round25_reader",
-    "scope": "External RNA primer provenance and InputRole semantics only; no new originals.",
-    "finding": "Replaced inappropriate SELF_PRIMER role with explicit produced co-retained K.OLIGO component, consumed as STRUCTURAL; template component separately excludes primer. Two meaningful role/provenance regressions pass.",
-    "independent_reviewer": "independent_targeted25_reader",
-    "independent_finding": "Narrow final fix inspected: same-tube template and retained K.OLIGO RNA primer preserve source RNA inventory and chemical state; RT consumes produced retained primer as STRUCTURAL, with no SELF_PRIMER or second stock addition. Foldback geometry remains unassembled. All 15 checks independently rerun pass; no additional originals read or absence audit."
+  {
+   "id": "vitak_2017_xsds",
+   "role": "linked_material",
+   "discovered_from": "molecular_cell_star_methods_final",
+   "locator": "doi:10.1038/nmeth.4154",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "Cited as the origin of the xSDS nucleosome depletion; the defining STAR Methods print every concentration, temperature and time of the modified recipe, so the citation is attribution."
+  },
+  {
+   "id": "chen_2017_lianti",
+   "role": "linked_material",
+   "discovered_from": "molecular_cell_star_methods_final",
+   "locator": "doi:10.1126/science.aak9787",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "Cited as the design precedent for the looped transposon and RT priming; the sci-L3 oligos, ligation, gap extension, IVT, RT and SSS steps are printed in the defining Methods and Table S5."
+  },
+  {
+   "id": "nebnext_ultra_ii_standard",
+   "role": "vendor",
+   "locator": "NEBNext Ultra II DNA Library Prep kit (standard vendor chemistry)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "User rule 2026-12-20: standard vendor chemistry is drawn as inferred with the kit named; the Methods name the kit only as an example."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "rebuild_worker_2026-12-21",
+   "date": "2026-12-21",
+   "locations": "Version-of-record STAR Methods pp. e4-e7; Table S5 (mmc4)",
+   "finding": "xSDS (Vitak 2017) and LIANTI (Chen 2017) are cited for attribution; every parameter of the cultured-cell route is printed in the defining Methods. NEBNext Ultra II is named only as an example kit and is drawn as inferred standard vendor chemistry."
+  }
+ },
+ "missing_claims": [],
+ "conclusion": "Published version-of-record STAR Methods and Table S5 read against the model; graph publishable. No two-reader missing-information acceptance and no public absence claim.",
+ "bounded_checks": [
+  {
+   "round": "post-7660",
+   "reviewer": "checkpoint_7660_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native cultured-cell WGS and read-processing boundary",
+   "locations": "Associated author manuscript PMC6874760 Fig. 1 caption and read processing, extracted 110–116 and 336–340",
+   "findings": "Added private preview of whole genome library and paired acquisition; raw mate layout distinct from computed mate ordering",
+   "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+   "deferred": [
+    "Table S5 actual barcode members, final kit scope, and exact instrument cycle lengths"
+   ],
+   "verification": "Cached and empty graph tests and preview; pairing lint"
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-25",
+   "reviewer": "dna_round25",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Before-open original counter /tmp/round25-dna-original-counts.tsv; source investigation closed2/1/2, no overrun.",
+   "locations": "AssociatedAMPMC6874760 main276–298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.",
+   "findings": "sci-L3-WGS selected cultured-cell DNA route",
+   "deferred": [
+    "Publishedfinal/associatedSI/TableS5original andhistoricalkitfinish;bc1widthgarbledasxrefXXinJATS, notinvented. RNAprimer/foldbackRT andone-versus-two-sidedligation remain explicit unassembledsubstrateclasses."
+   ],
+   "oligo_scraper": "MandatoryscrapersSMM6/2,Sci13/1,Methyl18/1; originalSMMp4 andMethylSITablep4inspected.",
+   "verification": "39focusedchecks pass across3graphs;guard9wholetextmatches0failed8independentlyverifiedformattingexemptions5unassembledinputs;chemistry81unresolved0contradictory. No complete molecularvalidation oracceptedabsence claim."
+  },
+  {
+   "round": "post-4760",
+   "reviewer": "checkpoint_4760_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing",
+   "findings": "Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Exact barcode members remain unresolved.",
+   "deferred": [
+    "Original Table S5 orders and exact study sequencing kit geometry and run lengths."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "16 focused checks pass; publication graph blocked; no local renderer"
+  },
+  {
+   "round": "post-5660",
+   "reviewer": "bounded-source-review-5660",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native analytical library readout.",
+   "locations": "Associated PMC6874760 Read processing, alignment and SNV calling and Table S5 file reference; publisher supplement path",
+   "findings": "The pipeline uses paired reads and reorders them to put all three cell barcode tracts into processed R1. The acquisition now records both paired roles and distinguishes reordered R1 from the instrument-side landing. Retrieved endpoints did not provide the exact linked workbook.",
+   "deferred": [
+    "Obtain Table S5, establish instrument-side cycle/primer/index assignments, and add a private renderer."
+   ],
+   "verification": "all 16 checks passed; graph-only, no private renderer; publication blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "6440",
+   "reviewer": "checkpoint_6440_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+   "locations": "Defining associated PMC6874760, Figures 1B and 2, JATS lines 764 and 770.",
+   "findings": "The native mouse adapter-bearing WGS product now retains both strands of the insert interval through the actual PCR input, with native adapter arms and either source P5/P7 orientation left unassigned.",
+   "deferred": [
+    "Exact historical adapter stock and actual strand contacts, including final finishing PCR. No configured private page wrapper."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "Graph/self-test and product-state verification"
+  },
+  {
+   "round": "15400",
+   "reviewer": "checkpoint_15400_dna_source_review",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Native cultured-cell WGS barcode continuity and read processing",
+   "locations": "Associated PMC6874760 STAR Methods lines 282–298 and 340, Fig. 1B and Fig. 2C–F; exact SRA SRR8369762 and SRR8369763 XML read statistics, matched by the PRJNA511715 metadata.",
+   "findings": "Show the two locally joined cell barcodes on the selected regional RNA and complementary cDNA before the SSS primer contributes barcode 3 and the RNA-copy UMI. Keep the four tag regions and regional adapter arms through the amplified product. Describe processed read roles after mate reordering. The selected NextSeq 550 archives have different fixed field lengths, with instrument-side biological roles open.",
+   "deferred": [
+    "Native barcode orders in Table S5, alternate precursor/RT occupancy, historical WGS adapter stock and exact occupied sequencing contacts remain open. No reads sampled."
+   ],
+   "verification": "21 native checks, structured five-reaction private view, visible sequence and zero pairing findings. Graph audit has 67 remaining findings.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+  },
+  {
+   "round": "16620",
+   "reviewer": "checkpoint_16620_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Cultured-cell ordinary WGS analytical library. Targeted method and co-assay excluded.",
+   "locations": "Published Molecular Cell final STAR Methods pp. e5–e7 and Figures 1B/2; exact published mmc4 Table S5, representative WGS first/second/third barcode rows. Official SRR8369762 and SRR8369763 archive fields remain scoped as stored, without native role assignment.",
+   "findings": "Shows independently named examples of all three barcode rounds from published Table S5 and retains the actual archive assignments as open. Adds the published dA tail handoff to the compact route, names the 8/7/6-base barcode widths and four-base transcript UMI in processed Read 1, and source-covers ten graph inventory nodes.",
+   "deferred": [
+    "Individual archived barcodes, native full copy/ligation and primer geometry, historical WGS kit and instrument-side read and index order remain open. No reads were sampled."
+   ],
+   "verification": "Twenty-two native checks, private build and updated private note pass. Structured readout precedes six visible reactions. Visible sequence passes, pairing has zero findings and graph findings fell from 67 to 57.",
+   "oligo_scraper": "Thirty-three candidates in three cached file representations after recovery. Whole workbook title and selected barcode intervals independently checked from original orders."
+  },
+  {
+   "round": "rebuild-2026-12-21",
+   "reviewer": "rebuild_worker_2026-12-21",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Whole sci-L3-WGS graph rebuilt to a publishable state; discharged the historical-kit and Table S5 hold.",
+   "locations": "Version-of-record STAR Methods pp. e4-e7 (nucleosome depletion, transposome design, tagmentation/ligation, gap extension/IVT, RT/SSS, library finish, read processing) and Table S5 (mmc4): bc1/bc2 members, hairpin, RT RNA primer, SSS barcodes.",
+   "findings": "Library finish rebuilt as inferred NEBNext Ultra II chemistry (end prep, hairpin ligation, USER, three-cycle index PCR) with a final library carrying known ends; every graph node covered by a located STAR Methods block.",
+   "deferred": [
+    "Archive-to-well barcode assignments, native duplex ends before end preparation, instrument read and index cycles, and RNA-primer versus fold-back RT occupancy remain unreported."
+   ],
+   "verification": "Native selftest, protocol audit, ends gate, pairing lint, PCR primer audit and source-oligo check pass.",
+   "oligo_scraper": "Table S5 rows for bc1, bc2, SSS and the RNA RT primer checked against the model by the existing selftest."
+  }
+ ],
+ "independent_implementation_review": {
+  "reviewer": "independent_targeted25_reader",
+  "date": "2026-10-30",
+  "scope": "AssociatedAM276–298 including numberedhairpin/SSSpatterns andRNAprimerorder; finalversionunreviewed. Selected critical implementation and all8text-formattingexceptions independentlyverified; notfull linked-source orabsenceaudit.",
+  "finding": "Both whole-format exceptions match all fixed source components and variable-window meanings. External RNA primer is introduced once before annealing; a produced same-tube retained oligo component is then consumed as STRUCTURAL at RT, without asserting intramolecular geometry. Source cell-barcode/IVT-transcript UMI and one/two-sided ligation limits preserved; 15 checks pass."
+ },
+ "text_matching_exceptions": {
+  "bc2_ligate_oligo_0": "Allsix numberedsourcecomponents/variablebc2windows verified inAM288.",
+  "sss_oligo_0": "Fullsourcepattern N4UMI/Z6bc3/sp2 verified inAM296; concretecellcodesunassigned."
+ },
+ "implementation_followup": {
+  "reviewer": "root_round25_reader",
+  "scope": "External RNA primer provenance and InputRole semantics only; no new originals.",
+  "finding": "Replaced inappropriate SELF_PRIMER role with explicit produced co-retained K.OLIGO component, consumed as STRUCTURAL; template component separately excludes primer. Two meaningful role/provenance regressions pass.",
+  "independent_reviewer": "independent_targeted25_reader",
+  "independent_finding": "Narrow final fix inspected: same-tube template and retained K.OLIGO RNA primer preserve source RNA inventory and chemical state; RT consumes produced retained primer as STRUCTURAL, with no SELF_PRIMER or second stock addition. Foldback geometry remains unassembled. All 15 checks independently rerun pass; no additional originals read or absence audit."
+ }
 }

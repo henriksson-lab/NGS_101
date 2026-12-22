@@ -104,8 +104,8 @@
       "role": "linked_material",
       "locator": "Original Clontech/Takara SMARTer kit documentation for dT30VN and ISPCR",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Named reagent kit guide unavailable and exact historical revision unresolved.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Clontech/Takara SMARTer; dT30VN and ISPCR are printed in the Smart-seq2 paper. Earlier: Named reagent kit guide unavailable and exact historical revision unresolved.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -369,6 +369,16 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks; build, pairing lint and direct dependency check"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "clontech_guide=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6240": {

@@ -163,6 +163,20 @@
       ],
       "verification": "Seventeen native checks and private build pass. Structured readout precedes five visible reactions. Pairing has zero findings. One source obligation and the visible-sequence gate remain.",
       "oligo_scraper": "No candidates in the defining source bundle. No matching study barcode sequence assigned from an unrelated kit or processed files."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Re-check unreviewed_assembly: barcoded SMRTbell hairpins",
+      "locations": "Published eLife VOR v2 Methods lines 254, 270, 286; GEO GSM4951178 extract protocol ('blunt-end SMRTbell ligation', lima demultiplexing); SRA SRX9611872 run metadata; RamaniLab/SAMOSA GitHub README and file list; PacBio 101-742-600 v04 slide 14 (barcoded adapter architecture: loop 27, stem 9, barcode 16 at the insert-proximal end, rendered and inspected).",
+      "findings": "The adapters are barcoded SMRTbell hairpins carrying the same barcode at both ends (lima --same). PacBio's barcoded architecture puts the 16-base barcode between the hairpin stem and the insert junction. The barcode identity used for each K562 library is not reported in the paper, GEO, SRA metadata or the authors' repository. The standard hairpin body can be drawn under the standard-chemistry rule. But both insert-hairpin junctions are then unknown barcode bases, and the site's closed-template ends gate requires known bases at the two hairpin junctions. The gate cannot pass without the barcode identity or a shared gate change that accepts a feature-tagged sample barcode beside a known hairpin body.",
+      "deferred": [
+        "Barcode identity per K562 library (not published; would be in the SRA subread BAM barcode tags of SRR13173524)",
+        "Shared change: lib/presentation_audit.py closed-hairpin junction check to accept identifier-feature placeholders adjacent to a known hairpin body"
+      ],
+      "verification": "No model change; hold remains."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

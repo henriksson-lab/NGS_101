@@ -8,9 +8,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/(manual) nar_gks1249_supp_supp_41_5_e65__index.html",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/supp_41_5_e65__index.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. supplementary file (PMC Cloud); no article content (462 characters of text)",
+      "reason": "Navigation index page only: the PMC Cloud copy holds 462 characters listing the Supplementary Data files. JATS PMC3597643 lists the same four attachments (File006 figures and methods, File007 Table S1, File008 Table S2, File009 Table S3); all four are on disk and were inspected, so the index itself carries no chemistry.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,9 +20,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/(manual) nar_gks1249_supp_supp_41_5_e65__index__76f423d2bc0b.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3597643/bin/supp_41_5_e65__index.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.8 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (1.9 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)",
+      "reason": "Navigation index page only: the PMC Cloud copy holds 462 characters listing the Supplementary Data files. JATS PMC3597643 lists the same four attachments (File006 figures and methods, File007 Table S1, File008 Table S2, File009 Table S3); all four are on disk and were inspected, so the index itself carries no chemistry.",
       "pass_1": null,
       "pass_2": null
     },
@@ -228,6 +228,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "GSM985061, Characteristics and Relations. The protocol is 3tfill, YPGal replicate 2, reverse-side GCCTAA(T), no forward-side barcode. Table 3 original PDF places this barcode on P7 Mpx 06 in the 3′T-fill rows."
+    },
+    {
+      "id": "supp_file008",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/supp_gks1249_nar-02564-met-k-2012-File008.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/supp_gks1249_nar-02564-met-k-2012-File008.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Supplementary Table S2: 277 rows of differential poly(A)-site usage between glucose and galactose (gene, peak, dispersion, p-values, replicate counts). Results data, no library chemistry.",
+      "inspection_scope": "Header and rows read 2026-12-21; fetched via a direct PMC Cloud row because the pmccloud fetcher skips .txt objects."
     }
   ],
   "linked_information": {
@@ -444,6 +454,20 @@
       ],
       "oligo_scraper": "Reran the source bundle scraper and checked the modified BioP5 and P7 orders directly on the original Table 3.",
       "verification": "15 native checks, direct private build, structured readout ahead of two retained molecular reactions, visible sequence, one graph hold and zero pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_00",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge the cbot_v2_stock hold and the unavailable supplementary-index rows; repair the readout ends and publication gates.",
+      "locations": "PMC3597643 JATS supplementary-material list; Main Methods 'The 3′T-fill reaction' (line 56); Supplementary File008 (Table S2) header and rows; Illumina adapter sequences page OligoSeqsPairedEndDNA (PE Read 1 Sequencing Primer).",
+      "findings": "The supplementary index lists four files, all now on disk; File008 is the Table S2 results list. Genomic DNA Sequencing Primer V2 is a standard Illumina sequencing primer, so under the 2026-12-20 standard-chemistry rule it is drawn as the inferred Illumina Read 1 / Genomic DNA primer sequence without an exact historical kit revision (hold covered as modelled at fill_anneal). The cluster strand is now drawn full length (P7 arm to copied P5 arm) so the T-filled readout has known ends; the open route runs from polyadenylated RNA to the T-filled clusters with cleanup handling folded.",
+      "deferred": [
+        "Native V2 primer register, cBot cycle mask and the opposite ligation seal remain inferred; no reads were sampled."
+      ],
+      "oligo_scraper": "Not rerun; Supplementary Table 3 oligos already transcribed and checked by selftest_source_oligos (5 checked, 0 failed).",
+      "verification": "protocol.py test 15/15, protocol.py audit 0 findings, lint_pairing 0, audit_pcr_primers assigned, ends gate passes, require_publishable passes."
     }
   ],
   "implementation_review": {

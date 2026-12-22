@@ -199,7 +199,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "In progress. The source-owned original 2013 graph removes an unsupported eight-base index and generic finishing recipe. It preserves AP/TAP without PNK or later exonuclease, three captures, Phusion/PAGE and original read orientation. Possible uncapped biotin-labelled 5-prime-OH material is explicitly inferred and unresolved, without a fictitious physical separation. The available original SOM and dated vendor comparator replace stale unavailable-document assumptions; named source work remains pending and no missing-information claim is accepted. The original sample-level GEO record and vendor sequence table now support the 5′ adapter and ligation junction.",
+  "conclusion": "In progress. The original SOM controls the AP/TAP route, three captures and sense readout. GEO GSM1032759 and the Illumina v1.5 oligo table together support the inferred 3′ and 5′ ligation inputs, RT/PCR contacts and both amplicon ends for the Drosophila S2 sample. Historical acquisition settings and named source work remain pending.",
   "withdrawn_source_rows": [
     {
       "id": "kwak_pmc_supp_gate",
@@ -238,9 +238,9 @@
   ],
   "open_model_questions": [
     {
-      "question": "Exact original2013 standard Illumina adapter/RT/PCR selection, ligating ends, indexing and loaded run geometry",
+      "question": "Historical loaded primer, indexing and trial amplification orders for GSM1032759",
       "status": "unassigned",
-      "reason": "Positive later 2016 and dated 2011 vendor comparators do not select the original experimental variant. Withdrawing an invented unavailable-guide row neither resolves the bases nor establishes absence."
+      "reason": "The sample description supports the represented v1.5 preparation. The original supplement gives acquisition orientation and trial purpose, and leaves loaded settings and the trial primer mixture open."
     }
   ],
   "pending_sources": [
@@ -338,6 +338,33 @@
       ],
       "scope": "Bounded native analytical route and recovered-stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Kwak et al. original Science SOM lines 110–148 and 364–366; GEO GSM1032759 Description, Extraction protocol, Data processing and SRA link; Illumina document 1000000002694 v22 Small RNA v1 and v1.5 oligonucleotide table, cached text lines 138–193.",
+      "oligo_scraper": "Ran the original source bundle scraper. Verified the v1.5 RNA adapters, RT/PCR primers and sequencing primer against the vendor table.",
+      "findings": "The sample-specific Description supports an inferred v1.5 route for the Drosophila S2 sample. The original SOM establishes the order and sense readout. Model the preadenylated donor with distal ddC, derive each PCR end from the candidate oligo contacts, and show both ends in the purified product and graph-derived readout.",
+      "deferred": [
+        "Exact historical loaded primer, read cycles, indexing and trial-PCR oligos.",
+        "The original procedural dependencies already open in this review. Read analysis was deferred."
+      ],
+      "scope": "Drosophila S2 GSM1032759. The shared GEO text names both kits and differs from the original on fragmentation and reverse complementation. The inference applies to this sample.",
+      "verification": "The native suite transcribes all five vendor reagent orders and tests the carried blocked adapter, two purified library ends and Read 1 entry. The open page passes the sequencing-end audit."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose placeholder on the published page: trial PCR reagent identities, primer positions and products.",
+      "locations": "Kwak et al. 2013 original SOM (cecerelab PDF), Materials and Methods text lines 139-148; Mahat et al. 2016 Nat Protoc (PMC5502525) steps 84 and 93-105 as later comparator.",
+      "findings": "The SOM says the trial amplification determines the optimal cycle number for the final amplification, in which excess RT primer serves as one primer. The trial PCR is now drawn with the same inferred pair (carried RT primer + inferred v1.5 PCR Primer 2, Phusion) with a checked strand contact and an inferred product; the PCR_PRIMER_EXCEPTIONS entry was removed.",
+      "deferred": [
+        "Trial aliquot volume and cycle numbers (not printed in the 2013 SOM)."
+      ]
     }
   ]
 }

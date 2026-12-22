@@ -108,6 +108,26 @@
         "locations": "Defining PMC8236090 Methods lines 313–331. Official NEB M0201 catalog, Product Information and Supplied Reagents.",
         "finding": "Matched the exact named M0201L stock, whose manufacturer documentation identifies both 5′ phosphorylation and 3′ phosphoryl-group removal. The paper's separate ligation-capability assay uses its own synthetic controls and Takara reporter adapter. The sequencing-library branch names E7330S and does not inherit that reporter."
       }
+    },
+    {
+      "id": "attached_2018_e7300_guide",
+      "role": "vendor",
+      "locator": "https://content.protocols.io/77pfw26.pdf",
+      "discovered_from": "neb_e7330_protocol_v1_2018",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NEB protocols.io v1 integer 16336 document 30637, PDF manualE7300.pdf, printed E7300 v5.0 May 2018 pp. 8–9 and 18.",
+      "reason": "The original attachment verifies the matching period adapter, RT primer, fixed PCR arms and cycle timing. It is an E7300 kit-family reference. The exact study stock remains unassigned. The registered attachment is 2,530,449 bytes with MD5 8a7b0d88a73eb77cba73dce4337c3a37, verified in the canonical NJU-seq source archive and identical to the author-file mirror in the HAC-seq archive."
+    },
+    {
+      "id": "hela_somatic_deposit",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4293330",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE144666 selected GSM4293330, extraction, treatment order, library construction, platform and SRX7664961 link; official ENA SRR11004112 metadata and bounded read-through.",
+      "reason": "Matched somatic sample explicitly identifies the NEBNext Multiplex Small RNA library kit family and T4 PNK before AlkB. Archive evidence contains filtered-size insert records."
     }
   ],
   "linked_information": {
@@ -121,7 +141,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "First pass located paper and current vendor sequences. Further supplement inspection and independent reader required; no missing claim accepted.",
+  "conclusion": "The somatic branch now has source-backed inferred fixed library termini. Historical reagent identity, index details and acquisition remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "post-7540",
@@ -232,6 +252,29 @@
         "Historical M0201L lot and E7330S strand details, exact production primer members and independently scoped vendor source review."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-pandora-somatic",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous somatic PNK-first PANDORA-seq library. The fixed kit-family ends and inferred read entry are separate from exact study stock and cycle/index assignments.",
+      "locations": "Defining PMC8236090 JATS RNA Methods, 311–335 and accession disclosure 389, plus supplementary figures' contents checked for scope. Historical manufacturer protocols.io t7qermw v1 integer 16336, with attached original guide E7300 v5.0 May 2018 pp. 8–9 and 18. Compared recorded E7330 v9.0 printed p.20. Matched GEO/ENA deposit checked after the cited method review.",
+      "oligo_scraper": "Mandatory protocol-bundle scraper ran; adapter and primer assignments verified against the actual printed original orders.",
+      "findings": "The period manufacturer attachment and later same-catalogue E7330 guide agree on the adapter, RT primer and fixed PCR arms. The paper's PCR temperatures and step durations match the period protocol; the HeLa deposit explicitly describes NEBNext Multiplex small-RNA prep. The fixed boundaries are inferred and traced from the 3′ adapter contact through RT and both PCR copies, then the retained gel-selected duplex.",
+      "deferred": [
+        "Historical exact adapter/primer stock and PCR mix, physical index width/member and acquisition, and loaded sequencer primer. No new verified access failure."
+      ],
+      "verification": "Eight native checks passed, both open ends passed and both modelled sequencing contacts are visible. Readout order and duplex lint passed. PCR records the inferred contact and a scoped exception for the unknown-width reverse-primer index span. The source-oligo guard returned zero exact-match checks for the inferred states and no failures."
     }
-  ]
+  ],
+  "archive_evidence": {
+    "sample": "GSM4293330 (HeLa PNK-first + AlkB, replicate 1)",
+    "experiment": "SRX7664961",
+    "run": "SRR11004112",
+    "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR11004112",
+    "subset": "First 4,194,304 compressed bytes from official ENA FASTQ, HTTP 206; 320,382 complete records, 15–44 nt.",
+    "method": "Count exact starts at offsets 15–45 of the expected 3′ adapter/read-through prefixes of 12, 16, 20, 25, 30 and 34 bases.",
+    "result": "Zero matches for each prefix length. The variable read lengths are consistent with insert filtering. The deposited subset does not establish read-through or a physical end."
+  }
 }

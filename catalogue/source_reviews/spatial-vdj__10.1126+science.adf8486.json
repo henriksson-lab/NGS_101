@@ -207,6 +207,18 @@
         "Occupied V alleles and individual binding sites; complete capture, common cDNA PCR and three-primer indexing product models."
       ],
       "verification": "Protocol suite, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: index PCR supply labels (identity unassigned), Data S1 oligo inventory labels and Ståhl index primer label.",
+      "locations": "Final Science article Methods lines 1661-1669 (index PCR delegated to ref. 6, programme only); Ståhl 2016 supplementary materials aaf2403 SM p. 8 lines 2063-2070 (KAPA HiFi HotStart ReadyMix KK2601 with InPE1.0, InPE2.0, PCR Index).",
+      "findings": "The 2023 index PCR is delegated to Ståhl 2016, whose library indexing uses 1x KAPA HiFi HotStart ReadyMix KK2601; the graph now names that ReadyMix as the inherited index-PCR supply (scoped to ref. 6, concentrations not transferred). Data S1 oligo inputs now say Data S1 prints bases only, without end modifications. The Ståhl index primer input states that the study does not report each sample six-base index. A selftest that pinned non-inheritance was updated to pin the scoped inheritance.",
+      "deferred": [
+        "Per-sample six-base TruSeq/Ståhl index assignments are not reported in the article, SM or Data S1-S5."
+      ]
     }
   ],
   "linked_information": {

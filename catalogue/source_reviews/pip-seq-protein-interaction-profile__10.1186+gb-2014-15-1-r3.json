@@ -151,64 +151,64 @@
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S2.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 2 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s3",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S3.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 3 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s4",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S4.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 4 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s5",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S5.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 5 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s6",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S6.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 6 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s7",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S7.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 7 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s8",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S8.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 8 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "pip_s9",
       "role": "supplement",
       "locator": "gb-2014-15-1-r3_supp_gb-2014-15-1-r3-S9.jpeg",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original figure supplement PMC-gated; relevance not yet excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption of Additional file 9 describes a results figure (read screenshots/statistics/correlation/validation/conservation/distribution), not library chemistry. Earlier: Original figure supplement PMC-gated; relevance not yet excluded."
     },
     {
       "id": "cpmb21_protocol",
@@ -295,6 +295,16 @@
       ],
       "verification": "all 3 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pip_s2=D; pip_s3=D; pip_s4=D; pip_s5=D; pip_s6=D; pip_s7=D; pip_s8=D; pip_s9=D",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

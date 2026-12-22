@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "native_sra_index_filename_inventory",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=6938207,6938135&retmode=xml",
+      "cached_file": "ncbi-SRX5124220-SRX5124148-experiment-packages.xml",
+      "source_version": "NCBI SRA paired experiment package XML, HTTP 200, 103178 bytes, MD5 b3d5025592fdfe0925c640b78b9a8c60.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "NCBI experiment SRX5124220 (GSM3507342), all Original SRAFile and per-run Statistics Read entries. Published Supplementary Table 6, N70X index primer sequences worksheet, N721. Bio-Rad 10000106678 Ver A, §7.1.18–7.1.24.",
+        "finding": "All 16 original files use the N721 prefix and are R1/R2 mates. Example SRR8310661 submitted N721-Exp110-sample1_S5_L001_R1_001.fastq.gz. Per-run statistics store 118 and 40 bases and no third read. The exact Table 6 label maps to GCAGCGTA on the index oligo. This positive filename correlation supports the marked candidate i7 on the retained diagram without assigning an observed index call or the complete shipped stock. Ver A separately transfers cleared first-cleanup eluate to the second PCR. No read contents examined."
+      }
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "DOI 10.1038/s41587-019-0147-6; dsciatac source bundle s41587-019-0147-6_PMC10299900.xml.txt",
@@ -26,6 +42,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC10299900 JATS Methods, Droplet library preparation and sequencing lines 165–167.",
           "finding": "The source measures final DNA by Agilent Bioanalyzer kit 5067-4626, then supplies a 1.5 pM sample for NextSeq acquisition. It requires the custom Read 1 primer."
+        },
+        {
+          "reviewer": "curation-root",
+          "date": "2026-12-20",
+          "locations": "https://static1.squarespace.com/static/61ca43531b7b1c1f21a672e1/t/61ccad7152cdb64ad56eb9a1/1640803705233/2019_NBT_Lareau.pdf, version of record MD5 122c01f6b44db150ca0cbdb33ffb97c0, PDF pp. 10–12, Droplet library preparation, dsciATAC indexed assembly, and Code availability.",
+          "finding": "The publisher-format PDF matches the cached publisher digest. It directly attributes the BAP repository, names the exact Bio-Rad guide and products, and confirms the 118/8/40 mask with a required custom Read 1 primer. The exact preparation has a six-base dsci Tn5 index, independent of the older three-base BC4 example in the bead worksheet."
         }
       ]
     },
@@ -46,7 +68,15 @@
         "date": "2026-10-15",
         "locations": "publisher MOESM8 workbook lines 1-10 and 108-115",
         "finding": "Bead structure sheet has blank Linker sequence cell; dsciATAC sheet lists 96 indexed Tn5 oligos and a 5-prime phosphorylated ME complement with 3-prime ddC."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-curation",
+          "date": "2026-12-19",
+          "locations": "Published MOESM8 Bead structure lines 1–3 and N70X sheet lines 114–133; defining Droplet library preparation and sequencing Methods.",
+          "finding": "Printed N7 interval fits the opposing first daughter. The candidate P7/i7 interval now follows droplet PCR, purification, re-amplification and loading. Exact kit N7 identity, bead-side 5′ bases and second-PCR primer bodies stay open."
+        }
+      ]
     },
     {
       "id": "supp_methods",
@@ -119,49 +149,18 @@
       "id": "biorad_2018_rev_a",
       "role": "linked_material",
       "discovered_from": "paper",
-      "locator": "Bio-Rad SureCell ATAC-Seq Library Preparation Kit User Guide 10000106678 Ver A (2018) cited by Rebboah et al. Genome Biology 2021 reference 45; historical revision at same mutable Bio-Rad URL as current guide",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20200618221914id_/https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10000106678.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Current Bio-Rad URL serves a 2024 Version 1.0.1/Ver E edition. Historical 2018 Ver A original was not found at a stable vendor URL; Wayback exact-URL attempt was inaccessible. A secondary paper citation identifies the revision but does not provide its content.",
       "pass_1": {
-        "reviewer": "audit_vendor_links",
-        "date": "2026-10-16",
-        "locations": "Current official guide revision-history text lines 48–110; original 2019 JATS linked guide 10000106678; Rebboah et al. 2021 Genome Biology reference 45 naming 2018 Ver A; attempted Wayback 2019 snapshot of original Bio-Rad PDF URL (web reader inaccessible)",
-        "finding": "The linked guide number existed as Ver A in 2018 according to later reference, while the fetched official PDF is a 2024 replacement. Historical original remains unavailable; current and Japanese versions cannot establish whether the 2018 insert printed primer bases or altered them."
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Bio-Rad 10000106678 Ver A, Sig 0119. Printed revision and Tables 18–19 and 23–25. MD5 f9a5de6fba9a26c665dd29e8b69baa37.",
+        "finding": "The named stock for re-amplification is ATAC Primer Mix 16005990. The custom ddSEQ sequencing primer is 16005986 and the preset is 118/8/0/40 cycles. The inspected tables do not determine the orders of either stock or the bead-side physical end."
       },
-      "pass_2": {
-        "reviewer": "audit_sci_hic",
-        "date": "2026-10-16",
-        "locations": "Defining paper PMC JATS Methods lines 153-167 cite guide 10000106678; current official Bio-Rad 10000106678.pdf revision-history text lines 45-110, sequencing lines 3324-3342; independent web searches for exact 10000106678 Ver A/2018; attempted Wayback 2019 exact-PDF URL and CDX listing (both reader inaccessible); Rebboah et al. Genome Biology 2021 bibliographic reference to 2018 Ver A.",
-        "finding": "The article cites the guide number; the presently hosted file is a 2024 replacement whose revision history reaches only Ver B (March 2023), so it is not the 2018 Ver A original. A later paper bibliographically identifies 2018 Ver A but gives no primer sequence or guide content. Independent archive/search attempts did not recover the historical PDF. Its contents, including whether it printed primer bases, remain unresolved; keep relevant missing claim blocked."
-      }
-    },
-    {
-      "id": "kit_primer",
-      "role": "vendor",
-      "locator": "Bio-Rad ATAC Sequencing Primer, catalog 16005986, named in original Lareau 2019 article JATS Methods line 167 and official guide 10000106678 text lines 3324–3337; reagent-specific base sequence or 2018 kit insert not recovered.",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The exact reagent is identified as catalog 16005986. Current Bio-Rad guide and earlier Japanese guide supply product identity and use but no bases; original-era 2018 Rev A guide and reagent-specific sequence disclosure remain unrecovered.",
-      "pass_2": {
-        "reviewer": "audit_sci_hic",
-        "date": "2026-10-16",
-        "locations": "Defining article PMC JATS Methods lines 163-167 (custom kit R1 primer, 118/8/40); current official Bio-Rad guide text lines 3324-3342 (16005986, 50 µM); original Bio-Rad Japanese PDF kit table p. 5 and sequencing pp. 33-34 (web lines 117, 995-1035); exact-catalog web search; source-bundle scrapers run before reading originals.",
-        "finding": "The defining article requires an unnamed kit-supplied custom R1 primer. Both official vendor guides identify catalog 16005986 and its use/concentration; neither discloses its nucleotide sequence. The exact-primer search found other studies and a safety document repeating the catalog identity, not an original base disclosure. The 2018 Ver A guide and reagent insert remain unavailable. The sequence shown in the repo note from an upstream drawing cannot be promoted to source-established bases."
-      },
-      "pass_1": {
-        "reviewer": "audit_vendor_links",
-        "date": "2026-10-16",
-        "locations": "Original Lareau 2019 JATS lines 155–172, local Bio-Rad guide 10000106678 Version 1.0.1 revision history lines 48–110 and sequencing lines 3324–3337/3440–3460, official Japanese Bio-Rad guide M12173L pp. 5, 33–34 (web PDF lines 114–118, 995–1035), Bio-Rad reagent SDS ATAC Sequencing Primer 16005986 p. 84 (web lines 2521–2526); source-bundle oligo scraper run before article reading",
-        "finding": "Original paper requires a kit-supplied custom R1 primer. Manufacturer guide identifies it as 16005986, 50 µM; Japanese guide independently names same catalog and 118/8/40 read layout. Reagent SDS identifies 16005986 but supplies chemical safety composition, not nucleotide bases. No checked original prints the primer sequence."
-      },
-      "additional_passes": [
-        {
-          "reviewer": "checkpoint_4640_source_review",
-          "date": "2026-12-06",
-          "locations": "Published Lareau article and current local Bio-Rad 10000106678 Version 1.0.1/Ver E Sequencing Guidelines, pp. 53–54.",
-          "finding": "The kit-supplied custom primer appears as an actual acquisition input. Ver E provides catalog identity 16005986 and confirms its use; exact nucleotide sequence and 2018 Rev A remain unresolved."
-        }
+      "prior_access_checks": [
+        "audit_vendor_links (2026-10-16): The linked guide number existed as Ver A in 2018 according to later reference, while the fetched official PDF is a 2024 replacement. Historical original remains unavailable; current and Japanese versions cannot establish whether the 2018 insert printed primer bases or altered them.",
+        "audit_sci_hic (2026-10-16): The article cites the guide number; the presently hosted file is a 2024 replacement whose revision history reaches only Ver B (March 2023), so it is not the 2018 Ver A original. A later paper bibliographically identifies 2018 Ver A but gives no primer sequence or guide content. Independent archive/search attempts did not recover the historical PDF. Its contents, including whether it printed primer bases, remain unresolved; keep relevant missing claim blocked."
       ]
     },
     {
@@ -184,6 +183,138 @@
         "locations": "mirrored scRNA bead workbook lines 1-6",
         "finding": "This is a distinct ddSEQ 3-prime scRNA bead structure, with poly-T; it cannot establish ATAC kit bead linker or custom primer."
       }
+    },
+    {
+      "id": "biorad_ommition",
+      "role": "vendor",
+      "locator": "Bio-Rad Ommition Analysis Software User Guide, Bulletin 3408, https://www.bio-rad.com/sites/default/files/2022-09/Bulletin_3408.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Chapter 3, pp. 20–21, Read 1 schemes for SureCell ATAC with and without a Read 1 transposition index.",
+        "finding": "Manufacturer plots the called Read 1 fields beginning with the first bead barcode. It supports the called interval only and leaves the upstream custom primer, bead-arm sequence and outer end open."
+      }
+    },
+    {
+      "id": "nextseq_v01",
+      "role": "vendor",
+      "discovered_from": "biorad_2018_rev_a",
+      "locator": "https://web.archive.org/web/20160803214717id_/http://support.illumina.com:80/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed NextSeq 500/550 Custom Primers Guide 15057456 v01, October 2015, pp. 5–8, and archive CDX digest 2A3J7SSPS3ONSGXGJLIORTG2CNI2OWXL.",
+        "finding": "The contemporary instrument guide names BP14 at Index 1 and BP11 at Read 2 for a custom Read 1 cartridge pairing. It assigns loading slots and read roles. The Bio-Rad guide specifies zero Index 2 cycles for its preparation. Neither the instrument identities nor loading positions determine the custom reagent sequence."
+      }
+    },
+    {
+      "id": "geo_barcode_logic",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE123nnn/GSE123576/suppl/GSE123576_mousebrain_BarcodeLogic.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "GSE123576_mousebrain_BarcodeLogic.xlsx, v2.1-bead, definition and phase rows; associated sample https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3507342.",
+        "finding": "BC1 begins at the first called base, followed by one of none/A/CG/GCC/NVGC, two constants separating three seven-base barcodes and the s5 sequence. The deposited mouse brain workbook places ME immediately after s5."
+      }
+    },
+    {
+      "id": "omni_frozen_nuclei",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4396/MediaObjects/41592_2017_BFnmeth4396_MOESM4_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Corces et al. Nature Methods 2017, Supplementary Protocol 2, pp. 1–2, steps 1–16; Lareau et al. Methods, Adult mouse brain nuclei and Cell lysis and tagmentation.",
+        "finding": "Lareau delegates frozen mouse brain nuclei isolation to Corces. The later study specifies its own whole-cell tagmentation and droplet library preparation after the nuclei recovery. Corces’s Omni tagmentation step supplies no Bio-Rad library end."
+      }
+    },
+    {
+      "id": "bap_atac_bead_structure_v21",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/caleblareau/bap/7872481ecbf6b07a7b4aab7eac6c697c208b2a98/meta/20171216_ATAC%20Bead%20Structure.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Study-linked publication-tagged bead/order or read-processing source.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Original author BAP biorad-paper1 commit 7872481ecbf6b07a7b4aab7eac6c697c208b2a98, worksheet v2 Beads, rows 1–8 and barcode rows.",
+        "finding": "The v2.1 row prints P5 and a fixed pre-BC1 sequence, with a uracil-bearing upstream tether. Its whole-order line ends with the v2.0 terminal motif, while the v2.1 per-block row, published Table 6 and BAP parser all specify s5 for the biological preparation. The candidate P5 and handle are used with that scope."
+      },
+      "discovered_from": "paper"
+    },
+    {
+      "id": "bap_publication_barcode_parser",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/caleblareau/bap/7872481ecbf6b07a7b4aab7eac6c697c208b2a98/bap/barcode/modes/biorad_v2.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Study-linked publication-tagged bead/order or read-processing source.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Original BAP source at biorad-paper1, CLI constant and Nextera defaults, barcode list and Read 1 extraction.",
+        "finding": "The program starts extracting at the first called barcode and uses both fixed adjacent constants and s5. All 192 seven-base whitelist rows match the v2 workbook in order. It does not expose the upstream custom primer order or confirm a physical terminal before BC1."
+      },
+      "discovered_from": "paper"
+    },
+    {
+      "id": "biorad_wo2018027048_read1_comparator",
+      "role": "vendor",
+      "locator": "https://patentimages.storage.googleapis.com/10/03/48/a9892f59b31f75/WO2018027048A1.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/dscatac-seq__10.1038+s41587-019-0147-6/patent-WO2018027048A1-biorad.pdf",
+      "source_version": "Bio-Rad, Second strand direct, WO2018027048A1, 8 February 2018; verified 88 pages, MD5 579ce3ef84a71430289cee217e19151e.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Same-manufacturer comparator for the exact publication-linked ATAC-v2.1 pre-BC1 handle. The described library is cDNA and the application does not identify ATAC stock 16005986.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and paragraph [0022], rendered PDF p. 10; paragraph [0074], PDF p. 26.",
+        "finding": "The printed first sequencing primer SEQ ID NO. 9 matches all 37 bases of the pre-BC1 handle. Its derived 3′ end places the first called barcode at cycle 1, agreeing with the deposited barcode layout. The ordered ATAC stock and its native physical end remain open."
+      }
+    },
+    {
+      "id": "biorad_grant_colocalization_atac_workflow",
+      "role": "vendor",
+      "locator": "https://patentimages.storage.googleapis.com/dc/7b/10/8a7c4dd75f8935/US11479816.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Bio-Rad US11479816 B2, 25 October 2022, MD5 f1688c6d79819cfe3f7945d026892ac2.",
+      "inspection_scope": "Example 1 is explicitly prophetic. Example 3 and the Figure 13 description identify a separate mixed mouse and human ATAC workflow.",
+      "finding": "The comparator places the second PCR after droplet breakage and before sequencing. It identifies neither the second-PCR oligos nor the exact physical library termini for the study."
+    },
+    {
+      "id": "suen_2023_long_mate_surecell_comparator",
+      "role": "other",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10174692.1/PMC10174692.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Suen et al. eLife 75624 version of record; PMC10174692.1 JATS MD5 04884565a7c085287b900c4cb93035e7.",
+      "inspection_scope": "Cell lysis and tagmentation; Library preparation and sequencing; Data availability.",
+      "finding": "Separate endogenous mouse testis samples use library kit 17004620 and index kit 12009360, 8-cycle re-amplification and HiSeq 2000 paired 150-base reads. This matters for bounding read-through evidence and cannot assign the ordered stock used in the original Lareau runs."
+    },
+    {
+      "id": "suen_mouse_testis_comparator_run_inventory",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA690721&result=read_run&fields=run_accession,experiment_accession,sample_accession,library_name,instrument_model,library_layout,read_count,base_count,submitted_format&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA official run file report for GSE164439 on 2026-12-20, MD5 89f182e3f4e40dacd7513903e3ab2b24.",
+      "inspection_scope": "All eight HiSeq 2000 rows, paired layout, read count multiplied by 300 equals base_count. P0 experiment SRX9806206 also checked.",
+      "finding": "The longer-mate comparator is available, but a 150-base mate fully reaches the modeled opposite P5 end only for an exceptionally short insert. Separate raw sample evidence cannot stand in for the native Lareau run. No raw reads were sampled.",
+      "discovered_from": "suen_2023_long_mate_surecell_comparator"
     }
   ],
   "linked_information": {
@@ -216,10 +347,10 @@
     {
       "claim": "Custom kit Read 1 primer and bead linker bases",
       "disposition": "blocked",
-      "evidence": "Paper and available guide name the primer; table bead linker cell is blank. Historical kit insert or sequence disclosure remains unchecked."
+      "evidence": "Bio-Rad Ver A identifies stock 16005986. The publication-linked v2.1 workbook and Bio-Rad WO2018027048A1 support a candidate contact at the first called barcode. The complete ordered study stock, outer bead-side boundary and second-PCR primer orders remain open."
     }
   ],
-  "conclusion": "Source-backed Tn5 table remains resolved. Bio-Rad custom Read 1 reagent is identified as catalog 16005986 in current and earlier vendor guides, but no checked original prints its bases. The 2018 Ver A guide and any reagent sequence disclosure remain unrecovered; bead linker cell is blank in the source table. Review stays in progress and no missing-information claim is accepted.",
+  "conclusion": "Bio-Rad Ver A and the contemporary NextSeq instrument guide support the historical reagent identities and 118/8/0/40 mask. The deposited BarcodeLogic worksheet locates the first called barcode. The publication-linked v2.1 bead handle and Bio-Rad's same-sequence cDNA comparator support a candidate 37-base Read 1 contact. The exact ordered ATAC primer 16005986 and outer bead-side end remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-09",
@@ -277,6 +408,68 @@
       "deferred": [
         "The article gives the early thermal hold but does not assign its purpose. Whole bead 5′ arm, native occupancy and exact sample index remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Bio-Rad 10000106678 Ver A Tables 18–19, 23–25; Illumina 15057456 v01 pp. 5–8; GSE123576 BarcodeLogic workbook v2.1-bead.",
+      "oligo_scraper": "Both protocol source bundles screened. Rechecked the returned barcode constants against the workbook columns and retained the Table 6 scope of the indexed oligos.",
+      "findings": "GSM3507342 and ENA SRX5124220/SRR8310661 identify the matched NextSeq 550 paired deposit. ENA totals are 158 called bases per pair, consistent with the 118+40 reads. The barcode workbook confirms the called Read 1 starts at BC1. Read 2 enters from the opposite genomic end and would have to cross at least 74 documented bases plus the genomic insert before reaching the unknown upstream bead region. Neither archived mate exposes that region. No FASTQ was sampled.",
+      "deferred": [
+        "Exact outer bead-side 5′ end and custom sequencing primer chemistry.",
+        "Exact second-PCR primer orders for stock 16005990 and the selected member of kit 12009360."
+      ],
+      "scope": "Selected endogenous preparation and known called intervals. One review of the recovered originals. No confirmed absence claim."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous droplet ATAC bead-side P5 and Read 1 interval.",
+      "locations": "Publication-tagged BAP original ATAC Bead Structure workbook v2, and the corresponding tagged barcode parser. Earlier observed s5 and Table 6 assignment verified.",
+      "findings": "The candidate P5 and pre-BC1 handle shown on the input bead are now carried into every retained production output. The v2.1 summary and per-block s5 conflict is recorded. Exact physical end after release and re-amplification and exact occupied custom Read 1 order are still open.",
+      "verification": "Compared all 192 workbook codes to the parser in their original order. Mandatory source scraper run; exact workbook checked with the focused suite.",
+      "deferred": [
+        "Exact custom Read 1 oligo and final re-amplification primers. Determine the physical left endpoint of the retained native library."
+      ]
+    },
+    {
+      "round": "2026-12-20-dscatac-v21-candidate-read1",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous mammalian ATAC, study v2.1 bead-side contact and retained template handoffs.",
+      "locations": "Published Lareau article Methods, Library preparation and sequencing; publication-linked original 20171216 ATAC Bead Structure workbook, v2 Beads ATAC-v2.1; Bio-Rad WO2018027048A1 cover, paragraph [0022] and SEQ ID NO. 9, paragraph [0074]. Interpreted against the previously checked study-specific BarcodeLogic layout and Table 6.",
+      "findings": "The selected bulk-transferred s5–ME strand is inferred from the published bead primer contact. Its representative interval survives partitioning and bead release. The retained library goes to the NextSeq 550 at the reported 1.5 pM. The original workbook handle and Bio-Rad's cDNA comparator support a candidate 37-base Read 1 contact directly upstream of BC1. The original kit identifies 16005986 without linking its ordered molecular sequence to the comparator.",
+      "deferred": [
+        "Exact 16005986 order or stock specification, second-PCR primer orders and native bead-side terminal boundary. No identified access-blocked original URL. No raw reads sampled."
+      ],
+      "verification": "Visually confirmed the comparator sequence in the original PDF. Native suite, in-memory graph/readout order and continuity, exact candidate placement, output sequence, pairing and end hold, source schema and primer audits."
+    },
+    {
+      "round": "2026-12-20-surecell-emulsion-and-longer-mate",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Shared SureCell endogenous ATAC library handoff and bounded check for longer technical read-through in a separate same-kit mouse preparation.",
+      "locations": "Bio-Rad 10000106678 Ver A pp. 23–25 §7.1 and Figs. 13–15; US11479816 B2 Example 3 and Fig. 13 description; Suen eLife comparator library Methods and ENA GSE164439 run inventory.",
+      "findings": "Shows Droplet Disruptor and water before upper-phase AMPure capture. The oil remains present until the oil and unbound aqueous phase are discarded. The comparator has paired 150-base reads. With the representative CG phase, reaching the entire modeled bead-side P5 requires at most 8 insert bases for dsc or 2 for dsci. No raw reads sampled and the physical bead-side end remains open.",
+      "deferred": [
+        "Exact ATAC Primer Mix 16005990 orders or verified productive full-end read-through; exact 16005986 sequencing order."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Resolve prose 'remain unassigned/open' for the second-PCR ATAC Primer Mix and kit primers.",
+      "locations": "biorad_10000106678_ver_a_sig0119.pdf.txt (Tables 18-19, section 7 Second PCR); patent-WO2018027048A1-biorad.pdf.txt (grep P5/P7 primer sequences: none); MOESM1/Supplementary Table 6 (as previously recorded).",
+      "findings": "Bio-Rad does not print ATAC Primer Mix 16005990 or ATAC Sequencing Primer 16005986 oligo sequences; patent prints no re-amplification primers. Visible text now names the undisclosed components; PCR exception retained. Shared text also used by dsciATAC-seq.",
+      "deferred": []
     }
   ],
   "checkpoint_4960_scope": "The shared dscATAC/dsciATAC droplet-library graph now links the measured library concentration to the stated loading concentration. The separate primer roles, lack of full orders and missing historical guide are preserved."

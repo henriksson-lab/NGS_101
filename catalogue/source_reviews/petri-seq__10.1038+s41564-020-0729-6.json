@@ -83,9 +83,9 @@
       "id": "author_original_2020",
       "role": "linked_material",
       "locator": "https://tavazoielab.c2b2.columbia.edu/PETRI-seq/PETRI_Seq_Protocol.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Official lab PDF is search-indexed as last updated May 25, 2020, but targeted get_sources fetch returned curl DNS error 6; source cannot be directly compared with 2021 mirror.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/petri-seq__10.1038+s41564-020-0729-6/scg_PETRI-seq_Protocol.pdf. lab protocol PDF mirrored (scg_PETRI-seq_Protocol.pdf, mirrored vendor/author original); compare printed date with 2020 version; needs reading. Earlier: Official lab PDF is search-indexed as last updated May 25, 2020, but targeted get_sources fetch returned curl DNS error 6; source cannot be directly compared with 2021 mirror.",
       "discovered_from": "author_mirror",
       "pass_1": null,
       "pass_2": null
@@ -141,6 +141,28 @@
         "Native tagmentation gap and first-cycle PCR contacts, actual example index membership and full author protocol revision reconciliation. No raw read sampling."
       ],
       "verification": "Native graph and build, checked Read 1 identifier cycles, visible sequence and pairing. Readout precedes the retained molecular route."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: PCR geometry limitation (gap-fill products and primer contacts).",
+      "locations": "Notes §2.3; Blattman 2020 Methods (PMC8330242 html.txt library preparation: Nextera XT tagmentation, NPM with N70x Set A and NEB E7600 i50x); Supplementary Tables 2-3 (no i5/i7 sequences printed).",
+      "findings": "Kits named, sequences not printed. Assigned standard vendor primers (lib illumina.nebnext_i5_primer i501, nextera.n7xx_primer N701) marked inferred; added inferred Nextera gap-fill extension step; both PCR steps now PCRGeometry.exact (i501 anneals 21 nt on round-3 handle, N701 anneals 15 nt S7 complement). PCR primer audit now assigned 2/2.",
+      "documents": 2,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "author_original_2020=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "author_original_2020: read /husky/henriksson/NGS101_papers/sources/petri-seq__10.1038+s41564-020-0729-6/scg_PETRI-seq_Protocol.pdf"
+      ]
     }
   ]
 }

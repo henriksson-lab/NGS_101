@@ -256,6 +256,18 @@
       "deferred": [
         "Fragment selection and native insert lengths are not assigned to a single molecule."
       ]
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Zilionis et al. main protocol Steps 141–166, Fig. 3 and Table 1, plus the Supplementary Table 1 originally checked for bead regions.",
+      "findings": "The open route carries the inferred PE1- and barcode-retaining antisense fragment through zinc fragmentation, cleanup, PE2-N6 copying and the final example NextSeq pool. Both library ends remain correlated to the loaded product.",
+      "deferred": [
+        "Actual 5′ fragment boundary and fully acquired run configuration for a particular library."
+      ]
     }
   ],
   "checkpoint_6100": {

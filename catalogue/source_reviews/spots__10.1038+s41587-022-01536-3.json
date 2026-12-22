@@ -1,294 +1,353 @@
 {
-  "dir": "spots__10.1038+s41587-022-01536-3",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "published_article",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41587-022-01536-3",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Publisher preview exposes figure descriptions. The full operational Methods were not accessible; publisher figure evidence is recorded separately from Methods review.",
-      "reason": "Publisher returns a subscription preview with the full procedural Methods unavailable."
-    },
-    {
-      "id": "published_protocol",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.",
-      "pass_1": {
-        "reviewer": "bounded-precursor-source-check-5700",
-        "date": "2026-12-06",
-        "locations": "Published MOESM1 library preparation workflow, lines 1162–1170 of text conversion",
-        "finding": "The antibody-derived library is recovered before quantification. The procedure offers multiple standard quantification methods without establishing which method or combination was used on a selected library."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5800",
-        "date": "2026-12-06",
-        "locations": "Original Supplementary Note 2 FB Antibody Sequencing Library Amplification, MOESM1 text lines 1112–1150",
-        "finding": "The recovered ADT fraction is the indexing template. SI-PCR and RPIx are added independently alongside one named amp mix, and a range of approximately 6–10 cycles is given."
-      }
-    },
-    {
-      "id": "antibody_table",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM3_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context."
-    },
-    {
-      "id": "accepted_article",
-      "role": "other",
-      "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_PMC10272089.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established."
-    },
-    {
-      "id": "visium_cg000239_revb",
-      "role": "vendor",
-      "locator": "https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "10x Visium Spatial Gene Expression Reagent Kits User Guide CG000239 Rev B, historical comparator; study revision unverified",
-      "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "CG000239 Rev B §§4.3–4.4 and 5.1–5.7, printed pp. 50–61; Sequencing p. 63. Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection, MOESM1 text lines 1067–1077.",
-        "finding": "The supplement retains the GEX beads from the original split and delegates continuation to §4.3. The guide supports wash and cDNA elution from those beads, cDNA allocation, combined fragmentation/end repair/dA-tailing, two-stage size selection, adapter ligation, cleanup, index PCR and two-stage recovery before QC. The model uses the guide conditionally and does not import the guide sample index members or run cycles."
-      },
-      "inspection_scope": "Printed p. 75 Appendix, steps 2.2, 3.1 and 4.2, and prior scoped §§3.1–3.2 and 4.3–5.7. The published SPOTS supplement identifies the Visium handoff and FB exception but leaves the guide revision unassigned. Rev B gives the comparator slide primer/TSO, second-strand primer 2000217 and GEX duplex. The actual study occupancy is unresolved."
-    },
-    {
-      "id": "prjna814678_runinfo",
-      "role": "other",
-      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA814678",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "NCBI RunInfo for PRJNA814678 checkpoint 3740",
-      "pass_1": {
-        "reviewer": "checkpoint_3740_source_reader",
-        "date": "2026-12-06",
-        "locations": "LibraryName, Experiment, Model, LibraryLayout and avgLength columns matched to GSE198353 Sample titles",
-        "finding": "The six GEX/ADT sample groups match the two tissues. All 36 runs are paired. Group mean bases per spot do not establish cycle masks."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "visium_cg000239_reva",
-      "role": "vendor",
-      "locator": "https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "10x Genomics CG000239 Rev A, original vendor PDF verified against external Visium cache manifest",
-      "inspection_scope": "Associated SPOTS Methods 2.2, 4.2 and 4.3 references; CG000239 Rev A matching sections, Appendix schematic and printed sequencing-run table. Add the early vendor comparator whose step numbers match the study references for RT, cDNA amplification and SPRI cleanup. It describes the dual-index GEX read layout for its own guide. SPOTS keeps the ADT-enriched supernatant that standard GEX does not use and applies separate ADT PCR, so that acquisition table cannot assign ADT runs or prove the exact study revision.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "kapa_kr0389_v1016_visium",
-      "role": "vendor",
-      "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_18567.pdf",
-      "source_version": "KAPA KR0389 v10.16, October 2016, Universal master mix",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "biolegend_100569",
-      "role": "vendor",
-      "locator": "https://fo-biolegend-sbx1.mydwsite.com/en-dk/products/totalseq-a0001-anti-mouse-cd4-antibody-16176?displayInline=true&filename=TotalSeq%E2%84%A2-A0001+anti-mouse+CD4+Antibody.pdf&leftRightMargin=15&pdf=true&topBottomMargin=15&v=20260602125553",
-      "source_version": "BioLegend TotalSeq-A0001 mouse CD4 RM4-5, catalogue 100569, printed revision July 13, 2018.",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_11720_source_reader",
-        "date": "2026-12-07",
-        "locations": "Product identity table and Additional Product Notes, paired against the mouse CD4 entry in published SPOTS MOESM3.",
-        "finding": "The same catalogue number and clone establish the CD4 barcode and flanking PCR handle for the modeled source reagent. The RPI_B1 common 3′ arm matches a copy of that handle. The study capture junction, lot and selected index remain unassigned."
-      }
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-11",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Source-local operational graphs and selected molecular interfaces;private partial models,no source-absence acceptance.",
-      "locations": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.; PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context.; Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established.",
-      "findings": "🟢 The published SI is the operational authority here. This route represents the optional buffer exchange recommended for panels over20 antibodies. After fixation,blocking,saponin permeabilization and90min antibody staining,the slide is washed and imaged; tissue-removal enzyme/SDS permeabilization and SSC washes precede the historical Visium reverse-transcription handoff. Whole capture probes,antibody-conjugated polymers and historical guide recipe are unassembled.\n\n🟢 Published SI adds2µl100µM FB additive primer to second-strand synthesis (77µl total),then1µl0.2µM to cDNA amplification (102µl total). The accepted manuscript instead gives8.8µl and4µl. These are different source versions,not an established publication error;the model uses the published SI without merging values. qPCR cycle determination is an analytical allocation,not all cDNA consumed before amplification.\n\n🟢 A0.6xSPRI selection retains both fractions: RNA-derived cDNA enriched on beads;ADT-enriched supernatant retained. The latter undergoes two1.9xSPRI cleanups (130µl then95µl reagent),ethanol washes and45µl elution;SI-PCR/RPI PCR6–10cycles;final1xSPRI cleanup/30µl elution. GEX continues through the historical Visium library procedure,whose detailed original remains unread.\n\n🟢 Published oligos verbatim: dT25block `TTTTTTTTTTTTTTTTTTTTTTT*T*T*/3InvdT/`;FB additive `CCTTGGCACCCGAGAATT*C*C*A`;SI-PCR `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC`;RPI_B1 `CAAGCAGAAGACGGCATACGAGAT AAGATTAC GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. Its table Index field is `GTAATCTT`,distinct from the printed primer orientation. No sequencer orientation inference is made. The inverted terminaldT and phosphorothioates belong to the physical oligos;PCR copies do not inherit their backbone modifications.\n\n🟢 CD4 antibody barcode example is `AACAAGACCCTTGAG`;this inventory is not the full conjugated oligo. Spatial barcode,UMI,antibody identity and sample index have distinct meanings. Source reports GEX/ADT NextSeq500 (spleen) orNovaSeq6000 (breast cancer);exact run cycles/read-primer binding unassembled.\n\nComponent ancestry: the published SI explicitly continues Visium Spatial Gene Expression UserGuide with local modifications;matching endpoint does not establish all source recipes. Staining/blocking adapted from source reference17 in accepted Methods;predecessor recipe not read. No automatic CITE-seq/DBiT recipe inheritance.",
-      "deferred": [
-        "Historical Visium Spatial Gene Expression User Guide exact cited revision and complete downstream GEX recipe",
-        "Final published main Methods and applicability of accepted-manuscript-only values",
-        "Whole capture/ADT polymers,all identifier widths/placements and read-primer geometry",
-        "Remaining SI/linked source review and independent absence-audit passes"
-      ],
-      "oligo_scraper": "/tmp/round11-spots-hits.log;selectedoligoscheckedagainstorignalpointers;SPOTSmodifiedoligosrenderedoriginalp21.",
-      "verification": "SPOTS8+ScarTrace8+DNATypewriter6=22localchecks pass;3privatebuilds pass;defaultsourceguard7checked0failed/0exemptions/1unassembledsourceprimerinventory;pairing0problems;scopedchemistry0established40unresolved0contradictory;3in_progressreviewrecords valid. SPOTSactualblockerstrandretains3primeinverteddTmodificationandvisiblephysicalnotation. ScarTraceTable2componentsremainoneunassembledprimerreagent;independentsourcetranscriptioncheckcoverscomponentswithoutjoining. Checks establishselectedtranscription/orderfacts,notcompletechemistry/sourcecoverage."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch19",
-      "reviewer": "unlinked_root",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Published SI operational authority plus explicitly qualified associated AM; no source acquisition or new rendered oligo review.",
-      "locations": "MOESM1text669–691,920–1107,1107–1170; AMidentity1–3/Methods84–102.",
-      "findings": "Physical contributor/operation roles corrected, qPCR separated, fresh amplification additive and actual AmpMix allocations explicit; no retained-old-primer dose substituted for fresh addition. Unknown Visium reactions are MAGIC interfaces. Literal inventory replaces graph enumeration; original whole-library/source obligation retained.",
-      "deferred": [
-        "Exact historical Visium guide/revision and complete RT/GEX/internal-kit producers.",
-        "Whole capture/antibody-conjugate polymers, full product/end/index/read geometry; independent absence gate not undertaken."
-      ],
-      "oligo_scraper": "/tmp/unlinked19-spots-scraper.log completed204hits/2files; no new whole oligo adopted by scraping.",
-      "verification": "8focusedPASS/private render/pairing0; original unassembled remains uncovered. No source-absence claim or finished marker."
-    },
-    {
-      "round": "molecular-audit-660",
-      "reviewer": "plac_repair",
-      "date": "2026-12-03",
-      "documents": 2,
-      "locations": "Version-of-record publisher Extended Data Fig. 2 panels a–d; published MOESM1 Supplementary Note 2 Library Preparation Workflow lines 1065–1169 and oligo table lines 1248–1294. Required bundle oligo scraper run.",
-      "findings": "Carries the representative precursor region order from the ADT-enriched 0.6× SPRI supernatant through the two 1.9× workups. The second cleanup directly receives first bead resuspension and yields bead-cleared PCR eluate. Declares the indexing PCR with source primers and Amp Mix catalyst, limited binding geometry, and separate analytical allocation after final cleanup.",
-      "deferred": [
-        "Exact listed historical Visium guide revision and capture/second strand/GEX recipes; actual ADT primer footprint and full readout geometry."
-      ],
-      "scope": "Ordinary mammalian spatial transcriptomic/protein library only; no public reads or accepted absence claim.",
-      "verification": "Private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
-    },
-    {
-      "round": "post-4620",
-      "reviewer": "checkpoint_4620_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Associated PMC10272089 Methods sequencing and Spatial analysis, lines 110 and 122–126",
-      "findings": "Give the GEX and ADT outputs their reported analytical context. Spatial RNA counts pair read alignment with histology. Tumor ADT association uses the authored antibody barcode table and the Visium spatial whitelist.",
-      "deferred": [
-        "Exact historical Visium guide revision, acquired cycle and index layouts, native paired primer occupancy and any final applicability limit on the associated Methods"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "11 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-4740",
-      "reviewer": "checkpoint_4740_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Associated SPOTS Methods 2.2, 4.2 and 4.3 references; CG000239 Rev A matching sections, Appendix schematic and printed sequencing-run table",
-      "findings": "Add the early vendor comparator whose step numbers match the study references for RT, cDNA amplification and SPRI cleanup. It describes the dual-index GEX read layout for its own guide. SPOTS keeps the ADT-enriched supernatant that standard GEX does not use and applies separate ADT PCR, so that acquisition table cannot assign ADT runs or prove the exact study revision.",
-      "deferred": [
-        "Study-written Visium guide edition and actual GEX and ADT masks and occupied contacts; publisher final Methods beyond retrieved figure and supplement."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-4960",
-      "reviewer": "checkpoint_4960_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
-      "findings": "The early Visium comparator explicitly uses KK4600 with separate PN 2000089 primers for cycle selection and prints both orders. Both oligos pair on the representative GEX duplex. The actual released GEX and ADT assay population and historical study revision remain open.",
-      "deferred": [
-        "Establish the exact Visium guide edition and native analytical precursor and primer occupancy."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "2026-12-06-source-curation-5560",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Associated manuscript PMC10272089 Methods 108–110; published Supplementary Note 2, SPOTS MOESM1 text 1067–1077; direct VOR checked for access.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
-      "findings": "Corrected both graph acquisition explanations to qualify the tissue/instrument assignments as associated-manuscript evidence. The published supplement verifies transfer of the bead-bound RNA fraction into the Visium library route.",
-      "deferred": [
-        "Publisher VOR Methods comparison and exact chosen sequencing cycles and Visium revision."
-      ],
-      "verification": "11 local tests and source review schema passed."
-    },
-    {
-      "round": "5980",
-      "reviewer": "bounded-source-check",
-      "date": "2026-12-06",
-      "documents": 1,
-      "locations": "Published Nature Biotechnology s41587-022-01536-3 preview and associated PMC10272089 scope — Published Fig. 1 source overview and Extended Data Fig. 2a–d descriptions",
-      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
-      "findings": "The publisher preview confirms a distinct GEX and ADT output after cDNA amplification and depicts the capture primer domains. It does not expose the detailed operational Methods. This scoped check does not establish exact Visium guide or study primer assembly.",
-      "deferred": [
-        "Accessible full version-of-record procedural Methods, study cDNA contacts, exact run assignment and linked chemistry."
-      ],
-      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
-      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
-    },
-    {
-      "round": "6460",
-      "reviewer": "checkpoint_6460_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining SPOTS published Supplementary Note 2, cDNA amplification MOESM1 PDF lines 1040–1053; previously scoped Visium PN 2000089 comparator.",
-      "findings": "Expose the conditional GEX primer footprint on the production amplification, whose source stock part number matches the Visium comparison. Preserve the actual retained mixed substrate and the distinction from the analytical aliquot.",
-      "deferred": [
-        "Actual capture arms in the mixed preparation, ADT contact and occupied production sites."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "11 focused checks, private build and contact verification"
-    },
-    {
-      "round": "15340",
-      "reviewer": "checkpoint_15340_source_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077, FB antibody library amplification 1111 onward and RPI_B1 index table 1280–1284. Official archive experiment records SRX14429858 and SRX14429860.",
-      "oligo_scraper": "Bundle scraper run. Primer and index text verified in the publisher supplement.",
-      "scope": "Native mouse spleen replicate 1 RNA and antibody-tag preparation, shared amplification and fractionation, and matched deposited reads.",
-      "findings": "The two amplified product classes are shown as separate molecular groups before SPRI enrichment. SRR18292191 and SRR18292175 each deposit fixed 28- and 90-base reads and list NextSeq 500. The ADT original FASTQ filenames carry GTAATCTT, matching the printed RPI_B1 index-read sequence. Conditional ADT read assignments and measured archive lengths are distinguished.",
-      "deferred": [
-        "Exact historical Visium guide revision, native capture and selected PCR contact geometry, and instrument cycle mask. No raw reads were sampled."
-      ],
-      "verification": "19 native checks, private first-reading gates, source review, source oligo guard and pairing lint."
-    },
-    {
-      "round": "16660",
-      "reviewer": "round16660_spatial",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Ordinary mouse spleen replicate 1 GEX and ADT libraries, with the ADT-enriched supernatant as the primary molecular route.",
-      "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077 and RPI_B1 table lines 1280–1284. Publisher VOR landing page and preview checked for identity and access. Existing version-qualified NIHMS and matched SRX14429858 and SRX14429860 observations retained.",
-      "oligo_scraper": "Defining published bundle searched. Native guards verify the published modified oligos and source index.",
-      "findings": "The shared amplification graph declares the nucleotide supply separately from its primers and FB additive. The compact readout tables pair the 28- and 90-base stored mate lengths with separately qualified GEX and ADT roles.",
-      "deferred": [
-        "The complete VOR body remains unavailable after publisher and institutional checks. Native capture and PCR footprints, original instrument cycle masks and full library assembly remain open. No raw reads sampled."
-      ],
-      "verification": "19 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Directly linked chemistry original identities and actual unreviewedtargets kept explicit;not absence evidence."
+ "dir": "spots__10.1038+s41587-022-01536-3",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "published_article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/user_spots_s41587-022-01536-3.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Methods: SPOTS protocol, antibodies, fluorophore conjugation, pre-SPOTS QC, solutions, SPOTS (fixation through ADT indexing PCR and sequencing), poly(T) blocker titration, Visium comparison (.txt lines 1484–1625); Extended Data Fig. 2 legend (lines 1975–1992).",
+   "original": "https://www.nature.com/articles/s41587-022-01536-3.pdf",
+   "source_version": "Version of record, Nature Biotechnology 41, 788–793 (2023); publisher PDF downloaded interactively by the user 2026-12-21 (MANIFEST user_ row, md5 56d29f5be9dac3af18fdaa61339c79c0)",
+   "pass_1": {
+    "reviewer": "moredocs5_reader",
+    "date": "2026-12-21",
+    "locations": ".txt lines 1484–1625, 1975–1992",
+    "finding": "Main Methods delegate the point-by-point workflow to Supplementary Note 2 and the 10x Visium Gene Expression protocol from step 2.2 (revision not named). Only deviations: FB additive primer at second strand (step 3.0) and cDNA amplification (step 4.2), given as 8.8 µl of 100 µM and 4 µl of 0.2 µM, which conflicts with Supplementary Note 2 (2 µl and 1 µl) and agrees with the accepted manuscript; retained 4.3 supernatant; two 1.9× SPRI (130/95 µl), 45 µl elution; ADT PCR with SI-PCR and TruSeq Small RNA RPI primers, 10 cycles (SI: ~6–10); NextSeq 500 (spleen) or NovaSeq 6000 (breast cancer). Staining/blocking recipes printed in full (ref. 17 adaptation not needed for the recipe)."
+   }
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "published_protocol",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.",
+   "pass_1": {
+    "reviewer": "bounded-precursor-source-check-5700",
+    "date": "2026-12-06",
+    "locations": "Published MOESM1 library preparation workflow, lines 1162–1170 of text conversion",
+    "finding": "The antibody-derived library is recovered before quantification. The procedure offers multiple standard quantification methods without establishing which method or combination was used on a selected library."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5800",
+    "date": "2026-12-06",
+    "locations": "Original Supplementary Note 2 FB Antibody Sequencing Library Amplification, MOESM1 text lines 1112–1150",
+    "finding": "The recovered ADT fraction is the indexing template. SI-PCR and RPIx are added independently alongside one named amp mix, and a range of approximately 6–10 cycles is given."
+   }
+  },
+  {
+   "id": "antibody_table",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM3_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context."
+  },
+  {
+   "id": "accepted_article",
+   "role": "other",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_PMC10272089.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established."
+  },
+  {
+   "id": "visium_cg000239_revb",
+   "role": "vendor",
+   "locator": "https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "10x Visium Spatial Gene Expression Reagent Kits User Guide CG000239 Rev B, historical comparator; study revision unverified",
+   "pass_1": {
+    "reviewer": "checkpoint_2680_source_reader",
+    "date": "2026-12-05",
+    "locations": "CG000239 Rev B §§4.3–4.4 and 5.1–5.7, printed pp. 50–61; Sequencing p. 63. Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection, MOESM1 text lines 1067–1077.",
+    "finding": "The supplement retains the GEX beads from the original split and delegates continuation to §4.3. The guide supports wash and cDNA elution from those beads, cDNA allocation, combined fragmentation/end repair/dA-tailing, two-stage size selection, adapter ligation, cleanup, index PCR and two-stage recovery before QC. The model uses the guide conditionally and does not import the guide sample index members or run cycles."
+   },
+   "inspection_scope": "Printed p. 75 Appendix, steps 2.2, 3.1 and 4.2, and prior scoped §§3.1–3.2 and 4.3–5.7. The published SPOTS supplement identifies the Visium handoff and FB exception but leaves the guide revision unassigned. Rev B gives the comparator slide primer/TSO, second-strand primer 2000217 and GEX duplex. The actual study occupancy is unresolved."
+  },
+  {
+   "id": "prjna814678_runinfo",
+   "role": "other",
+   "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA814678",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NCBI RunInfo for PRJNA814678 checkpoint 3740",
+   "pass_1": {
+    "reviewer": "checkpoint_3740_source_reader",
+    "date": "2026-12-06",
+    "locations": "LibraryName, Experiment, Model, LibraryLayout and avgLength columns matched to GSE198353 Sample titles",
+    "finding": "The six GEX/ADT sample groups match the two tissues. All 36 runs are paired. Group mean bases per spot do not establish cycle masks."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "visium_cg000239_reva",
+   "role": "vendor",
+   "locator": "https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "10x Genomics CG000239 Rev A, original vendor PDF verified against external Visium cache manifest",
+   "inspection_scope": "Associated SPOTS Methods 2.2, 4.2 and 4.3 references; CG000239 Rev A matching sections, Appendix schematic and printed sequencing-run table. Add the early vendor comparator whose step numbers match the study references for RT, cDNA amplification and SPRI cleanup. It describes the dual-index GEX read layout for its own guide. SPOTS keeps the ADT-enriched supernatant that standard GEX does not use and applies separate ADT PCR, so that acquisition table cannot assign ADT runs or prove the exact study revision.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "kapa_kr0389_v1016_visium",
+   "role": "vendor",
+   "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_18567.pdf",
+   "source_version": "KAPA KR0389 v10.16, October 2016, Universal master mix",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "biolegend_100569",
+   "role": "vendor",
+   "locator": "https://fo-biolegend-sbx1.mydwsite.com/en-dk/products/totalseq-a0001-anti-mouse-cd4-antibody-16176?displayInline=true&filename=TotalSeq%E2%84%A2-A0001+anti-mouse+CD4+Antibody.pdf&leftRightMargin=15&pdf=true&topBottomMargin=15&v=20260602125553",
+   "source_version": "BioLegend TotalSeq-A0001 mouse CD4 RM4-5, catalogue 100569, printed revision July 13, 2018.",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_11720_source_reader",
+    "date": "2026-12-07",
+    "locations": "Product identity table and Additional Product Notes, paired against the mouse CD4 entry in published SPOTS MOESM3.",
+    "finding": "The same catalogue number and clone establish the CD4 barcode and flanking PCR handle for the modeled source reagent. The RPI_B1 common 3′ arm matches a copy of that handle. The study capture junction, lot and selected index remain unassigned."
+   }
+  },
+  {
+   "id": "cg000330_reva_for_spots",
+   "role": "vendor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/10x-chromium-single-cell-5-vdj/scg_CG000330_ChromiumNextGEMSingleCell5_v2_CellSurfaceProtein_RevA.pdf",
+   "discovered_from": "visium_cg000239_reva",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Appendix Protocol Step 5.5: TT Set A primer family and product line, compared with the Visium print."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-11",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Source-local operational graphs and selected molecular interfaces;private partial models,no source-absence acceptance.",
+   "locations": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.; PublishedSupplementaryTable1:CD4RM4-5 identity AACAAGACCCTTGAG;panelclone/barcode context.; Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established.",
+   "findings": "🟢 The published SI is the operational authority here. This route represents the optional buffer exchange recommended for panels over20 antibodies. After fixation,blocking,saponin permeabilization and90min antibody staining,the slide is washed and imaged; tissue-removal enzyme/SDS permeabilization and SSC washes precede the historical Visium reverse-transcription handoff. Whole capture probes,antibody-conjugated polymers and historical guide recipe are unassembled.\n\n🟢 Published SI adds2µl100µM FB additive primer to second-strand synthesis (77µl total),then1µl0.2µM to cDNA amplification (102µl total). The accepted manuscript instead gives8.8µl and4µl. These are different source versions,not an established publication error;the model uses the published SI without merging values. qPCR cycle determination is an analytical allocation,not all cDNA consumed before amplification.\n\n🟢 A0.6xSPRI selection retains both fractions: RNA-derived cDNA enriched on beads;ADT-enriched supernatant retained. The latter undergoes two1.9xSPRI cleanups (130µl then95µl reagent),ethanol washes and45µl elution;SI-PCR/RPI PCR6–10cycles;final1xSPRI cleanup/30µl elution. GEX continues through the historical Visium library procedure,whose detailed original remains unread.\n\n🟢 Published oligos verbatim: dT25block `TTTTTTTTTTTTTTTTTTTTTTT*T*T*/3InvdT/`;FB additive `CCTTGGCACCCGAGAATT*C*C*A`;SI-PCR `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC`;RPI_B1 `CAAGCAGAAGACGGCATACGAGAT AAGATTAC GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. Its table Index field is `GTAATCTT`,distinct from the printed primer orientation. No sequencer orientation inference is made. The inverted terminaldT and phosphorothioates belong to the physical oligos;PCR copies do not inherit their backbone modifications.\n\n🟢 CD4 antibody barcode example is `AACAAGACCCTTGAG`;this inventory is not the full conjugated oligo. Spatial barcode,UMI,antibody identity and sample index have distinct meanings. Source reports GEX/ADT NextSeq500 (spleen) orNovaSeq6000 (breast cancer);exact run cycles/read-primer binding unassembled.\n\nComponent ancestry: the published SI explicitly continues Visium Spatial Gene Expression UserGuide with local modifications;matching endpoint does not establish all source recipes. Staining/blocking adapted from source reference17 in accepted Methods;predecessor recipe not read. No automatic CITE-seq/DBiT recipe inheritance.",
+   "deferred": [
     "Historical Visium Spatial Gene Expression User Guide exact cited revision and complete downstream GEX recipe",
     "Final published main Methods and applicability of accepted-manuscript-only values",
     "Whole capture/ADT polymers,all identifier widths/placements and read-primer geometry",
     "Remaining SI/linked source review and independent absence-audit passes"
-  ],
-  "antibody_pre_pcr_recovery_review": {
-    "locator": "Published MOESM1 Supplementary Note 2, Antibody-product cleanup, extracted lines 1091–1111",
-    "finding": "The second SPRI round passes a retained, washed bead pellet into separate water elution, magnetic clarification and transfer. Only the bead-cleared eluate enters ADT indexing PCR. Associated PMC10272089 Methods line 110 confirms the 45 µl elution endpoint.",
-    "remaining": "The native Visium revision, actual occupied primer sites and complete read geometry retain the unassembled gate."
+   ],
+   "oligo_scraper": "/tmp/round11-spots-hits.log;selectedoligoscheckedagainstorignalpointers;SPOTSmodifiedoligosrenderedoriginalp21.",
+   "verification": "SPOTS8+ScarTrace8+DNATypewriter6=22localchecks pass;3privatebuilds pass;defaultsourceguard7checked0failed/0exemptions/1unassembledsourceprimerinventory;pairing0problems;scopedchemistry0established40unresolved0contradictory;3in_progressreviewrecords valid. SPOTSactualblockerstrandretains3primeinverteddTmodificationandvisiblephysicalnotation. ScarTraceTable2componentsremainoneunassembledprimerreagent;independentsourcetranscriptioncheckcoverscomponentswithoutjoining. Checks establishselectedtranscription/orderfacts,notcompletechemistry/sourcecoverage."
   },
-  "checkpoint_5700_scope": "Reviewed the final native ADT library measurement wording. The VOR route did not resolve during this pass. Exact index acquisition and physical geometry remain open.",
-  "checkpoint_5800_scope": "Added the source PCR program as a condition without assigning the native RPI member or native occupancy."
+  {
+   "round": "2026-10-30-unlinked-pages-batch19",
+   "reviewer": "unlinked_root",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Published SI operational authority plus explicitly qualified associated AM; no source acquisition or new rendered oligo review.",
+   "locations": "MOESM1text669–691,920–1107,1107–1170; AMidentity1–3/Methods84–102.",
+   "findings": "Physical contributor/operation roles corrected, qPCR separated, fresh amplification additive and actual AmpMix allocations explicit; no retained-old-primer dose substituted for fresh addition. Unknown Visium reactions are MAGIC interfaces. Literal inventory replaces graph enumeration; original whole-library/source obligation retained.",
+   "deferred": [
+    "Exact historical Visium guide/revision and complete RT/GEX/internal-kit producers.",
+    "Whole capture/antibody-conjugate polymers, full product/end/index/read geometry; independent absence gate not undertaken."
+   ],
+   "oligo_scraper": "/tmp/unlinked19-spots-scraper.log completed204hits/2files; no new whole oligo adopted by scraping.",
+   "verification": "8focusedPASS/private render/pairing0; original unassembled remains uncovered. No source-absence claim or finished marker."
+  },
+  {
+   "round": "molecular-audit-660",
+   "reviewer": "plac_repair",
+   "date": "2026-12-03",
+   "documents": 2,
+   "locations": "Version-of-record publisher Extended Data Fig. 2 panels a–d; published MOESM1 Supplementary Note 2 Library Preparation Workflow lines 1065–1169 and oligo table lines 1248–1294. Required bundle oligo scraper run.",
+   "findings": "Carries the representative precursor region order from the ADT-enriched 0.6× SPRI supernatant through the two 1.9× workups. The second cleanup directly receives first bead resuspension and yields bead-cleared PCR eluate. Declares the indexing PCR with source primers and Amp Mix catalyst, limited binding geometry, and separate analytical allocation after final cleanup.",
+   "deferred": [
+    "Exact listed historical Visium guide revision and capture/second strand/GEX recipes; actual ADT primer footprint and full readout geometry."
+   ],
+   "scope": "Ordinary mammalian spatial transcriptomic/protein library only; no public reads or accepted absence claim.",
+   "verification": "Private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+  },
+  {
+   "round": "post-4620",
+   "reviewer": "checkpoint_4620_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of the acquisition boundary in the private route.",
+   "locations": "Associated PMC10272089 Methods sequencing and Spatial analysis, lines 110 and 122–126",
+   "findings": "Give the GEX and ADT outputs their reported analytical context. Spatial RNA counts pair read alignment with histology. Tumor ADT association uses the authored antibody barcode table and the Visium spatial whitelist.",
+   "deferred": [
+    "Exact historical Visium guide revision, acquired cycle and index layouts, native paired primer occupancy and any final applicability limit on the associated Methods"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "11 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-4740",
+   "reviewer": "checkpoint_4740_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Associated SPOTS Methods 2.2, 4.2 and 4.3 references; CG000239 Rev A matching sections, Appendix schematic and printed sequencing-run table",
+   "findings": "Add the early vendor comparator whose step numbers match the study references for RT, cDNA amplification and SPRI cleanup. It describes the dual-index GEX read layout for its own guide. SPOTS keeps the ADT-enriched supernatant that standard GEX does not use and applies separate ADT PCR, so that acquisition table cannot assign ADT runs or prove the exact study revision.",
+   "deferred": [
+    "Study-written Visium guide edition and actual GEX and ADT masks and occupied contacts; publisher final Methods beyond retrieved figure and supplement."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-4960",
+   "reviewer": "checkpoint_4960_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
+   "findings": "The early Visium comparator explicitly uses KK4600 with separate PN 2000089 primers for cycle selection and prints both orders. Both oligos pair on the representative GEX duplex. The actual released GEX and ADT assay population and historical study revision remain open.",
+   "deferred": [
+    "Establish the exact Visium guide edition and native analytical precursor and primer occupancy."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "2026-12-06-source-curation-5560",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Associated manuscript PMC10272089 Methods 108–110; published Supplementary Note 2, SPOTS MOESM1 text 1067–1077; direct VOR checked for access.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+   "findings": "Corrected both graph acquisition explanations to qualify the tissue/instrument assignments as associated-manuscript evidence. The published supplement verifies transfer of the bead-bound RNA fraction into the Visium library route.",
+   "deferred": [
+    "Publisher VOR Methods comparison and exact chosen sequencing cycles and Visium revision."
+   ],
+   "verification": "11 local tests and source review schema passed."
+  },
+  {
+   "round": "5980",
+   "reviewer": "bounded-source-check",
+   "date": "2026-12-06",
+   "documents": 1,
+   "locations": "Published Nature Biotechnology s41587-022-01536-3 preview and associated PMC10272089 scope — Published Fig. 1 source overview and Extended Data Fig. 2a–d descriptions",
+   "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+   "findings": "The publisher preview confirms a distinct GEX and ADT output after cDNA amplification and depicts the capture primer domains. It does not expose the detailed operational Methods. This scoped check does not establish exact Visium guide or study primer assembly.",
+   "deferred": [
+    "Accessible full version-of-record procedural Methods, study cDNA contacts, exact run assignment and linked chemistry."
+   ],
+   "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+   "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+  },
+  {
+   "round": "6460",
+   "reviewer": "checkpoint_6460_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+   "locations": "Defining SPOTS published Supplementary Note 2, cDNA amplification MOESM1 PDF lines 1040–1053; previously scoped Visium PN 2000089 comparator.",
+   "findings": "Expose the conditional GEX primer footprint on the production amplification, whose source stock part number matches the Visium comparison. Preserve the actual retained mixed substrate and the distinction from the analytical aliquot.",
+   "deferred": [
+    "Actual capture arms in the mixed preparation, ADT contact and occupied production sites."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "11 focused checks, private build and contact verification"
+  },
+  {
+   "round": "15340",
+   "reviewer": "checkpoint_15340_source_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077, FB antibody library amplification 1111 onward and RPI_B1 index table 1280–1284. Official archive experiment records SRX14429858 and SRX14429860.",
+   "oligo_scraper": "Bundle scraper run. Primer and index text verified in the publisher supplement.",
+   "scope": "Native mouse spleen replicate 1 RNA and antibody-tag preparation, shared amplification and fractionation, and matched deposited reads.",
+   "findings": "The two amplified product classes are shown as separate molecular groups before SPRI enrichment. SRR18292191 and SRR18292175 each deposit fixed 28- and 90-base reads and list NextSeq 500. The ADT original FASTQ filenames carry GTAATCTT, matching the printed RPI_B1 index-read sequence. Conditional ADT read assignments and measured archive lengths are distinguished.",
+   "deferred": [
+    "Exact historical Visium guide revision, native capture and selected PCR contact geometry, and instrument cycle mask. No raw reads were sampled."
+   ],
+   "verification": "19 native checks, private first-reading gates, source review, source oligo guard and pairing lint."
+  },
+  {
+   "round": "16660",
+   "reviewer": "round16660_spatial",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Ordinary mouse spleen replicate 1 GEX and ADT libraries, with the ADT-enriched supernatant as the primary molecular route.",
+   "locations": "Published MOESM1 Supplementary Note 2, cDNA amplification and size selection lines 1034–1077 and RPI_B1 table lines 1280–1284. Publisher VOR landing page and preview checked for identity and access. Existing version-qualified NIHMS and matched SRX14429858 and SRX14429860 observations retained.",
+   "oligo_scraper": "Defining published bundle searched. Native guards verify the published modified oligos and source index.",
+   "findings": "The shared amplification graph declares the nucleotide supply separately from its primers and FB additive. The compact readout tables pair the 28- and 90-base stored mate lengths with separately qualified GEX and ADT roles.",
+   "deferred": [
+    "The complete VOR body remains unavailable after publisher and institutional checks. Native capture and PCR footprints, original instrument cycle masks and full library assembly remain open. No raw reads sampled."
+   ],
+   "verification": "19 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled-protocol-repair",
+   "date": "2026-12-20",
+   "documents": 2,
+   "scope": "Discharge 'unassembled' hold",
+   "locations": "https://www.nature.com/articles/s41587-022-01536-3 (HTML: Methods not served, subscription page); Europe PMC DOI search (PMC10272089 accepted manuscript only, not OA VOR).",
+   "findings": "Published main Methods still unavailable from this host; the accepted manuscript differs from the published SI in additive-primer volumes, so it cannot stand in for the VOR. The Visium guide revision and Visium/TotalSeq-A polymers could be drawn as inferred standard vendor chemistry under the 2026-12-20 rule, but the hold stays because the defining published Methods are unread.",
+   "deferred": [
+    "Published Nature Biotechnology main Methods (needs interactive institutional browser download)."
+   ],
+   "verification": "require_publishable() still fails on the hold; no graph change."
+  },
+  {
+   "round": "2026-12-21-user-docs-moredocs5",
+   "reviewer": "moredocs5_reader",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Read the user-supplied version-of-record article and supplements; replace accepted-manuscript attributions",
+   "locations": "user_spots_s41587-022-01536-3.pdf.txt lines 1484–1625, 1975–1992; user MOESM1/MOESM3 md5-identical to the Springer copies; MOESM1 Supplementary Note 2 lines 1030–1150 re-checked for the additive amounts and ADT PCR cycles",
+   "findings": "Published main Methods give FB additive 8.8 µl/4 µl versus Supplementary Note 2 2 µl/1 µl: declared SourceDiscrepancy. ADT PCR 10 cycles (SI ~6–10). Visium revision not named. No new oligo.",
+   "deferred": [
+    "Model work: Visium cDNA primer and GEX index primer declarations (Rev B appendix / 10x index tables), GEX adapter ends, primer-derived readouts, page reorder"
+   ],
+   "oligo_scraper": "scrape_primers.py rerun on user_spots_s41587-022-01536-3.pdf.txt: no oligo sequences in the main article."
+  },
+  {
+   "round": "2026-12-21-rebuild-03",
+   "reviewer": "rebuild-03",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Discharged the unassembled hold: Visium cDNA primers, GEX adapter ends, GEX index primers, primer-derived readouts, page order.",
+   "locations": "CG000239 Rev A (on disk under 10x-visium-spatial-gene-expression), Appendix Oligonucleotide Sequences, Protocol Steps 2.2, 3.1, 4.2, 5.3 and 5.5 and Step 7 (Read 1 28, Read 2 90); CG000330 Rev A Appendix Step 5.5 (for the printed-product comparison); published SI Supplementary Note 2 (RPIx, SI-PCR, read layout).",
+   "findings": "Visium cDNA Primers PN-2000089 are the Partial Read 1 forward primer and the Partial TSO reverse primer (22 bases each); the Partial TSO primer pairs to the copied TSO end of the released GEX first strand. Adaptor Oligos PN-2000094 (Read 2 adaptor, A-tailed fragments, cohesive 3 prime T) and Dual Index TT Set A primers give P5-i5-Read 1-spot barcode-UMI-poly(dT)VN-insert-A-Read 2 arm-i7-P7; drawn as inferred standard 10x chemistry. ADT library: SI-PCR plus RPIx primers on the TotalSeq-A product, TruSeq Read 1 lands; the deposit stores a 90-base Read 2 but no primer is named, so the RPIx 3 prime arm is drawn as a labelled candidate with Read 2 unassigned. Guide print inconsistencies (i5 primer or adaptor lines versus product lines) are declared as a SourceDiscrepancy. The Visium Rev B guide named by earlier notes is not on disk; Rev A and Rev F are, and the standard chemistry does not need the exact revision.",
+   "deferred": [
+    "Study Read 2 primer for the ADT run; exact Visium guide revision (not required for standard chemistry)."
+   ],
+   "oligo_scraper": "Sequences transcribed from the Rev A text twin and checked against the CG000330 appendix; selftest_source_oligos passes.",
+   "verification": "tools/protocol.py test/audit pass; page builds with data-protocol-complete; ends gate, pairing lint and PCR primer audit pass."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Directly linked chemistry original identities and actual unreviewedtargets kept explicit;not absence evidence."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Visium cDNA Primers (PN 2000089) and Visium GEX index primers (Single Index Kit T Set A / Dual Index Kit TT Set A) sequences: drawable as inferred standard 10x chemistry from the Rev B guide appendix or 10x index tables; model work, not a missing paper."
+ ],
+ "antibody_pre_pcr_recovery_review": {
+  "locator": "Published MOESM1 Supplementary Note 2, Antibody-product cleanup, extracted lines 1091–1111",
+  "finding": "The second SPRI round passes a retained, washed bead pellet into separate water elution, magnetic clarification and transfer. Only the bead-cleared eluate enters ADT indexing PCR. Associated PMC10272089 Methods line 110 confirms the 45 µl elution endpoint.",
+  "remaining": "The native Visium revision, actual occupied primer sites and complete read geometry retain the unassembled gate."
+ },
+ "checkpoint_5700_scope": "Reviewed the final native ADT library measurement wording. The VOR route did not resolve during this pass. Exact index acquisition and physical geometry remain open.",
+ "checkpoint_5800_scope": "Added the source PCR program as a condition without assigning the native RPI member or native occupancy.",
+ "open_questions": [
+  "FB additive amounts: published main Methods 8.8 µl 100 µM / 4 µl 0.2 µM vs published Supplementary Note 2 2 µl / 1 µl (declared SourceDiscrepancy; model follows the SI).",
+  "Exact Visium guide revision not named (Rev B used as inferred comparator under the 2026-12-20 standard-chemistry rule).",
+  "PCR primer sequence declarations for cDNA amplification and GEX index PCR, GEX adapter-end geometry, and primer-derived read layouts are not yet modelled; page also places the readout before the workflow."
+ ],
+ "conclusion": "2026-12-21: version-of-record main Methods read (user-supplied publisher PDF); the missing-paper blocker is cleared. New published discrepancy declared (FB additive amounts, main vs Supplementary Note 2). The 'unassembled' graph hold stays for model work: PCR primer declarations (amplify, gex_index_pcr), GEX adapter ends, SequencingReadout with primer-derived reads, and the page order (readout after workflow). No absence claim."
 }

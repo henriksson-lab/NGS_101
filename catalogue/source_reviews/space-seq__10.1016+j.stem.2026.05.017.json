@@ -17,7 +17,7 @@
       "original": "https://doi.org/10.1016/j.stem.2026.05.017",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Finalpublishedbody/versionidentityneeded;availableoriginalisassociatedauthorMS. Finalbodyunretrievednotassumedunpublished;associated-MSattachmentsactualgates,notallpublicationversionsinspected.",
+      "reason": "Not on disk. The PMC copy is the author manuscript, which does not substitute for the paywalled version of record (user decision 2026-12-20). Automated Elsevier routes are blocked or challenge-prone; requires a user/institutional download. Listed in the wave-4 download list.",
       "pass_1": {
         "reviewer": "coordinator_round28",
         "date": "2026-10-30",
@@ -48,8 +48,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13401910/bin/NIHMS2190436-supplement-Table_S1.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13401910/bin/NIHMS2190436-supplement-Table_S1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "ActualidentifiedsourceTableS1primers/splintorSupplementaryFigures;PMCdownloadgated/notCloudTDMobject. Finalbodyunretrievednotassumedunpublished;associated-MSattachmentsactualgates,notallpublicationversionsinspected.",
+      "relevance": "not_relevant",
+      "reason": "Superseded: author-manuscript primer table. The published primer workbook (mmc3.xlsx, \"Supplemental Table 2: Primer sequences used in this study\") is on disk and read as published_primer_workbook; published version first.",
       "pass_1": {
         "reviewer": "coordinator_round28",
         "date": "2026-10-30",
@@ -74,7 +74,7 @@
       "source_version": "Associated manuscript of the cited 2021 Slide-seqV2 original, NIHMS1751017",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Slide-seqV2 library preparation, Second Strand Synthesis, Library Amplification, and PCR cleanup and Nextera Tagmentation, lines 394\u2013465. The SPACE-seq native transcriptome route explicitly delegates the preparation to this source. SPACE-seq reports its own acquisition and does not inherit the predecessor sequencing settings.",
+      "inspection_scope": "Slide-seqV2 library preparation, Second Strand Synthesis, Library Amplification, and PCR cleanup and Nextera Tagmentation, lines 394–465. The SPACE-seq native transcriptome route explicitly delegates the preparation to this source. SPACE-seq reports its own acquisition and does not inherit the predecessor sequencing settings.",
       "pass_1": null,
       "pass_2": null
     }
@@ -138,6 +138,19 @@
         "Final body applicability, exact host UMI boundary, intact oligo and sample-index assignments, and occupied adapter and PCR contacts remain open. Host transcriptome is linked to Single Cell Portal at study level and the named GEO series is for the separate lineage datasets. No matching host run mask verified or reads sampled."
       ],
       "verification": "22 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 50 source and run-inventory findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage of unavailable sources",
+      "locations": "MANIFEST.tsv; mmc2.xlsx (DEG table) and mmc3.xlsx (published primer table) headers; NIHMS2190436 manual rows",
+      "findings": "NIHMS Table S1 superseded by published mmc3. Published article body (version of record) and published supplementary figures (mmc1, manual row) remain needed and not on disk. Graph also lacks source-inventory items for many steps. Protocol stays disabled.",
+      "deferred": [
+        "https://doi.org/10.1016/j.stem.2026.05.017 (version of record)",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S1934590926002274-mmc1.xlsx (published supplementary item; manual row)"
+      ]
     }
   ],
   "linked_information": {

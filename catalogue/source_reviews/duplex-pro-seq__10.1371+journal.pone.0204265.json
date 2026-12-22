@@ -1,6 +1,6 @@
 {
   "dir": "duplex-pro-seq__10.1371+journal.pone.0204265",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_main",
@@ -9,8 +9,13 @@
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6168144/",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published PLoSONE2018 PMC6168144 main Results70–99/Methods194–226 and S2Fig caption284–286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.",
-      "pass_1": null,
+      "source_version": "Published PLOS ONE 2018 PMC6168144 (PMC Cloud JATS and PDF); Results 70–99, Materials and methods 194–240, Supporting information captions 242–305.",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Results 70–99; Materials and methods 194–240 (DNA isolation, Targeted Pro-Seq library workflow, Pro-Seq panels, DNA sequencing, Data processing); supporting captions 242–305.",
+        "finding": "Printed universal reverse and PEG-linked primer orders; gene-specific primers named with concentrations but no sequence; custom Read 1/index/Read 2 primers named with loading but no sequence; read lengths set per panel; droplet count printed as 8,000,0000."
+      },
       "pass_2": null
     },
     {
@@ -20,8 +25,13 @@
       "original": "https://journals.plos.org/plosone/article/file?type=supplementary&id=10.1371/journal.pone.0204265.s001",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published workbook header inspected administratively; no full chemistry/irrelevance audit; counts toward cap",
-      "pass_1": null,
+      "source_version": "Published PLOS ONE supplementary workbook, read in full.",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole sheet",
+        "finding": "S1 Table: ten amplicons with gene, exon and GRCh38 coordinates; no primer sequence."
+      },
       "pass_2": null
     },
     {
@@ -31,8 +41,13 @@
       "original": "https://journals.plos.org/plosone/article/file?type=supplementary&id=10.1371/journal.pone.0204265.s002",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published workbook header inspected administratively; no full chemistry/irrelevance audit; counts toward cap",
-      "pass_1": null,
+      "source_version": "Published PLOS ONE supplementary workbook, read in full.",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole sheet",
+        "finding": "S2 Table: expected versus measured allele frequency; no chemistry."
+      },
       "pass_2": null
     },
     {
@@ -42,30 +57,122 @@
       "original": "https://journals.plos.org/plosone/article/file?type=supplementary&id=10.1371/journal.pone.0204265.s003",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published workbook header inspected administratively; no full chemistry/irrelevance audit; counts toward cap",
-      "pass_1": null,
+      "source_version": "Published PLOS ONE supplementary workbook, read in full.",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole sheet",
+        "finding": "S3 Table: detection-threshold frequencies; no chemistry."
+      },
       "pass_2": null
     },
     {
       "id": "published_s2figure",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6168144/bin/pone.0204265.s005.tif",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6168144/bin/pone.0204265.s005.tif",
-      "availability": "unavailable",
-      "reason": "Standard source fetcher returned gated PMC download; original TIFF not inspected.",
+      "locator": "/husky/henriksson/NGS101_papers/sources/duplex-pro-seq__10.1371+journal.pone.0204265/pone.0204265.s005.tif",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6168144.1/pone.0204265.s005.tif",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Published S2Fig PCR/sequencing architecture; caption in already-read main only",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole figure",
+        "finding": "Two forward primers per amplicon with different linking regions; PEG-linked universal arms (P5 + linking region); universal reverse with P7; final product brackets custom Index 1 and Index 2 primers on the two linking regions and the custom Read 2 primer on the universal-reverse region. No bases, no arm-to-index assignment."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_s1figure",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/duplex-pro-seq__10.1371+journal.pone.0204265/pone.0204265.s004.tif",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6168144.1/pone.0204265.s004.tif",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published S1 Fig TIFF",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole figure",
+        "finding": "Whole-genome Pro-Seq: A-tailed template, PEG-looped ligation adapters, strand-displacing extension. Separate route without reported data; excluded from the targeted model."
+      },
+      "pass_2": null,
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "published_s3figure",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/duplex-pro-seq__10.1371+journal.pone.0204265/pone.0204265.s006.tif",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6168144.1/pone.0204265.s006.tif",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published S3 Fig TIFF",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Whole figure",
+        "finding": "Analysis pipeline: BWA alignment, doubly-seeded cluster selection, masking, pileup; indels by merging Read 1 and Read 2. Computational only."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_s4figure",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6168144/bin/pone.0204265.s007.tif",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Caption (main 302–305) identifies characteristic mutation pileups, an analysis output with no library chemistry.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "preprint_163444v1",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/duplex-pro-seq__10.1371+journal.pone.0204265/163444_v1.full.pdf.txt",
+      "original": "https://www.biorxiv.org/content/10.1101/163444v1.full.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "bioRxiv 163444v1, posted 2017-07-14",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "Title, authors, Methods (droplet, sequencing)",
+        "finding": "Identity and supersession checked: same authors and title, same Methods text including 8,000,0000; scraper finds no additional oligo. Not used for chemistry."
+      },
+      "pass_2": null,
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source.",
+      "role_detail": "superseded preprint"
+    },
+    {
+      "id": "biostudies_runs",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/reads/duplex-pro-seq__10.1371+journal.pone.0204265/",
+      "original": "https://www.ebi.ac.uk/biostudies/studies/S-BSST191",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "S-BSST191 manifest; runs 170515_M01171_0134 (MA1), 170519_M01974_0535 (MC1), 170526_M01171_0141 (LB1)",
+      "pass_1": {
+        "reviewer": "disabled-hold-review",
+        "date": "2026-12-20",
+        "locations": "RunInfo.xml, runParameters.xml, SampleSheet.csv of three runs; first 20,000 Undetermined R1/I1/I2/R2 records of MA1 and first 1,000 R1/R2 of MC1 and LB1 (tools/sample_biostudies_runs.py).",
+        "finding": "Cycles 71/86/86/82 in all three runs, index read 2 before Read 2. Reads start in target bases next to the linking and universal-reverse regions; Read 2 runs through each printed linking tail directly into the P5 complement. Custom primer 5′ extents and arm-to-index assignment remain open."
+      },
+      "pass_2": null,
+      "role_detail": "read deposit"
     }
   ],
   "linked_information": {
-    "result": "blocked",
-    "pass_1": null,
+    "result": "enumerated",
+    "pass_1": {
+      "reviewer": "disabled-hold-review",
+      "date": "2026-12-20",
+      "locations": "All published supplements (S1–S3 Tables, S1–S3 Fig TIFFs, S4 caption), superseded preprint identity, BioStudies deposit.",
+      "finding": "No predecessor library protocol is cited; vendor reagents contribute no sequence; standard Illumina P5/P7/Read 1 by the 2026-12-20 rule. No missing-information absence claim is made; unprinted primer sequences are shown as placeholders."
+    },
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive published preparation; private partial graph. No full-source, missing-information or public-promotion claim. Actual needed original architecture/oligo supplement has a recorded access barrier; source-positive selected preparation remains counted, no absence claim.",
+  "conclusion": "Selected targeted droplet route modelled from the published article, all published supplements and deposited run evidence. Gene-specific and custom sequencing-primer sequences are not printed and stay as placeholders; no confirmed-absence claim. Published droplet-count typography registered.",
   "bounded_checks": [
     {
       "round": "post-7660",
@@ -150,6 +257,20 @@
       ],
       "verification": "13 native checks, private build, structured readout ahead of 3 open steps, visible sequence present and 0 pairing findings. Graph findings fell from 10 to 1.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "disabled-hold-2026-12-20",
+      "reviewer": "disabled-hold-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the pending primer-geometry/source-scope hold.",
+      "locations": "PMC6168144 main and supplements; S1/S3 Fig TIFFs fetched via extra_sources PMC Cloud rows; BioStudies S-BSST191 run folders by range request.",
+      "oligo_scraper": "Rerun on the whole bundle including the preprint; only the three printed universal orders.",
+      "findings": "Hold split into gene_specific_primers (modelled at pcr, placeholders; PCR primer exception), sequencing_primer_contacts (modelled at submit_miseq with observed cycles), linked_vendor_originals (not applicable), whole_genome_route (excluded). Arm-to-index mark corrected to an unassigned custom-primer region.",
+      "deferred": [
+        "Custom primer 5′ extents and Index 1/Index 2 arm assignment (not printed; reads cannot distinguish)."
+      ],
+      "verification": "13 native checks including a deposited-read junction check, protocol audit 0 findings, pairing 0, PCR primer audit explicit exception, ends gate pass, flow screen no findings."
     }
   ],
   "independent_implementation_review": {

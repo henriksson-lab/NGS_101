@@ -29,7 +29,15 @@
         "date": "2026-10-28",
         "locations": "Manifest author-manuscript status; Results mechanism, library construction Methods lines105-109, sequencing111-121, analysis123-125; reference24.",
         "finding": "AtRNL noncanonical ends; T5 digestion and Tpt1;50cycleSE and first8UMI bases; accepted article retains superseded directionality statements, not adopted."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-ribose",
+          "date": "2026-12-19",
+          "locations": "PMC4686381 library construction, amplification and DNA sequencing, JATS 105–123.",
+          "finding": "Published study according to the accepted version uses PCR.2 plus one of four PCR.1 indexes on recovered Tpt1-treated circles, and reads 50 cycles single-end. The first eight cycles are UMI."
+        }
+      ]
     },
     {
       "id": "addendum",
@@ -55,7 +63,15 @@
         "date": "2026-10-28",
         "locations": "Corrected Supplementary Table8, physical PDF page20 rendered and text lines936-1210; Figure1 and chemical capture/bypass captions.",
         "finding": "Adaptor.L87nt, Adaptor.S20nt plusAm=amine; all four index/PCR2 polymers. Scraper21ntS call rejected against rendered original. Source-defined captured rNMP/cyclicP/2primeP states, not generic3primeOH ligation."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-ribose",
+          "date": "2026-12-19",
+          "locations": "Original corrected Supplementary Table 8 p. 20.",
+          "finding": "Verified long and short adapter polymers, the 20-nt short oligo with terminal amine, PCR.2 and exact indexed PCR.1 oligos. The orders support the computed circle and first daughter contacts."
+        }
+      ]
     },
     {
       "id": "schutz2010",
@@ -89,10 +105,31 @@
     {
       "id": "published_vor",
       "role": "other",
-      "locator": "https://doi.org/10.1038/nmeth.3259",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nmeth.3259.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher page available as a subscription preview with title, DOI and addendum link. Full VOR Methods were not accessible in that preview."
+      "reason": "Exact publisher PDF archived as nmeth.3259-springer-vor.pdf. Original Methods were compared with the selected preparation.",
+      "inspection_scope": "Online Methods, Library construction and DNA sequencing, text lines 827–888, and appended 2019 Addendum, lines 929–960.",
+      "pass_1": {
+        "reviewer": "codex",
+        "date": "2026-12-20",
+        "locations": "Online Methods, Library construction and DNA sequencing, text lines 827–888, and appended 2019 Addendum, lines 929–960.",
+        "finding": "The original confirms circular recovery, PCR.2 with one PCR.1.Index1–4, PAGE confirmation, purification, pooling and 50-cycle single-end MiSeq. The addendum corrects direction in sequence-context analysis. The corrected Supplementary Table 8 gives the oligo orders."
+      }
+    },
+    {
+      "id": "protex_ribose_2015",
+      "role": "other",
+      "locator": "https://assets-eu.researchsquare.com/files/nprot-3903/v1/09fd11b5-31bd-4bdd-8764-0a20a062a316.pdf?c=1631825087",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Koh, Hesselberth and Storici, Protocol Exchange, May 19 2015, DOI 10.1038/protex.2015.044, Research Square archive nprot-3903 v1",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-ribose",
+        "date": "2026-12-19",
+        "locations": "Original protocol Reagents pp. 3–4 and Sections H–I pp. 5–6.",
+        "finding": "Tpt1-treated, purified circles enter PCR with PCR.2 and PCR.1.Index. Original long-adapter text wraps midsequence and matches Table 8 when joined. The protocol documents a Phusion demonstration with control arms and does not assign that choice universally to the published study."
+      }
     }
   ],
   "linked_information": {
@@ -105,7 +142,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Eligible for source-qualified public preparation page; representation published_instance is scoped to the declared preparation and role-level classes. Whole-library architecture and the explicitly named source/model questions remain unresolved. No complete chemistry claim or accepted absence conclusion.",
+  "conclusion": "The publisher original, authors’ detailed procedure and corrected oligo table establish an inferred circle-to-duplex route with both sequencing ends. Exact native products, run-primer stocks and index acquisition remain open.",
   "bounded_checks": [
     {
       "round": "post-7820",
@@ -221,6 +258,21 @@
         "Native occupancy, first-copy endpoints, resulting PCR.1 site and full product classes."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-ribose",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Koh accepted library and sequencing Methods; revised Supplementary Table 8; original Protocol Exchange Reagents and Sections H–I.",
+      "scope": "Selected yeast circular amplification topology and linear sequencing product.",
+      "findings": "Proves the first 30-base site across the actual circular model and computes extension through the UMI/rNMP junction. Checks the 27-base PCR.1 contact on the daughter and retains the resulting reference duplex through library loading. Read 1 UMI is cycles 1–8 and the captured-base complement is next.",
+      "deferred": [
+        "Exact publisher VOR Methods: https://www.nature.com/articles/nmeth.3259.pdf returned the subscription preview.",
+        "Actual 2015 amplicon population, selected index and sequencer primer stocks. No raw read sampling while VOR Methods access remains gated."
+      ],
+      "oligo_scraper": "Ran defining and correction-bundle scrapers. Verified printed polymers in corrected Table 8 and author protocol rather than trusting extracted search snippets.",
+      "verification": "19 native checks, graph/pairing, both terminal ends and 2 computed contacts, source proof and notes checks."
     }
   ],
   "pass_1": null,

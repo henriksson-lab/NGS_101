@@ -10,7 +10,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Verified defining DOI and publication via publisher/PubMed identity. Full publisher Online Methods were not accessible. Final library sizing in this pass comes from independently retrieved Supplementary Fig. 1."
+      "reason": "Verified defining DOI and publication via publisher/PubMed identity. Full publisher Online Methods were not accessible. Final library sizing in this pass comes from independently retrieved Supplementary Fig. 1. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "supplementary_figures_tables",
@@ -212,6 +212,30 @@
         "Defining Online Methods remain gated. Exact G1p1 first-round US footprint, instrument cycles and index acquisition remain open."
       ],
       "verification": "Protocol construction, publication, native build, source oligo guard and duplex pairing passed. First readout precedes every visible reaction."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: first US primer site wording on the first G1p1 PCR.",
+      "locations": "Published MOESM330 Supplementary Tables 1 and 4 (G1p1 US/DS, pad, Universal Primer 2); GSM2037356 extraction protocol.",
+      "findings": "The US and DS primers overlap by 16 bases in the same sense, and DS reads into the pad and GATC, so US has the sense of the viewpoint DNA on the released adapter-ligated strand. It cannot anneal to that strand and first binds the Universal Primer 2 extension copy, whose site is drawn in the first-round amplicon. The visible limitation now states this instead of an unassigned site. get_sources found no PMC copy; the full text with Online Methods is still not retrieved.",
+      "deferred": [
+        "Defining Online Methods (https://doi.org/10.1038/nmeth.3922) unread: first-round cycle conditions and index acquisition."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "schwartzman_2016_article=A",
+      "documents": 1,
+      "deferred": [
+        "schwartzman_2016_article: still needed (download requested)"
+      ]
     }
   ]
 }

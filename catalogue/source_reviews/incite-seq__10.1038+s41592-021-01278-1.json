@@ -25,10 +25,10 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41592-021-01278-1",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Published finalNatureidentity/abstract/EDcaptions read; actualfullMethods notexposed: subscriptionpreview.",
       "cached_original": "s41592-021-01278-1.html",
-      "reason": "ActualfinalarticleHTML is subscriptionpreview; fullMethods unavailable throughthis response. Identity/abstractscope stillread/countedasoriginal."
+      "reason": "nature.com response is a subscription preview. The same version of record (publisher layout, doi:10.1038/s41592-021-01278-1) is read from the author-hosted copy (author_hosted_vor), Methods p. 11 inCITE-seq and library construction; the preview adds nothing. Rechecked 2026-12-21."
     },
     {
       "id": "author_hosted_vor",
@@ -47,6 +47,24 @@
       "relevance": "relevant",
       "source_version": "BioLegend TotalSeq-A Hashtags lookup, product numbers 682213 and 682215",
       "inspection_scope": "Exact catalogue rows 0455 and 0456 identify the regional hashtag barcode sequences. Published Methods names both product numbers. The rows do not assign HeLa treatment labels or define complete oligo and linker orders."
+    },
+    {
+      "id": "gaublomme_2019",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/incite-seq__10.1038+s41592-021-01278-1/PMC6606589_supp_41467_2019_10756_MOESM1_ESM.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_hosted_vor",
+      "inspection_scope": "Ref. 39 (Results 'nucleus hashing39 (Methods)'; Methods 'HTO libraries ... as previously described39'). Gaublomme et al. 2019 Nat Commun PMC6606589, fetched 2026-12-21 via pmccloud. Read: main Methods nucleus hashing and hashtag count matrix; Supplementary Methods (MOESM1) Library preparation lines 198-275 (HTO additive GTGACTGGAGTTCAGACGTGTGC*T*C, D701, SI PCR) and TotalSeq-A hashtag barcode list lines 406-413 (0455 ATGATGAACAGCCAG, 0456 CTCGAACGCTTATCG); MOESM8 lines 138-148 (hashtag oligo: handle GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT, 15-bp barcode, poly(A))."
+    },
+    {
+      "id": "cite_seq_2017_moesm3",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cite-seq__10.1038+nmeth.4380/nmeth.4380_41592_2017_BFnmeth4380_MOESM3_ESM.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_hosted_vor",
+      "inspection_scope": "Ref. 13 (ADTs). CITE-seq published Supplementary protocol: ADT library PCR lines 268-280 (RPIx + 10x P5 route) and oligo list lines 400-445 (small-RNA handle CCTTGGCACCCGAGAATTCCA, RPI1 CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA). Used as inferred TotalSeq-A ADT handle and RPI arm."
     }
   ],
   "bounded_checks": [
@@ -121,6 +139,21 @@
       ],
       "verification": "15 native checks passed, private build and audit with one graph finding reduced from 58. Structured readout precedes three open reactions, the sequence gate passes, there are zero pairing findings and the research note renders.",
       "oligo_scraper": "Mandatory defining-bundle scraper ran. Recovered original Methods were checked directly. No new oligo was attributed through inference."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_08",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge the 'unassembled' hold (kit revision, tag orders, PCR contacts, read placements) and the stale unavailable nature.com entry.",
+      "locations": "author_inCITE_published.pdf.txt lines 2114-2165 (inCITE antibodies, inCITE-seq, HTO/ADT library construction, NextSeq 28/8/55) and reference 39; Gaublomme 2019 MOESM1/MOESM8 (see gaublomme_2019); CITE-seq MOESM3 (see cite_seq_2017_moesm3); mandatory scraper over the source bundle.",
+      "findings": "inCITE-seq names only 'a unique HTO or ADT index primer mix' and does not print the p65 TotalSeq-A barcode. The hashtag oligo, HTO additive, SI-PCR and D7xx come from the cited nucleus-hashing method; hashtag barcodes 0455/0456 match the BioLegend catalogue. TotalSeq-A ADT handle and RPI arm come from CITE-seq. 10x v3 GEX parts follow CG000183 Rev A (standard vendor chemistry, 2026-12-20 rule). Modelled HTO and ADT libraries with exact inferred PCR contacts and read placements; ADT Index 1/Read 2 primers left unassigned; GEX SI/i7 primers assigned.",
+      "deferred": [
+        "p65 TotalSeq-A antibody barcode (study-specific, not printed)",
+        "Index members for all three libraries",
+        "Primers that read the ADT RPI arm (Index 1, Read 2)"
+      ],
+      "verification": "Native selftest 15/15; page build; pairing 0; PCR primer audit 3 assigned; protocol audit 0 graph findings; ends gate passes; flow screen no split flows."
     }
   ],
   "pass_1": null,

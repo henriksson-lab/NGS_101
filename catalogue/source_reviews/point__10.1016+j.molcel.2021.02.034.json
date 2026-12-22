@@ -98,11 +98,33 @@
       "id": "neb_e7760_2017",
       "role": "vendor",
       "locator": "https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "NEB E7760 guide v1.0, April 2017, as documented in the previous source comparison",
-      "inspection_scope": "Prior reported April 2017 v1.0 sections 4.3–4.8 and FAQ. Checkpoint 9020 rechecked ENCODE exact attachment access and local vendor manifest. Checked ENCODE landing/attachment and the version line of the current cached manual at checkpoint 11020; historical text not reopened.",
-      "reason": "The exact ENCODE document landing page and attachment again failed to open on checkpoint 11020; direct document retrieval failed DNS in the execution environment. The locally cached NEB cover prints Version 7.0_4/25, so it does not establish the historical edition."
+      "source_version": "Printed NEB E7760S/L and E7765S/L guide v1.0, April 2017",
+      "inspection_scope": "Original ENCODE attachment recovered on 2026-12-19 and printed identity verified. Chapter 4 §§4.1–4.9 and printed FAQ p. 78 apply to comparison of the source fragmented RNA library workflow.",
+      "pass_1": {
+        "reviewer": "point_bounded_end_review",
+        "date": "2026-12-19",
+        "locations": "Printed cover, §§4.1–4.9 and FAQ p. 78.",
+        "finding": "Random primers accompany RNA fragmentation; the first-strand reaction adds Strand Specificity Reagent, second-strand synthesis uses dUTP, and USER excises dU in the marked strand. Both §§4.6.1 and 4.8.1A name E7335 among compatible options. The original POINT-seq temperatures and sample kit-selection uncertainty remain local."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7335_set1_v8",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335/E7500/E7710/E7730 v8.0_6/24, selected Set 1",
+      "discovered_from": "neb_e7760_2017",
+      "pass_1": {
+        "reviewer": "point_bounded_end_review",
+        "date": "2026-12-19",
+        "locations": "Printed cover, workflow p. 3, hairpin p. 4, Universal and Index 1 Set 1 orders pp. 5–6.",
+        "finding": "The printed hairpin has a phosphate, dU and terminal phosphorothioate dT. The inspected universal and Index 1 primer pair supplies a named compatible reference duplex with both physical ends and the stated i7 read orientation. No study-specific oligo stock or index is assigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -117,12 +139,28 @@
   },
   "missing_claims": [],
   "open_questions": [
-    "Exact historical kit revisions, oligos and molecular library/read plans for E7760S,634836,SQK-DCS109.",
-    "Actual barcode members, acquired cycles and remaining original panels."
+    "Study-specific E7760S kit lot, selected oligo family, loaded primer stocks, actual barcode members and acquired cycles.",
+    "The separate POINT-5 and POINT-nano library preparation and remaining original panels are outside this selected POINT-seq pass.",
+    "Match the correct POINT-seq preparation in published GSE159326 and check trimming and available run information before any bounded sampling."
   ],
   "source_version_limit": "VOR; CC BY, author-manuscript false",
-  "conclusion": "Selected POINT-seq source-qualified preparation is eligible; exact kit chemistry/read geometry and otherbranch producers remain unassembled. No accepted missing-information claim.",
+  "conclusion": "The recovered period E7760S guide documents the inferred compatible E7335 production route, including both P5/P7 termini and the paired-read boundaries. Study-specific oligo and cycle choices remain open. No missing-information claim is accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "point_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Source POINT-seq mammalian nascent RNA, historical E7760S delegate and expressly allowed E7335 Option A example.",
+      "locations": "Published PMC8122139 resources405 and STAR Methods489–493 and 515, reopened and verified ENCODE E7760S v1.0 April 2017 cover and §§4.1–4.9 and FAQ, printed E7335 v8.0_6/24 cover and pp. 3–6.",
+      "oligo_scraper": "Ran on the POINT source bundle. Candidate oligos were checked against the actual E7335 companion guide rather than the RNA orientation analysis primer.",
+      "findings": "The chronological source sequence now includes random priming with fragmentation, the first-strand specificity reagent and dUTP marking. USER opens the two ligated E7335 hairpins and excises dU on the marked second strand. The retained first cDNA is copied by the illustrated indexed and universal PCR primers to carry P5 and P7 through bead cleanup and loading. Candidate contacts face both fragment ends. The reference does not identify the study’s actual adapter or i7 member.",
+      "deferred": [
+        "GSE159326 preparation matching and trimming assessment remain for the next capped pass. No reads were sampled.",
+        "Study-selected primer stock, actual index, cycle counts and second-strand fragment recovery remain open."
+      ],
+      "verification": "Native graph and source checks, PCR assignment, pairing, sequencing ends and visible contacts, and targeted site readout-order checks passed."
+    },
     {
       "round": "post-7400",
       "reviewer": "checkpoint_7400_source_reader",
@@ -257,6 +295,18 @@
       "findings": "Exact historical attachment could not be reopened through its ENCODE route. Current local vendor instructions identify themselves as Version 7.0 April 2025.",
       "deferred": [
         "Historical comparison stays restricted to the recorded revision. The current guide cannot resolve the study-specific contact."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "POINT-seq NEBNext adapter contact view and primer-set wording (queue row kind=prose).",
+      "locations": "Sousa-Luís 2021 STAR Methods JATS 487–503 (E7760S kit named, no oligo set); NEB E7335 manual v8.0 pp. 3–6 (NEBNext Adaptor, universal and index primers); lib/illumina.py NEBNEXT_HAIRPIN.",
+      "findings": "The NEBNext Adaptor hairpin is common to all NEBNext Multiplex Oligos sets, so the adapter is not study-specific; the contact view text now says the full hairpin is drawn with the adapter input. The article names no index-primer set or member; E7335 Index 1 stays a labelled example.",
+      "deferred": [
+        "Study NEBNext index-primer set, member and NovaSeq run cycles are not printed in the article."
       ]
     }
   ],

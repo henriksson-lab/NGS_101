@@ -1,225 +1,259 @@
 {
-  "dir": "nm-mut-seq__10.1038+s41422-023-00836-w",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM2_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36."
-    },
-    {
-      "id": "source2",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41422-023-00836-w",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt. Separately accessible Data availability gives GSE174518; the core Methods still rely on the supplement.",
-      "reason": "Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt."
-    },
-    {
-      "id": "published-workbook",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM1_ESM.zip",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published workbook in ZIP, S11 named biological 5′ linker, both 3′ linker orders, SR-RT and SR forward primer, screening-primer row distinguished, and S10 first biological library rows for deposition scope."
-    },
-    {
-      "id": "zymo_d4060_vendor",
-      "role": "vendor",
-      "locator": "https://www.zymoresearch.com/collections/oligo-clean-concentrator-kits/products/oligo-clean-concentrator",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Zymo Research Oligo Clean & Concentrator vendor original product record, D4060 family",
-      "inspection_scope": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family. Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "geo_native_series_accession",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174518",
-      "source_version": "Author GEO series GSE174518; native wild-type dataset 1 sample design",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source2",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5320",
-        "date": "2026-12-06",
-        "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
-        "finding": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "srx10905644",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905644&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_native_series_accession",
-      "inspection_scope": "GSM5318813, HeLa poly(A)+ permissive/input replicate 1, sample 4; SRR14562314 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
-    },
-    {
-      "id": "srx10905647",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905647&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_native_series_accession",
-      "inspection_scope": "GSM5318816, HeLa poly(A)+ restrictive/treated replicate 1, sample 7; SRR14562317 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-6660",
-      "reviewer": "checkpoint_6660_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native RNA quality assessment determines production PCR",
-      "locations": "Published Extended Protocol MOESM2 Day 3 §§2–3 lines 4819–4844",
-      "findings": "Connect each independent qPCR output to that branch’s production cycle selection while retaining the original prose-versus-chart discrepancy.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact cycles and study-specific indexed primer register remain open."
-      ],
-      "verification": "11 scoped checks and built preview."
-    },
-    {
-      "round": "post-6460",
-      "reviewer": "checkpoint_6460_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "prior SR-RT contact retained through cleanup and the two native assay withdrawals",
-      "locations": "Published Extended Protocol MOESM2 Day 3 §1 extracted lines 4781–4785; linked Supplementary Table S11 line 9563",
-      "findings": "Carry the selected dual-adapter RNA and conditional prior SR-RT contact through OCC cleanup, the split, and both actual RT inputs. Derive representative copy regions from those aliquots.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Full native pairing and copy extent are unassigned. Allocation wording discrepancy remains open and no RT enzyme design was edited."
-      ],
-      "verification": "Local suite, graph, private rendering and source check"
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-30",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
-      "locations": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
-      "findings": "Published SI Extended protocol uses evolved RT41B4 with restrictive/permissive nucleotide mixtures, whole rApp/biotin and RNA adapters, actual QC/production aliquots and gel-selected NextSeq libraries.",
-      "deferred": [
-        "Published workbook unopened, not inaccessible; upstreamDay1 purification not modelled.",
-        "ShortMethods50ug→100ug versus Extended50ug, Extended21ul/equal-halves/table10ul and PCR15/21 versus adjacent12–15 wordings retained.",
-        "Whole historical SR RT/PCR primers, N5purpose/read masks and sealed products unassembled.",
-        "Final main response exposes RT-screening excerpt only; complete final article needed for remaining main context. EuropePMCfullTextXML500 and PMC challenge/cooldown are actual fallback barriers; published detailed SI recipe available."
-      ],
-      "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation.",
-      "oligo_scraper": "Mandatorybundle runs m7G4candidates/1file,m6Alabel686/8,NmMut213/2. Only selected original scopes support facts; rendered NmMut adapter pages checked."
-    },
-    {
-      "round": "2026-12-03-notes-holds",
-      "reviewer": "protocol-curation-pass",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Selected Extended adapter assembly and newly inspected oligo workbook; no complete linked-source audit.",
-      "locations": "SI2 library Methods pp9–11 and Extended Days 2–3 pp24–27; Supplementary Table S11 biological oligo rows and S10 biological library names; published article Data availability.",
-      "findings": "Workbook resolves SR-RT and forward SR sequence orders. Diagram shows two ligated ends, primer landing and selected adapter-derived cDNA in both arms. Extended TTAGGC linker remains distinct from workbook alternate linker order.",
-      "deferred": [
-        "Exact indexed PCR primer, historical kit catalogue/revision and lab acquisition geometry; GSE174518 sample and read metadata; SI2 cited pretreatment reference 3."
-      ],
-      "oligo_scraper": "Available bundle scanned, validated named production oligos at the S11 sheet and checked adapter order against Extended protocol.",
-      "verification": "11 self-tests, private HTML build, sequence step verifier and pairing lint passed."
-    },
-    {
-      "round": "2026-12-06-molecular-transition-post-4320",
-      "reviewer": "molecular-transition audit",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
-      "locations": "Published Supplementary Information Extended library protocol line 4254",
-      "findings": "Separate Qubit aliquot and retained stock from reported NextSeq single-end submission",
-      "deferred": [
-        "Native library primer landing and N5 window function"
-      ],
-      "verification": "11 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
-    },
-    {
-      "round": "post-4820",
-      "reviewer": "checkpoint_4820_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family",
-      "findings": "Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
-      "deferred": [
-        "Exact historical OCC format and revision, native ligation product recovery and occupied sequencing-primer geometry."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5320",
-      "reviewer": "bounded-source-review-5320",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
-      "findings": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library.",
-      "deferred": [
-        "Match exact wild-type poly(A) loading samples and resolve read/index settings and occupied primer sites on the post-RT sequencing route."
-      ],
-      "verification": "Sequencing provenance only; no procedures changed",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "15820",
-      "reviewer": "round15820_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "First reading and selected downstream poly(A)+ RNA libraries",
-      "locations": "Published MOESM2 biological poly(A)+ Methods lines 4223–4254 and Extended protocols PDF pp. 35–38. Original SRX10905644/SRX10905647 XML, sample identity, SINGLE library layout, per-field lengths and original FASTQ inventory. Published Table S10 Samples 4/7 and S11 SR-RT and SR orders provide the reviewed selection and ordering context.",
-      "findings": "The default route follows the restrictive arm from a prepared RNA fragment through both ligations, the retained SR-RT primer and an inferred full-length PCR copy. The readout separates native Nm from a possible dA in the new DNA and uses the separately processed permissive arm as background. Matched HeLa input and treated records each store one 83-base read on NovaSeq 6000, distinct from the manuscript’s 75-base NextSeq 550 setting.",
-      "deferred": [
-        "Complete applicable main Methods and cited RNA pretreatment, historical study adapter variant and kit revision, exact indexed primer, native sequencing primer geometry and roles of the random adapter regions. The archive alone does not explain the platform or read length difference. No reads sampled."
-      ],
-      "verification": "12 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 63 graph findings and 0 pairing findings.",
-      "oligo_scraper": "Defining source bundle queried. Native fixtures confirm complete source Extended adapter orders and reuse of the annealed SR-RT primer."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16520",
-      "reviewer": "round16520-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
-      "locations": "Published Cell Research main, Nm-associated T substitution account; MOESM2 Extended Protocol Days 2–3 PDF pp. 35–38, plus original Supplementary Table S11 oligo entries",
-      "findings": "Tie fragmentation, end treatment, paired RT allocation, indexed PCR and gel/Qubit stages to the reviewed extended source. State the restrictive-library copying signature relative to the permissive library.",
-      "deferred": [
-        "Retain the RNA split and PCR prose/chart discrepancies, exact selected index and occupied primer sites, and the published NextSeq versus archive NovaSeq distinction. No enzyme engineering or raw read work."
-      ],
-      "verification": "12 native checks, private build, structured readout ahead of 4 open reactions, graph findings reduced from 63 to 1, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Capped selected-source review only; named deferred material and actual retrieval limitations retained. Not complete linked-source or absence audit."
+ "dir": "nm-mut-seq__10.1038+s41422-023-00836-w",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM2_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36. 2026-12-21: user-downloaded MOESM2 is byte-identical (cmp) to the cached copy."
   },
-  "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://www.nature.com/articles/s41422-023-00836-w",
-      "why": "Final main response exposes RT-screening excerpt only; complete final article needed for remaining main context. EuropePMCfullTextXML500 and PMC challenge/cooldown are actual fallback barriers; published detailed SI recipe available."
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "coordinator_round30",
-    "date": "2026-10-30",
-    "documents": 1,
-    "scope": "Narrow selected source/implementation critical review only, not complete source or linked-information/absence review; no new originals and cap unchanged.",
-    "finding": "Coordinator independently viewed same published SI2 rendered originalPDF35/36: whole3rApp/N5/TTAGGC/biotin and RNA5N5 orderings, sequential PNK/extraATP, SRRTprimer before5ligation,21ul/table2x10ul wording, dNTP stock compositions and retained-primer provenance checked. Full primer/product/read geometry and source wording reconciliations remain unassembled.",
-    "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation."
+  {
+   "id": "source2",
+   "role": "defining",
+   "locator": "https://www.nature.com/articles/s41422-023-00836-w",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Complete published letter read 2026-12-21: main text (RT-41B4 selection, restrictive/permissive RT definition, rRNA and polyA+ application, FBL/FTSJ3), Fig. 1 legend, Data availability (GSE174518 via Table S10), acknowledgements/author contributions. The letter has no Methods section; procedural Methods are in the supplement (source1). Main text defines the restrictive RT as 10 µM dNTP + 1 mM dATP, supplement library recipe 2 µM dNTP + 1 mM dATP: declared as a published discrepancy.",
+   "source_version": "Published Cell Research 33:727–730 (2023) PDF, user browser download 2026-12-21 (user_nm-mut-seq_s41422-023-00836-w.pdf, md5 876ff5c15d0d0cb62f91a5e69dad5a9b)"
+  },
+  {
+   "id": "published-workbook",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41422-023-00836-w/MediaObjects/41422_2023_836_MOESM1_ESM.zip",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published workbook in ZIP, S11 named biological 5′ linker, both 3′ linker orders, SR-RT and SR forward primer, screening-primer row distinguished, and S10 first biological library rows for deposition scope. 2026-12-21: user-downloaded MOESM1 ZIP is byte-identical (cmp) to the cached copy."
+  },
+  {
+   "id": "zymo_d4060_vendor",
+   "role": "vendor",
+   "locator": "https://www.zymoresearch.com/collections/oligo-clean-concentrator-kits/products/oligo-clean-concentrator",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Zymo Research Oligo Clean & Concentrator vendor original product record, D4060 family",
+   "inspection_scope": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family. Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "geo_native_series_accession",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174518",
+   "source_version": "Author GEO series GSE174518; native wild-type dataset 1 sample design",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source2",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5320",
+    "date": "2026-12-06",
+    "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
+    "finding": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "srx10905644",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905644&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_native_series_accession",
+   "inspection_scope": "GSM5318813, HeLa poly(A)+ permissive/input replicate 1, sample 4; SRR14562314 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
+  },
+  {
+   "id": "srx10905647",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905647&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_native_series_accession",
+   "inspection_scope": "GSM5318816, HeLa poly(A)+ restrictive/treated replicate 1, sample 7; SRR14562317 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
+  },
+  {
+   "id": "nebnext_e7300_manual",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf",
+   "source_version": "NEBNext Small RNA Library Prep Set manual E7300/E7330/E7560/E7580, Version 9.0_07/25 (cached under alkaniline-seq__10.1002+anie.201810946); standard kit chemistry, exact historical revision not required (2026-12-20 rule)",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source1",
+   "inspection_scope": "E7300 adaptor and primer table (printed p. 16) and index primer list: SR RT Primer and SR Primer orders equal Table S11; index primers CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T. Used as the inferred indexed-primer family and Read 1 contact."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-6660",
+   "reviewer": "checkpoint_6660_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native RNA quality assessment determines production PCR",
+   "locations": "Published Extended Protocol MOESM2 Day 3 §§2–3 lines 4819–4844",
+   "findings": "Connect each independent qPCR output to that branch’s production cycle selection while retaining the original prose-versus-chart discrepancy.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact cycles and study-specific indexed primer register remain open."
+   ],
+   "verification": "11 scoped checks and built preview."
+  },
+  {
+   "round": "post-6460",
+   "reviewer": "checkpoint_6460_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "prior SR-RT contact retained through cleanup and the two native assay withdrawals",
+   "locations": "Published Extended Protocol MOESM2 Day 3 §1 extracted lines 4781–4785; linked Supplementary Table S11 line 9563",
+   "findings": "Carry the selected dual-adapter RNA and conditional prior SR-RT contact through OCC cleanup, the split, and both actual RT inputs. Derive representative copy regions from those aliquots.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Full native pairing and copy extent are unassigned. Allocation wording discrepancy remains open and no RT enzyme design was edited."
+   ],
+   "verification": "Local suite, graph, private rendering and source check"
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-30",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
+   "locations": "Published SI2 libraryMethods4197–4254 and ExtendedDay2/3 originalPDF35–38/printed24–27, whole adapter orderings renderedPDF35/36.; Final main publisher excerpt599–601 RT-screening context and supplement labels898–902 read; complete main not available through selected excerpt.",
+   "findings": "Published SI Extended protocol uses evolved RT41B4 with restrictive/permissive nucleotide mixtures, whole rApp/biotin and RNA adapters, actual QC/production aliquots and gel-selected NextSeq libraries.",
+   "deferred": [
+    "Published workbook unopened, not inaccessible; upstreamDay1 purification not modelled.",
+    "ShortMethods50ug→100ug versus Extended50ug, Extended21ul/equal-halves/table10ul and PCR15/21 versus adjacent12–15 wordings retained.",
+    "Whole historical SR RT/PCR primers, N5purpose/read masks and sealed products unassembled.",
+    "Final main response exposes RT-screening excerpt only; complete final article needed for remaining main context. EuropePMCfullTextXML500 and PMC challenge/cooldown are actual fallback barriers; published detailed SI recipe available."
+   ],
+   "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation.",
+   "oligo_scraper": "Mandatorybundle runs m7G4candidates/1file,m6Alabel686/8,NmMut213/2. Only selected original scopes support facts; rendered NmMut adapter pages checked."
+  },
+  {
+   "round": "2026-12-03-notes-holds",
+   "reviewer": "protocol-curation-pass",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Selected Extended adapter assembly and newly inspected oligo workbook; no complete linked-source audit.",
+   "locations": "SI2 library Methods pp9–11 and Extended Days 2–3 pp24–27; Supplementary Table S11 biological oligo rows and S10 biological library names; published article Data availability.",
+   "findings": "Workbook resolves SR-RT and forward SR sequence orders. Diagram shows two ligated ends, primer landing and selected adapter-derived cDNA in both arms. Extended TTAGGC linker remains distinct from workbook alternate linker order.",
+   "deferred": [
+    "Exact indexed PCR primer, historical kit catalogue/revision and lab acquisition geometry; GSE174518 sample and read metadata; SI2 cited pretreatment reference 3."
+   ],
+   "oligo_scraper": "Available bundle scanned, validated named production oligos at the S11 sheet and checked adapter order against Extended protocol.",
+   "verification": "11 self-tests, private HTML build, sequence step verifier and pairing lint passed."
+  },
+  {
+   "round": "2026-12-06-molecular-transition-post-4320",
+   "reviewer": "molecular-transition audit",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+   "locations": "Published Supplementary Information Extended library protocol line 4254",
+   "findings": "Separate Qubit aliquot and retained stock from reported NextSeq single-end submission",
+   "deferred": [
+    "Native library primer landing and N5 window function"
+   ],
+   "verification": "11 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+  },
+  {
+   "round": "post-4820",
+   "reviewer": "checkpoint_4820_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family",
+   "findings": "Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
+   "deferred": [
+    "Exact historical OCC format and revision, native ligation product recovery and occupied sequencing-primer geometry."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5320",
+   "reviewer": "bounded-source-review-5320",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
+   "findings": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library.",
+   "deferred": [
+    "Match exact wild-type poly(A) loading samples and resolve read/index settings and occupied primer sites on the post-RT sequencing route."
+   ],
+   "verification": "Sequencing provenance only; no procedures changed",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "15820",
+   "reviewer": "round15820_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "First reading and selected downstream poly(A)+ RNA libraries",
+   "locations": "Published MOESM2 biological poly(A)+ Methods lines 4223–4254 and Extended protocols PDF pp. 35–38. Original SRX10905644/SRX10905647 XML, sample identity, SINGLE library layout, per-field lengths and original FASTQ inventory. Published Table S10 Samples 4/7 and S11 SR-RT and SR orders provide the reviewed selection and ordering context.",
+   "findings": "The default route follows the restrictive arm from a prepared RNA fragment through both ligations, the retained SR-RT primer and an inferred full-length PCR copy. The readout separates native Nm from a possible dA in the new DNA and uses the separately processed permissive arm as background. Matched HeLa input and treated records each store one 83-base read on NovaSeq 6000, distinct from the manuscript’s 75-base NextSeq 550 setting.",
+   "deferred": [
+    "Complete applicable main Methods and cited RNA pretreatment, historical study adapter variant and kit revision, exact indexed primer, native sequencing primer geometry and roles of the random adapter regions. The archive alone does not explain the platform or read length difference. No reads sampled."
+   ],
+   "verification": "12 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 63 graph findings and 0 pairing findings.",
+   "oligo_scraper": "Defining source bundle queried. Native fixtures confirm complete source Extended adapter orders and reuse of the annealed SR-RT primer."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16520",
+   "reviewer": "round16520-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+   "locations": "Published Cell Research main, Nm-associated T substitution account; MOESM2 Extended Protocol Days 2–3 PDF pp. 35–38, plus original Supplementary Table S11 oligo entries",
+   "findings": "Tie fragmentation, end treatment, paired RT allocation, indexed PCR and gel/Qubit stages to the reviewed extended source. State the restrictive-library copying signature relative to the permissive library.",
+   "deferred": [
+    "Retain the RNA split and PCR prose/chart discrepancies, exact selected index and occupied primer sites, and the published NextSeq versus archive NovaSeq distinction. No enzyme engineering or raw read work."
+   ],
+   "verification": "12 native checks, private build, structured readout ahead of 4 open reactions, graph findings reduced from 63 to 1, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+  },
+  {
+   "round": "2026-12-20-disabled-hold-review",
+   "reviewer": "disabled-hold-reviewer",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the 'pending' hold: Extended Day 2/3 selection, upstream amount and allocation/cycle wording conflicts; complete the readout.",
+   "locations": "MOESM2 Materials and Methods lines 4109–4254 (printed pp. 9–11) and Extended protocols lines 4668–4893 (printed pp. 23–27); MOESM1 Table S11 SR-RT/SR rows; NEBNext E7300 manual adaptor/primer table",
+   "findings": "Methods are in the supplement and delegate biological libraries to the Extended protocols. Day 1 is upstream of the drawn 1 µg poly(A)+ input. Four published discrepancies declared as SourceDiscrepancy (RNA amounts, elution/allocation, PCR cycles, NextSeq 550 SE75 vs deposited NovaSeq SE83). Table S11 SR primers equal E7300 orders; index primer and Read 1 contact drawn as inferred NEBNext kit chemistry. Hold covered as modelled at restrictive_library.",
+   "oligo_scraper": "Bundle rescanned (1156 output lines); --find P7 returns 0 hits in study sources.",
+   "deferred": [
+    "Main article Results/Discussion body behind access wall (Europe PMC HTTP 500, PMC cool-down, not in PMC Cloud); not procedural for the drawn route.",
+    "Study-specific index, loaded Read 1 primer order, TTAGGC and N5 roles remain unstated."
+   ],
+   "verification": "19 native checks, build, lint_pairing 0, ends gate pass, PCR primer audit assigned 4, source oligos 5/0 failed, protocol audit 0 findings, presentation flow screen clear; require_publishable passes."
+  },
+  {
+   "round": "2026-12-21-user-docs-moredocs5",
+   "reviewer": "moredocs5-reviewer",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Read the user-downloaded published main article and compare the published supplements with the cached copies; replace the main-article-unavailable hold.",
+   "locations": "user_nm-mut-seq_s41422-023-00836-w.pdf.txt lines 1–847 (all; restrictive condition lines 53–60, Data availability 786–788); MOESM2 lines 4213–4232 and 4795–4812; MOESM1 ZIP Table S11",
+   "findings": "Main letter has no Methods; supplements byte-identical to cached copies, so all previously modelled facts stand. New published discrepancy: main text restrictive RT 10 µM dNTP + 1 mM dATP versus supplement library recipe 2 µM dNTP + 1 mM dATP; declared as SourceDiscrepancy at restrictive_rt and shown on the page. The supplement's 'pre-treatment ... described previously(3)' covers Day 1 RNA cleanup upstream of the drawn 1 µg poly(A)+ input.",
+   "oligo_scraper": "scrape_primers rerun on the source dir including user_* files; no new oligo in the main letter.",
+   "deferred": [
+    "Study-specific index, loaded Read 1 primer order, TTAGGC and N5 roles remain unstated (standard NEBNext chemistry drawn as inferred)."
+   ],
+   "verification": "19 native checks, build, lint_pairing 0, PCR audit assigned 4, source oligos 5/0, protocol audit 0 findings, ends gate pass, presentation flow clear."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Capped selected-source review. 2026-12-20: SI Methods, Extended protocols, Table S11 and the E7300 kit manual reviewed; main article body still behind access wall (Results/Discussion only). No missing-information or absence claim. 2026-12-21: complete published main article read (user download); it contains no Methods and adds one restrictive-dNTP discrepancy."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "independent_implementation_recheck": {
+  "reviewer": "coordinator_round30",
+  "date": "2026-10-30",
+  "documents": 1,
+  "scope": "Narrow selected source/implementation critical review only, not complete source or linked-information/absence review; no new originals and cap unchanged.",
+  "finding": "Coordinator independently viewed same published SI2 rendered originalPDF35/36: whole3rApp/N5/TTAGGC/biotin and RNA5N5 orderings, sequential PNK/extraATP, SRRTprimer before5ligation,21ul/table2x10ul wording, dNTP stock compositions and retained-primer provenance checked. Full primer/product/read geometry and source wording reconciliations remain unassembled.",
+  "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation."
+ }
 }

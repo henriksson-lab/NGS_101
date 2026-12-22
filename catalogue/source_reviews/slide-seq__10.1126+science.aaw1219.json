@@ -80,19 +80,26 @@
       "role": "vendor",
       "locator": "SOLiD SR-75 sequencing oligo and buffers B/C/F, Thermo Fisher/Applied Biosystems version unspecified",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Slide-seq supplement lines 51–67 uses SOLiD SR-75 sequencing oligo and buffers for bead decoding, but no versioned vendor source has yet been identified."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Applied Biosystems SOLiD standard sequencing oligo and buffers used for bead decoding. Earlier: Slide-seq supplement lines 51–67 uses SOLiD SR-75 sequencing oligo and buffers for bead decoding, but no versioned vendor source has yet been identified."
     },
     {
       "id": "published_science_supplement",
       "role": "supplement",
-      "locator": "https://science.sciencemag.org/content/sci/suppl/2019/03/27/363.6434.1463.DC1/aaw1219_Rodriques_SM.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/slide-seq__10.1126+science.aaw1219/aaw1219_Rodriques_SM.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Cover lines 1-23; Beads lines 26-37; Puck Sequencing and Ligation mix lines 58-96; Library preparation through sequencing lines 128-209; Table S1 lines 715-775 with rendered p. 32",
+        "finding": "Word-level identical to the author-manuscript supplement-1.docx in decoding and library methods (Truseq5 + N700 index PCR; 42/8/50 NovaSeq S2). Bead sequences differ only in hyphenation (PCGCCGG vs PC-GCCGG; LinkerTTTT vs Linker-TTTT). Table S1 values equal the model; the TSO/SMART and Truseq -1 discrepancies are printed in this published PDF as well."
+      },
       "pass_2": null,
-      "reason": "Linked from original Broad Single Cell Portal SCP354 page as published Science supporting materials; get_sources returned HTTP 403, alternate science.org DOI/suppl endpoint also Cloudflare 403. Could differ from preprint table.",
-      "inspection_scope": "Science aaw1219 publisher supplement endpoint and Broad author-linked SCP354 original landing. Science supplement redirects to a Cookie Absent page. The author deposit still points to the original old-host supplement. The associated manuscript DOCX supplies a distinct source version."
+      "reason": "Recovered 2026-12-20 by user browser download via institutional access; earlier routes returned HTTP 403.",
+      "inspection_scope": "Science aaw1219 publisher supplement endpoint and Broad author-linked SCP354 original landing. Science supplement redirects to a Cookie Absent page. The author deposit still points to the original old-host supplement. The associated manuscript DOCX supplies a distinct source version.",
+      "original_url": "https://science.sciencemag.org/content/sci/suppl/2019/03/27/363.6434.1463.DC1/aaw1219_Rodriques_SM.pdf",
+      "source_version": "Science-hosted Supplementary Materials, cover \"Published 29 March 2019, Science 363, 1463 (2019)\"; md5 1f34ac12c9834bd5cc758955b71d5622"
     },
     {
       "id": "illumina_xt_15031942_rev_e_comparator",
@@ -107,6 +114,19 @@
         "date": "2026-12-06",
         "locations": "Rodriques original published AAM supplement PCR cleanup and Nextera Tagmentation, text 117–129; Illumina Nextera XT 15031942 Rev. E original facsimile indexed stock table lines 1144–1155 and FC-131-1096 component inventory lines 1962–1986.",
         "finding": "Registered the cited XT catalogue number in period vendor inventory. The study's native RNA route uses its own Truseq5 and a single kit N700 family member; the standard guide separately supplies index-1 and index-2 stocks. Its generic dual-index recipe cannot add a second stock to this study reaction."
+      }
+    },
+    {
+      "id": "illumina_260_v01_2016",
+      "role": "vendor",
+      "locator": "https://eurofinsgenomics.eu/media/1610545/illumina-adapter-sequences.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "slide_sequence2_end_review",
+        "date": "2026-12-19",
+        "locations": "Cover February 2016 v01, printed pp. 12–13, Nextera XT transposase adapters and index PCR primer family",
+        "finding": "The kit family named by the study has an N7–mosaic-end transferred strand. N700 carries P7, eight index bases and the N7 annealing arm."
       }
     }
   ],
@@ -132,7 +152,7 @@
       "evidence": "The supplementary Materials and Methods prints them; publication versus preprint and inherited bead chemistry need second-pass review."
     }
   ],
-  "conclusion": "The supplementary Materials and Methods prints them; publication versus preprint and inherited bead chemistry need second-pass review.",
+  "conclusion": "The accessible author-manuscript supplement and the dated Illumina Nextera XT specification establish the scope of the Sequence2 hybrid library reference. The full custom TruSeq5 and fixed N700 family ends are traced through reciprocal PCR and recovery. The Science-hosted published supplement was read on 2026-12-20 and matches the author-manuscript supplement in methods and Table S1. The actual sample index member and loaded sequencing oligos remain open.",
   "bounded_checks": [
     {
       "round": "post-6360",
@@ -324,6 +344,55 @@
       "deferred": [
         "Original Science Methods and all table identity comparisons remain open. No read files were sampled."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "slide_sequence2_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Accessible author-manuscript supplement original, lines 114–129 and Table S1 lines 310–324; Illumina Adapter Sequences February 2016 v01 pp. 12–13; study’s official Broad SCP354 data landing. Retained existing Rev. C kit procedure and oligo discrepancies.",
+      "scope": "Sequence2 spatial bead preparation only. Report the compatible fragment and distinguish the exact cycle layout from known physical oligo family.",
+      "findings": "The study names the exact full TruSeq5 sequence and a named N700 family. Vendor orders support the fixed N7/P7 boundaries and eight-base variable index. The displayed N7-bearing opposing strand is the transfer product of a compatible bead-end fragment. Gap filling, indexed copying and reciprocal TruSeq5 copying give the displayed duplex. All three contacts follow from that duplex. Read 1 passes the 41-base bead code/linker/UMI interval into the dT tract. The exact optical coverage of the bead barcode remains open.",
+      "deferred": [
+        "Exact publisher supplement comparison (download request 175), selected N700 member and study-loaded primer orders. Public portal gives coordinate/count data and requires login; no raw reads were sampled."
+      ],
+      "verification": "Six native checks, two assigned PCR steps, three compatible visible sequencing contacts, sequencing-end audit and pairing lint pass."
+    },
+    {
+      "round": "recovered_sources_20261220",
+      "reviewer": "recovered_sources_20261220",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Version comparison of the recovered Science-hosted supplement against the modelled author-manuscript supplement values.",
+      "locations": "aaw1219_Rodriques_SM.pdf.txt lines 26-37, 58-96, 128-209, 715-775; rendered p. 32",
+      "oligo_scraper": "Run on the PDF text: 12 sequences, all verified in the original.",
+      "findings": "No transcription mismatch; published discrepancies confirmed in the publisher version; page notices and caveat now cite it; self-test checks Table S1 against the PDF text.",
+      "deferred": [
+        "Actual N700 member, Nextera XT guide revision, loaded sequencing primers, SOLiD SR-75 chemistry; ordered TSO and Truseq -1 sequences."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b02_A",
+      "date": "2026-12-20",
+      "scope": "SMART-end and SOLiD probe wording on the published page",
+      "documents": 1,
+      "locations": "Rodriques 2019 published Supplementary Materials Table S1 (TSO, SMART PCR primer) and Puck sequencing section",
+      "findings": "The SMART primer's 3' 17 nt match the printed TSO, so the preamplified end is drawn as the full SMART primer plus the TSO's GAAT and copied G triplet (inferred) with one SMART strand contact; the TSO discrepancy notice is retained and updated. SOLiD probe sequences are vendor-unpublished; labels now say so, and the ligation-cycle count is a condition input.",
+      "deferred": [
+        "Which TSO sequence was ordered (printed vs Slide-seqV2 value) is not stated",
+        "Life Technologies does not publish the SOLiD SR75 probe sequences"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "solid_chemistry=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

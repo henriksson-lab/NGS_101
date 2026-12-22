@@ -7,11 +7,11 @@
       "role": "defining",
       "locator": "https://doi.org/10.1038/s41589-019-0368-5",
       "original": "https://doi.org/10.1038/s41589-019-0368-5",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "journal article; no open full text found (publisher page only)"
+      "inspection_scope": "Published version-of-record PDF obtained 2026-12-21 via institutional access (nature.com PDF; MANIFEST s41589-019-0368-5.pdf). Read Methods: labeling and purification of cellular RNA, enrichment, RT-qPCR, library construction (NEBNext Ultra II RNA E7770), sequencing (HiSeq X Ten PE150) and data analysis; main text mitochondrial-matrix results."
     },
     {
       "id": "source_2",
@@ -180,20 +180,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/s41589-019-0368-5",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
-    },
-    {
-      "locator": "Published main detailed preparation/oligo/readout sections; actual fulltext unavailable in standard retrieval",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Original chemical adduct/end/strand/full-library geometry and source-linked procedure/readout remain unassembled; no missing-information claim."
+    "Adaptor identity (pre-opened vs hairpin with unreported USER) and index primer kit/members; PA adduct structure and RT read-through. Neither changes the drawn final library structure."
   ],
-  "conclusion": "Published SI-supported RNA photo-oxidation/PA/click with fragmentation BEFORE click and95%formamide release; no Halo/APEX backend import. Main Methods and full exact library/read geometry blocked. Notes status only; no finished schematic or accepted absence claim.",
+  "conclusion": "Published Methods read 2026-12-21. Route modelled from photo-labeling through NEBNext Ultra II RNA (E7770) library and HiSeq X Ten PE150. Adaptor (\"linearized\", no USER step reported) and PCR primer mix are unnamed standard NEBNext/TruSeq-compatible parts drawn as inferred under the 2026-12-20 standard-vendor rule; index members open. No missing-information absence claim is made.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-11",
@@ -293,6 +284,16 @@
         "Native main Methods, published production-library adapter orders, RT primer and index/read contacts and exact run assignment remain open. No reads sampled. The Nature landing page identified the article; its Methods body did not open."
       ],
       "verification": "10 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence and 0 pairing findings. One authoritative hold."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge the unreviewed-main hold: read the published article Methods and re-check the supplement bundle with the scraper.",
+      "locations": "Published PDF Methods (labeling/purification, enrichment, RT-qPCR, library construction, NGS and data analysis); MOESM15 Table 3; scraper over the source bundle.",
+      "findings": "Library is NEBNext Ultra II RNA E7770: random-primed RT of 13 ul ENRICH RNA, second strand, 1.8x VAHTS cleanup, End Prep, ligation of \"Adaptor (linearized)\", 0.9x cleanup, Q5 PCR with a primer mix (11 INPUT / 15 ENRICH cycles), 0.9x cleanup; eight libraries pooled; HiSeq X Ten 150-base paired reads; unstranded counting. qPCR RT uses a separate 2 ul ENRICH aliquot. Only qPCR primers are printed; no library oligos. No public read deposit (Source Data only).",
+      "deferred": []
     }
   ],
   "checkpoint_3600": {

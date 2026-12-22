@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8282354.1/PMC8282354.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain258\u2013310 physicalculture/lysate/interface/RNAP/commonlibrary and326\u2013328computationalfates.",
+      "inspection_scope": "Publishedmain258–310 physicalculture/lysate/interface/RNAP/commonlibrary and326–328computationalfates.",
       "pass_1": null,
       "pass_2": null
     },
@@ -28,7 +28,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8282354.1/pbio.3001306.s015.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedS5TableactualoriginalZIP/XML rows1\u201313 plusheaders:sampletype/readlayout/librarykitmetadata, no forcedsampleIDmapping.",
+      "inspection_scope": "PublishedS5TableactualoriginalZIP/XML rows1–13 plusheaders:sampletype/readlayout/librarykitmetadata, no forcedsampleIDmapping.",
       "pass_1": null,
       "pass_2": null
     },
@@ -38,7 +38,7 @@
       "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "NEB E7370L manual v9.1 Jan 2023, cover, Fig. 1, \u00a7\u00a71\u20135, and p. 12 revision history. Same named kit family after study; v9.0 Aug 2022 changed protocol. Historical reagent revision remains open."
+      "inspection_scope": "NEB E7370L manual v9.1 Jan 2023, cover, Fig. 1, §§1–5, and p. 12 revision history. Same named kit family after study; v9.0 Aug 2022 changed protocol. Historical reagent revision remains open."
     },
     {
       "id": "srx7409997",
@@ -66,6 +66,18 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "Batch lead matched original WT RNA polymerase ChIP first replicate GSM4224630, SRR10734168, NextSeq 500, stored fixed 75/75."
+    },
+    {
+      "id": "ausubel_1998_cpmb",
+      "role": "detailed_protocol",
+      "locator": "Ausubel FM (ed.), Current Protocols in Molecular Biology, John Wiley & Sons, 1998 (reference 57); candidate unit: Moore & Dowhan, Purification and concentration of DNA from aqueous solutions, Unit 2.1A, https://doi.org/10.1002/0471142727.mb0201as59",
+      "source_version": "1998 looseleaf edition as cited; the exact unit is not named by the study",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Main Methods line 298 delegates the phenol–chloroform extraction and ethanol precipitation of input, IPOD-HR and ChIP DNA to this book. Not on disk; no PMC copy (book). Unit identity unresolved.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -75,7 +87,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "PublishedIPODinterface/input/RNAP/commonDNAworkflowonly; correctedclarificationforce.",
-      "locations": "Publishedmain258\u2013310 physicalculture/lysate/interface/RNAP/commonlibrary and326\u2013328computationalfates.; Published2022correctionactualtext:169000xg inoriginalpre-interfaceclarification replacedby15900xg10min4C.; PublishedS5TableactualoriginalZIP/XML rows1\u201313 plusheaders:sampletype/readlayout/librarykitmetadata, no forcedsampleIDmapping.",
+      "locations": "Publishedmain258–310 physicalculture/lysate/interface/RNAP/commonlibrary and326–328computationalfates.; Published2022correctionactualtext:169000xg inoriginalpre-interfaceclarification replacedby15900xg10min4C.; PublishedS5TableactualoriginalZIP/XML rows1–13 plusheaders:sampletype/readlayout/librarykitmetadata, no forcedsampleIDmapping.",
       "findings": "Main169000xg replacedbypublished15900xg correction. Whiteinterfaceretained/input/RNAPseparate/commonrecovery; RNAPsignaladjustmentiscomputational.",
       "deferred": [
         "Wholecrosslinkedsubstrates/end/adapter/index/primergeometry",
@@ -117,13 +129,26 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "First reading and selected matched K-12 WT phase-interface DNA library",
-      "locations": "Published PMC8282354 Methods, line 298 DNA recovery, lines 302\u2013310 library preparation, lines 326\u2013328 input normalization and RNAP subtraction. S5 Table lines 3, 7 and 11. GSE142291 linked exact first-replicate SRA metadata; main SRX7409997 checked here and both matching records independently matched by batch lead.",
+      "locations": "Published PMC8282354 Methods, line 298 DNA recovery, lines 302–310 library preparation, lines 326–328 input normalization and RNAP subtraction. S5 Table lines 3, 7 and 11. GSE142291 linked exact first-replicate SRA metadata; main SRX7409997 checked here and both matching records independently matched by batch lead.",
       "findings": "Private preview displays a paired genomic interval through phase-interface DNA recovery, adapter attachment and index enrichment, with input and RNAP ChIP libraries separately folded. S5 reports 76/76; the three matched NextSeq 500 archives store fixed 75/75.",
       "deferred": [
-        "Study-era E7370 revision, historical adapter and primer orders and occupied contacts, index cycles and one-base acquisition discrepancy. The paper\u2019s 1998 Current Protocols in Molecular Biology recovery delegate remains unread. No archive reads sampled."
+        "Study-era E7370 revision, historical adapter and primer orders and occupied contacts, index cycles and one-base acquisition discrepancy. The paper’s 1998 Current Protocols in Molecular Biology recovery delegate remains unread. No archive reads sampled."
       ],
       "verification": "14 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 112 graph findings and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory scraper ran on available sources; no study-era oligo used. Current E7370 guide is a separately labelled earlier-reviewed comparison."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication-hold triage for the IPOD-HR interface DNA library.",
+      "locations": "Published PMC8282354 Methods lines 274–310 (interface extraction, DNA recovery following reference 57, NEBNext E7370 library prep); correction PMC9045836.",
+      "findings": "The published_correction hold could be covered as a declared SourceDiscrepancy (169,000 × g vs corrected 15,900 × g), and E7370 is standard vendor chemistry. Publication stays blocked: the procedural DNA-recovery delegate (Current Protocols in Molecular Biology, 1998, reference 57) is unread and its unit is unidentified, and 111 graph inputs/steps lack source-inventory coverage; the readout lacks a final library with known ends.",
+      "deferred": [
+        "Obtain and read the CPMB DNA purification unit cited as reference 57 (candidate doi:10.1002/0471142727.mb0201as59)",
+        "Declare source inventory for all graph targets, model E7370 adapter/USER/index PCR as inferred vendor chemistry with both library ends, declare the correction as SourceDiscrepancy"
+      ]
     }
   ],
   "linked_information": {
@@ -137,7 +162,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round35",
     "date": "2026-10-30",
-    "scope": "Same three published originals only: mainPMC8282354 Methods258\u2013310/326\u2013328, actual correctionPMC9045836 paragraph19, S5originalXLSX ZIP/XML headers/cellsA1:F13. No additional source originals.",
+    "scope": "Same three published originals only: mainPMC8282354 Methods258–310/326–328, actual correctionPMC9045836 paragraph19, S5originalXLSX ZIP/XML headers/cellsA1:F13. No additional source originals.",
     "findings": "Verified white-interface retention versus removed aqueous/organic liquids, actual50ulinput and matched RNAP physical preparation, separate RNAcomparison before rifampin, DNase digestion, common reversal/RNase/PK and molecular GlycoBlue recovery. Published15900xg correction replaces original169000xg only at pre-interface clarification;21130xg phase spin retained. RNAP/input normalization is computational, not chemical subtraction. Historicalkit/readmask choices remain scoped and unassembled. No critical implementation defect found.",
     "verification": "11focused checks independently rerunPASS. No complete source/reaction or missing-information absence audit."
   }

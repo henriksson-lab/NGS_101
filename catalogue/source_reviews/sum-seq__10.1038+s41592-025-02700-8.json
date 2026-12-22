@@ -253,8 +253,8 @@
       "role": "vendor",
       "locator": "The version-matched 10x Chromium Single Cell ATAC standard protocol/gel-bead guide for the SUM-seq experiments; original JATS GEM generation line 418 gives no kit part number or revision",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Official CG000209 Rev G v1.1 and CG000496 Rev C v2 both match the paper’s named reagents and 70/50/40 µl loading, so the precise experimental kit revision cannot be identified from the published Methods.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard 10x Chromium Single Cell ATAC chemistry; both candidate revisions match the paper; exact revision not required. Earlier: Official CG000209 Rev G v1.1 and CG000496 Rev C v2 both match the paper’s named reagents and 70/50/40 µl loading, so the precise experimental kit revision cannot be identified from the published Methods.",
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null
@@ -264,8 +264,8 @@
       "role": "other",
       "locator": "Yildiz et al., Nature Protocols DOI:10.1038/s41596-025-01310-0, a later detailed SUM-seq method",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The main article is a subscription preview; its original publisher supplement was read separately. This later protocol cannot establish the kit revision used in the 2025 experiment.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Later Nature Protocols publication; the defining article and its MOESM supply the drawn bases; cannot establish 2025 experiment identity. Earlier: The main article is a subscription preview; its original publisher supplement was read separately. This later protocol cannot establish the kit revision used in the 2025 experiment.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -304,9 +304,9 @@
       "role": "supplement",
       "locator": "Nature Protocols DOI:10.1038/s41596-025-01310-0 publisher Supplementary Tables XLSX linked from article lines 370–373",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "later_sum_protocol",
-      "reason": "Publisher XLSX link was located, but browser XLSX reader failed and local source fetch could not resolve the publisher host. Its oligo and reaction contents remain unchecked.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Supplementary tables of the later Nature Protocols publication; defining MOESM3 supplies SUM-specific bases. Earlier: Publisher XLSX link was located, but browser XLSX reader failed and local source fetch could not resolve the publisher host. Its oligo and reaction contents remain unchecked.",
       "pass_1": null,
       "pass_2": null
     },
@@ -314,9 +314,9 @@
       "id": "tn5_picelli_predecessor",
       "role": "linked_material",
       "locator": "Picelli et al. 2014a, Genome Research DOI:10.1101/gr.177881.114, Tn5-intein-CBD purification/linker method cited in Hennig 2018 original OUP Methods lines 166-177 and 186-188 and reference lines 1252-1301",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Hennig identifies it as source of its Tn5ME-A/B plus Tn5MErev linker design. Its original has not yet been separately retrieved or checked; SUM-specific adapter bases are supplied by SUM MOESM3, but inherited Tn5 linker mechanism still merits comparison.",
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.pdf and PMC4248319_supp_supp_gr.177881.114_Supplemental_Information.pdf. Earlier: Hennig identifies it as source of its Tn5ME-A/B plus Tn5MErev linker design. Its original has not yet been separately retrieved or checked; SUM-specific adapter bases are supplied by SUM MOESM3, but inherited Tn5 linker mechanism still merits comparison.",
       "discovered_from": "tn5_predecessor",
       "pass_1": null,
       "pass_2": null
@@ -339,6 +339,21 @@
         "date": "2026-10-16",
         "locations": "Ran full SUM and empty Hennig DOI-bundle oligo scrapers first; independently followed original OUP File S1 link 19 and read publisher PDF pp. 14–19 (browser lines 332–445), including linker sequences at lines 351–359 and Tn5 loading at 366–379; checked Table S1 p. 20 lines 452–479.",
         "finding": "The original File S1 prints ME-A 5′-TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG, ME-B 5′-GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG and 5′-[phos]CTGTCTCTTATACACATCT MErev. It gives annealing conditions, loading both duplexes at 23 °C and PCR gap filling for its conventional library, with a separate ME-B-only 3′ RNA branch. SUM Table 1 independently supplies a ddC termination on its reverse ME and its own pre-indexed arms, so Hennig's unmodified 3′ MErev must not silently replace SUM's oligo."
+      }
+    },
+    {
+      "id": "tenx_cg000209_revg",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/phospho-seq__10.1038+s41467-025-56590-7/10x_CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf.txt:955-1060",
+      "discovered_from": "paper",
+      "reason": "10x single-cell ATAC standard protocol followed for droplet barcoding; describes the bead oligo parts.",
+      "pass_1": {
+        "reviewer": "prose-b05",
+        "date": "2026-12-20",
+        "locations": "GEM generation and barcoding overview, p.12-13",
+        "finding": "Bead oligo = Illumina P5, 16 nt 10x Barcode, Read 1 (Read 1N); bases not printed."
       }
     }
   ],
@@ -426,6 +441,30 @@
         "No public reads were sampled."
       ],
       "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "10x gel-bead oligo input, final-PCR reverse oligos and catalyst labels",
+      "locations": "PMC12165849 Methods lines 418-422; MOESM3 Table 1 rows 60-62; 10x CG000209 Rev G p.12 (phospho-seq bundle, txt lines 955-1000)",
+      "findings": "Bead input now has an inferred state P5 + 16-nt whitelist barcode + Read 1N 5' 14 nt (10x names the parts, prints no bases). Reverse primer inputs labelled by Table 1 names with optional unprinted [library_index]; final-PCR catalyst labelled as the NEBNext HF 2x mix named for pre-amplification.",
+      "deferred": [
+        "[library_index] length/sequences are not printed (Table 1 marks it optional); 10x bead oligo full 3' extent not printed by 10x."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "tenx_atac_study_revision=B; later_sum_protocol=D; later_sum_tables=D; tn5_picelli_predecessor=C",
+      "documents": 1,
+      "deferred": [
+        "tn5_picelli_predecessor: available, still to read (On disk: sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.pdf and PMC4248319_supp_supp_gr.177881.114_Supplemental_Informati)"
+      ]
     }
   ],
   "checkpoint_5180_scope": "Source-matched native RNA and chromatin branches. Draw separate analytical aliquots and retained indexed production material. Sample-specific cycle settings and production copy changes remain open."

@@ -1,405 +1,409 @@
 {
-  "dir": "cp-rna-seq__10.1073+pnas.1510077112",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source_0",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/(manual) pnas.1510077112 full text",
-      "original": "https://doi.org/10.1073/pnas.1510077112",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. journal article; no open full text found (publisher page only)",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/(manual) pnas.1510077112_PMC4517238.html",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. PMC article page: full text; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.8 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (1.9 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_2",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/(manual) pnas.1510077112_PMC4517238.xml",
-      "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4517238/fullTextXML",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. full-text JATS XML (Europe PMC); HTTP 500",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_4",
-      "role": "detailed_protocol",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/nprot.2016.025_PMC4852555.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4852555.1/PMC4852555.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated accepted manuscript of2016 detailed protocol, not final2015 paper",
-      "reason": "Selected reading only; no full source/absence audit.",
-      "pass_1": {
-        "reviewer": "round21_RNA_source_reader",
-        "date": "2026-10-30",
-        "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
-        "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "pnas_2015_vor",
-      "role": "defining",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published 2015 PNAS article",
-      "pass_1": {
-        "reviewer": "cp_rna_source_reader",
-        "date": "2026-12-05",
-        "locations": "Results and Fig. 5, lines 222–235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323–327",
-        "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3′ trimming sequence matches RA3."
-      },
-      "pass_2": {
-        "reviewer": "checkpoint_6180_source_reader",
-        "date": "2026-12-06",
-        "locations": "PNAS published PMC4517238 Results 222–234 and Materials and Methods 323–327",
-        "finding": "Independent original check confirms the selected BT-474 analytical library, named TruSeq Small RNA kit and HiSeq 2000, and separately reported computational adapter trim. The 2015 supplement and complete native kit and run geometry remain open."
-      }
-    },
-    {
-      "id": "nature_protocols_2016_vor",
-      "role": "detailed_protocol",
-      "locator": "https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published 2016 Nature Protocols PDF, institutional author mirror",
-      "pass_1": {
-        "reviewer": "cp_rna_source_reader",
-        "date": "2026-12-05",
-        "locations": "Figs. 1–2 and end selection overview, lines 98–199; Procedure Steps 37–59 and 60–72, lines 710–865",
-        "finding": "Published terminal classes, named RA3 and RA5 workflow, and gel recovery support the detailed-protocol preview."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "truseq_small_rna_15004197_rev_f",
-      "role": "vendor",
-      "locator": "https://www.txpass.org/research/core-facilities/next-generation-sequencing/assets/truseq-small-rna-sample-prep-guide.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev F, February 2014, institutional mirror of vendor original",
-      "inspection_scope": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14. Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "pnas_2015_si_appendix",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf",
-      "source_version": "Honda et al. PNAS 2015 official SI Appendix, pnas.1510077112.sapp.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "discovered_from": "pnas_2015_vor",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "The exact attachment still did not open through PMC or the publisher DOI supplement route. The version-of-record PDF p. E3824 links its Table S1 specifically in the RACE preparation. The native cP-RNA-seq preparation names the TruSeq Small RNA kit independently. This formal scope does not assign RACE oligos to the sequencing library or decide what other material is in the unread appendix."
-    },
-    {
-      "id": "native_sra_srr2064659_experiment",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2064659&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "pnas_2015_vor",
-      "source_version": "NCBI SRA experiment package for SRR2064659",
-      "pass_1": {
-        "reviewer": "checkpoint_15180_source_reader",
-        "date": "2026-12-10",
-        "locations": "Experiment/Sample identifiers, platform, read descriptors and fixed length run statistics.",
-        "finding": "SRX1060214 and SRR2064659 identify the BT-474 HiSeq 2000 sample with 50,220,564 single-read spots, all at the fixed 50-base span."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "cp-rna-seq__10.1073+pnas.1510077112",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_0",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/(manual) pnas.1510077112 full text",
+   "original": "https://doi.org/10.1073/pnas.1510077112",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "source_version": "Manifest original; revision/chemistry not inspected",
+   "reason": "Publisher full-text route of the same 2015 article; the publisher-deposited PMC copy (source_1) was read in full on 2026-12-21. The pnas.org route serves a Cloudflare challenge.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    },
-    {
-      "locator": "Historical source-specific TruSeqSmallRNA kit revision/component geometry; no modern equivalence assigned.",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    }
-  ],
-  "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
-  "bounded_checks": [
-    {
-      "round": "post-7320",
-      "reviewer": "checkpoint_7320_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native 2015 cyclic-phosphate RNA assay contrasted with 2016 reference finish",
-      "locations": "Honda et al. 2016 associated protocol PMC4852555, Steps 44–59 lines 561–674; exact 2015 NIHMS pnas.1510077112.sapp.pdf routes at PNAS and PMC",
-      "findings": "Both historical 2015 binary links remained unreadable. The 2016 named TruSeq small RNA kit and RP1/RPIX steps apply to that separate later reference; no 2015 literal orders assigned from it.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "2015 SI Appendix, exact study kit primer, acquired index and processing mask."
-      ],
-      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
-    },
-    {
-      "round": "post-6640",
-      "reviewer": "checkpoint_6640_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Quenched native RNA RA3 reaction entering RA5",
-      "locations": "Detailed nprot.2016.025 PMC4852555 Procedure steps 47–50 lines 587–599",
-      "findings": "Keep the selected RA3-linked RNA through STP quench and ice cooling so the RA5 input retains the previously attached 3′ adapter.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact historical kit orders and native RT and PCR geometry remain open."
-      ],
-      "verification": "10 scoped checks and built preview."
-    },
-    {
-      "round": "post-6400",
-      "reviewer": "checkpoint_6400_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "selected cyclic-phosphate-derived RNA acceptor",
-      "locations": "Nature Protocols PMC4852555 Figure 1 line 1235 and detailed Procedure PNK through first ligation",
-      "findings": "The 2016 RA3 geometry uses the actual transferred PNK-treated RNA state. Its selected 3′ hydroxyl acceptor remains distinct from retained oxidized RNA.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Historical 2015 kit revision and RA3 study-wide endpoint remain outside this repair."
-      ],
-      "verification": "Local suite and private graph preview"
-    },
-    {
-      "round": "post-6180",
-      "reviewer": "checkpoint_6180_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "native BT-474 library handoff",
-      "locations": "Published PNAS PMC4517238 Results lines 222–234 and Materials and Methods lines 323–327; exact 2015 SI link attempted",
-      "findings": "Independent reading confirms the named kit, instrument, selected Methods size interval and reported trimming sequence. The later detailed procedure remains a separate reference.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "2015 SI appendix pnas.1510077112.sapp.pdf inaccessible through the tested route; exact historical kit configuration, selected primer and run mask remain open."
-      ],
-      "verification": "Private suite and preview; publication gate audit"
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-21",
-      "reviewer": "round21_RNA_source_reader",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Capped10min/three-original investigation; justified implementation consistency work separately verified.",
-      "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
-      "findings": "Positive wet-preparation differences recorded in note, versions/discrepancies retained; private incomplete graph only.",
-      "deferred": [
-        "https://doi.org/10.1073/pnas.1510077112 — actual2015 defining article and source-indexed chemistry supplement; standard access failed.",
-        "https://doi.org/10.1038/nprot.2016.025 — final published detailed-protocol original; associated manuscript scope explicit.",
-        "PMC4852555 Procedure67–72 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.",
-        "Historical source-specific TruSeqSmallRNA kit revision/component geometry; no modern equivalence assigned."
-      ],
-      "oligo_scraper": "Mandatory cP source bundle scraper completed; hits reviewed as source pointers. Full historical kit/oligo geometry remains unassembled; no source absence inferred.",
-      "verification": "26focusedchecks pass (PAT11/Tfill7/cP8);3exactsourceinputs/0failed/0exempt/12unassembled;61unresolved/0contradictory chemistryclaims. Independentcriticalimplementationreview closed;notfullsource/absenceaudits."
-    },
-    {
-      "round": "2026-12-05-molecular-transition-post-2860",
-      "reviewer": "cp_rna_source_reader",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Terminal chemistry in the original human study and published detailed protocol.",
-      "locations": "2015 PNAS Results/Fig. 5 and cP-RNA-Seq/Bioinformatics Methods; 2016 published protocol Figs. 1–2 and Steps 37–72.",
-      "findings": "The final procedure supports separate cP-derived and cis-diol-derived terminal states before ligation. The 2015 paper independently prints the RA3 trimming interval and identifies the HiSeq 2000.",
-      "deferred": [
-        "2015 SI PDF from PMC remains inaccessible in this route. Historical kit revision, actual sequencing acquisition and full PCR geometry remain open. No reads sampled."
-      ],
-      "oligo_scraper": "Ran the acquired bundle scraper. Verified the RA3 interval directly in published 2015 Methods.",
-      "verification": "10 tests, private build, visible sequence gate, zero duplex lint and source-review schema validation."
-    },
-    {
-      "round": "post-4860",
-      "reviewer": "checkpoint_4860_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14",
-      "findings": "Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
-      "deferred": [
-        "Exact 2015 published SI and study kit revision, actual PCR index and sequencing primers and full acquired cycles."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5300",
-      "reviewer": "bounded-source-review-5300",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Honda et al. 2015 PMC Supplementary Material and data deposition footnote; linked 11 MB SI original retrieval",
-      "findings": "The defining article links the exact pnas.1510077112.sapp.pdf appendix and identifies experiment SRX1060214. The linked binary did not open in the current route. Registered the original and the positive experiment locator separately from the 2016 workflow.",
-      "deferred": [
-        "Obtain the exact 2015 SI PDF and review the 2015 library orders and acquisition before considering a public read check."
-      ],
-      "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "2026-12-06-source-curation-5680",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Honda et al. published PNAS PMC4517238 Fig. 5 and cP-RNA-Seq Materials and Methods; 2016 Nature Protocols VOR pp. 3–4 reagent table and native library preparation scope, exact 2015 SI attachment access checked.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "The later author's protocol identifies the TruSeq library family and an explicit stock for its own workflow. Its backward reference identifies the study's library readout context, but does not determine the study's exact kit revision or index member. The exact 2015 SI remains inaccessible.",
-      "deferred": [
-        "Original PNAS supporting methods PDF and historical adapter/index member on the actual native preparation."
-      ],
-      "verification": "10 local checks passed; source review schema validated."
-    },
-    {
-      "round": "post-5960",
-      "reviewer": "checkpoint_5960_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Named publication gate for the selected native analytical library.",
-      "locations": "Honda VOR PMC4517238 Methods lines 323–327; 2016 associated protocol PMC4852555 local original",
-      "findings": "Record directly verified 2015 post-PNK recovery into TruSeq, HiSeq 2000, and reported trimming interval. Keep 2016 preview a separate reference.",
-      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
-      "deferred": [
-        "2015 pnas.1510077112.sapp.pdf returned inaccessible and exact historical kit primer assignments, first copies and acquisition remain open. Verifier pending."
-      ],
-      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
-    },
-    {
-      "round": "post-6080",
-      "reviewer": "checkpoint_6080_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
-      "locations": "2016 associated protocol PMC4852555 Steps 70–72 and section following Step 72; 2015 VOR Methods/Bioinformatics lines 323–327",
-      "findings": "Expose the separate total-RNA biochemical validation and distinguish source acquisition from later computational adapter trimming.",
-      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
-      "deferred": [
-        "Exact 2015 supplement and selected kit primer/read geometry; disabled gate retained."
-      ],
-      "verification": "Private suite and preview; direct graph check"
-    },
-    {
-      "round": "7940",
-      "reviewer": "audit_7940_native_publication_blockers",
-      "date": "2026-12-06",
-      "scope": "Native disabled analytical library preparation and exact remaining publication source",
-      "documents": 2,
-      "locations": "Canonical PNAS and PMC routes for pnas.1510077112.sapp.pdf; published 2016 successor step descriptions already version-scoped",
-      "findings": "Retried both exact 2015 attachment URLs. Both remain inaccessible. The later Nature Protocols preview does not stand in for the defining 2015 supplement.",
-      "deferred": [
-        "The defining study’s original appendix, indexed primer, and physical run layout remain open."
-      ]
-    },
-    {
-      "round": "checkpoint-9300",
-      "reviewer": "checkpoint-9300-root",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "PCR precursor, stocks and local strand evidence",
-      "locations": "2016 procedural original PMC4852555 steps 54–59 and Illumina adapter sequences #1000000002694 v22 TruSeq Small RNA entries",
-      "findings": "Replaced the unconditional unavailable fallback with a source-qualified RP1 strand contact checked against the actual retained cDNA. Kept RPIX pairing conditional on a subsequent selected copy.",
-      "deferred": [
-        "Exact 2015 kit orders, actual occupancy and sample index member remain open; the protocol remains disabled."
-      ]
-    },
-    {
-      "round": "post-12100",
-      "reviewer": "checkpoint_12100_b",
-      "date": "2026-12-07",
-      "documents": 1,
-      "scope": "2015 BT-474 directional preparation and exact SI identity",
-      "locations": "Published PMC4517238 cP-RNA-Seq Materials and Methods, lines 323–327; Supplementary Material lines 339–343; legacy publisher SI link and exact PMC filename",
-      "findings": "The 2015 paper establishes directional adapter ligation, cDNA generation and amplification with the named kit. The private 2015 graph renders these as distinct source-supported operations and keeps the native historical oligos and contacts unassigned. The exact SI filename is confirmed in the original article.",
-      "deferred": [
-        "Exact PMC PDF link and publisher supplement route did not return the file body in this check. Table S1 and original kit edition remain unresolved."
-      ],
-      "verification": "Private graph test/build, pairing lint and source-oligo guard.",
-      "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
-    },
-    {
-      "round": "12820",
-      "reviewer": "checkpoint_12820_native_source_reader",
-      "date": "2026-12-07",
-      "documents": 2,
-      "scope": "Original BT-474 library versus appendix oligo references and 2016 workflow",
-      "locations": "Honda et al. PNAS 2015 PMC4517238 Fig. 5B and Methods lines 301–333; 2016 published detailed procedure and original 2015 appendix locator.",
-      "findings": "The primary article explicitly assigns SI Table S1 to RACE and Table S6 to mature-tRNA qRT-PCR. Native library preparation separately delegates to the TruSeq Small RNA supplier protocol, and native Figure 5B independently supplies the size of the PCR product. The graph source item now distinguishes those obligations from the later methodological comparator.",
-      "deferred": [
-        "The 2015 SI binary is still inaccessible via the official publisher and linked PMC PDF, and the institutional main-manuscript record offers no verified appendix. Actual indexed primer, occupied contacts and run mask remain unresolved. No reads were sampled."
-      ],
-      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
-      "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
-    },
-    {
-      "round": "15180",
-      "reviewer": "checkpoint_15180_source_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Native human BT-474 RNA, 2015 cP-RNA-seq preparation and readout.",
-      "locations": "Published 2015 PNAS cP-RNA-seq Methods and Bioinformatics Analyses, Fig. 5B; exact SI Appendix retrieval; NCBI experiment SRX1060214 package for run SRR2064659.",
-      "findings": "NCBI run XML confirms a single fixed 50-base application read on the BT-474 HiSeq 2000 run. The canonical graph and audit now check the rendered 2015 native preparation. The 2016 workflow remains an independent reference. The contemporary vendor RA3 interval agrees with the printed 2015 trimming interval and remains an inferred region.",
-      "oligo_scraper": "Source-bundle oligo locator rerun; inspect source text for assignment.",
-      "deferred": [
-        "Exact pnas.1510077112.sapp.pdf returned HTTP 404 via PMC author package route and HTTP 403 via the legacy publisher attachment URL. The known source access block remains. Native occupied RT/PCR contacts, index and physical cycles are unassigned. No read sequences were examined."
-      ],
-      "verification": "12 native and reference tests; direct audit with the intended 2015 appendix/primer hold, visible sequence and no pairing findings."
-    },
-    {
-      "round": "16760",
-      "reviewer": "checkpoint_16760_readout",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Original ordinary BT-474 endogenous tRNA-half preparation, 2015 only for the main route.",
-      "locations": "Honda et al. 2015 PNAS full text via PMC, Fig. 5A/B and Results lines 223–235, Methods and Bioinformatics lines 323–329; Illumina 15004197 Rev. F (February 2014), directional adapter and RT sections; exact SRX1060214/SRR2064659 XML Statistics.",
-      "findings": "Use a connected compact readout-first native route. The source RA3 trimming interval is visible on the regional first-strand reference and the terminal conditional duplex, within the published approximately 153 bp size. The observed one fixed 50-base stored read remains distinct from native acquisition cycles. Keep the 2016 workflow as a folded comparison.",
-      "deferred": [
-        "Exact 2015 appendix remains inaccessible at the canonical PNAS/PMC routes. Native adapter stock and exact occupied RT/PCR/sequence contacts, index assignment, cycles and branch-specific 5′ phosphorylation conditions remain unresolved. No reads sampled."
-      ],
-      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
-      "verification": "13 native/reference tests, direct private build, structured readout before 6 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
-    }
-  ],
-  "implementation_review": {
-    "reviewer": "independent round21 DNA implementation reader",
+  {
+   "id": "source_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/pnas.1510077112_PMC4517238.html",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Publisher-deposited PNAS 2015 article in PMC (no author-manuscript marking), retrieved 2026-12-21",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "Results (Development of cP-RNA-seq, Fig. 5 legend), Materials and Methods (RACE, enzymatic treatment, qRT-PCR, cP-RNA-Seq, Bioinformatics Analyses, FFPE), every SI Appendix citation."
+  },
+  {
+   "id": "source_2",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/(manual) pnas.1510077112_PMC4517238.xml",
+   "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4517238/fullTextXML",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "source_version": "Manifest original; revision/chemistry not inspected",
+   "reason": "Europe PMC XML route of the same article returns HTTP 500 (PNAS is not in the OA XML subset); the identical article text was read from the PMC HTML copy (source_1).",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "source_4",
+   "role": "detailed_protocol",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cp-rna-seq__10.1073+pnas.1510077112/nprot.2016.025_PMC4852555.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4852555.1/PMC4852555.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated accepted manuscript of2016 detailed protocol, not final2015 paper",
+   "reason": "Selected reading only; no full source/absence audit.",
+   "pass_1": {
+    "reviewer": "round21_RNA_source_reader",
     "date": "2026-10-30",
-    "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
-    "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
+    "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
+    "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
+   },
+   "pass_2": null
   },
-  "native_page_recovery_review": {
-    "locations": "Defining published PMC4517238 Supplementary Material link and acquisition context; associated 2016 detailed procedure cached accepted manuscript PMC4852555, steps 60–72. Bundle scrape run.",
-    "finding": "Represent the native PAGE candidate-band decision, separate excised gel material, aqueous elution and transfer before ethanol precipitation. Negative-control lane guides selection without entering production.",
-    "gate": "The uncovered 'pending' source obligation persists. Attempts at the exact PMC and publisher 2015 SI Appendix PDF links did not return the original in the web tool. Full 2015 preparation, exact primer/product occupancy and run mask remain open."
+  {
+   "id": "pnas_2015_vor",
+   "role": "defining",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published 2015 PNAS article",
+   "pass_1": {
+    "reviewer": "cp_rna_source_reader",
+    "date": "2026-12-05",
+    "locations": "Results and Fig. 5, lines 222–235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323–327",
+    "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3′ trimming sequence matches RA3."
+   },
+   "pass_2": {
+    "reviewer": "checkpoint_6180_source_reader",
+    "date": "2026-12-06",
+    "locations": "PNAS published PMC4517238 Results 222–234 and Materials and Methods 323–327",
+    "finding": "Independent original check confirms the selected BT-474 analytical library, named TruSeq Small RNA kit and HiSeq 2000, and separately reported computational adapter trim. The 2015 supplement and complete native kit and run geometry remain open."
+   }
   },
-  "native_page_independent_lanes_review": {
-    "locator": "Honda, Morichika and Kirino associated manuscript PMC4852555 Procedure steps 60–66; Honda 2015 PMC4517238 SI Appendix attachment identified and gated on PMC",
-    "finding": "The high-resolution ladder, phiX174 DNA HaeIII digest and separately run negative-control cDNA guide excision independently of the selected amplified cDNA. Their lanes do not enter the recovered production band.",
-    "remaining": "The 2015 SI remains unread and native oligo/run geometry remains under pending."
+  {
+   "id": "nature_protocols_2016_vor",
+   "role": "detailed_protocol",
+   "locator": "https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published 2016 Nature Protocols PDF, institutional author mirror",
+   "pass_1": {
+    "reviewer": "cp_rna_source_reader",
+    "date": "2026-12-05",
+    "locations": "Figs. 1–2 and end selection overview, lines 98–199; Procedure Steps 37–59 and 60–72, lines 710–865",
+    "finding": "Published terminal classes, named RA3 and RA5 workflow, and gel recovery support the detailed-protocol preview."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "truseq_small_rna_15004197_rev_f",
+   "role": "vendor",
+   "locator": "https://www.txpass.org/research/core-facilities/next-generation-sequencing/assets/truseq-small-rna-sample-prep-guide.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev F, February 2014, institutional mirror of vendor original",
+   "inspection_scope": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14. Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "pnas_2015_si_appendix",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf",
+   "source_version": "Honda et al. PNAS 2015 official SI Appendix, pnas.1510077112.sapp.pdf",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "discovered_from": "pnas_2015_vor",
+   "pass_1": null,
+   "pass_2": null,
+   "reason": "Rechecked 2026-12-21 (PMC and pnas.org both serve challenge pages). The main article cites the SI Appendix only for Figs. S1–S9 and Tables S1 (RACE adapters/primers), S2 (Northern probes), S3 (siRNAs), S4 (qRT-PCR for mRNAs), S5 (SHOT-RNA TaqMan) and S6 (mature-tRNA stem-loop qRT-PCR). The cP-RNA-Seq Methods section delegates its library steps to the TruSeq Small RNA kit manufacturer protocol and cites no SI material, so the appendix is outside the procedural scope of the drawn library."
+  },
+  {
+   "id": "native_sra_srr2064659_experiment",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2064659&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "pnas_2015_vor",
+   "source_version": "NCBI SRA experiment package for SRR2064659",
+   "pass_1": {
+    "reviewer": "checkpoint_15180_source_reader",
+    "date": "2026-12-10",
+    "locations": "Experiment/Sample identifiers, platform, read descriptors and fixed length run statistics.",
+    "finding": "SRX1060214 and SRR2064659 identify the BT-474 HiSeq 2000 sample with 50,220,564 single-read spots, all at the fixed 50-base span."
+   },
+   "pass_2": null
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [],
+ "conclusion": "2026-12-21 wave 4: the 2015 PNAS article was read from its publisher-deposited PMC copy. The SI Appendix is outside the procedural scope of the cP-RNA-seq library (its tables serve RACE, Northern, siRNA and qRT-PCR). The TruSeq Small RNA kit components (RA3, RA5, RTP, RP1, RPI) are drawn from the Illumina adapter table as inferred under the 2026-12-20 standard-chemistry rule; the study index member and index cycles are not reported. No missing-information claim is made.",
+ "bounded_checks": [
+  {
+   "round": "post-7320",
+   "reviewer": "checkpoint_7320_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native 2015 cyclic-phosphate RNA assay contrasted with 2016 reference finish",
+   "locations": "Honda et al. 2016 associated protocol PMC4852555, Steps 44–59 lines 561–674; exact 2015 NIHMS pnas.1510077112.sapp.pdf routes at PNAS and PMC",
+   "findings": "Both historical 2015 binary links remained unreadable. The 2016 named TruSeq small RNA kit and RP1/RPIX steps apply to that separate later reference; no 2015 literal orders assigned from it.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "2015 SI Appendix, exact study kit primer, acquired index and processing mask."
+   ],
+   "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+  },
+  {
+   "round": "post-6640",
+   "reviewer": "checkpoint_6640_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Quenched native RNA RA3 reaction entering RA5",
+   "locations": "Detailed nprot.2016.025 PMC4852555 Procedure steps 47–50 lines 587–599",
+   "findings": "Keep the selected RA3-linked RNA through STP quench and ice cooling so the RA5 input retains the previously attached 3′ adapter.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact historical kit orders and native RT and PCR geometry remain open."
+   ],
+   "verification": "10 scoped checks and built preview."
+  },
+  {
+   "round": "post-6400",
+   "reviewer": "checkpoint_6400_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "selected cyclic-phosphate-derived RNA acceptor",
+   "locations": "Nature Protocols PMC4852555 Figure 1 line 1235 and detailed Procedure PNK through first ligation",
+   "findings": "The 2016 RA3 geometry uses the actual transferred PNK-treated RNA state. Its selected 3′ hydroxyl acceptor remains distinct from retained oxidized RNA.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Historical 2015 kit revision and RA3 study-wide endpoint remain outside this repair."
+   ],
+   "verification": "Local suite and private graph preview"
+  },
+  {
+   "round": "post-6180",
+   "reviewer": "checkpoint_6180_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "native BT-474 library handoff",
+   "locations": "Published PNAS PMC4517238 Results lines 222–234 and Materials and Methods lines 323–327; exact 2015 SI link attempted",
+   "findings": "Independent reading confirms the named kit, instrument, selected Methods size interval and reported trimming sequence. The later detailed procedure remains a separate reference.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "2015 SI appendix pnas.1510077112.sapp.pdf inaccessible through the tested route; exact historical kit configuration, selected primer and run mask remain open."
+   ],
+   "verification": "Private suite and preview; publication gate audit"
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-21",
+   "reviewer": "round21_RNA_source_reader",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Capped10min/three-original investigation; justified implementation consistency work separately verified.",
+   "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
+   "findings": "Positive wet-preparation differences recorded in note, versions/discrepancies retained; private incomplete graph only.",
+   "deferred": [
+    "https://doi.org/10.1073/pnas.1510077112 — actual2015 defining article and source-indexed chemistry supplement; standard access failed.",
+    "https://doi.org/10.1038/nprot.2016.025 — final published detailed-protocol original; associated manuscript scope explicit.",
+    "PMC4852555 Procedure67–72 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.",
+    "Historical source-specific TruSeqSmallRNA kit revision/component geometry; no modern equivalence assigned."
+   ],
+   "oligo_scraper": "Mandatory cP source bundle scraper completed; hits reviewed as source pointers. Full historical kit/oligo geometry remains unassembled; no source absence inferred.",
+   "verification": "26focusedchecks pass (PAT11/Tfill7/cP8);3exactsourceinputs/0failed/0exempt/12unassembled;61unresolved/0contradictory chemistryclaims. Independentcriticalimplementationreview closed;notfullsource/absenceaudits."
+  },
+  {
+   "round": "2026-12-05-molecular-transition-post-2860",
+   "reviewer": "cp_rna_source_reader",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Terminal chemistry in the original human study and published detailed protocol.",
+   "locations": "2015 PNAS Results/Fig. 5 and cP-RNA-Seq/Bioinformatics Methods; 2016 published protocol Figs. 1–2 and Steps 37–72.",
+   "findings": "The final procedure supports separate cP-derived and cis-diol-derived terminal states before ligation. The 2015 paper independently prints the RA3 trimming interval and identifies the HiSeq 2000.",
+   "deferred": [
+    "2015 SI PDF from PMC remains inaccessible in this route. Historical kit revision, actual sequencing acquisition and full PCR geometry remain open. No reads sampled."
+   ],
+   "oligo_scraper": "Ran the acquired bundle scraper. Verified the RA3 interval directly in published 2015 Methods.",
+   "verification": "10 tests, private build, visible sequence gate, zero duplex lint and source-review schema validation."
+  },
+  {
+   "round": "post-4860",
+   "reviewer": "checkpoint_4860_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14",
+   "findings": "Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
+   "deferred": [
+    "Exact 2015 published SI and study kit revision, actual PCR index and sequencing primers and full acquired cycles."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5300",
+   "reviewer": "bounded-source-review-5300",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Honda et al. 2015 PMC Supplementary Material and data deposition footnote; linked 11 MB SI original retrieval",
+   "findings": "The defining article links the exact pnas.1510077112.sapp.pdf appendix and identifies experiment SRX1060214. The linked binary did not open in the current route. Registered the original and the positive experiment locator separately from the 2016 workflow.",
+   "deferred": [
+    "Obtain the exact 2015 SI PDF and review the 2015 library orders and acquisition before considering a public read check."
+   ],
+   "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "2026-12-06-source-curation-5680",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Honda et al. published PNAS PMC4517238 Fig. 5 and cP-RNA-Seq Materials and Methods; 2016 Nature Protocols VOR pp. 3–4 reagent table and native library preparation scope, exact 2015 SI attachment access checked.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "The later author's protocol identifies the TruSeq library family and an explicit stock for its own workflow. Its backward reference identifies the study's library readout context, but does not determine the study's exact kit revision or index member. The exact 2015 SI remains inaccessible.",
+   "deferred": [
+    "Original PNAS supporting methods PDF and historical adapter/index member on the actual native preparation."
+   ],
+   "verification": "10 local checks passed; source review schema validated."
+  },
+  {
+   "round": "post-5960",
+   "reviewer": "checkpoint_5960_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Named publication gate for the selected native analytical library.",
+   "locations": "Honda VOR PMC4517238 Methods lines 323–327; 2016 associated protocol PMC4852555 local original",
+   "findings": "Record directly verified 2015 post-PNK recovery into TruSeq, HiSeq 2000, and reported trimming interval. Keep 2016 preview a separate reference.",
+   "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+   "deferred": [
+    "2015 pnas.1510077112.sapp.pdf returned inaccessible and exact historical kit primer assignments, first copies and acquisition remain open. Verifier pending."
+   ],
+   "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+  },
+  {
+   "round": "post-6080",
+   "reviewer": "checkpoint_6080_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+   "locations": "2016 associated protocol PMC4852555 Steps 70–72 and section following Step 72; 2015 VOR Methods/Bioinformatics lines 323–327",
+   "findings": "Expose the separate total-RNA biochemical validation and distinguish source acquisition from later computational adapter trimming.",
+   "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+   "deferred": [
+    "Exact 2015 supplement and selected kit primer/read geometry; disabled gate retained."
+   ],
+   "verification": "Private suite and preview; direct graph check"
+  },
+  {
+   "round": "7940",
+   "reviewer": "audit_7940_native_publication_blockers",
+   "date": "2026-12-06",
+   "scope": "Native disabled analytical library preparation and exact remaining publication source",
+   "documents": 2,
+   "locations": "Canonical PNAS and PMC routes for pnas.1510077112.sapp.pdf; published 2016 successor step descriptions already version-scoped",
+   "findings": "Retried both exact 2015 attachment URLs. Both remain inaccessible. The later Nature Protocols preview does not stand in for the defining 2015 supplement.",
+   "deferred": [
+    "The defining study’s original appendix, indexed primer, and physical run layout remain open."
+   ]
+  },
+  {
+   "round": "checkpoint-9300",
+   "reviewer": "checkpoint-9300-root",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "PCR precursor, stocks and local strand evidence",
+   "locations": "2016 procedural original PMC4852555 steps 54–59 and Illumina adapter sequences #1000000002694 v22 TruSeq Small RNA entries",
+   "findings": "Replaced the unconditional unavailable fallback with a source-qualified RP1 strand contact checked against the actual retained cDNA. Kept RPIX pairing conditional on a subsequent selected copy.",
+   "deferred": [
+    "Exact 2015 kit orders, actual occupancy and sample index member remain open; the protocol remains disabled."
+   ]
+  },
+  {
+   "round": "post-12100",
+   "reviewer": "checkpoint_12100_b",
+   "date": "2026-12-07",
+   "documents": 1,
+   "scope": "2015 BT-474 directional preparation and exact SI identity",
+   "locations": "Published PMC4517238 cP-RNA-Seq Materials and Methods, lines 323–327; Supplementary Material lines 339–343; legacy publisher SI link and exact PMC filename",
+   "findings": "The 2015 paper establishes directional adapter ligation, cDNA generation and amplification with the named kit. The private 2015 graph renders these as distinct source-supported operations and keeps the native historical oligos and contacts unassigned. The exact SI filename is confirmed in the original article.",
+   "deferred": [
+    "Exact PMC PDF link and publisher supplement route did not return the file body in this check. Table S1 and original kit edition remain unresolved."
+   ],
+   "verification": "Private graph test/build, pairing lint and source-oligo guard.",
+   "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
+  },
+  {
+   "round": "12820",
+   "reviewer": "checkpoint_12820_native_source_reader",
+   "date": "2026-12-07",
+   "documents": 2,
+   "scope": "Original BT-474 library versus appendix oligo references and 2016 workflow",
+   "locations": "Honda et al. PNAS 2015 PMC4517238 Fig. 5B and Methods lines 301–333; 2016 published detailed procedure and original 2015 appendix locator.",
+   "findings": "The primary article explicitly assigns SI Table S1 to RACE and Table S6 to mature-tRNA qRT-PCR. Native library preparation separately delegates to the TruSeq Small RNA supplier protocol, and native Figure 5B independently supplies the size of the PCR product. The graph source item now distinguishes those obligations from the later methodological comparator.",
+   "deferred": [
+    "The 2015 SI binary is still inaccessible via the official publisher and linked PMC PDF, and the institutional main-manuscript record offers no verified appendix. Actual indexed primer, occupied contacts and run mask remain unresolved. No reads were sampled."
+   ],
+   "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+   "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
+  },
+  {
+   "round": "15180",
+   "reviewer": "checkpoint_15180_source_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Native human BT-474 RNA, 2015 cP-RNA-seq preparation and readout.",
+   "locations": "Published 2015 PNAS cP-RNA-seq Methods and Bioinformatics Analyses, Fig. 5B; exact SI Appendix retrieval; NCBI experiment SRX1060214 package for run SRR2064659.",
+   "findings": "NCBI run XML confirms a single fixed 50-base application read on the BT-474 HiSeq 2000 run. The canonical graph and audit now check the rendered 2015 native preparation. The 2016 workflow remains an independent reference. The contemporary vendor RA3 interval agrees with the printed 2015 trimming interval and remains an inferred region.",
+   "oligo_scraper": "Source-bundle oligo locator rerun; inspect source text for assignment.",
+   "deferred": [
+    "Exact pnas.1510077112.sapp.pdf returned HTTP 404 via PMC author package route and HTTP 403 via the legacy publisher attachment URL. The known source access block remains. Native occupied RT/PCR contacts, index and physical cycles are unassigned. No read sequences were examined."
+   ],
+   "verification": "12 native and reference tests; direct audit with the intended 2015 appendix/primer hold, visible sequence and no pairing findings."
+  },
+  {
+   "round": "16760",
+   "reviewer": "checkpoint_16760_readout",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Original ordinary BT-474 endogenous tRNA-half preparation, 2015 only for the main route.",
+   "locations": "Honda et al. 2015 PNAS full text via PMC, Fig. 5A/B and Results lines 223–235, Methods and Bioinformatics lines 323–329; Illumina 15004197 Rev. F (February 2014), directional adapter and RT sections; exact SRX1060214/SRR2064659 XML Statistics.",
+   "findings": "Use a connected compact readout-first native route. The source RA3 trimming interval is visible on the regional first-strand reference and the terminal conditional duplex, within the published approximately 153 bp size. The observed one fixed 50-base stored read remains distinct from native acquisition cycles. Keep the 2016 workflow as a folded comparison.",
+   "deferred": [
+    "Exact 2015 appendix remains inaccessible at the canonical PNAS/PMC routes. Native adapter stock and exact occupied RT/PCR/sequence contacts, index assignment, cycles and branch-specific 5′ phosphorylation conditions remain unresolved. No reads sampled."
+   ],
+   "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+   "verification": "13 native/reference tests, direct private build, structured readout before 6 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Recheck of unavailable entries and standard-chemistry repair of the 2015 library route.",
+   "locations": "pnas.1510077112_PMC4517238.html.txt lines 1261–1361 (Results cP-RNA-seq, Fig. 5 legend, all Methods sections) and every SI Appendix citation; Illumina TruSeq Small RNA adapter table (lib/illumina constants).",
+   "findings": "PMC copy fetched by get_sources.py. SI Appendix not cited by the library procedure. 2015 graph now carries RA3/RA5/RTP/RP1/RPI as inferred kit sequences with a candidate RA5 Read 1 contact; hold item covered.",
+   "deferred": [
+    "Study-selected RPI index member and index-read cycles (not reported)."
+   ],
+   "oligo_scraper": "scrape_primers.py rerun on the bundle: the PNAS text prints only the RA3 trimming motif TGGAATTCTCGGGTGCCAAGG for this library."
+  }
+ ],
+ "implementation_review": {
+  "reviewer": "independent round21 DNA implementation reader",
+  "date": "2026-10-30",
+  "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
+  "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
+ },
+ "native_page_recovery_review": {
+  "locations": "Defining published PMC4517238 Supplementary Material link and acquisition context; associated 2016 detailed procedure cached accepted manuscript PMC4852555, steps 60–72. Bundle scrape run.",
+  "finding": "Represent the native PAGE candidate-band decision, separate excised gel material, aqueous elution and transfer before ethanol precipitation. Negative-control lane guides selection without entering production.",
+  "gate": "The uncovered 'pending' source obligation persists. Attempts at the exact PMC and publisher 2015 SI Appendix PDF links did not return the original in the web tool. Full 2015 preparation, exact primer/product occupancy and run mask remain open."
+ },
+ "native_page_independent_lanes_review": {
+  "locator": "Honda, Morichika and Kirino associated manuscript PMC4852555 Procedure steps 60–66; Honda 2015 PMC4517238 SI Appendix attachment identified and gated on PMC",
+  "finding": "The high-resolution ladder, phiX174 DNA HaeIII digest and separately run negative-control cDNA guide excision independently of the selected amplified cDNA. Their lanes do not enter the recovered production band.",
+  "remaining": "The 2015 SI remains unread and native oligo/run geometry remains under pending."
+ }
 }

@@ -75,6 +75,15 @@
       "relevance": "relevant",
       "source_version": "SDS 101-650-300 Rev. 01, 7 September 2018",
       "inspection_scope": "Section 1.1 identifies Sequencing Primer v4 as PacBio part 101-359-000. Ordered bases and site are not established."
+    },
+    {
+      "id": "vor_article",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41586-024-07532-8 (Nature 2024 version of record, doi:10.1038/s41586-024-07532-8)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Fetched 2026-12-21 as s41586-024-07532-8.html: paywalled view (abstract, figure legends, references); no Methods. PMC11216816 is an author manuscript and its Supplementary Notes docx is behind the PMC download gate.",
+      "inspection_scope": "Figure legends only."
     }
   ],
   "bounded_checks": [
@@ -133,6 +142,20 @@
       ],
       "verification": "17 native checks, private build and updated note render, 4 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 1,
+      "scope": "Attempted discharge of the 'pending' hold.",
+      "locations": "Publisher article page.",
+      "findings": "Published Methods not served; hold stays.",
+      "deferred": [
+        "Version-of-record Methods of doi:10.1038/s41586-024-07532-8 and the published Supplementary Notes"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "linked_information": {
@@ -141,8 +164,8 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Fullhistoricalsource-specificadapter/end/read geometry anddirectlycitedcomponentoriginals",
-    "Unreviewedsourcesectionsandactualsample/run/conditionalbranch assignments"
+    "Version-of-record Methods, Nature doi:10.1038/s41586-024-07532-8 (https://www.nature.com/articles/s41586-024-07532-8): paywalled view only",
+    "Supplementary Notes (NIHMS2002707-supplement-Supplementary_Notes.docx; Springer MOESM equivalent) behind the PMC download gate"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round22",

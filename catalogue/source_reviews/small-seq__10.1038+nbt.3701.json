@@ -167,9 +167,9 @@
       "role": "vendor",
       "locator": "Hagemann2018 Step37 manufacturer sequencing instructions for MiSeq/NextSeq; platform-specific guide revision not identified",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "hagemann_protocol",
-      "reason": "Vendor adapter sequences were checked but do not substitute for sequencing-operation/primer-loading instructions. Platform and revision scope needs retrieval and two independent checks before any missing-oligo conclusion."
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina MiSeq/NextSeq sequencing operation. Earlier: Vendor adapter sequences were checked but do not substitute for sequencing-operation/primer-loading instructions. Platform and revision scope needs retrieval and two independent checks before any missing-oligo conclusion."
     },
     {
       "id": "landgraf2007",
@@ -241,7 +241,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "landgraf2007",
-      "reason": "Exact registered PMC attachment returns1817-byte Preparing-to-download HTML instead of OLE DOC. Explicit PMC OA Cloud list prefixPMC2681231 returns empty256-byte listing; EuropePMC supplementaryFiles returns296-byte XML error, not an archive. Crossref-confirmed publisher CDN candidate mmc1.doc/pdf and mmc32.doc/pdf returnHTTP403; these candidate numbers are not asserted to identify the actual publisher attachment. Elsevier articleAPI returns429. Relevant original procedure remains inaccessible; no reading/absence pass inferred.",
+      "reason": "Exact registered PMC attachment returns1817-byte Preparing-to-download HTML instead of OLE DOC. Explicit PMC OA Cloud list prefixPMC2681231 returns empty256-byte listing; EuropePMC supplementaryFiles returns296-byte XML error, not an archive. Crossref-confirmed publisher CDN candidate mmc1.doc/pdf and mmc32.doc/pdf returnHTTP403; these candidate numbers are not asserted to identify the actual publisher attachment. Elsevier articleAPI returns429. Relevant original procedure remains inaccessible; no reading/absence pass inferred. 2026-12-20 triage: still needed (user download requested): Landgraf 2007 Cell supplementary cloning procedure (NIHMS26851-supplement-32.doc / publisher mmc1) not obtained.",
       "acquisition_attempts": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
@@ -283,7 +283,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "hafner2011",
-      "reason": "The original main article positively names Table12, but its supplement is not downloaded or read. Publisher-domain search indexing supplies the dated DC1 landing routes and a listing of Supp Table S1.xls through Supp Table S12.xls; those pointers are not an original-file reading pass. Both listed original publisher routes, the issue-page /content/17/9/1697/suppl/DC1 route, original PDF/full HTML, and original rnajournal.org domain equivalents returnHTTP403 in elevated retrieval. EuropePMC fullTextXML returnsHTTP500 and supplementaryFiles returns296-byte XML error rather than an archive. No author/institutional original attachment was located in the scoped Rockefeller-domain search. Actual attachment hrefs/bytes remain unavailable; no absent-primer or irrelevant-source conclusion follows.",
+      "reason": "The original main article positively names Table12, but its supplement is not downloaded or read. Publisher-domain search indexing supplies the dated DC1 landing routes and a listing of Supp Table S1.xls through Supp Table S12.xls; those pointers are not an original-file reading pass. Both listed original publisher routes, the issue-page /content/17/9/1697/suppl/DC1 route, original PDF/full HTML, and original rnajournal.org domain equivalents returnHTTP403 in elevated retrieval. EuropePMC fullTextXML returnsHTTP500 and supplementaryFiles returns296-byte XML error rather than an archive. No author/institutional original attachment was located in the scoped Rockefeller-domain search. Actual attachment hrefs/bytes remain unavailable; no absent-primer or irrelevant-source conclusion follows. 2026-12-20 triage: still needed (user download requested): Hafner 2011 RNA Supplementary Table 12 (barcoded 3' adapters) not obtained.",
       "acquisition_attempts": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
@@ -304,7 +304,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "munafo2010",
-      "reason": "Supplementary ligation/optimization/validation figures are named in the original main, but no validated supplementary file or original attachment href was obtained. Publisher-domain original-PDF search indexing supplies a September30 DC1 landing lead; this is not an original source-reading pass. That publisher route, original PDF/full HTML, issue-page /content/16/12/2537/suppl/DC1, and original rnajournal.org equivalents returnHTTP403 in elevated retrieval. EuropePMC fullTextXML returnsHTTP500 and supplementaryFiles returns296-byte XML error, not an archive. Scoped original author NEB-domain search did not locate a supplementary copy. Figures remain relevant/unread because of concrete access barriers, not excluded.",
+      "reason": "Supplementary ligation/optimization/validation figures are named in the original main, but no validated supplementary file or original attachment href was obtained. Publisher-domain original-PDF search indexing supplies a September30 DC1 landing lead; this is not an original source-reading pass. That publisher route, original PDF/full HTML, issue-page /content/16/12/2537/suppl/DC1, and original rnajournal.org equivalents returnHTTP403 in elevated retrieval. EuropePMC fullTextXML returnsHTTP500 and supplementaryFiles returns296-byte XML error, not an archive. Scoped original author NEB-domain search did not locate a supplementary copy. Figures remain relevant/unread because of concrete access barriers, not excluded. 2026-12-20 triage: still needed (user download requested): Munafo 2010 RNA supplementary ligation figures S1-S6 not obtained.",
       "acquisition_attempts": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
@@ -504,6 +504,20 @@
       "findings": "Carried ligated input RNA as a separate population in the RT pool transferred into PCR. The actual RP1 copy still uses the first-strand cDNA. The RNA remaining through amplification and the composition of nonselected molecular classes are unassigned.",
       "deferred": [
         "The RNA remaining through amplification and the composition of nonselected molecular classes are unassigned."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "instrument_sequencing_instructions=B; landgraf_supp_procedure=A; hafner2011_supplements=A; munafo2010_supplements=A",
+      "documents": 0,
+      "deferred": [
+        "landgraf_supp_procedure: still needed (user download)",
+        "hafner2011_supplements: still needed (user download)",
+        "munafo2010_supplements: still needed (user download)"
       ]
     }
   ]

@@ -133,6 +133,20 @@
       ],
       "verification": "21 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes four open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory scraper ran and exact source sequencing and outside PCR primer orders were checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Outside-primer orientation hold and preamplification product",
+      "locations": "Published PMC5737328 Methods lines 105-110; published supplement Additional Fig. 4 (rendered p. 6), Table S1 hRPS19_2 (p. 7), Table S3 OF/OR/Full_RP_BC/Dual_P5_BC (p. 11)",
+      "findings": "Rendered Fig. 4 draws opposed outside primers at the two reporter ends (OF at the 3'-diribo end, OR at the 5'-phospho end). Table S3 prints OR equal to the left-probe handle and OF equal to the right-probe tail, so both have the probe sense; only revcomp(OF) can pair with the reporter, and Full_RP_BC ends in that same revcomp. Model now uses OR as printed and the inferred reverse complement of OF; declared as a SourceDiscrepancy shown on the page, preamplification product drawn as the inferred DNA copy. Source item 'discrepancy' covered as modelled at the preamp step.",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "Exact order actually used for the right-end preamplification primer is not printed (inference, not absence claim)",
+        "RASL predecessor Primer3 settings supplement: probe-design only, not procedural for this route"
+      ]
     }
   ],
   "linked_information": {

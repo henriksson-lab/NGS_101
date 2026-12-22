@@ -96,6 +96,86 @@
         "finding": "The defining method specifies two rounds and explicitly delegates to this procedure. The first supernatant is reapplied in each round, each round yields two pooled eluates, and washed cellulose is reused for round two. The final pool is filtered and recovered. This inheritance ends before D-seq fragmentation."
       },
       "pass_2": null
+    },
+    {
+      "id": "si_s1_fig",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9129914.1/journal.pbio.3001622.s001.eps",
+      "source_version": "Published PLOS Biology 2022 supplement (PMC Cloud PMC9129914.1)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Rendered whole figure: NaBH4/NaBH3CN/OH- treatment gel, SSIII/SSII/AMV RT stops at D, Bioanalyzer traces. Analytical validation; no library oligo.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_dseq",
+        "date": "2026-12-20",
+        "locations": "whole document",
+        "finding": "Rendered whole figure: NaBH4/NaBH3CN/OH- treatment gel, SSIII/SSII/AMV RT stops at D, Bioanalyzer traces. Analytical validation; no library oligo."
+      },
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "si_s2_fig",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9129914.1/journal.pbio.3001622.s002.eps",
+      "source_version": "Published PLOS Biology 2022 supplement (PMC Cloud PMC9129914.1)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Rendered/OCR: MAD-score CDF plots and tRNA/snRNA read-end panels. Analysis only; no oligo.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_dseq",
+        "date": "2026-12-20",
+        "locations": "whole document",
+        "finding": "Rendered/OCR: MAD-score CDF plots and tRNA/snRNA read-end panels. Analysis only; no oligo."
+      },
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "si_s3_fig",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9129914.1/journal.pbio.3001622.s003.eps",
+      "source_version": "Published PLOS Biology 2022 supplement (PMC Cloud PMC9129914.1)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Rendered whole figure: Z-score CDF, false-positive tracks, uncropped Top7 gels, intron-retention bars. No oligo.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_dseq",
+        "date": "2026-12-20",
+        "locations": "whole document",
+        "finding": "Rendered whole figure: Z-score CDF, false-positive tracks, uncropped Top7 gels, intron-retention bars. No oligo."
+      },
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "si_s1_s3_tables",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9129914.1/journal.pbio.3001622.s004-s006.xlsx",
+      "source_version": "Published PLOS Biology 2022 supplement (PMC Cloud PMC9129914.1)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "All sheets: tRNA, snRNA and mRNA D-site calls with scores and read counts. No oligo.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_dseq",
+        "date": "2026-12-20",
+        "locations": "whole document",
+        "finding": "All sheets: tRNA, snRNA and mRNA D-site calls with scores and read counts. No oligo."
+      },
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "si_s1_raw_images",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9129914.1/journal.pbio.3001622.s007.pdf",
+      "source_version": "Published PLOS Biology 2022 supplement (PMC Cloud PMC9129914.1)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Rendered page: uncropped SDS-PAGE and agarose gels. No oligo.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_dseq",
+        "date": "2026-12-20",
+        "locations": "whole document",
+        "finding": "Rendered page: uncropped SDS-PAGE and agarose gels. No oligo."
+      },
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
     }
   ],
   "bounded_checks": [
@@ -266,6 +346,19 @@
       ],
       "verification": "11 native checks passed, private build and audit with one graph finding and sequence gate met. Readout precedes four open reactions. No pairing findings.",
       "oligo_scraper": "Mandatory scraper ran. No exact oligo was newly attributed to the defining preparation from the later comparison."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "disabled_reenable_dseq",
+      "date": "2026-12-20",
+      "documents": 6,
+      "scope": "Discharge of the 'pending' hold (whole adapter/RT/PCR ends, junctions, purification, read layout).",
+      "locations": "Article Methods D-seq library preparation and Sequencing data analysis (PDF pp. 8–9); S1–S3 Fig, S1–S3 Tables, S1 Raw images (all rendered/read); NCBI SRA esearch for GSE175549 and SAMN19337388.",
+      "findings": "No supplement prints library oligos; library Methods cite no procedural predecessor (ref 38 is poly(A), already read; MyOne guide read). SRA returns no runs. Remaining orders/contacts/layout are undisclosed study-specific values shown as scoped inferences (2023 chapter) or placeholders. Hold covered as modelled at pcr. Two SourceDiscrepancy annotations declared (Fig 1D vs Methods window; GEO vs article order/ligase). Step labels cleaned of conditions; readout moved after workflow; page carries data-protocol-complete.",
+      "deferred": [
+        "Exact 2022 adapter/linker/PCR orders and native read layout remain open questions (no source discloses them); no missing-information claim accepted."
+      ],
+      "oligo_scraper": "Re-run 2026-12-20: article hits are knockout-genotyping primers; chapter hits are 2023 oWG orders; no new library oligo."
     }
   ],
   "linked_information": {

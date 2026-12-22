@@ -1,199 +1,227 @@
 {
-  "dir": "rock-and-roi__10.1038+s41467-025-66248-z",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "bd_workflow_220524_rev4",
-      "role": "vendor",
-      "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Single_Cell_Analysis_Workflow_with_BD_Rhapsody_Systems.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "BD 220524 Rev. 4.0, June 2019",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5640",
-        "date": "2026-12-06",
-        "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
-        "finding": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12695968.1/PMC12695968.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published main288–352 selected bead modification, ROI primer/library generation and sequencing; main100–118 preparative rationale.",
-      "cached_original": "s41467-025-66248-z_PMC12695968.xml"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12695968.1/41467_2025_66248_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSI1Table11 originalp41 rendered; selected whole eGFPsplint/ROI/T/index/customR1/protective oligos and5Pcolumn verified. Other SIfigures/experiments not fully inspected.",
-      "cached_original": "s41467-025-66248-z_supp_41467_2025_66248_MOESM1_ESM.pdf"
-    },
-    {
-      "id": "protocolsio-v2",
-      "role": "detailed_protocol",
-      "locator": "https://www.protocols.io/view/rock-and-roi-bead-modification-library-generation-rm7vzjyb5lx1/v2.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Exact cited version 2, printed September 2 2025, DOI suffix /v2 and protocol integer 226168. Splint design Step 3, selected bead reagents and processing Steps 34–42, library Steps 67–68 and named BD delegates. No V3 suffix or untested replacement custom primer imported."
-    },
-    {
-      "id": "bd_210966_2018",
-      "role": "vendor",
-      "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD-Rhapsody-Single-Cell-Capture-and-cDNA-Synthesis-User-Guide.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "BD 210966 Rev. 1.0, July 2018",
-      "inspection_scope": "cDNA Synthesis and Exonuclease I Treatment p. 6, indexed first-party PDF view. Study v2 step 67.1 replaces the bead resuspension volume. The registered archive request returned HTTP 403."
-    },
-    {
-      "id": "bd_23_21711_00_2019",
-      "role": "vendor",
-      "locator": "https://www.ys-bio.cn/app/wp-content/uploads/2021/07/633801.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "BD 23-21711-00, July 2019",
-      "inspection_scope": "Recovered original BD 23-21711-00 with printed date and revision table. RPE PCR and primary purification pp. 14–16; WTA indexing and dual-sided purification pp. 17–20. Protocols.io v2 step 67.2–67.4 specifies local changes.",
-      "original": "https://dev-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Rhapsody_System_mRNA_Whole_Transcriptome_Analysis_Library_Preparation_Protocol.pdf"
-    },
-    {
-      "id": "gsm8241647_colon",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8241647&targ=self&form=text&view=full",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source1",
-      "inspection_scope": "Colon RoCK/ROI multimodal sample GSM8241647, Pdgfra-positive fibroblasts and epithelium, BD Rhapsody Express, linked experiment and WTA/TSO mapping and cell-barcode filtering."
-    },
-    {
-      "id": "srx24401318",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX24401318&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "gsm8241647_colon",
-      "inspection_scope": "Selected GSM8241647 colon multimodal library, SRR28839350. Fixed 60/62 stored mates on NovaSeq 6000."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-32",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "One method entry with complementary RoCK capture and ROI priming components; selected eGFP inventory/standard62bpR2 branch, not separate target-panel entries.",
-      "locations": "Published main288–352 selected bead modification, ROI primer/library generation and sequencing; main100–118 preparative rationale.; PublishedSI1Table11 originalp41 rendered; selected whole eGFPsplint/ROI/T/index/customR1/protective oligos and5Pcolumn verified. Other SIfigures/experiments not fully inspected.",
-      "findings": "Published polymerase-based extension of the TSO subset of BDbeads using5Psplints, protective5PA18 and lambda removal, followed by ROI priming/RPE and separately indexed WTA/TSO libraries pooled together.",
-      "deferred": [
-        "Exact cited protocols.io10.17504/protocols.io.rm7vzjyb5lx1/v2 automatically fetched but ordinary unreviewed; no substitution ofv1/current export.",
-        "Exact historical BDdocs210966 and23-21711-00 ordinary unreviewed; no whole modern BD recipe imported.",
-        "Complete bead-bound barcode/UMI/dT/TSO structures, factory-to-experiment allocation, full products/indexes/read landings unassembled.",
-        "Source20ul fluorescent-QC/scaled-reaction branch is positive but not imported as an invented production loss. Analytical Atto647N inventories are separate from NGS production."
-      ],
-      "verification": "88 focused checks pass (Constellation58/scG2P9/RoCK21); source guard58exact/0failed/0exceptions/2unassembledinputs; chemistry67unresolved/0contradictory, not full validation.",
-      "oligo_scraper": "Mandatory bundle scrapers run; Constellation336candidates/5representations,scG2P3/1,RoCK66/4at selected read time; source originals independently verified, no negative inference from hits."
-    },
-    {
-      "round": "2026-12-03-notes-holds",
-      "reviewer": "protocol-curation-pass",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Selected eGFP bead modification chemistry and exact detailed-protocol applicability.",
-      "locations": "Published Figure 1b/Results 100–110 and Methods 288–352; Supplementary Table 11 original rendered PDF p41; exact protocols.io v2 splint design, bead-processing steps 34–42 and library/read steps 67–68.",
-      "findings": "Selected TSO–splint annealing, T4 extension and lambda splint-removal sequence states rendered and verified. Exact v2 explicitly delegates standard preparation to separate BD originals. Study 180-base R2 experiments remain distinct from v2 recommendation.",
-      "deferred": [
-        "Exact BD documentation 210966 and 23-21711-00; whole bead oligos, cDNA and indexed amplicon geometries and read landing."
-      ],
-      "oligo_scraper": "Available bundle rescanned; eGFP splint and selected library oligos checked in rendered published Table 11.",
-      "verification": "21 local checks, private build, sequence-step verifier, zero problematic duplexes and source audit passed."
-    },
-    {
-      "round": "post-5440",
-      "reviewer": "bounded-source-review-5440",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Paper-linked protocols.io v2, Sequencing step 68.1, pp. 23–24",
-      "findings": "For the selected RoCK-modified library the protocol uses a custom Read 1 primer with 60-cycle Read 1 and a 62-cycle Read 2 for the selected short target. Alternate indexing obviating custom Read 1 is explicitly untested in v2.",
-      "deferred": [
-        "Exact BD 210966 and 23-21711-00, combined bead-to-library geometry and occupied read sites."
-      ],
-      "verification": "all 21 checks passed; visible sequence passes; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5640",
-      "reviewer": "bounded-source-review-5640",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native analytical library readout.",
-      "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
-      "findings": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes.",
-      "deferred": [
-        "Recover exact BD 210966 and 23-21711-00 edition, and match the actual study library route."
-      ],
-      "verification": "all 21 checks passed; visible sequence gate passes; publication marker absent",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "12280",
-      "reviewer": "audit_12280_named_dependencies_lane_a",
-      "date": "2026-12-07",
-      "documents": 3,
-      "scope": "Historically cited BD capture and WTA documents for the selected RoCK and ROI protocol v2 route.",
-      "locations": "protocols.io v2 step 67.1–67.4; BD 210966 Rev. 1.0 p. 6; BD 23-21711-00 RPE and purification.",
-      "findings": "The two cited guides establish separately modeled capture, exonuclease treatment, bead cleanup, random priming and product purification. The local protocol identifies the bead resuspension, ROI and library PCR changes.",
-      "deferred": [
-        "Exact archived PDF recovery for the two guides; physical native cDNA and random primer orders; exact selected library and occupied read geometry."
-      ],
-      "verification": "21 focused checks, private build and source review validation."
-    },
-    {
-      "round": "15720",
-      "reviewer": "round15720_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "First reading and downstream colon Pdgfra WTA/RoCK library",
-      "locations": "Published PMC12695968 Library Generation and Sequencing Methods lines 344–352; official GSM8241647 Colon multimodal sample processing and relation; original SRX24401318 XML. Previously reviewed protocols.io v2 step 67 and Supplementary Table 11 support the retained source oligos.",
-      "oligo_scraper": "Defining bundle searched, and native checks retain source Supplementary Table 11 whole T and indexing primers and custom Read 1.",
-      "findings": "The compact route shows a T-primer-derived tract in the primary library followed by separate WTA and RoCK indexing and pooling. The selected RoCK copy supplies the modeled custom Read 1 contact. Both library fractions carry the same eight-base index, with its native placement open. The 60/62 published mates are confirmed as stored lengths in the matched NovaSeq 6000 run.",
-      "deferred": [
-        "Complete native cDNA and indexed amplicon geometry, study-specific index sequence and acquisition cycles, and full read/identifier positions on each native fraction. The schematic is scoped to the downstream colon library.",
-        "No archive reads sampled."
-      ],
-      "verification": "23 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence, 5 graph findings and 0 pairing findings."
-    },
-    {
-      "round": "16600",
-      "reviewer": "checkpoint-16600-roi-and-index-recovery",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected murine colon Pdgfra bead and WTA/RoCK library preparation.",
-      "locations": "Published PMC12695968 colon Results and library Methods; linked protocols.io v2 step 67.2–67.4; recovered BD 23-21711-00 July 2019 pp. 14–20.",
-      "findings": "Colon material uses three capture splints and eight ROI primers. The named historical guide establishes primary RPE PCR product recovery before the split and separate two-stage size selection after indexing. Graph retains the eGFP local view and source-covers the named new transitions.",
-      "deferred": [
-        "Exact native primer and final indexed library geometry, whole additional capture/ROI primer views and complete sequencing/index positions remain open. No reads sampled."
-      ],
-      "oligo_scraper": "Defining bundle scanned. Existing Table 11 orders retained.",
-      "verification": "26 native checks; private build; two open reactions and one authoritative source hold; visible sequence and zero pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Only selected source-positive scope; directly cited detailed protocols/vendor predecessors remain unreviewed as stated, not absent."
+ "dir": "rock-and-roi__10.1038+s41467-025-66248-z",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "bd_workflow_220524_rev4",
+   "role": "vendor",
+   "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Single_Cell_Analysis_Workflow_with_BD_Rhapsody_Systems.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "BD 220524 Rev. 4.0, June 2019",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5640",
+    "date": "2026-12-06",
+    "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
+    "finding": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "pending_sources": [],
-  "independent_implementation_recheck": {
-    "reviewer": "dna_round32",
-    "date": "2026-10-30",
-    "scope": "Same published main288–352 and original publishedSI Table11physicalp41 rendered /tmp/rock32-table41.png; no protocols.io/vendor source opened.",
-    "finding": "Selected source/model critical review closed. Original eGFP splint/5Pprotectors/ROI/T/index/customRead1 orderings verified in actual table. Four source factory tubes, preincubation beforeT4 and retained dNTP/oligos, lambda/washes/sourcequalifiedfactoryallocation, sourceROI4/10ulstocksplit, separateWTA/TSOprimarylibrary aliquots, actual1:1qualifiedpool and3%PhiX/customRead1 reflect source. HistoricalBDbody/wholeproducts remainunassembled; QCscaledfactory branch not imported as production loss.21checks independently rerunPASS. No extra originals, fullsource/wholegeometry validation or absence audit claimed."
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12695968.1/PMC12695968.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published main288–352 selected bead modification, ROI primer/library generation and sequencing; main100–118 preparative rationale.",
+   "cached_original": "s41467-025-66248-z_PMC12695968.xml"
+  },
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12695968.1/41467_2025_66248_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSI1Table11 originalp41 rendered; selected whole eGFPsplint/ROI/T/index/customR1/protective oligos and5Pcolumn verified. Other SIfigures/experiments not fully inspected.",
+   "cached_original": "s41467-025-66248-z_supp_41467_2025_66248_MOESM1_ESM.pdf"
+  },
+  {
+   "id": "protocolsio-v2",
+   "role": "detailed_protocol",
+   "locator": "https://www.protocols.io/view/rock-and-roi-bead-modification-library-generation-rm7vzjyb5lx1/v2.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Exact cited version 2, printed September 2 2025, DOI suffix /v2 and protocol integer 226168. Splint design Step 3, selected bead reagents and processing Steps 34–42, library Steps 67–68 and named BD delegates. No V3 suffix or untested replacement custom primer imported."
+  },
+  {
+   "id": "bd_210966_2018",
+   "role": "vendor",
+   "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD-Rhapsody-Single-Cell-Capture-and-cDNA-Synthesis-User-Guide.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "BD 210966 Rev. 1.0, July 2018",
+   "inspection_scope": "cDNA Synthesis and Exonuclease I Treatment p. 6, indexed first-party PDF view. Study v2 step 67.1 replaces the bead resuspension volume. The registered archive request returned HTTP 403."
+  },
+  {
+   "id": "bd_23_21711_00_2019",
+   "role": "vendor",
+   "locator": "https://www.ys-bio.cn/app/wp-content/uploads/2021/07/633801.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "BD 23-21711-00, July 2019",
+   "inspection_scope": "Recovered original BD 23-21711-00 with printed date and revision table. RPE PCR and primary purification pp. 14–16; WTA indexing and dual-sided purification pp. 17–20. Protocols.io v2 step 67.2–67.4 specifies local changes.",
+   "original": "https://dev-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Rhapsody_System_mRNA_Whole_Transcriptome_Analysis_Library_Preparation_Protocol.pdf"
+  },
+  {
+   "id": "gsm8241647_colon",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8241647&targ=self&form=text&view=full",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source1",
+   "inspection_scope": "Colon RoCK/ROI multimodal sample GSM8241647, Pdgfra-positive fibroblasts and epithelium, BD Rhapsody Express, linked experiment and WTA/TSO mapping and cell-barcode filtering."
+  },
+  {
+   "id": "srx24401318",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX24401318&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "gsm8241647_colon",
+   "inspection_scope": "Selected GSM8241647 colon multimodal library, SRR28839350. Fixed 60/62 stored mates on NovaSeq 6000."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-32",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "One method entry with complementary RoCK capture and ROI priming components; selected eGFP inventory/standard62bpR2 branch, not separate target-panel entries.",
+   "locations": "Published main288–352 selected bead modification, ROI primer/library generation and sequencing; main100–118 preparative rationale.; PublishedSI1Table11 originalp41 rendered; selected whole eGFPsplint/ROI/T/index/customR1/protective oligos and5Pcolumn verified. Other SIfigures/experiments not fully inspected.",
+   "findings": "Published polymerase-based extension of the TSO subset of BDbeads using5Psplints, protective5PA18 and lambda removal, followed by ROI priming/RPE and separately indexed WTA/TSO libraries pooled together.",
+   "deferred": [
+    "Exact cited protocols.io10.17504/protocols.io.rm7vzjyb5lx1/v2 automatically fetched but ordinary unreviewed; no substitution ofv1/current export.",
+    "Exact historical BDdocs210966 and23-21711-00 ordinary unreviewed; no whole modern BD recipe imported.",
+    "Complete bead-bound barcode/UMI/dT/TSO structures, factory-to-experiment allocation, full products/indexes/read landings unassembled.",
+    "Source20ul fluorescent-QC/scaled-reaction branch is positive but not imported as an invented production loss. Analytical Atto647N inventories are separate from NGS production."
+   ],
+   "verification": "88 focused checks pass (Constellation58/scG2P9/RoCK21); source guard58exact/0failed/0exceptions/2unassembledinputs; chemistry67unresolved/0contradictory, not full validation.",
+   "oligo_scraper": "Mandatory bundle scrapers run; Constellation336candidates/5representations,scG2P3/1,RoCK66/4at selected read time; source originals independently verified, no negative inference from hits."
+  },
+  {
+   "round": "2026-12-03-notes-holds",
+   "reviewer": "protocol-curation-pass",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Selected eGFP bead modification chemistry and exact detailed-protocol applicability.",
+   "locations": "Published Figure 1b/Results 100–110 and Methods 288–352; Supplementary Table 11 original rendered PDF p41; exact protocols.io v2 splint design, bead-processing steps 34–42 and library/read steps 67–68.",
+   "findings": "Selected TSO–splint annealing, T4 extension and lambda splint-removal sequence states rendered and verified. Exact v2 explicitly delegates standard preparation to separate BD originals. Study 180-base R2 experiments remain distinct from v2 recommendation.",
+   "deferred": [
+    "Exact BD documentation 210966 and 23-21711-00; whole bead oligos, cDNA and indexed amplicon geometries and read landing."
+   ],
+   "oligo_scraper": "Available bundle rescanned; eGFP splint and selected library oligos checked in rendered published Table 11.",
+   "verification": "21 local checks, private build, sequence-step verifier, zero problematic duplexes and source audit passed."
+  },
+  {
+   "round": "post-5440",
+   "reviewer": "bounded-source-review-5440",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Paper-linked protocols.io v2, Sequencing step 68.1, pp. 23–24",
+   "findings": "For the selected RoCK-modified library the protocol uses a custom Read 1 primer with 60-cycle Read 1 and a 62-cycle Read 2 for the selected short target. Alternate indexing obviating custom Read 1 is explicitly untested in v2.",
+   "deferred": [
+    "Exact BD 210966 and 23-21711-00, combined bead-to-library geometry and occupied read sites."
+   ],
+   "verification": "all 21 checks passed; visible sequence passes; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5640",
+   "reviewer": "bounded-source-review-5640",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native analytical library readout.",
+   "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
+   "findings": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes.",
+   "deferred": [
+    "Recover exact BD 210966 and 23-21711-00 edition, and match the actual study library route."
+   ],
+   "verification": "all 21 checks passed; visible sequence gate passes; publication marker absent",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "12280",
+   "reviewer": "audit_12280_named_dependencies_lane_a",
+   "date": "2026-12-07",
+   "documents": 3,
+   "scope": "Historically cited BD capture and WTA documents for the selected RoCK and ROI protocol v2 route.",
+   "locations": "protocols.io v2 step 67.1–67.4; BD 210966 Rev. 1.0 p. 6; BD 23-21711-00 RPE and purification.",
+   "findings": "The two cited guides establish separately modeled capture, exonuclease treatment, bead cleanup, random priming and product purification. The local protocol identifies the bead resuspension, ROI and library PCR changes.",
+   "deferred": [
+    "Exact archived PDF recovery for the two guides; physical native cDNA and random primer orders; exact selected library and occupied read geometry."
+   ],
+   "verification": "21 focused checks, private build and source review validation."
+  },
+  {
+   "round": "15720",
+   "reviewer": "round15720_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "First reading and downstream colon Pdgfra WTA/RoCK library",
+   "locations": "Published PMC12695968 Library Generation and Sequencing Methods lines 344–352; official GSM8241647 Colon multimodal sample processing and relation; original SRX24401318 XML. Previously reviewed protocols.io v2 step 67 and Supplementary Table 11 support the retained source oligos.",
+   "oligo_scraper": "Defining bundle searched, and native checks retain source Supplementary Table 11 whole T and indexing primers and custom Read 1.",
+   "findings": "The compact route shows a T-primer-derived tract in the primary library followed by separate WTA and RoCK indexing and pooling. The selected RoCK copy supplies the modeled custom Read 1 contact. Both library fractions carry the same eight-base index, with its native placement open. The 60/62 published mates are confirmed as stored lengths in the matched NovaSeq 6000 run.",
+   "deferred": [
+    "Complete native cDNA and indexed amplicon geometry, study-specific index sequence and acquisition cycles, and full read/identifier positions on each native fraction. The schematic is scoped to the downstream colon library.",
+    "No archive reads sampled."
+   ],
+   "verification": "23 native checks, direct private build, structured readout ahead of 2 open reactions, visible sequence, 5 graph findings and 0 pairing findings."
+  },
+  {
+   "round": "16600",
+   "reviewer": "checkpoint-16600-roi-and-index-recovery",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected murine colon Pdgfra bead and WTA/RoCK library preparation.",
+   "locations": "Published PMC12695968 colon Results and library Methods; linked protocols.io v2 step 67.2–67.4; recovered BD 23-21711-00 July 2019 pp. 14–20.",
+   "findings": "Colon material uses three capture splints and eight ROI primers. The named historical guide establishes primary RPE PCR product recovery before the split and separate two-stage size selection after indexing. Graph retains the eGFP local view and source-covers the named new transitions.",
+   "deferred": [
+    "Exact native primer and final indexed library geometry, whole additional capture/ROI primer views and complete sequencing/index positions remain open. No reads sampled."
+   ],
+   "oligo_scraper": "Defining bundle scanned. Existing Table 11 orders retained.",
+   "verification": "26 native checks; private build; two open reactions and one authoritative source hold; visible sequence and zero pairing findings."
+  },
+  {
+   "round": "2026-12-21-disabled-wave3",
+   "reviewer": "disabled_reenable_w3_14",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Publication hold 'unassembled' (native bead, indexed amplicon and acquisition geometry); ends gate",
+   "locations": "Re-ran scrape_primers on the full source bundle; checked BD 23-21711-00 (633801.pdf.txt) and the BD guides for printed oligo sequences; compared with the bd-rhapsody module note that BD does not publish the bead oligo",
+   "findings": "No BD document on disk prints the Rhapsody bead oligo (upstream of the published TSO suffix) or the BD Library Reverse Primer. The RoCK P5 side is printed (index primer P5+TCTTTCCCTACAC+T primer, custom Read 1). The P7 side could be drawn as the standard TruSeq P7 adapter (inferred from the standard Read 2/i7 primers and the TruSeq Read 2 tract in the ROI primers), but the full RoCK amplicon register between the T-primer tract, bead cell label/UMI, TSO suffix, eGFP capture tract and ROI primer has not been assembled in this pass. Hold kept; work remaining rather than a missing paper.",
+   "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+   "deferred": [
+    "Assemble the RoCK amplicon register and draw the P7 side as inferred standard TruSeq adapter",
+    "BD Rhapsody bead oligo/cell-label structure (scg:data/BD mirror of BD bioinformatics documents) not fetched for this protocol"
+   ]
+  },
+  {
+   "round": "2026-12-21-large-rebuild",
+   "reviewer": "rebuild_04b",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "Rebuild of the RoCK and ROI graph and page with molecular states, inferred final library and sequencing plan.",
+   "locations": "PMC12695968 Methods (bead modification, library generation, sequencing); SI1 Table 11; protocols.io v2 steps 3, 10-49, 67-68; BD 23-21711-00 pp. 10-20 (RPE, PCR, indexing).",
+   "findings": "The bead oligo upstream of the TSO suffix and the BD library primers are not printed in any document read; the library is drawn with placeholders for the bead region and the standard TruSeq P7/i7/Read 2 arrangement as inferred vendor chemistry (2026-12-20 rule). No further paper is needed for the route drawn. Article 6 uL versus protocol 6.3 uL declared as a SourceDiscrepancy.",
+   "deferred": [
+    "BD Library Forward primer and bead cell-label structure remain unprinted; WTA fraction not drawn."
+   ],
+   "verification": "Self-test (29 checks), protocol audit, pairing lint, ends gate and flow audit pass.",
+   "oligo_scraper": "Table 11 oligos verified against the original in the self-test."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Only selected source-positive scope; directly cited detailed protocols/vendor predecessors remain unreviewed as stated, not absent."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "independent_implementation_recheck": {
+  "reviewer": "dna_round32",
+  "date": "2026-10-30",
+  "scope": "Same published main288–352 and original publishedSI Table11physicalp41 rendered /tmp/rock32-table41.png; no protocols.io/vendor source opened.",
+  "finding": "Selected source/model critical review closed. Original eGFP splint/5Pprotectors/ROI/T/index/customRead1 orderings verified in actual table. Four source factory tubes, preincubation beforeT4 and retained dNTP/oligos, lambda/washes/sourcequalifiedfactoryallocation, sourceROI4/10ulstocksplit, separateWTA/TSOprimarylibrary aliquots, actual1:1qualifiedpool and3%PhiX/customRead1 reflect source. HistoricalBDbody/wholeproducts remainunassembled; QCscaledfactory branch not imported as production loss.21checks independently rerunPASS. No extra originals, fullsource/wholegeometry validation or absence audit claimed."
+ }
 }

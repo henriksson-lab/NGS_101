@@ -91,6 +91,20 @@
       ],
       "verification": "17 checks, 10 guarded source oligos, build and pairing",
       "oligo_scraper": "20 collapsed hits across two cached files"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected HO/KanMX input and TAP-ChIP reporter pools.",
+      "locations": "Published PMC6059479 Methods, ChIP and Barcode data preprocessing. S7 Table s012 original XLSX, rows 7–12. S1 Figure s001 original TIFF, UP/DN reporter and primer orientation.",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed and six ordered oligos checked against S7.",
+      "findings": "Primer orders support P5/P7 in opposite orientation for the two reporter assays and a compatible custom Read 1 footprint on each. Shown with the four independent PCR contributions, equimolar pool, 100–150 bp gel selection and retained pool. Readout distinguishes six-base sample indexes from the 20-base genomic reporters.",
+      "deferred": [
+        "Exact source index members, barcode alleles, complete intervening bases, and separate index acquisition. No raw reads were sampled."
+      ],
+      "verification": "Native test, page build, sequencing ends audit, and duplex lint."
     }
   ],
   "linked_information": {

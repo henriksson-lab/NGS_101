@@ -1,6 +1,6 @@
 {
   "dir": "repair-seq-crispr-outcomes__10.1016+j.cell.2021.10.002",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "source1",
@@ -8,17 +8,29 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9074467.1/PMC9074467.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedNIHMS1750972identity; selectedMethods264\u2013270/292, UMIs106 and supplementalTableS2role469\u2013477.",
+      "inspection_scope": "AssociatedNIHMS1750972identity; selectedMethods264–270/292, UMIs106 and supplementalTableS2role469–477.",
       "cached_original": "j.cell.2021.10.002_PMC9074467.xml"
     },
     {
       "id": "needed0",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9074467/bin/NIHMS1750972-supplement-9.xlsx",
-      "availability": "unavailable",
-      "reason": "ActualTableS2oligonucleotide/TaqManworkbook(mainlabels9/TableS2) neededforwholeUMIadapter/primerorderings; standardfetch gated/TDMnotCloudobject.",
+      "locator": "/husky/henriksson/NGS101_papers/sources/repair-seq-crispr-outcomes__10.1016+j.cell.2021.10.002/1-s2.0-S0092867421011764-mmc2.xlsx.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actualoriginalnotopened; no componentabsenceconclusion."
+      "inspection_scope": "Whole sheet: Illumina P7, Indexing_FOR, Indexing_REV, oBA676 (phosphorothioated UMI adapter strand), oBA677 (N12 UMI strand), ScreenIndexing and amplicon/TaqMan oligos. Not yet transcribed into the model.",
+      "original": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867421011764-mmc2.xlsx",
+      "source_version": "Published Cell Table S2 workbook (sheet \"Table S2\"), PII S0092867421011764"
+    },
+    {
+      "id": "published_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.cell.2021.10.002",
+      "original": "https://www.cell.com/article/S0092867421011764/pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Cell version of record. The fetcher route returned HTTP 403 on 2026-12-21; only the PMC author manuscript (NIHMS1750972) is on disk, which does not substitute for the published version.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -27,9 +39,9 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Selected associatedNIHMS1750972/PMC9074467.1 Methods264\u2013270/292 and TableS2identity469\u2013477. No arrayed/Perturb-seq/preprint recipe merge or final-body equivalence.",
-      "locations": "AssociatedNIHMS1750972identity; selectedMethods264\u2013270/292, UMIs106 and supplementalTableS2role469\u2013477.",
-      "findings": "Associated-manuscript pooledRepair-seq outcome readout: NotI/targetgel/HindIII\u2192custom12ntUMIadapters\u2192parallelPCR\u2192indexedNGSpools; exact sourceTableS2gated, whole molecule/read geometry unassembled.",
+      "scope": "Selected associatedNIHMS1750972/PMC9074467.1 Methods264–270/292 and TableS2identity469–477. No arrayed/Perturb-seq/preprint recipe merge or final-body equivalence.",
+      "locations": "AssociatedNIHMS1750972identity; selectedMethods264–270/292, UMIs106 and supplementalTableS2role469–477.",
+      "findings": "Associated-manuscript pooledRepair-seq outcome readout: NotI/targetgel/HindIII→custom12ntUMIadapters→parallelPCR→indexedNGSpools; exact sourceTableS2gated, whole molecule/read geometry unassembled.",
       "deferred": [
         "Actual associatedTableS2/supplement-9.xlsx gatedTDM; source wholeoBA676/oBA677/P7/Screenindexingorderings/endmods/readlandings unassembled, notabsent.",
         "Finalpublishedbody/versionequivalence ordinaryunverified; superseded2021.06.14.448344 notauthority.",
@@ -51,6 +63,20 @@
       ],
       "verification": "Nine native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The existing graph retains 38 findings. The readout-only page supplies no qualifying visible reaction. Research-note expansion passes.",
       "oligo_scraper": "Mandatory scraper found 14 candidates in three cache source files. Only readout and experimental assignment metadata were used."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Unavailable-entry triage",
+      "locations": "Publisher asset 1-s2.0-S0092867421011764-mmc2.xlsx (fetched via a new extra_sources row); cell.com article PDF route.",
+      "findings": "Published Table S2 obtained and read: it prints the UMI adapter strands oBA676/oBA677, the Indexing_FOR/REV and ScreenIndexing families. The published article PDF remains unavailable (HTTP 403), so the protocol stays blocked.",
+      "documents": 2,
+      "deferred": [
+        "Published Cell article PDF (doi:10.1016/j.cell.2021.10.002) — unavailable.",
+        "Model repair (Table S2 adapter/primer transcription, ends gate, source-inventory items) deferred until the article is read."
+      ],
+      "verification": "Review JSON only; model unchanged this round."
     }
   ],
   "pass_1": null,
@@ -64,8 +90,8 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round33",
     "date": "2026-10-30",
-    "scope": "SameassociatedNIHMS1750972/PMC9074467mainMethods264\u2013270/Sequencing292 and namedTableS2sourceidentity only;1originalcombinedscope.",
-    "findings": "Verified NotI\u2192widegel\u2192HindIII\u2192remaining4ntNotIcompatibleUMIadapterinterface, source1ug/110ul/200:1ligations/dualSPRI andsourcePCRaliquots/readbranches. Corrected repository assertion of precleanup parallelPCRpool: source270 leaves per-PCRvscombinedworkupscheduleunassigned; opaque workup now retains bothactualproducedPCRinputs andsource0.8SPRI/removedfractions. Subsequentinter-indexpoolremains sourceexplicit. No wholeadapter/primerbody inherited fromgatedTableS2.",
+    "scope": "SameassociatedNIHMS1750972/PMC9074467mainMethods264–270/Sequencing292 and namedTableS2sourceidentity only;1originalcombinedscope.",
+    "findings": "Verified NotI→widegel→HindIII→remaining4ntNotIcompatibleUMIadapterinterface, source1ug/110ul/200:1ligations/dualSPRI andsourcePCRaliquots/readbranches. Corrected repository assertion of precleanup parallelPCRpool: source270 leaves per-PCRvscombinedworkupscheduleunassigned; opaque workup now retains bothactualproducedPCRinputs andsource0.8SPRI/removedfractions. Subsequentinter-indexpoolremains sourceexplicit. No wholeadapter/primerbody inherited fromgatedTableS2.",
     "verification": "9focusedchecks independently rerunPASS afterlocalfix; no fullsource/reaction/absenceaudit."
   }
 }

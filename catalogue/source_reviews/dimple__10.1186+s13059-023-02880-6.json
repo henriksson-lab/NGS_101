@@ -52,6 +52,24 @@
       },
       "pass_2": null,
       "source_version": "Published PMC Cloud original verified against manifest MD5"
+    },
+    {
+      "id": "idt_nextera_vendor_orders",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina Adapter Sequences #1000000002694 v11 April 2019, printed pp. 3–4, Nextera transfer sequences and IDT Nextera DNA UD Indexes.",
+      "finding": "Both mosaic-end-bearing transfers, P5–i5–S5 and P7–i7–S7 primer structures, and the ten-base UD windows are printed."
+    },
+    {
+      "id": "idt_tagmentation_compatibility",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/ko-kr/bulletins/2022/04/understanding-the-differences-between-illumina-index-chemistries.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina 2022 bulletin index-chemistry section, Figure 1 and Nextera XT compatibility statement.",
+      "finding": "The former Nextera DNA UD family uses PCR extension over the tagmented fragments and is compatible with Nextera XT. Ligation-based UD uses a distinct structure."
     }
   ],
   "bounded_checks": [
@@ -85,6 +103,31 @@
         "Other target-specific branches and full linked-source/independent review"
       ],
       "oligo_scraper": "Ran tools/scrape_primers.py; read source TableS3 and FigureS2. Superseded preprint inputs excluded. Published large OLS CSV header and first four row names only inspected for inventory, not searched as a Kir2.1 source."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "dimple-kir21-run-finish",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Analytical paired-end sequencing of the selected mouse Kir2.1 recovered amplicon.",
+      "locations": "DIMPLE article Methods, genomic DNA for sequencing, PMC9951526 line 161; Illumina v11 adapter guide pp. 3–4; Illumina 2022 index chemistry bulletin, Figure 1 and Nextera XT compatibility.",
+      "findings": "The study kit names and manufacturer originals jointly support an inferred representative IDT Nextera UD library. Both mates land on the model, with the fixed outer spans traced into the open final workflow. The previously matched SRR23304765 mates store 151 bases each; cycle program and installed index identities remain open.",
+      "deferred": [
+        "Exact original index plate/sample sheet and detailed protocols.io v1 original remain separate review targets. No raw reads sampled."
+      ],
+      "verification": "Native, PCR, oligo, graph continuity, read order and sequencing-end checks re-run."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-reader",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Kir2.1 oligo pool and inverse-PCR primer landings.",
+      "locations": "Additional file 1 (OLS pool csv, Kir21 members); Additional file 4 (Kir2.1 reference CDS); Additional file 6 Table S3.",
+      "findings": "First member of each sublibrary carries both Table S3 handles at its ends (exact oligo-PCR sites). Annealing 3' portions of 16 of 18 inverse-PCR primers match the reference CDS exactly. Sublibrary 1 reverse and sublibrary 9 forward primers land in source-vector sequence that is not printed; vector map and Kir2.1 BsmBI transfer ends are not printed.",
+      "deferred": [
+        "Source vector map (not in checked supplements)."
+      ]
     }
   ],
   "linked_information": {
@@ -98,5 +141,5 @@
     "Other target-specific branches and full linked-source/independent review"
   ],
   "missing_claims": [],
-  "conclusion": "Source-scoped Kir2.1 graph and native SVG implemented. Known primer-written backbone ends independently checked. Insert-side junctions inferred, not a complete assembly proof; remaining source assignments and independent full review pending. No absence claim accepted."
+  "conclusion": "The open mouse Kir2.1 sequencing route carries the inferred fixed IDT Nextera UD arms into the readout, with two compatible mate contacts and deposited 151-base mate lengths. The installed index pair and cycle recipe remain open. The separately modeled source sublibrary backbone ends remain source-checked, and full assembly review is pending."
 }

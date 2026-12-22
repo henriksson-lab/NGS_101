@@ -217,6 +217,31 @@
       ],
       "verification": "Twenty-one native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes, notes expand and pairing lint reports zero. One exact source and geometry hold remains.",
       "oligo_scraper": "250 candidates in five cached files; exact computation inputs checked against linked author FASTA and workbook. These sequences do not establish original physical oligo orders."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). Applied to the adapter stock state (disabled page). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
+    },
+    {
+      "documents": 4,
+      "scope": "Discharge of the 'pending' hold (Vazyme guide, SQK-LSK109 implementation, end geometry, Table S1 conflicts).",
+      "locations": "Published PMC11231365 Methods lines 172-198; Supplementary Figures S1-S2 captions; Supplementary Table S1 (MOESM2); author NanoStrandSeq.xlsx, nanopore_96_barcodes.fasta and 2_SnakeDemux.smk at commit d71ae2b.",
+      "findings": "Methods print the complete Tn5 loading recipe after citing Vazyme S111-01; the proprietary coupling buffer adds no molecular geometry, so the guide (not located online) is not needed for the drawing. SQK-LSK109 end prep, dA/dT ligation and AMX DNA strands drawn inferred as standard ONT chemistry. Three published discrepancies declared (ME 3' amine; identical Table S1 barcode rows; second-barcode numbering Bar49-64 vs author Bar1-29). Representative cell sc001 Bar19/Bar9 carried to the adapter-joined library. 'pending' covered as modelled at ont_ligate.",
+      "deferred": [
+        "Cell-to-run crosswalk for SRR27447640; Vazyme S111-01 guide not retrieved (judged not needed for the drawing)."
+      ],
+      "verification": "protocol.py test 22/22, audit 0 findings, ends gate passes, PCR primer audit assigned, source oligos 5/5, pairing 0, flow screen 0.",
+      "oligo_scraper": "Prior mandatory scan retained; Table S1 rows inspected directly.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "pending_linked_targets": [

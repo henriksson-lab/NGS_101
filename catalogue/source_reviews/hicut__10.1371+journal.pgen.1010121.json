@@ -202,6 +202,31 @@
       "deferred": [
         "Actual fragment contacts, selected i7 member and the unresolved source release-buffer discrepancy remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "HiCuT PMC8979432 Methods directed tagmentation and Library amplification (JATS lines 153 and 157), published S4 Table p. 1, EpiCypher 15-1117 lot 20142001-C1 data sheet p. 1.",
+      "oligo_scraper": "Ran the source bundle scraper and checked the complete S4 orders against the original text. Read the manufacturer A, B and reverse oligo sequence entries directly.",
+      "findings": "The vendor source prints a canonical S5 prefix, correcting the old A depiction. The named 20× preloaded reagent and both source primer footprints support an inferred unlike-end CUTANA fragment. The checked nine-base gaps fill through to the opposite arms. The two S4 primer contacts and reciprocal extension yield the depicted retained P5/P7 library, with compatible NextSeq mate sites.",
+      "deferred": [
+        "Historical CUTANA lot and occupancy, exact junction and molecule lengths, actual i7 member and loaded sequencing oligos, and index acquisition.",
+        "The separate Illumina-primer qPCR lacks source-assigned oligo orders."
+      ],
+      "scope": "One inferred CTCF-associated A/B contact library in the selected published preparation.",
+      "verification": "Native 36 checks, local build, two-end audit, two visible read contacts, pairing lint and a single connected open workflow."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Analytical qPCR primer prose and PCR condition labels (queue row prose).",
+      "locations": "Published PMC8979432 JATS Methods line 157 (Library amplification).",
+      "findings": "Methods: '2 uL of universal i5 primer, 10 uM of barcoded i7 primers (EpiCypher) ... quantified using both a Qubit fluorometer and qPCR against Illumina primers'. qPCR now uses PCRGeometry.exact with inferred standard Illumina library-quantification primers (P5[:20], P7[:21]) on the analytical aliquot; PCR_PRIMER_EXCEPTIONS entry removed. Primer amounts, fill-in holds and cycling moved from labels into CONDITION inputs. Terminal text now states that no qPCR kit, volume or program is reported.",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {

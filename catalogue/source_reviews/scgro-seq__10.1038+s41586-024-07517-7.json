@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "ncbi_original_srr25872243_pair_metadata",
+      "role": "linked_material",
+      "discovered_from": "geo_scgro_archive_metadata",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR25872243&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA package for SRX21592894, MD5 049fc58ded122dfe99ab27f473965524, archived as ncbi_SRR25872243_experiment.xml.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "EXPERIMENT title, PLATFORM and paired library declaration; RUN SRR25872243 SRAFiles and Statistics.",
+        "finding": "The original NovaSeq 6000 record identifies mESC Exp261_c15. There are two original mate FASTQ names and no separate index-read file in the inventory. Both mate statistics have 792,232 records, with mean lengths 40.06 and 41.43 and standard deviations 12.75 and 3.43 bases. This verifies variable stored read lengths. The reported SP100 cycle program, the archive clipping history and design 3 membership remain separate questions. The full Miller–Kool original remains unavailable under request 200; no read sequences sampled."
+      }
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/scgro-seq__10.1038+s41586-024-07517-7/s41586-024-07517-7_PMC11222150.xml.txt",
@@ -208,12 +223,27 @@
       "reason": "Original source is a reporting/analysis artifact; inspected page(s) or sheet title, headers and representative records contain no protocol chemistry, oligos, reactions or sequencing-layout data."
     },
     {
+      "id": "geo_scgro_archive_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE242176 and https://www.ebi.ac.uk/ena/browser/view/PRJNA1011911",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "GSE242176 original series SOFT; GSM7750442 and GSM7750382 sample SOFT source, preprocessing and SRA links; ENA filereport matching SRR25872243 and SRR25872287",
+        "finding": "Confirmed archive identity, sample titles, listed instrument and biological read layouts. The two examples differ in instrument and paired status. The records do not specify selected dual-index oligos, assignment of design 3 to individual experiments or exact primer-to-insert geometry. No biological read sampling was performed."
+      },
+      "pass_2": null
+    },
+    {
       "id": "azide_predecessor",
       "role": "linked_material",
       "locator": "Miller & Kool, J Org Chem 2004, DOI 10.1021/jo035765e (Mahat Methods ref. 51); https://pubs.acs.org/doi/10.1021/jo035765e",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original ACS locator rechecked in a bounded lookup. The abstract is accessible; no verified complete text inspected. The blocker applies to full synthetic source review, not the defining article’s known barcode stock.",
+      "reason": "Delegated procedure for the design-3 5′ iodide-to-azide conversion (Mahat Methods ref. 51). Earlier HTTP 403 attempts are superseded by the user-downloaded version of record.",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "close_scsprite_seqwell",
@@ -226,7 +256,16 @@
         "date": "2026-10-16",
         "locations": "Mahat original article ref. 51 lines 759–762; ACS DOI 10.1021/jo035765e page and PDF route tested 2026-10-16 (HTTP 403); Stanford author publication/profile route and PubMed abstract checked",
         "finding": "Relevant Miller–Kool full original could not be read independently. Publisher PDF returned 403; author pages and search found bibliographic entries only. The abstract is not enough to verify source synthesis details or absence of a sequence. Keep unavailable and missing claim blocked."
-      }
+      },
+      "source_version": "ACS version of record, J. Org. Chem. 69(7):2404-2410 (2004), user browser download https://pubs.acs.org/doi/pdf/10.1021/jo035765e, MD5 1fd1c32d3e8b9e443e659257000ee5b0, archived as jo035765e_miller_kool_2004.pdf (manual request #200 fulfilled 2026-12-20).",
+      "additional_passes": [
+        {
+          "reviewer": "scgro_ends_repair",
+          "date": "2026-12-20",
+          "locations": "jo035765e_miller_kool_2004.pdf.txt: abstract lines 100-115; Results \"Conversion of 5′-Iodides to 5′-Azides and Amines\" lines 455-560 and heptamer yields lines 720-730; Experimental Section lines 760-775 (5′-alcohol to iodide, cleavage conditions) and \"5′-Iodide to Azide\" lines 896-908.",
+          "finding": "Supplies only the azidation step: the CPG-bound, still-protected 5′-iodo oligo is treated with saturated NaN3 in anhydrous DMF, passed between syringes, sealed and shaken at 60 °C for 1 h, then washed with DMF and CH2Cl2; the related procedures deprotect/cleave in concentrated NH4OH at 60 °C for 17 h. Conversion of 5′-I-dNTT trimers is complete in 1 h; heptamer yields 56-83%. The 5′-iodide itself comes from (PhO)3PCH3I per their ref. 32. Mahat restates the same 60 °C/1 h sodium-azide step and adds no deviation. The paper contains no adaptor, primer, index or library sequence, so it does not bear on the library ends. Model: azide condition label updated; no further procedural dependency needs a follow-up round for the drawn route (ref. 32 iodination concerns oligo synthesis before the drawn precursor)."
+        }
+      ]
     },
     {
       "id": "dash_predecessor",
@@ -281,9 +320,9 @@
       "role": "linked_material",
       "locator": "Wu et al., JACS 2018 Click-Code-Seq, DOI 10.1021/jacs.8b03715 (Mahat ref. 50 and MOESM3 peer-review discussion); https://pubs.acs.org/doi/10.1021/jacs.8b03715",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
+      "reason": "The original manuscript citation in Results line 165 (JATS ref CR50) attributes the shared triazole junction. Mahat Methods independently specify the selected mammalian RNA click reaction and do not delegate its sequencing preparation to the Wu DNA-damage workflow. The publisher PDF still returns 403; the original ACS SI has already been checked.",
       "discovered_from": "source_2",
-      "reason": "ACS main article is purchase-gated and official PDF returned HTTP 403; a free publisher-hosted original Supporting Information PDF is inventoried separately and read, but does not substitute for the main article.",
       "pass_1": {
         "reviewer": "scgro_second_pass",
         "date": "2026-10-16",
@@ -316,6 +355,21 @@
         "locations": "Original ACS Figshare file 12533270 / DOI 10.1021/jacs.8b03715.s001, 28-page ja8b03715_si_001.pdf; local extracted text lines 112–197 (Methods), 302–312 (Fig. S3), 410–493 (Table S1); oligo scraper run on local SI text before reading; PDF title/author page checked",
         "finding": "Independent original SI inspection confirms prop-dGTP insertion at an 8-oxoG-derived DNA gap, CuAAC with a 5-prime azido oligo, a triazole junction that Vent exo-minus polymerase bypasses, and a distinct Table S1 oligo set. This supports related click chemistry but cannot source scGRO-specific barcode adapters, blockers, or Cas9 guides."
       }
+    },
+    {
+      "id": "azide_predecessor_si",
+      "role": "linked_material",
+      "discovered_from": "azide_predecessor",
+      "locator": "Miller and Kool 2004 original ACS Supporting Information, doi:10.1021/jo035765e.s001, Figshare item 3344236, verified original https://ndownloader.figshare.com/files/5183449",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Characterization corroborates precursor chemistry at the model-oligo level. The full article remains the delegated method and is separate.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original jo035765e_si_001.pdf, pp. 1–4, cover, Table S1 and Table S2. Figshare API metadata ties this file to the parent DOI and matches MD5 76995e6263acc4d00e1ed423cb21b807.",
+        "finding": "Printed authors and title match. Table S1 characterizes model 5′ azido trimers and other chemical termini. Table S2 concerns terminal sulfur substitutions, rather than the step delegated by Mahat. This source supplies no study-specific primer or adaptor order."
+      }
     }
   ],
   "linked_information": {
@@ -336,17 +390,40 @@
       "reviewer": "root",
       "locations": "Source checklist rows spacer_predecessor, click_code_predecessor, click_code_supp after independent grid_source_recovery P2",
       "finding": "The Zhou original and Click-Code-Seq supporting information now have independent second checks. Their chemistry is relevant but does not establish scGRO-specific oligo identities. The Click-Code-Seq main article and Miller–Kool original remain inaccessible, so linked-source disposition remains blocked."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "scgro_ends_repair",
+        "date": "2026-12-20",
+        "locations": "Miller-Kool version of record (see azide_predecessor); Supplementary Fig. 3b rendered MOESM1 p. 13.",
+        "finding": "The Miller-Kool original is now read; it supplies the azidation conditions only. Supplementary Fig. 3b prints the TSO footprint with leading ellipses (\"5′ . . CGGAGATG...\"), so the TSO extends 5′ beyond the 22 printed bases. Neither the TSO, the RT primer nor the dual-index PCR primers are printed in the article or supplements."
+      }
+    ]
   },
   "missing_claims": [
     {
       "claim": "Any asserted absence of exact oligo, reagent, reaction detail or read-layout information",
-      "evidence": "The defining article, nine publisher supplements, DASH source and guide, Zhou original, and Click-Code-Seq supporting information have two located reads. Relevant Miller–Kool and Click-Code-Seq main articles remain inaccessible, so no absence claim can be accepted.",
+      "evidence": "The published article, Supplementary Table 7/Fig. 3b and the cited Miller-Kool, DASH and Zhou originals have been read. They identify the retained interior but print no TSO, RT primer or unique dual-index primer orders; the absence claim still needs an independent second pass of this round before acceptance.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent readers inspected the defining article, publisher supplements, original DASH article/guide table, Zhou ref. 52 original, and Click-Code-Seq supporting information. Zhou supports 3′ spacer C3 as a nonextendable terminator but tested 3′ phosphate in its own experiments; the Click-Code-Seq supplement describes a related click/triazole method with its own oligos. Miller–Kool and the Click-Code-Seq main articles remain inaccessible. No missing-information claim is accepted; scGRO review remains in progress and blocked on relevant originals.",
+  "conclusion": "Figure 3b and published trim motifs place the opposite reads through the retained design-3 interior. The Miller-Kool original (now read) supplies the solid-support NaN3/DMF azidation conditions only. The final library is drawn with inferred outer ends: the published 22-nt arm completed to the TruSeq Read 1 site with i5/P5, and the published TSO footprint completed to the Nextera Read 2 site with i7/P7. A bounded clipped-archive sample shows residual Read 1 read-through into the Nextera S7 complement. Which oligo supplies each outer base, and the selected indexes, remain open. No missing-information claim is accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native design 3 interior, the reciprocal read paths, and an identified archive subset",
+      "locations": "Published Mahat article Methods lines 185–195 and 229–247 using already reviewed text; original Supplementary Fig. 3b (rendered MOESM1 PDF p. 13); GSE242176 GEO records with GSM7750442 and GSM7750382; corresponding ENA BioProject PRJNA1011911 read-run metadata",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and verified the positions and directions against the rendered original graphic and published Methods.",
+      "findings": "The Read 1 trim motif begins in the reverse-complement TSO/junction interval, while the Read 2 motif starts the published adaptor arm. These establish direction between interior intervals, with exact starts and physical ends left open. Both PCR rounds specify unique dual-index primers. Paired NovaSeq SRR25872243 and single-end NextSeq SRR25872287 are distinct mESC scGRO-seq deposit records; the paired record lists only biological FASTQs and no original submitted index-read files. The archive's sample titles and layouts are documented without assigning design 3 to every run.",
+      "deferred": [
+        "Miller and Kool Journal of Organic Chemistry 2004 DOI 10.1021/jo035765e, cited procedural 5′ azidation original, https://pubs.acs.org/doi/pdf/10.1021/jo035765e returned HTTP 403. No public experimental reads were sampled with this procedural prerequisite open.",
+        "Complete native RT and template-switch orders, both PCR stock orders and exact landing spans, selected i5/i7 members and the physical sequencing ends."
+      ],
+      "verification": "Native self-tests and scoped page build passed. Primer assignment audit recognizes source-scoped exceptions for both PCR rounds. Source review and duplex checks passed; the end audit correctly flags both unresolved termini."
+    },
     {
       "round": "post-7020",
       "reviewer": "checkpoint_7020_source_reader",
@@ -435,6 +512,42 @@
         "Exact native PCR oligo orders, contacts and product-end geometry"
       ],
       "verification": "Three existing checks, normal schematic build, direct preparation and PCR dependency assertions, duplex lint, visible sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-20-scgro-precursor-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mESC design-3 linear Illumina library. Chemistry scope is the DNA adaptor precursor and clicked RNA product only. No raw read sampling or guide engineering.",
+      "locations": "Mahat version of record Methods lines 187–193 and 222–246; published MOESM1 Supplementary Table 7 and Figure 3b; official Miller–Kool Supporting Information pp. 1–4. Full article access checked separately but unavailable.",
+      "oligo_scraper": "Reran study source bundle alongside source-table checks. Design 3 proves the fixed functionalized arm and variable windows, without replacing the unresolved ordered indexed primers.",
+      "findings": "Added the reported design-3 5′ iodide-to-azide precursor transformation and represented the product of CuAAC as triazole-linked dT while retaining the independent unreacted adaptor population. Archived the ACS supporting original. The distinct full article stays gated under request #200.",
+      "deferred": [
+        "Full Miller–Kool delegated azidation original, exact study library primer orders and native termini.",
+        "Read-based adjudication is deferred behind review of the still-unavailable original."
+      ],
+      "verification": "Nine native checks, graph/presentation checks, paired output inspection, source review and end audit. Both native physical ends and actual primer contacts remain held."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "scgro_ends_repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Miller-Kool delegated azidation original; final library outer ends of the design-3 route; bounded archive read-through check.",
+      "locations": "Miller-Kool 2004 version of record (lines 455-560, 760-775, 896-908); Mahat Methods \"RT through the triazole link\", \"PCR amplification and NGS\", \"Alignment and pre-processing\" (PMC PDF text lines 2063-2100); MOESM1 Supplementary Fig. 3b (rendered p. 13) and Tables 7-9.",
+      "oligo_scraper": "Reran tools/scrape_primers.py on the bundle: only Table 7 adaptors and the two Cutadapt motifs are study oligos; no TSO, RT or PCR primer order.",
+      "reads": {
+        "accession": "SRR25872243",
+        "subset": "first 100,000 read pairs from the ENA FASTQ mates (first 3 MB of each gzip)",
+        "location": "/husky/henriksson/NGS101_papers/reads/scgro-seq__10.1038+s41586-024-07517-7/ (MANIFEST.tsv)",
+        "method": "Exact substring counts of adapter motifs in each mate; inspected the read context after each hit.",
+        "result": "The archive is pre-processed: cell barcode and UMI are moved to the read name and adapters are mostly clipped. 12 Read 1 records retain ...ACACATCTCCGAGCCCACGAGAC(GCTA...), i.e. ME complement followed by the Nextera S7 complement, supporting Nextera Read 2 entry bases 5′ of the TSO footprint. Read 2 (43 cycles) cannot reach past the 22-nt arm, so the TruSeq Read 1 completion is not observed. Physical oligo origin of the S7 bases is not established."
+      },
+      "findings": "Final library redrawn with inferred P7-i7-Nextera Read 2 completion and TruSeq Read 1 completion-i5-P5 ends; sequencing primers TruSeq R1/I2 and Nextera R2/I1 now land by computation. The ends gate passes.",
+      "deferred": [
+        "TSO, RT primer and unique dual-index primer orders (not printed; no further cited original supplies them)."
+      ],
+      "verification": "Native selftest, page build, pairing lint, PCR primer audit, sequencing readout and ends audits, source-oligo guard, presentation flow screen."
     }
   ],
   "checkpoint_5280_scope": "Verify the native clicked versus unclicked input populations and keep synthetic precursor original blockers accurately scoped."

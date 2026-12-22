@@ -172,6 +172,17 @@
         "Exact sample assignment and occupied sequencing primer sites are outside this bounded comparison."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose queue: read-content segment names and index-read status.",
+      "locations": "Nagano 2013 Supplementary Information nature12593-s1.pdf.txt lines 50-64 (library amplification, 2 x 40 bp sequencing) and 209-216 (De-multiplexing and mapping).",
+      "oligo_scraper": "Existing adapter/primer transcriptions rechecked by source-oligo guard (4 checked, 0 failed).",
+      "findings": "The read rows said 'locus A; extent unassigned' — this is the genomic insert, now named 'locus A/B genomic sequence'. The printed PCR primers (P5+Read1 arm, P7+PE Read 2) carry no index and the SI demultiplexes by the 3 bp inline tags, so the Index 1/2 unassigned roles were removed. Gel elution volume moved from the step label into a CONDITION input.",
+      "deferred": []
     }
   ],
   "checkpoint_6320_renderer_check": {

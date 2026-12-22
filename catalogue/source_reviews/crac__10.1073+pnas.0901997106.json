@@ -1,28 +1,28 @@
 {
   "dir": "crac__10.1073+pnas.0901997106",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; HTTP 404"
+      "inspection_scope": "Same PNAS SI document (0901997106si.pdf). Read from the user-supplied browser download recorded in MANIFEST.tsv (moredocs6, md5 8ef08fafcccba7b96d85a6ab7b419bae)."
     },
     {
       "id": "source_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/supp_106_24_9613__index.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/supp_106_24_9613__index.html",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; HTTP 404"
+      "inspection_scope": "PMC supplementary index page lists the single SI PDF; that PDF was read via the user download."
     },
     {
       "id": "source_3",
@@ -43,43 +43,71 @@
     {
       "id": "publisher_si",
       "role": "supplement",
-      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/crac__10.1073+pnas.0901997106/user_crac_0901997106si.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Exact download obtained by following the article’s Supporting Information link. No readable body yielded in this pass.",
-      "reason": "Earlier PNAS Table S5 link redirected to the main article; actual PDF download route inaccessible."
+      "inspection_scope": "Same PNAS SI document (0901997106si.pdf). Read from the user-supplied browser download recorded in MANIFEST.tsv (moredocs6, md5 8ef08fafcccba7b96d85a6ab7b419bae).",
+      "original": "https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf",
+      "pass_1": {
+        "reviewer": "md6_A",
+        "date": "2026-12-22",
+        "locations": "user_crac_0901997106si.pdf(.txt): SI Text pp. 1-3 (Oligonucleotides; Extract Preparation and Affinity Purifications; Cloning of Cross-Linked RNA Fragments; Sequencing; Sequence Analysis; Northern/Western/primer extension); Tables S1-S5 pp. 7-11; Table S5 checked in the rendered PDF page 11 for RNA italics.",
+        "finding": "Table S5 prints the Solexa 3' linker, the DNA-RNA Solexa 5' linker (/InvddT/GTT + RNA CAGAGUUCUACAGUCCGACGAUC), the Solexa RT primer and Solexa PCR Forw/Rev; SI Text gives the full on-bead ligation, RT/PCR and gel workup and single-end 50-bp Solexa reads. miRCat-33/RL5/DP5 belong to the Sanger route. Solexa PCR Forw position 9 (T) differs from Illumina P5 (G)."
+      },
+      "pass_2": null,
+      "source_version": "Published PNAS Supporting Information"
     },
     {
       "id": "current_pmc_si",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Current published PMC article Associated Data link. Cached article HTML independently embeds the same URL.",
-      "reason": "The correct attachment was identified but could not be opened using this route."
+      "inspection_scope": "Same PNAS SI document (0901997106si.pdf). Read from the user-supplied browser download recorded in MANIFEST.tsv (moredocs6, md5 8ef08fafcccba7b96d85a6ab7b419bae)."
+    },
+    {
+      "id": "pak_fire_2007",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1126/science.1132839",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "publisher_si",
+      "reason": "Table S5 ref. 1, cited only for the miRCat-33 3' linker of the Sanger cloning route; the Solexa route uses study-designed linkers printed in Table S5."
+    },
+    {
+      "id": "ule_2003",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1126/science.1090095",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "publisher_si",
+      "reason": "Table S5 ref. 2, cited only for RL5 and DP5 of the Sanger cloning route."
+    },
+    {
+      "id": "vendor_superscript_illumina",
+      "role": "vendor",
+      "locator": "Invitrogen SuperScript III and Illumina Solexa manufacturer procedures (named in SI Text)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Standard vendor chemistry; no exact revision required under the 2026-12-20 user rule. The Read 1 primer is drawn as the inferred Illumina Small RNA Sequencing Primer."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "rna_round08_reader",
-      "date": "2026-10-29",
-      "locations": "Selected source sections recorded above and in notes",
-      "finding": "Source-known Solexa operations through sequencing; original Sanger linker nucleotide blocks separately typed, never assigned to modified NGS adapters. SI TableS5 and exact Solexa geometry remain unreviewed. Linked/deferred originals not fully inspected; no independent absence pass."
+      "reviewer": "md6_A",
+      "date": "2026-12-22",
+      "locations": "Published main PMC2688437 and published SI (Text, Tables S1-S5)",
+      "finding": "All Solexa-route oligos, reactions and read layout are in the published SI. Linked references cover only Sanger-route oligos or strains; vendor procedures are standard. No missing-information claim."
     },
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Published SI Text and TableS5 at failed supplement URLs",
-      "scope": "Directly cited/unreviewed original or exact historical edition; follow-up bounded review required"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Source-known Solexa operations through sequencing; original Sanger linker nucleotide blocks separately typed, never assigned to modified NGS adapters. SI TableS5 and exact Solexa geometry remain unreviewed."
+    "Solexa PCR Forw position 9 T (Table S5) vs Illumina P5 G: ordered oligo or typing error is unknown (declared SourceDiscrepancy)."
   ],
-  "conclusion": "Private process preview repaired. PNAS and current PMC supplementary attachment routes identified but the SI body and Table S5 remain unread. Solexa oligos and preparation still block publication.",
+  "conclusion": "Published SI read 2026-12-22 (user download). Graph rebuilt on Table S5 Solexa linkers, RT and PCR primers with SI conditions; read primer inferred Illumina Small RNA Sequencing Primer. require_publishable passes. One published discrepancy declared.",
   "bounded_checks": [
     {
       "round": "post-7340",
@@ -178,6 +206,30 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/crac__10.1073+pnas.0901997106-15800-oligos.txt. No sequence-absence conclusion.",
       "verification": "9 native checks; private build; structured readout ahead of 4 retained reactions; one original-SI graph hold; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Retry of the unavailable SI Text and Table S5 routes",
+      "locations": "PMC Cloud listing prefix PMC2688437; Europe PMC REST PMC2688437/supplementaryFiles; PMC attachment instance/2701050/bin/0901997106_0901997106SI.pdf; PNAS suppl_file/0901997106si.pdf",
+      "findings": "PMC Cloud returned no object (PNAS, not OA subset). Europe PMC supplementaryFiles returned a non-archive response. The PMC attachment returns a 'Preparing to download' gate page. The PNAS supplement URL returns HTTP 403. The SI remains a needed but unobtained source; the unreviewed_original_si hold stays and the protocol stays disabled.",
+      "deferred": [
+        "SI Text and Table S5: https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf (user download requested)"
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_A",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Published SI for the in vivo yeast Solexa route",
+      "locations": "user_crac_0901997106si.pdf(.txt): SI Text pp. 1-3 (Oligonucleotides; Extract Preparation and Affinity Purifications; Cloning of Cross-Linked RNA Fragments; Sequencing; Sequence Analysis; Northern/Western/primer extension); Tables S1-S5 pp. 7-11; Table S5 checked in the rendered PDF page 11 for RNA italics.",
+      "findings": "Table S5 prints the Solexa 3' linker, the DNA-RNA Solexa 5' linker (/InvddT/GTT + RNA CAGAGUUCUACAGUCCGACGAUC), the Solexa RT primer and Solexa PCR Forw/Rev; SI Text gives the full on-bead ligation, RT/PCR and gel workup and single-end 50-bp Solexa reads. miRCat-33/RL5/DP5 belong to the Sanger route. Solexa PCR Forw position 9 (T) differs from Illumina P5 (G). Earlier historical candidates (miRCat-33 RT, thesis primers, GTTCA|GAG boundary) replaced.",
+      "oligo_scraper": "tools/scrape_primers.py run on the source directory; Table S5 hits verified in the original PDF.",
+      "deferred": [],
+      "verification": "crac selftest 10/10; protocol.py audit 0 findings; lint_pairing 0; audit_pcr_primers assigned; ends gate passes; source oligo guard 5 checked 0 failed."
     }
   ],
   "unlinked_page_adjudication": {

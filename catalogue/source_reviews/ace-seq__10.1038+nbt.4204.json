@@ -135,6 +135,20 @@
         "Complete original/linked-material two-reader absence gate remains open"
       ],
       "scope": "Independent bounded source/implementation review only; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Swift Accel-NGS Methyl-Seq v2.0 guide (kas-seq bundle source_pdf_e041f0a1d769b6f938da.pdf.txt) p. 2 workflow, Appendix D p. 18 full-length adapters, Appendix E tail note; publisher MOESM6 Supplementary Protocol 2 library-preparation note lines 1461-1466.",
+      "findings": "Replaced the truncated Adapter 1 and Adapter 2 placeholders with INFERRED arms taken from the printed full-length Swift adapters (P7 adapter 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC; complement of the P5 adapter 3' end), the minimum the Appendix D indexing primers need. Extension primer drawn as the complement of the Adapter 1 arm. Indexing PCR now records inferred strand contacts for the P5 and P7 primers. qPCR cycle test recorded as a PCR primer exception (no primers named).",
+      "deferred": [
+        "Exact truncated adapter boundaries, Adapter 2 partner strand and native ligation ends (not printed by Swift)",
+        "Adaptase tail composition",
+        "Study index member and P7 variant bases"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
     }
   ]
 }

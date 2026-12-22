@@ -1,6 +1,6 @@
 {
   "dir": "got__10.1038+s41586-019-1367-0",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "nature_article",
@@ -73,8 +73,8 @@
       "role": "vendor",
       "locator": "10x Chromium Single Cell 3-prime v3 and 5-prime manufacturer guides for alternate GoT routes",
       "availability": "unread",
-      "relevance": "relevant",
-      "reason": "Inspected 3′ v3 and 5′ vendor comparators. Exact deployed alternative guide revisions are unassigned. The native selected route uses 3′ v2.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x 3' v3 / 5' guides for alternate GoT routes; native route uses 3' v2 Earlier: Inspected 3′ v3 and 5′ vendor comparators. Exact deployed alternative guide revisions are unassigned. The native selected route uses 3′ v2.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "nature_article",
@@ -132,6 +132,22 @@
         "finding": "The exact v3 guide separates recovery of the original GEM-RT stock from amplification. The GoT Methods put their shared branching boundary after first-strand recovery; v3 is a distinct alternative and the selected local model still uses 3′ v2. The separately cited 5′ route remains outside this pass."
       },
       "pass_2": null
+    },
+    {
+      "id": "et01_target_archive",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309838",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nature_article",
+      "reason": "Named human endogenous linear amplicon and instrument match. GEO metadata links to the deposited FASTQs.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "GEO Records GSM3309838/ET01, ENA SRX4478358 filereport and SRR7613782 HTTP bytes 0–524287",
+        "finding": "26-base SRR7613781 and 98-base SRR7613782 are separately archived single FASTQs with 1,308,773 reads each. Raw subset 11,295 complete 98-base reads; 4,082 start at the source CALR primer after exactly one of table-listed staggers (zero 1,224, A 1,166, TT 899, CAT 793). The A class alone is ambiguous with RPI-arm read-through. No index FASTQ listed; exact loaded sequencing primer parts and index member remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -156,7 +172,7 @@
       "evidence": "GoT supports 10x 3-prime v2/v3 and 5-prime cDNA plus target-dependent branches; sample-specific upstream kit and target choices are not fixed by one representative table row."
     }
   ],
-  "conclusion": "First pass found substantial published oligos; original upstream kit branch and independent pass pending.",
+  "conclusion": "Resolved physical ends of the selected endogenous linear CALR GoT and matching Chromium 3′ v2 expression views. Other Chromium revisions and circular GoT remain outside this repair. The full loaded RPI-arm Read 2 oligo, occupied index-primer site and sample index remain unassigned. No sequence absence claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-10",
@@ -260,6 +276,43 @@
       "deferred": [
         "Methods identify 3′ v2/v3 and 5′ routes without assigning this specific 5′ vendor revision. The selected native linear 3′ v2 route retains its original scope."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Native linear CALR genotype and expression using endogenous human Chromium 3′ v2 input.",
+      "locations": "Published Nam et al. associated manuscript PMC6782071 Methods including Genotyping of Transcriptomes, Circularization GoT and IronThrone GoT, and Extended Data Fig. 1b,c original rendering; published Supplementary Table 5 Universal and Staggered handles, CALR and Universal_CircGoT_PCR3 rows; CG000108 Rev A Fig. 4.",
+      "oligo_scraper": "Mandatory native bundle oligo scraper before original evidence inspection.",
+      "findings": "Reference SI-PCR PN-220111 equals the order of the same named oligo supplied for Circular GoT PCR3. This establishes the compatible native positive CALR P5/Read 1 arm, while full table RPI-X establishes P7 and the full copied read-adapter region. CG000108 Fig. 4 provides the independent expression duplex plus fragment/adapter handoff. Target Read 2 enters immediately before the stagger in the matched ET01 archive, which supports the represented RPI-arm register.",
+      "deferred": [
+        "Complete loaded Read 2 oligo and occupied index sequencing-primer register; exact study index members.",
+        "Alternate 3′ v3/5′ and circular GoT. No new gated original."
+      ],
+      "verification": "Native selftest 14/14; sequencing-ends gate passed, 2/2 target and 3/3 expression contacts visible, target index read unplaced; all five PCR steps assigned; pairing lint, focused note build, source review schema and catalogue source listing passed. Source-oligo guard checks two exact orders with one separately component-tested assembly exception."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b02_A",
+      "date": "2026-12-20",
+      "scope": "Expression-library index-PCR primer wording and geometry",
+      "documents": 1,
+      "locations": "10x CG000108 Rev A Fig. 4 (SI-PCR PN-220111, i7 index primer arm, PN-220026 adaptor); GoT model expression remainder",
+      "findings": "The expression index PCR now uses exact inward footprints from the printed SI-PCR and i7-primer orders on the ligated reference precursor. The i7 input label now says the study does not report its sample-index well instead of 'well unassigned'.",
+      "deferred": [
+        "The study does not report which Chromium i7 sample-index well was used for the expression library"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "10x_v2_v3_guide=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5180_scope": "Verify native patient Chromium 3′ v2 boundary and exact comparator original. Do not model non-patient branches or transfer the alternate kit handoff."

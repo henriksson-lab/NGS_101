@@ -25,17 +25,17 @@
       "id": "pnas_sapp",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5024639/bin/pnas.1607794113.sapp.pdf (PNAS SI Appendix; 1.1 MB; original article link)",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC original link returns a download gate; PNAS supplemental URL also inaccessible in the available fetch routes. SI Appendix contains further BotSeqS library dilution/sequencing details per the article and remains uninspected."
+      "reason": "Available, unread (2026-12-20 triage): Publisher copy on disk: sources/botseqs__10.1073+pnas.1607794113/pnas.1607794113.sapp.pdf (+ .txt); already cited by the 2026-12-20 prose pass. Earlier: PMC original link returns a download gate; PNAS supplemental URL also inaccessible in the available fetch routes. SI Appendix contains further BotSeqS library dilution/sequencing details per the article and remains uninspected."
     },
     {
       "id": "pnas_data",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5024639/bin/pnas.1607794113.sd01.xlsx (PNAS Supplementary Data; 566.7 KB; original article link)",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC original link returns a download gate. The workbook contents have not been inspected, so relevance to index assignments cannot be excluded."
+      "reason": "Available, unread (2026-12-20 triage): Publisher copy on disk: sources/botseqs__10.1073+pnas.1607794113/pnas.1607794113.sd01.xlsx (+ .txt; Tables S1-S9, S1 = library prep/dilution/PCR cycles). Earlier: PMC original link returns a download gate. The workbook contents have not been inspected, so relevance to index assignments cannot be excluded."
     },
     {
       "id": "illumina_guide",
@@ -170,6 +170,31 @@
         "Study-specific 2016 adapter architecture and native first-cycle molecular proof remain unresolved as previously recorded."
       ],
       "verification": "5 source checks pass; page builds; scoped chemistry 0 established/0 conditional/13 unresolved/0 contradictory; source guard 2 exact checked/0 failed/3 inputs without exact states; pairing 0 problems; review schema checked."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Replace prose 'unassigned' adapter/primer placeholders with standard TruSeq adapter chemistry (2026-12-20 vendor rule).",
+      "locations": "PMC5024639 Methods (TruSeq DNA PCR-Free kit); SI Appendix sapp.pdf.txt lines 4-28 and 55-58 (dilution, TS-PCR primers, WGS with TruSeq PCR Primer Cocktail); Dataset S1 Table S1 header (no index column); lib/illumina.py TruSeq universal/indexed adapter parts.",
+      "findings": "Y-adapter arms are now the standard TruSeq universal and single-index adapter strands (inferred vendor chemistry for the named kit); ligated product drawn with both strands; library PCR uses StrandPCRGeometry with TS-PCR Oligo2 contacts on both ligated strands. Only the i7 index bases (N6) remain open: neither the paper, SI nor Dataset S1 reports the index set or member. Matched-WGS PCR keeps an explicit exception: Illumina does not print the TruSeq PCR Primer Cocktail component sequences.",
+      "deferred": [
+        "i7 index member per library (not reported in paper, SI or Dataset S1); a bounded EGA read sample is controlled-access (EGAS00001001838)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "pnas_sapp=C; pnas_data=C",
+      "documents": 1,
+      "deferred": [
+        "pnas_sapp: available, still to read (Publisher copy on disk: sources/botseqs__10.1073+pnas.1607794113/pnas.1607794113.sapp.pdf (+ .txt); already cited by the 2026-12-20 prose pa)",
+        "pnas_data: available, still to read (Publisher copy on disk: sources/botseqs__10.1073+pnas.1607794113/pnas.1607794113.sd01.xlsx (+ .txt; Tables S1-S9, S1 = library prep/dilution)"
+      ]
     }
   ],
   "checkpoint_6280_acquisition_check": {

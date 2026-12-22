@@ -208,8 +208,8 @@
       "role": "vendor",
       "locator": "BioLegend TotalSeq-A oligo-tagged antibodies listed in Supplementary file 6",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact-CD10 vendor product and barcode row read in checkpoint 7180. Other selected panel members and historical version remain unverified."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): BioLegend TotalSeq-A standard commercial ADT format; panel barcodes are in Supplementary file 6. Earlier: Exact-CD10 vendor product and barcode row read in checkpoint 7180. Other selected panel members and historical version remain unverified."
     },
     {
       "id": "kapa_kk4844",
@@ -377,6 +377,29 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper and checked relevant hits in the original published sources.",
       "verification": "10 native checks, direct build, publishable graph, visible reaction sequence and zero pairing findings."
+    },
+    {
+      "documents": 2,
+      "scope": "Visible ADT Read 2 text 'antibody barcode; exact primer entry unresolved' and ADT Index 1/Read 2 contacts",
+      "locations": "Swanson 2021 eLife Figure 3-figure supplement 1 legend (e) (PMC8034981 JATS line 267); Supplementary file 5 ADT-i7 Primer; Illumina Adapter Sequences #1000000002694 TruSeq Small RNA (lib/illumina.py)",
+      "findings": "Figure 3-S1e names a 'TruSeq small RNA/i7 Read 2 Priming site' for ADT Index 1 and Read 2. The printed ADT-i7 arm equals the TruSeq Small RNA RPIX arm exactly (now asserted in the module), so the standard Small RNA index and Read 2 contacts are declared as inferred sp.custom primers; the ADT readout now places all three reads and its library diagram is in the open readout.",
+      "deferred": [
+        "Loaded sequencing primers on the NovaSeq run (study names only the site)"
+      ],
+      "verification": "selftest 10/10, page build, lint_pairing, audit_pcr_primers 7 assigned, ends gate pass, readouts computed_contacts_visible for both libraries, source-oligo guard, flow screen clean",
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose pass",
+      "date": "2026-12-20"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "totalseq_a=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5360_scope": "Confirm vendor assay as separate from production and native sequencing. The cited older 10x ATAC guide belongs to the standalone scATAC comparator."

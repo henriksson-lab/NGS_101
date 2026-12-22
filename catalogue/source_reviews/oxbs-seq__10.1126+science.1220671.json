@@ -1,6 +1,6 @@
 {
   "dir": "oxbs-seq__10.1126+science.1220671",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "original",
@@ -24,10 +24,16 @@
     {
       "id": "original_som",
       "role": "supplement",
-      "locator": "https://www.science.org/doi/suppl/10.1126/science.1220671/suppl_file/booth-som.revision.1.pdf",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20121021075630id_/http://www.sciencemag.org:80/content/suppl/2012/04/25/science.1220671.DC1/Booth-SOM.revision.1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Science SOM exact filename is explicitly linked by later Nature Protocols. Direct current Science supplementary URL returns HTTP403 even with working network. Original SOM not recovered."
+      "reason": "Exact case-sensitive author-cited publisher path captured October 2012. Corrected cover 10 May 2012, 28 pp., 2677326 bytes, MD5 55ad0bac302c3a3e36d681db6946e31d.",
+      "pass_1": {
+        "reviewer": "oxbs_ends",
+        "date": "2026-12-19",
+        "locations": "Original cover and PDF pp. 3–4 Oxidation, oxRRBS, Sequencing and read alignment. Scope of Table S2 verified in its printed table caption.",
+        "finding": "Specifies native MspI and Klenow fill/dA, methylated Illumina adapter ligation, selected gel fraction, aliquot division, doubled FFPE bisulfite, Pfu Cx PCR, AMPure and GAIIx 40-base single-end read. Exact adapter orders and PCR geometry are unidentified."
+      }
     },
     {
       "id": "detailed_protocol",
@@ -151,6 +157,139 @@
         "finding": "Statistical coverage/Fisher-test numerical examples; no reagent sequence or construct-changing reaction detail."
       },
       "reason": "Statistical coverage/Fisher-test numerical examples; no reagent sequence or construct-changing reaction detail."
+    },
+    {
+      "id": "krueger_2011_rrbs_citation",
+      "role": "linked_material",
+      "locator": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0016607",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "oxbs_ends",
+        "date": "2026-12-19",
+        "locations": "PLOS original, Materials and Methods, Library preparation and Sequence processing; Supporting Figure S1 caption.",
+        "finding": "Describes deferred cluster calling and an RRBS output example. Its listed adapter reactions treat different sample preparations. No library adapter order is transferred to Booth 2012."
+      },
+      "discovered_from": "original_som"
+    },
+    {
+      "id": "meissner_2008_rrbs_main",
+      "role": "linked_material",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nature07107.pdf",
+      "source_version": "Meissner et al. Nature 454:766–770, publisher PDF and online Methods",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Methods Summary and linked detailed Methods, Reduced representation bisulphite sequencing.",
+        "finding": "The source used pre-annealed 5mC-substituted Illumina oligos, EpiTect conversion and an Illumina 1G run. It does not choose Booth’s adapter or primer members."
+      }
+    },
+    {
+      "id": "meissner_2008_rrbs_supplement",
+      "role": "linked_material",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fnature07107/MediaObjects/41586_2008_BFnature07107_MOESM261_ESM.pdf",
+      "source_version": "Meissner et al. nature07107 original publisher Supplementary Information",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "meissner_2008_rrbs_main",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Cover and Supplementary Figure S2, overview of the RRBS process.",
+        "finding": "The original Figure S2 shows methylated Illumina/Solexa adapters on MspI insert fragments before conversion and PCR. It confirms historical family placement without oligo order selection."
+      }
+    },
+    {
+      "id": "gu_2011_rrbs_protocol",
+      "role": "linked_material",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nprot.2010.190.pdf",
+      "source_version": "Gu et al. Nat Protoc 6:468–481, publisher version of record",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_som",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 471–474, Table 2, Fig. 4, Reagent Setup and sequencing section.",
+        "finding": "Both historical methylated adapter variants share the Read 1 arm, 12-base stem and T overhang. LPX1.1 equals PE 1.0. LPX2.1 and PE 2.0 share the leading 22 bases and diverge inward. Gu orders methylated adapters from ATDBio. Booth names Illumina stock but leaves the version open. Booth supplement ref. 27 occurs in the analytical DNA digestion section. The subsequently inspected E-MTAB-1042 submitter protocol directly identifies Gu 2011 as the prior library method for both study preparations."
+      }
+    },
+    {
+      "id": "illumina_rrbs_15021647_rev_c",
+      "role": "vendor",
+      "locator": "https://api.faang.org/files/protocols/assays/UIUC_SOP_Targeted_Control_Library_Production_Protocol_20170609.pdf",
+      "source_version": "Illumina Reduced Representation Bisulfite Sequencing for Methylation Analysis 15021647 Rev. C, UIUC FAANG attachment, PDF re-exported 2017, MD5 1bf7aae0604a200f9ef04f3b28884057",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Printed cover, Table 1 p. 7, Adenylate 3′ Ends p. 11, Ligate Adapters p. 12, Enrich DNA Fragments p. 18.",
+        "finding": "Illumina's legacy RRBS workflow uses methylated adapter kit ME-100-0010, EpiTect 59104 and Paired-End Sample Prep Kit PE-102-1001/1002. Ligation joins the methylated 3′ dT adapter to dA-tailed DNA, and PE 1.0/2.0 PCR installs outer flow-cell sequences. It is an applicable paired-end comparator. The Booth study uses its own ligase, size selection and PCR conditions and does not name these catalog numbers or primer variants."
+      }
+    },
+    {
+      "id": "arrayexpress_e_mtab_1042_idf",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-1042/E-MTAB-1042.idf.txt",
+      "source_version": "E-MTAB-1042 original submitter Investigation Description Format, MD5 eaa62fa09c721560a1f9e57759c3ca6e",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_som",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Protocol Description P-MTAB-25984 through P-MTAB-25986.",
+        "finding": "P-MTAB-25984 names Gu 2011 as the previous RRBS library method for both oxidized and untreated libraries and gives Booth's replacement suppliers and selection. P-MTAB-25985 specifies single 40-base GAIIx sequencing. P-MTAB-25986 reports OLB 1.8 reprocessing with deferred cluster calling at the first three positions."
+      }
+    },
+    {
+      "id": "arrayexpress_e_mtab_1042_sdrf",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-1042/E-MTAB-1042.sdrf.txt",
+      "source_version": "E-MTAB-1042 original submitter Sample and Data Relationship Format, MD5 8d4c36bdb8f4d7293a11798b10477fc1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "arrayexpress_e_mtab_1042_idf",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "All four J1 ES-cell sample rows, processing protocol, ENA experiment/run, layout and spot-length columns.",
+        "finding": "Mouse passage 20 RRBS is ERX082035/ERR104598 and oxRRBS is ERX082034/ERR104599; passage 14 RRBS is ERX082032/ERR104600 and oxRRBS is ERX082033/ERR104601. All four have the submitter's same library-method record and single 40-base spot layout. Public read files were identified from metadata and were neither downloaded nor sampled."
+      }
+    },
+    {
+      "id": "epitect_59104_2009_ffpe",
+      "role": "vendor",
+      "discovered_from": "original_som",
+      "locator": "QIAGEN EpiTect Bisulfite Handbook, September 2009, kit 59104, EPO bibliographic reference XP055155957. Indexed text of the printed handbook: https://abcdocz.com/doc/261396/sample-andamp%3B-assay-technologies-epitect-bisulfite-handbook",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Period manufacturer procedure in a readable indexed copy. Direct mirror returned HTTP 403, and no verified binary locator was found. The original publication names the FFPE procedure but leaves the study handbook revision unspecified.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and kit inventory p. 4, principle p. 9, FFPE pp. 26–31 including Tables 6–7 and workup steps 6–18.",
+        "finding": "The standard EpiTect FFPE route starts with extracted DNA. It separates thermal conversion from Buffer BL/ethanol binding, Buffer BW wash, Buffer BD membrane desulfonation and elution. Booth explicitly repeats the thermal program in both aliquots."
+      }
+    },
+    {
+      "id": "epitect_59104_2020_ffpe",
+      "role": "vendor",
+      "discovered_from": "original_som",
+      "locator": "QIAGEN EpiTect Bisulfite Handbook HB-0243-003 May 2020. Manufacturer original in Springer Additional file 3, https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs12957-023-03189-1/MediaObjects/12957_2023_3189_MOESM3_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Same-product later reference, separately archived and verified. Does not assign the historical handbook revision or purchased 2012 adapters.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Verified original printed cover, product 59104 ordering information and FFPE pp. 29–34. MD5 23bab9343969cbbc03196f2cd825505c.",
+        "finding": "Same-product FFPE workup corroborates the numbered thermal program and BL/ethanol binding, BW wash, BD membrane desulfonation and EB elution. Same reaction class for the original 2012 preparation by explicit delegation; exact historical conditions beyond the stated thermal repetition are not independently assigned."
+      }
     }
   ],
   "linked_information": {
@@ -172,16 +311,22 @@
       "date": "2026-10-16",
       "locations": "Original Science article pp934–937, original SOM pointer at source lines755–765; Babraham institutional PDF and later protocol PDF recovered.",
       "finding": "Recovered original article and later detailed protocol via author institution. Original SOM is explicitly identified and new repeatable publisher request added; later protocol supplement table still unresolved. Original main article does not supply complete control and library oligos."
+    },
+    "round_2026_12_20": {
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "locations": "Corrected Booth 2012 Science supplementary oxRRBS Methods, lines 126–149; QIAGEN September 2009 FFPE handbook pp. 26–31 and May 2020 pp. 29–34.",
+      "finding": "The publication explicitly delegates the EpiTect FFPE procedure for both native RRBS aliquots and specifies two runs of the thermal program. Compared a period readable handbook with the verified later same-product original for the common spin-column workup. Exact study handbook revision and native adapter/primer selections remain open."
     }
   },
   "missing_claims": [
     {
       "claim": "Original oxBS-seq adapter and control oligo identities are confirmed absent",
       "disposition": "blocked",
-      "evidence": "Science original/SOM and detailed-protocol primer table are unexamined."
+      "evidence": "The 2012 supplement and later 2013 Table 2 are recovered. The original 2012 library names a methylated adapter class and adapter-specific primers. Source review of exact stock identity and relevant later references remains incomplete."
     }
   ],
-  "conclusion": "Main Science article and later Table2 recovered and independently read twice. Later control-DNA sequences are source-positive; exact genomic-library kit/index remains undeclared. Other recovered supplements have one located read; original Science SOM remainsHTTP403 and linked-source checks incomplete. No absence accepted.",
+  "conclusion": "The original E-MTAB-1042 submission directly links the selected mouse oxRRBS and matched ordinary RRBS to Gu 2011. Both routes show inferred shared physical PCR-derived terminal windows and the inferred common inward Read 1 footprint. The inferred EpiTect desulfonation precedes both PCRs. Exact study adapter and PCR orders, opposite intervening arm, and exact FFPE guide revision remain open. The later 2013 TruSeq workflow stays in a separate reference.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -263,6 +408,75 @@
       "findings": "Used the independently prepared reagent contributions for oxBS and BS. Kept possible control-derived DNA with the genomic PCR preparation through the same cleanup.",
       "deferred": [
         "Exact TruSeq primer orders, occupied sites, native index and control-specific PCR representation remain open."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "oxbs_ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Corrected Science 2012 supplement PDF pp. 3–4 and printed Table S2 scope; Krueger 2011 PLOS Methods and Supporting Figure S1 caption; manufacturer MspI cut site.",
+      "scope": "Selected original 2012 mouse endogenous ES-cell oxRRBS and matched nonoxidized RRBS, separately from the sonicated reference.",
+      "findings": "Shows MspI and Klenow boundaries, inferred dA/dT adapter contacts, matched aliquots, oxidation, bisulfite, PCR and library recovery. The insert example retains CGG before conversion, UGG after conversion and TGG after copying. Reports GAIIx 40-base single-end and deferred cluster calling for the first three positions.",
+      "deferred": [
+        "Locate the exact 2012 methylated Illumina stock or another matched source with both native termini and occupied read contact.",
+        "Verify referenced EpiTect revision and original Meissner RRBS procedure before considering bounded E-MTAB-1042 read evidence."
+      ],
+      "oligo_scraper": "Reran on the recovered original and existing later supplement. Original scope distinguishes control/assay oligos from historical library primers.",
+      "verification": "Seven native checks, zero pairing, clean visible output sequence and workflow ordering. Expected end gate remains open for both historical adapter classes."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-follow-up",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous 2012 mouse ES-cell oxRRBS and matched nonoxidized RRBS; period native library methods and shared adapter windows.",
+      "locations": "Meissner published Methods and supplemental Fig. S2; Gu version of record pp. 471–474 Table 2, Fig. 4 and Reagent Setup.",
+      "findings": "Shows shared historical Y-adapter windows, T:A seam, paired stem and implied Read 1 primer footprint in both PCR products. Native outer ends and precise primer orders stay open due to distinct standard and PE derivations and the unselected study stock.",
+      "oligo_scraper": "Reran source-bundle scraper and checked hits against the printed original Table 2 and Figure 4.",
+      "deferred": [
+        "Exact EpiTect FFPE manual revision, original study adapter/primer selections and other applicable procedural dependencies. Source archive E-MTAB-1042 identified without sampling reads."
+      ],
+      "verification": "Nine focused native checks, direct render, pairing and native end/primer-contact audits."
+    },
+    {
+      "round": "2026-12-20-native-oxrrbs-ffpe-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse ES-cell native 2012 RRBS and oxRRBS only. No raw read sampling or actual synthesis.",
+      "locations": "Corrected 2012 Science SOM oxRRBS and sequencing Methods pp. 3–4 (lines 126–149). QIAGEN EpiTect 59104 September 2009 indexed manufacturer handbook, FFPE pp. 26–31. Verified supplier May 2020 HB-0243-003 FFPE pp. 29–34 and kit ordering section.",
+      "oligo_scraper": "Reran source bundle. No new native methylated adapter order was established. The regional standard and paired-end adapter comparators remain scoped separately from the study.",
+      "findings": "Added inferred bound sulfonated, bound desulfonated and recovered DNA states to both 2012 workups. The 2012 primary source sets thermal repetition. The 2009 and 2020 handbook texts corroborate the workup, with the exact performed revision still open. No new exact download request.",
+      "deferred": [
+        "Exact study EpiTect handbook revision, adapter and PCR stocks, and distal sequencing boundaries. Reassessment of source applicability and archival feasibility before sampling E-MTAB-1042."
+      ],
+      "verification": "11 native checks, graph/presentation validation, readout/PCR and paired output checks, scoped source/transcription and schema checks. Both 2012 native distal boundaries remained held in this prior pass."
+    },
+    {
+      "round": "2026-12-20-native-oxrrbs-archive-and-legacy-kit",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous Booth 2012 J1 mouse ES-cell oxRRBS and matched RRBS.",
+      "locations": "E-MTAB-1042 IDF P-MTAB-25984 through P-MTAB-25986, SDRF four sample records, Illumina 15021647 Rev. C cover, Table 1 and pp. 11–12 and 18. Previously reviewed Gu 2011 Table 2 and Fig. 4 supply printed alternative orders.",
+      "oligo_scraper": "Reran on cached originals and matched the two PCR primer families to the Gu printed Table 2.",
+      "findings": "The original deposit explicitly names Gu 2011 as its library predecessor. The common true outer windows support inference on both PCR products. The opposite internal region varies by comparator and remains a placeholder. The exact historical Illumina kit and orders stay unassigned. The accessible Illumina FAANG attachment confirms only the paired-end comparator. No public reads sampled.",
+      "deferred": [
+        "Exact study-specific adapter/primer selections and complete occupied platform geometry. No verified unavailable original with an exact locator was identified in this pass."
+      ],
+      "verification": "11 native checks and graph, presentation, source-review schema, source transcriptions, PCR coverage and pairing checks on a freshly rendered scratch page."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Booth 2013 TruSeq reference graph: adapter, index and PCR primer placeholders (queue row kind=prose).",
+      "locations": "Booth 2013 PMC3919000 Step 8 and reagent list (FC-121-2001), Step 32 (TruSeq PCR primer cocktail); Illumina Adapter Sequences #1000000002694 v22 TruSeq Single Indexes; Illumina TruSeq kits datasheet 770-2009-039 (methylated adaptor design, cached under shape-map sources).",
+      "findings": "Replaced the unassigned TruSeq adapter roles with inferred standard vendor TruSeq LT universal and indexed adapter arms (2026-12-20 standard-chemistry rule) and an i7 whitelist feature; the study does not report its Set A index member. The PCR now uses exact inferred outer P5/P7 primers; Illumina does not print the PCR Primer Cocktail 15031748 orders, so the P5[:20]/P7[:21] outer windows are an inference from the full-length adapter ends. The datasheet describes the TruSeq adapters as methylated, so adapter cytosines are drawn unchanged through bisulfite. 2013 Step 35 prints no read layout.",
+      "deferred": [
+        "Study Set A index member and the PCR Primer Cocktail 15031748 orders are not published by the authors or Illumina; 2012 oxRRBS reverse primer remains between the two Gu 2011 comparators."
       ]
     }
   ],

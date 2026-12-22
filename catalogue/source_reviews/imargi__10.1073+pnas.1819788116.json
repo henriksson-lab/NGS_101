@@ -186,8 +186,8 @@
       "role": "vendor",
       "locator": "Historical original NEB E7335S Set 1 manual v5.0 (4/18) or a contemporaneous 2018–2019 revision; current official product page https://www.neb.com/en-us/products/e7335-nebnext-multiplex-oligos-for-illumina-index-primers-set-1 links only v8.0, whose revision history documents the older versions.",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Searched NEB official product/manual links and indexed web for v4.0/v5.0 E7335 manuals; no original historical PDF located. v8.0 records later index-table changes and cannot alone establish 2019 primer member bases.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Multiplex Oligos for Illumina standard index primers; any authoritative NEB manual suffices, marked inferred. Earlier: Searched NEB official product/manual links and indexed web for v4.0/v5.0 E7335 manuals; no original historical PDF located. v8.0 records later index-table changes and cannot alone establish 2019 primer member bases.",
       "discovered_from": "neb_e7335_manual",
       "pass_1": null,
       "pass_2": null
@@ -364,6 +364,42 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "8 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-imargi",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous HEK/HFF contacts. Defining paired acquisition and source-backed sequencing boundaries for the detailed iMARGI production route.",
+      "locations": "Yan et al., Results and Methods JATS 81, 199–213 with defining Supplementary Information contents checked for scope. Wu et al. JATS 272–297 and steps 103–115. Sridhar Document S1, the original Annealing and digestion and Sequencing Library Generation sections.",
+      "oligo_scraper": "Mandatory scraper ran on defining and detailed-protocol bundles. Terminal sequences and exact reagent scope verified against the named originals.",
+      "findings": "The Index and Universal primer orders fix the two terminal arms. The existing computed founder copies support the same duplex used for PCR purification, gel recovery and the open sequence readout. The inferred AluI terminal AG on the displayed strand explains the expected genomic mate CT; the opposite read starts with the two random linker bases. The detailed preparation splits the 25-µL linearized recovery into separate 5-µL PCR allocations and an unresolved 15-µL remainder. The older MARGI AMPure workup and the dedicated iMARGI gel workup remain separately attributed.",
+      "deferred": [
+        "Historical E7335 kit revision and selected six-base member, sequencing primer stock, and index-read acquisition. No new exact document download blocker verified."
+      ],
+      "verification": "Thirteen local tests passed. Both open sequencing ends pass, and all three computed contacts are visible. Both PCR primer pairs are assigned with exact model geometry. Five source oligo checks passed. The page has no early readout or duplex pairing problems."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Rewrite the 'NEBNext Index PCR primer (6-nt index unassigned)' input label and related readout text.",
+      "locations": "Wu et al. 2019 Nature Protocols PCR primer table and Steps 104-107 (as recorded in notes); NEB E7335/E7500 manual in source bundle; Yan et al. 2019 PNAS Methods sequencing paragraph.",
+      "findings": "The index primer is printed as P7-[6 bp barcode]-Read 2 arm with terminal PS-T; the kit family (NEBNext E7335) is named. Neither paper reports which member each library used nor index-read cycles, so the 6-nt slot stays a placeholder; labels now say exactly this. A compatible kit member cannot assign the study-specific index (AGENTS.md).",
+      "deferred": [
+        "Per-library E7335 index member: could be checked against GEO/SRA FASTQ headers if original headers retain the index (not attempted in this capped pass)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "neb_e7335_historical_manual=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

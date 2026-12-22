@@ -43,7 +43,7 @@
       "pass_1": {
         "reviewer": "coordinator_round27",
         "date": "2026-10-30",
-        "locations": "Methods343\u2013355/383\u2013385;PDFp18;Bowmanreferenceidentity",
+        "locations": "Methods343–355/383–385;PDFp18;Bowmanreferenceidentity",
         "finding": "Positivepublishedprep/control/readoutevidence;selectedscopeonly."
       },
       "pass_2": null
@@ -122,8 +122,8 @@
       "reviewer": "coordinator_round27",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published main349\u2013355/385 and referenceBowmanidentity; S5wholecontrols. Sourceidentityselectionrecordedbeforeopens. Mainembeddedreviewcorrespondenceappearedinindexingbutunusedaschemistry. Sourceinvestigationclosedwithin10minutes, correction/modelverificationafterward.",
-      "locations": "Publishedmain343\u2013355/383\u2013385,referenceBowman;actualPDFp18,S5Sheet1andemptySheet2/3",
+      "scope": "Published main349–355/385 and referenceBowmanidentity; S5wholecontrols. Sourceidentityselectionrecordedbeforeopens. Mainembeddedreviewcorrespondenceappearedinindexingbutunusedaschemistry. Sourceinvestigationclosedwithin10minutes, correction/modelverificationafterward.",
+      "locations": "Publishedmain343–355/383–385,referenceBowman;actualPDFp18,S5Sheet1andemptySheet2/3",
       "findings": "Positive SNAPpulse/cohort/nativeMNase/capture/librarydelegation/readout. Literal500MNaClapparentuniterrornotnormalized; actualPDFfixesmu-extractionartifacts. Controls physicallyjoinlibrarythroughSPIKE_IN.",
       "oligo_scraper": "Mandatory17hits/2files: S5controlsverifiedagainstoriginalXLSX; S6analyticaltargetprimerhitsnotdeclaredaslibraryprimers.",
       "deferred": [
@@ -195,7 +195,7 @@
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
       "locations": "Defining eLife.15316 v2 library preparation, JATS line 385; explicitly delegated published Bowman 2013 DOI 10.1186/1471-2164-14-466, Methods End preparation and adapter ligation.",
-      "findings": "Tie the inherited local 3\u2032 dA/dT contact to the SPRI-recovered ChIP DNA. The compatible adapter end is inferred and the washed adapter-associated class retains its paired insert through PCR allocation.",
+      "findings": "Tie the inherited local 3′ dA/dT contact to the SPRI-recovered ChIP DNA. The compatible adapter end is inferred and the washed adapter-associated class retains its paired insert through PCR allocation.",
       "deferred": [
         "Complete ordered Bowman adapter supplement and occupied time-ChIP primer contacts remain unresolved."
       ],
@@ -227,6 +227,20 @@
       ],
       "verification": "Twelve native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
       "oligo_scraper": "21 candidates in three defining cache files and zero in exact Bowman S2; oligo orders remain covered by exact S1."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of the 'pending' hold (native control transfer and selected sample index).",
+      "locations": "Published eLife.15316 v2 Methods lines 349-355, 383-395 and PDF p. 18; Supplementary file 5; Bowman et al. 2013 Additional files 1-2.",
+      "findings": "Spike-in added equally to each library at 1/10,000 of 0 h DNA; because controls are sequenced, they must enter before ligation; addition before end polishing drawn inferred. Index family printed; member a read limitation. 500 M NaCl wash value declared as SourceDiscrepancy. 'pending' covered as modelled at spike_in_pool.",
+      "deferred": [
+        "Selected index member; open-route flow screen notes that most of the capture workflow stays in a closed disclosure."
+      ],
+      "verification": "protocol.py test 13/13, audit 0 findings, ends gate passes, page checks pass, PCR primer audit assigned, pairing 0.",
+      "oligo_scraper": "Prior mandatory scan retained.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "linked_information": {
@@ -240,7 +254,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round27",
     "date": "2026-10-30",
-    "scope": "Publishedv2main349\u2013355/385, sameoriginalPDFp18render, wholeS5originalXLSX. Same2originals; noBowman/vendor/remaininglinked-sourceaudit.",
+    "scope": "Publishedv2main349–355/385, sameoriginalPDFp18render, wholeS5originalXLSX. Same2originals; noBowman/vendor/remaininglinked-sourceaudit.",
     "finding": "CP-biotinstructuralproteinlabeling/medium,0hrone-fifth/retainedfuturecohort,400ulallocation,nativeMNase/capture/washes/SDS-RNaseAelutioncorrect. Literal500MNaCl/50mgBSAandrealmu-unitsverifiedoriginalPDF. All5whole150basecontrolstrandsmatchindependentXLSX;equimolarpool/fixed0hrDNA/10000spikeandunassignedphysicalends/stage retained. PE50HiSeq2500andopaqueunreadBowmanboundaryconsistent;6focusedpass. No criticalselectedscopeissue,notfullreaction/source/absenceaudit."
   }
 }

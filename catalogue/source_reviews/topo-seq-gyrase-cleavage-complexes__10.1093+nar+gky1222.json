@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/PMC6379681.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedOA main70\u201378/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.",
+      "source_version": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.",
       "pass_1": null,
       "pass_2": null
     },
@@ -31,7 +31,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/gky1222_supplemental_files.zip#Supplementary_Figures_191118.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI FigS1physicalp2 renderedoriginal andcaption37\u201351: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+      "source_version": "PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
       "pass_1": null,
       "pass_2": null
     },
@@ -48,6 +48,16 @@
         "locations": "Protocol Overview printed p. 5, Data Analysis and Informatics pp. 11–12, and printed June 2015 identifier.",
         "finding": "The comparator describes a combined first-end adaptation, a separate second adapter ligation, and a distinct read-facing tail description. A study-wide assignment is open."
       }
+    },
+    {
+      "id": "tin2014_ref51_ss_library",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4020769.1/",
+      "original": "https://doi.org/10.1371/journal.pone.0096793",
+      "source_version": "Tin, Economo & Mikheyev 2014 PLoS One 9:e96793 (PMC4020769), cited as ref. 51",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "2026-12-21: Fig. 1 legend (line 47) and Methods lines 73–95: heat denaturation, TdT riboguanine tailing, Illumina P2 oligo priming via an oligo-dC tract with Klenow exo-, T4 DNA polymerase blunting, P1 adapter ligation. No oligo sequences printed in the extracted text. This is the scheme drawn in Topo-Seq Fig. S1C–E, whereas the Topo-Seq Methods (line 76) prepared libraries with the Swift Accel NGS 1S kit per the manufacturer."
     }
   ],
   "linked_information": {
@@ -56,9 +66,8 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence.",
-    "AvailablepublishedTableworkbookunread at3originalcap; sourceS2qPCR/strainoligoshitsnotlibraryassignment.",
-    "Directcitedsingle-strandlibraryreference51/historicalkitoriginaluninspected; no recursivechase."
+    "Swift Accel-NGS 1S kit protocol/adapter documentation for the study period (manufacturer's protocol named in Methods line 76); 1S Plus 2015 manual is a comparator only.",
+    "Published Supplementary Tables workbook S2 lists qPCR/strain oligos (not library chemistry)."
   ],
   "missing_claims": [],
   "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
@@ -68,8 +77,8 @@
       "reviewer": "dna_round31",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "PublishedOA main70\u201378/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37\u201351: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
-      "locations": "PublishedOA main70\u201378/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37\u201351: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+      "scope": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+      "locations": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
       "deferred": [
         "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence.",
         "AvailablepublishedTableworkbookunread at3originalcap; sourceS2qPCR/strainoligoshitsnotlibraryassignment.",
@@ -100,12 +109,25 @@
       ],
       "oligo_scraper": "Ran the mandatory source bundle scraper. Workbook hits are analytical/strain-module leads; no study-library bases assigned from those hits. The figure was checked in the original rendering.",
       "verification": "Twelve native checks passed, direct private build, structured readout ahead of four molecular states, 35 graph findings and zero pairing findings. Qualifying visible sequence remains absent."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Hold pending: whole molecular products, historical kit internals and read landing",
+      "locations": "Published PMC6379681 Methods line 76 and Introduction line 50; Supplementary Figure S1 caption lines 37–51; Tin et al. 2014 (ref. 51) Methods; Swift Accel-NGS 1S Plus manual (2015) Protocol Overview p. 4, Appendix lines 794–810 and indexed adapter table lines 834–900.",
+      "findings": "STILL HELD. Methods delegate library preparation to the manufacturer's protocol for the 'Accel NGS 1S kit'. The Accel-NGS 1S Plus 2015 manual on disk describes proprietary Adaptase tailing (low-complexity tail of about 8 nt) with truncated adapters and Illumina-compatible TruSeq-LT index sequences, but prints no adapter bodies; Fig. S1 instead draws TdT poly-G tailing and an oligo-C Adapter 1 as in ref. 51. Swift Adaptase chemistry is proprietary, not standard Illumina/Nextera chemistry, and the 1S versus 1S Plus revisions may differ in exactly the tail and first-adapter interface drawn. Needed: the Swift Accel-NGS 1S (or 1S Plus, matching the study period ~2017–2018) kit protocol and adapter documentation used by the study, or an author statement of the kit identity. Graph also has 14 inputs/steps without source-inventory items (poison, proteinase, rna_digest, rnase, sonicate, sonicator, source, tes_dilution, tess, trap, wash_cells, wash_cells_condition, wash_flag, wash_flag_condition) that need declare_reviewed_scope against Methods lines 70–76.",
+      "deferred": [
+        "Swift Accel-NGS 1S kit protocol and adapter documentation for the study period (Methods line 76)."
+      ],
+      "oligo_scraper": "scrape_primers.py run 2026-12-21: 34 hits; Table S2 qPCR/strain oligos and Swift index sequences; no adapter bodies."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round31",
     "date": "2026-10-30",
-    "scope": "Samepublishedmain70\u201378/FigS1p2/actualcorrection32\u201341. Actualcontrols/mocks/FLAG\u2192PKsupernatant\u2192AccelGtail/oligoC/Klenow\u2192bluntAdapter2/inefficientpeptideclassesconsistent; correctiononlyref98citation.",
+    "scope": "Samepublishedmain70–78/FigS1p2/actualcorrection32–41. Actualcontrols/mocks/FLAG→PKsupernatant→AccelGtail/oligoC/Klenow→bluntAdapter2/inefficientpeptideclassesconsistent; correctiononlyref98citation.",
     "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
   }
 }

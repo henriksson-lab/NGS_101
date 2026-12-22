@@ -154,6 +154,20 @@
       ],
       "verification": "8 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "scope": "Discharge the 'pending' historical kit/geometry hold; page publication contract",
+      "locations": "Published PMC8292322 Methods lines 136–176 (all subsections); overview lines 56–64 CEL-seq2 citations; MOESM1 Supplementary Table (oligo rows and descriptions, txt lines 1700–1800); MOESM2/MOESM3/MOESM4 identity and content scan.",
+      "findings": "Methods are self-contained with no procedural delegation; CEL-seq2 citations are background. Named kits are used in standard roles; final arms are standard Illumina TruSeq Small RNA chemistry with study-printed orders (2026-12-20 standard-vendor rule). Hold covered as not applicable. Conditions moved from step labels into condition inputs; readout moved after the workflow; page carries data-protocol-complete.",
+      "documents": 3,
+      "deferred": [
+        "Sequencing-primer landing and per-run index mask remain stated read limitations; random aRNA fragment ends remain placeholders. No reads sampled."
+      ],
+      "verification": "require_publishable passes; 8 native checks pass; protocol audit 0 graph findings; ends gate passes; pairing 0; PCR primers assigned; source oligos 4 checked 0 failed.",
+      "oligo_scraper": "Scraper re-run on the source bundle; MOESM1 table rows verified against the text twin."
     }
   ],
   "linked_information": {
@@ -161,9 +175,7 @@
     "notes": "Actual linked sources remain deferred or unavailable as listed; no recursive follow-up, preprint substitution or confirmed missing-information claim."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Whole linkedhistoricalkit/component/source-geometry review; ordinary unreviewed scope is not confirmed absence."
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round24",
     "date": "2026-10-30",

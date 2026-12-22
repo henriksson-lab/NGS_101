@@ -206,6 +206,20 @@
       ],
       "verification": "Seventeen native checks and the private build pass. Structured readouts precede seven visible reactions. Pairing lint has zero findings. One graph source hold and the visible-sequence gate remain.",
       "oligo_scraper": "Twenty-seven candidates in the defining cached bundle. No legacy order or qualifying triplet was assigned from similarity."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Re-check unreviewed_assembly for both library routes",
+      "locations": "Published PMC4381527 Illumina sequencing Methods lines 153-157; Supplemental Information section VI; notes record of the Apollo 324 genomic-DNA PrepX guide and the Koronowski 2019 comparator.",
+      "findings": "Experiment 1 (NEBNext ChIP-Seq adapters and primers) can be discharged under the 2026-12-20 standard-chemistry rule. Experiment 2 uses the IntegenX PrepX DNA ChIP kit on the Apollo 324. Its adapter and primer sequences are not printed in any reviewed source, and the only available IntegenX document is a genomic-DNA PrepX guide whose applicability to the ChIP kit is unverified. The PrepX kit is proprietary third-party chemistry, not standard Illumina chemistry. The Sigma SeqPlex universal primer and its removal end geometry are also not printed (SEQX/SEQXE bulletins). Experiment 2 is one of the paper's two main routes and cannot be dropped.",
+      "deferred": [
+        "IntegenX PrepX DNA ChIP (PrepX ILM ChIP) kit user guide with adapter/primer sequences for the Apollo 324 (not located)",
+        "Sigma SeqPlex SEQX/SEQXE universal primer sequence (proprietary; not printed)"
+      ],
+      "verification": "No model change; hold remains."
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

@@ -46,9 +46,9 @@
       "id": "gated_source_0",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplement.doc",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; contents not inspected or judged irrelevant.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC2861495: /husky/henriksson/NGS101_papers/sources/par-clip__10.1016+j.cell.2010.03.009/NIHMS195398-supplement-Supplement.doc (+ .txt). Earlier: PMC supplementary file; PMC 'Preparing to download' gate; contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -57,8 +57,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S1.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S1 = IGF2BP target transcripts per article text (line 111); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -67,8 +67,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S2.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S2 = PAR-CLIP clusters per article text (line 123); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -77,8 +77,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S3.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S3 = top-100 clusters for PhyloGibbs per article text (lines 89-111); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -87,8 +87,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S4.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S4 = AGO/TNRC6 clusters and CCRs per article text (lines 125-127); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -97,8 +97,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S5.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S5 = miRNA profiles/crosslinking per article text (lines 131-133); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -107,8 +107,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S6.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S6 = miRNA-complementary k-mer enrichment per article text (line 141); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -117,10 +117,42 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2861495/bin/NIHMS195398-supplement-Supplementary_Table_S7.xls",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S7 = seed mismatch/bulge CCRs per article text (line 147); analysis data. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "cell_vor",
+      "role": "defining",
+      "locator": "https://courses.cs.duke.edu/cps262/compsci262/cps262/spring11/pdf/hafner.2010.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "parclip_igf2bp1_boundary",
+        "date": "2026-12-19",
+        "locations": "Printed Cell DOI, Experimental Procedures PAR-CLIP, Discussion lengths",
+        "finding": "Recovered RNA is converted to cDNA as described in Hafner 2008 and sequenced on Solexa."
+      }
+    },
+    {
+      "id": "geo_igf2bp1",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM545206&targ=self&form=text&view=full",
+      "discovered_from": "article",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "parclip_igf2bp1_boundary",
+        "date": "2026-12-19",
+        "locations": "GSM545206 Characteristics, Extraction protocol, descriptions and SRX020777 relation",
+        "finding": "Confirms the 4SU HEK293 IGF2BP1 preparation and explicitly names the Solexa adapter sets of the cited procedure. Conditional agarose gel selection recovers the longer library when insertless products occur."
+      },
+      "run_metadata": {
+        "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX020777&result=read_run&fields=run_accession,library_layout,instrument_model,read_count,base_count&format=tsv",
+        "accession": "SRX020777",
+        "finding": "Six Genome Analyzer runs of SINGLE layout. Base totals equal 32 times read totals per run. No individual read or run cycles inferred."
+      }
     }
   ],
   "linked_information": {
@@ -145,7 +177,7 @@
       "locator": "Complete downstream molecular library and acquired sequencing geometry."
     }
   ],
-  "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
+  "conclusion": "The publisher article and original HEK293 IGF2BP1 sample explicitly identify the cited 2008 Solexa sets. The verified historical orders support the displayed reciprocal PCR copies, fixed termini, and compatible Solexa read entry. Conditional gel recovery is represented for insertless-band cases. The original supplement, experiment-specific stock/primer occupancy, and cycle program remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion",
@@ -204,6 +236,43 @@
         "Defining study supplement and tables; exact study oligo/enzyme variants, marker/pool/size workup choices, occupied products and sequencing geometry. No public sequence reads sampled."
       ],
       "verification": "17 checks, public build, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "parclip_igf2bp1_boundary",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Cell version of record Experimental Procedures; linked original GSM545206 sample record and run metadata; Hafner 2008 PMC2847350 historical Solexa Table and step 28.",
+      "scope": "Endogenous HEK293 IGF2BP1 4SU preparation only. A source-selected Solexa family with exact historical primer bodies is drawn.",
+      "findings": "The original study sample directly names the Solexa adapter sets from Hafner 2008. Its Solexa oligo orders support reciprocal PCR and compatible Read 1 entry. Both ligation steps now show the reconstructed retained molecule. The graph carries the historical duplex through conditional gel recovery to instrument loading. Sample indexing remains unassigned.",
+      "deferred": [
+        "Original supplementary methods and workbooks under download request 19. Actual run cycles, index acquisition and exact load primer. No FASTQ sampled while the linked source remains unreviewed."
+      ],
+      "verification": "Twenty native checks, one assigned PCR, visible Read 1, sequencing ends and pairing audits pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_C",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose: inherited Solexa adapter/primer inputs and reagent labels",
+      "locations": "par_clip.py input labels; j.cell.2010.03.009_PMC2861495.xml.txt Methods 205; geo-GSM545206-self-full.txt line 23; MANIFEST (manual) NIHMS195398 Supplement.doc; Europe PMC supplementaryFiles PMC2861495 (timeout)",
+      "findings": "Primers and adapters already drawn from the Hafner 2008 printed Solexa table (inferred inheritance per Methods 205 and GEO extract protocol). Rewrote visible labels: reagent names instead of 'dose/variant unassigned'; residual open items now name the gated 2010 Supplement as the only study-specific source.",
+      "documents": 2,
+      "deferred": [
+        "2010 Supplement NIHMS195398 .doc (PMC download gate; Europe PMC supplementaryFiles timed out): retrieve interactively to confirm adapter set and Rnl2 variant."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "gated_source_0=C; gated_source_1=D; gated_source_2=D; gated_source_3=D; gated_source_4=D; gated_source_5=D; gated_source_6=D; gated_source_7=D",
+      "documents": 2,
+      "deferred": [
+        "gated_source_0: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC2861495: /husky/henriksson/NGS101_papers/sources/par-clip__10.1016+j.cell.2010.03.009/NIHMS195398-s)"
+      ]
     }
   ],
   "checkpoint_5460_scope": "Native analytical RNA readout only. Defining supplement access and actual adapter members and run layout remain open."

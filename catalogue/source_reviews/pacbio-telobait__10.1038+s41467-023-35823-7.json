@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC9845338 Methods, Telomere enrichment using telobaits, line 224",
           "finding": "Native human enriched fragment is released by EcoRI and cleaned with AMPure PB before the SMRTbell Express Template Prep 2.0 handoff. The article does not pin the manufacturer checklist revision."
+        },
+        {
+          "reviewer": "library-ends-telobait",
+          "date": "2026-12-19",
+          "locations": "Published figure 1a, p. 3 rendered panel and caption; Methods pp. 10–11, Telomere enrichment and read analysis.",
+          "finding": "Fig. 1a post-EcoRI state shows G at F’s endpoint and 5′ AATT on R. The closed insert displays paired AATT. The subtelomeric AC/TG pair is an illustrated blunt endpoint consonant with RsaI. The physical fill step and enzyme are inferred. Hairpin edges and exact primer footprint remain open."
         }
       ]
     },
@@ -46,15 +52,16 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-023-35823-7/supp_data_2.xlsx.txt lines 1-12 and 66-73",
         "finding": "Original author table prints F01-F48 phospho/biotin oligos and six R reverse offsets per set; no need to infer telobait bases."
-      }
+      },
+      "discovered_from": "article"
     },
     {
       "id": "supp_data_1",
       "role": "supplement",
-      "locator": "Tham et al. Supplementary Data 1 sequencing/workflow data",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9845338.1/41467_2023_35823_MOESM4_ESM.xlsx",
       "availability": "read",
-      "relevance": "not_relevant",
-      "reason": "Run/sample data rather than library chemistry or primer identities.",
+      "relevance": "relevant",
+      "reason": "Stock orders remain outside the workbook scope. Its original run summary provides ZMW and CCS provenance against the matched WI38 archive label.",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
@@ -66,7 +73,9 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-023-35823-7/supp_data_1.xlsx.txt lines 1-6",
         "finding": "Supplementary Data 1 is a ZMW/results sheet, not adapter sequence source."
-      }
+      },
+      "discovered_from": "article",
+      "source_version": "Published Supplementary Data 1, MOESM4 original XLSX as served from PMC and Springer, MD5 790287cb861a0b34558f5b698ff7d2ae."
     },
     {
       "id": "pacbio_kit",
@@ -74,7 +83,9 @@
       "locator": "PacBio PN 101-853-100 v05 (August 2021), SMRTbell Express Template Prep Kit 2.0 HiFi checklist https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Same named kit and sequencing mode; Methods does not identify guide revision, so used as the reference workflow only.",
+      "reason": "Same named kit and sequencing mode; Methods does not identify guide revision, so used as the reference workflow only. The printed August 2021 revision postdates the archived July 2021 WI38 movie.",
+      "cached_file": "pacbio-101-853-100-v05-2021-08-cn-archive.pdf",
+      "source_version": "Verified manufacturer 101-853-100 Version 05 August 2021, 18 pages, 523841 bytes, MD5 4e3c594a75a209e5275af53c9f46f7ae, available via the distinct PacBio China archive capture https://web.archive.org/web/20240703104107id_/https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf.",
       "discovered_from": "article",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5420",
@@ -82,7 +93,166 @@
         "locations": "PN 101-853-100 v05 (August 2021), pp. 2–4 and 8–10, Kit workflow and Adapter Ligation",
         "finding": "The v05 checklist identifies the overhang adapter and distinguishes its library preparation from downstream cleanup and primer/binding reagents. The front matter explicitly notes different primer/cleanup versions in the preceding checklist. No study-specific primer SKU is inferred."
       },
+      "pass_2": null,
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Exact PacBio PDF URL Wayback availability checked at 20210706 through archive.org/wayback/available.",
+          "result": "The closest snapshot is 20210318055742, earlier than the printed April 2021 v04. The accessible August v05 identifies v04 and lists its primer and cleanup change on p. 18. No verified exact v04 PDF locator assigned to the WI38 library."
+        }
+      ]
+    },
+    {
+      "id": "supp_figure_s2",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9845338.1/41467_2023_35823_MOESM3_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "library-ends-telobait",
+        "date": "2026-12-19",
+        "locations": "Supplementary Information (cached PMC Cloud MOESM3) Fig. S2a, S16 caption and S17.",
+        "finding": "The original supplement confirms six phases and identifies cultured-cell CCS runs. S16 is a cropped patient example; its terminal AATT is distinct from the selected cultured-cell route. Its sequence was not used to assign a cultured-cell junction or hairpin."
+      },
+      "figure_s3_followup": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original MOESM3 PDF p. 4, Figure S3, rendered title, caption and last sequence line; defining PDF p. 3, Figure 1a, rendered EcoRI and final closed-template panels. Springer asset MD5 b0cfd90cb00b8e2c560639fc4dbceeaf matches the cached PMC original.",
+        "finding": "Figure S3 describes a typical telomere-containing PacBio HiFi read. Its color-labelled F01-compatible telobait ends in the full AATT window rather than at its upstream G. This is positive evidence for the retained EcoRI flank in the illustrated consensus and corroborates Figure 1a, which draws the release stagger and then AATT paired to TTAA in the closed insert. Figure S3 identifies no sample or run. The F01-compatible barcode was reused, so this consensus example cannot establish the flank or cap for the selected WI38 run. Neither figure assigns the physical fill operation or enzyme, a complete hairpin sequence, the occupied primer register or the first polymerase base. No public sequencing file was retrieved."
+      }
+    },
+    {
+      "id": "telomap_v0_0_4_capture",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/cytham/telomap/6465c19836845db22da4afe979f81573e579d4d5/telomap/capture.py",
+      "source_version": "Author Telomap v0.0.4 tag, immutable commit 6465c19836845db22da4afe979f81573e579d4d5",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Published Code availability v0.0.4; author GitHub tag; capture.py default oligo/barcode thresholds, oligo_bar_align, and get_oligo_region.",
+        "finding": "The exact published version uses the terminal search windows and verifies a contiguous 13-base barcode context with the supplied barcode reference. The printed F01 design indicates five invariant upstream bases plus eight variable barcode bases. The code checks the context around the internal bait-barcode boundary and does not qualify the post-barcode EcoRI flank, the hairpin bonds or primer geometry. It narrows what a positively assigned read implies about its outer molecular boundaries."
+      }
+    },
+    {
+      "id": "wi38_cultured_cell_ena",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/PRJEB49668",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "library-ends-telobait",
+        "date": "2026-12-19",
+        "locations": "Official ENA filereport PRJEB49668 read_run rows for ERR9118765 and ERR9118766, sample_title, instrument_model, submitted_format and submitted_ftp.",
+        "finding": "WI38_PB_HiFi_run1_rep1 (ERX8661858/ERR9118765) and rep2 (ERX8661859/ERR9118766) are native cultured fibroblast samples. ENA lists Sequel, first run dates match Fig. S17, and the archive lists sample-labelled BAMs. No patient archive was read and no public read sequences were sampled. The applicable historical manufacturer procedure must be established before discriminating adapter variants by insert sequence."
+      }
+    },
+    {
+      "id": "wi38_ncbi_rep1",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=25752688&rettype=full&retmode=xml",
+      "discovered_from": "wi38_cultured_cell_ena",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "ncbi_ERX8661858_ERR9118765.xml",
+      "source_version": "Exact NCBI ExperimentPackage for WI38_PB_HiFi_run1_rep1 ERX8661858/ERR9118765, HTTP 200, 11357 bytes, MD5 0619fa41a8390c2902f215c67698117e.",
+      "inspection_scope": "LIBRARY_DESCRIPTOR, PLATFORM, RUN/SRAFiles, RUN/Statistics and SAMPLE. Sequel label and Duke-NUS Medical School archive submitter. One variable-length read per spot (2057 spots) and one Original m54164Ue_210707_030925_WI38_1_1.bam, MD5 2e41c40cea39ab4866200de685d1f374. Native kit protocol, physical cap and primer contacts remain open. No reads loaded."
+    },
+    {
+      "id": "wi38_ncbi_rep2",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=25752689&rettype=full&retmode=xml",
+      "discovered_from": "wi38_cultured_cell_ena",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "ncbi_ERX8661859_ERR9118766.xml",
+      "source_version": "Exact NCBI ExperimentPackage for WI38_PB_HiFi_run1_rep2 ERX8661859/ERR9118766, HTTP 200, 11364 bytes, MD5 9c6c9bc716f1dddd43b263d090bd7d9c.",
+      "inspection_scope": "LIBRARY_DESCRIPTOR, PLATFORM, RUN/SRAFiles, RUN/Statistics and SAMPLE. Sequel label and Duke-NUS Medical School archive submitter. One variable-length read per spot (3229 spots) and one Original m54164Ue_210707_030925_WI38_1_2.bam, MD5 a5e4f2ae7e175e1de1ce5d748f004f57. Native kit protocol, physical cap and primer contacts remain open. No reads loaded."
+    },
+    {
+      "id": "wright_overhang",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gad.11.21.2801",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The article cites this earlier G-overhang profiling method as background for its modified telomere capture design. TeloBait capture, orders and reactions are from the revised study's own Fig. 1a, Fig. S2a and Methods. The cited older work supplies no local PacBio library-prep or sequencing chemistry.",
+      "discovered_from": "article"
+    },
+    {
+      "id": "makarov_overhang",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/S0092-8674(00)81908-X",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The article cites this earlier G-overhang profiling method as background for its modified telomere capture design. TeloBait capture, orders and reactions are from the revised study's own Fig. 1a, Fig. S2a and Methods. The cited older work supplies no local PacBio library-prep or sequencing chemistry.",
+      "discovered_from": "article"
+    },
+    {
+      "id": "pacbio_low_input_2020",
+      "role": "linked_material",
+      "locator": "PacBio 101-730-400 Version 06 (June 2020), low-input Express Template Prep Kit 2.0 guide https://web.archive.org/web/20211026171805id_/https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-Libraries-from-Low-DNA-Input-Using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Period comparator for same kit and non-multiplexed original Sequel; exact study revision is open.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Fig. 1 p. 3; Table 6 pp. 9–10; ss-overhang removal p. 11; end repair/A-tailing and ligation p. 12; non-multiplexed Sequel p. 17.",
+        "finding": "Documents unbarcoded Overhang Adapter v3 and Sequencing Primer V4. The guide removes the released ss extension before end prep, which would remove the AATT drawn paired in the paper. Local dA/dT contact is a compatible model. Historical live vendor URL now returns 404; the identified archive preserves the printed original."
+      },
       "pass_2": null
+    },
+    {
+      "id": "pacbio_v4_order_2021",
+      "role": "linked_material",
+      "locator": "PacBio 101-742-600 Version 04 (November 2021), Express 2.0 customer training https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pacbio_low_input_2020",
+      "reason": "Independent primary vendor confirmation of the named V4 order; pictured barcoded stocks and geometry are outside selected scope.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Slide 14 visual inspection, primer and barcoded cap panel.",
+        "finding": "Prints AACGGAGGAGGAGGA (5′→3′). The local complementary window is computed; occupied hairpin, register and distance to insert remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pacbio_large_insert_training_2019",
+      "role": "linked_material",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pacbio_kit",
+      "reason": "Primary same-kit comparison for original Sequel v6 and chemistry 3.0, with no sample-specific assignment. Verified 56-page PN 101-742-500 Version 01, February 2019, MD5 075a029f517d9796949b31831f8d58fe. Stored in the source bundle as pacbio_101-742-500_v01_feb2019.pdf.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Title slide 1, kit configuration slide 7 and A/T ligation illustration slide 9; original PDF slides 7 and 9 visually checked.",
+        "finding": "The title scopes the original Sequel configurations. Slide 7 specifies kit 100-938-900, tube 9 unbarcoded Overhang Adapter v3 with a single T overhang, and tube 15 Sequencing Primer V4 for diffusion loading only. Slide 9 shows the two local A/T ligation junctions for barcoded and unbarcoded caps. This confirms the inferred contact class without establishing full hairpin order, actual WI38 stock, loading mode or occupied register."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pacbio_sequel_previous_system_releases",
+      "role": "linked_material",
+      "locator": "https://www.pacb.com/technology/hifi-sequencing/sequel-system/previous-system-releases/",
+      "source_version": "PacBio official historical product release record, October 2019 Sequel II 2.0 and January 2020 original Sequel 8.0 sections, accessed 2026-12-20",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pacbio_kit",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Historical release descriptions for Sequel II 2.0 and original Sequel 8.0.",
+        "finding": "PacBio distinguishes SMRT Cell 1M on the original Sequel from SMRT Cell 8M on Sequel II. The WI38-associated published ZMW summary and ENA platform label do not, on their own, establish the exact historical configuration or preparation guide."
+      }
     }
   ],
   "linked_information": {
@@ -98,17 +268,37 @@
       "date": "2026-10-16",
       "locations": "Original Methods lines 218-228; Supplementary Data 2 lines 1-12, 66-73; Supplementary Data 1 sheet ZMW lines 1-6",
       "finding": "Verified telobait synthesis against original oligo table; PacBio HiFi kit details remain a distinct unavailable vendor source, so no missing kit claim is accepted."
+    },
+    "round_2026_12_19": {
+      "reviewer": "library-ends-telobait",
+      "date": "2026-12-19",
+      "locations": "Published Methods TeloBait enrichment and read analysis; same-kit v05 reference; Fig. 1a; Supplementary Fig. S2a and S17; official archive metadata.",
+      "finding": "The defining references and same-kit vendor comparator are accessible. The figure's paired EcoRI end differs from a straightforward clipping under the comparator. The precise historical vendor revision remains unassigned; no new access-blocked original was identified."
     }
   },
   "missing_claims": [
     {
       "claim": "PacBio SMRTbell hairpin oligo and sequencing-primer binding-site bases",
       "disposition": "blocked",
-      "evidence": "PN 101-853-100 v05 describes kit operations and reagent identities; exact study revision and hairpin body/primer binding bases remain unresolved."
+      "evidence": "Figure 1a supplies the closed topology and paired tag-side AATT, and Supplementary Figure S3 corroborates the flank in an unassigned HiFi consensus example. PN 101-853-100 v05 supplies a reference dA/dT geometry with a different end-processing depiction. The complete historical adapter bases, ligated junctions, occupied sequencing-primer footprint and first copied base remain unassigned. 2026-12-20: the hairpin bases are now drawn from the standard SMRTbell overhang hairpin as inferred standard chemistry (unmodified Express 2.0 kit); this is not a study-specific disclosure."
     }
   ],
-  "conclusion": "The same-kit reference guide and published article establish a conditional EcoRI-to-SMRTbell handoff. Exact study checklist revision and undisclosed hairpin/primer bases remain open.",
+  "conclusion": "The visible cultured native telomere route follows the AATT duplex in Fig. 1a. The native WI38 archive has a Sequel label and two submissions from one July 2021 movie. The corresponding author run summary gives 8,008,939 sequencing ZMWs, so historical setup and actual primer remain unassigned. Same-kit guide variants remain comparisons. The closed-template gate is still blocked by exact hairpin junctions and primer entry, with no accepted absence claim.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "library-ends-telobait",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native endogenous telomeres from cultured human cells only. Three study originals inspected, earlier same-kit vendor review reused, and matching ENA metadata checked.",
+      "locations": "Original paper Fig. 1a p. 3 and Methods Telomere enrichment/read analysis, Supplementary Information Fig. S2a, S16 scope and S17, Supplementary Data 2 Set 1–12 F01/R01-1…R01-6, official ENA PRJEB49668 WI38 rows.",
+      "oligo_scraper": "Bundle scraper run. Supplementary Data 2 F01/R01 family continuity carried forward from the prior review. Confirmed paired distal AATT by visual inspection independent of extraction order.",
+      "findings": "Shows the Fig. 1a AATT insert geometry rather than forcing v05 clipping, traces the complete native window and tag from the capture through release, and keeps one same closed template in production and readout. The open view distinguishes acquisition and consensus and keeps the remaining boundary warning.",
+      "deferred": [
+        "Find a historically applicable Express 2.0 procedure for the specific sample and stock that can establish the actual end-processing transition, hairpin and sequencing primer. Native WI38 raw and HiFi files have not been sampled pending that prerequisite."
+      ],
+      "verification": "Native and focused readout self-tests, page render, pairing and source review schema pass for the supported claims. The closed-template gate continues to flag unresolved hairpin junctions."
+    },
     {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
@@ -151,13 +341,90 @@
       "deferred": [
         "Study kit revision, actual treatment of the EcoRI overhang and exact hairpin primer site remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-telobait-paired-ecori-production",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "scope": "Native cultured human cell TeloBait, with WI38 claims limited to the assigned archive metadata.",
+      "documents": 3,
+      "locations": "Defining article Fig. 1a p. 3 and Methods Telomere enrichment using telobaits; original Supplementary Fig. S3 p. 4; same-kit PacBio large-insert and original Sequel PN 101-742-500 Version 01, slides 1, 7 and 9.",
+      "oligo_scraper": "Reran on the protocol bundle, then visually checked the released and paired intervals in Fig. 1a, the final Bait/F01-compatible interval in Fig. S3, and the manufacturer graphic showing the terminal dT at each cap contact.",
+      "findings": "The Methods wash the retained beads after T4 polymerase gap filling and re-equilibrate them before creating the EcoRI stagger. Added this handoff. The main figure's hypothetical completion is drawn as a paired duplex retaining the R-strand AATT, with added F-strand AATT computed as its reverse complement. The typical Fig. S3 consensus supports its retained tag flank without resolving its physical history or WI38 provenance. Put the vendor clipping conflict in the open workflow. The February 2019 vendor original independently supports the v3 terminal T geometry and qualifies the V4 candidate as diffusion-only.",
+      "deferred": [
+        "Native post-EcoRI end processing and nick closure, exact WI38 AATT fate, complete unbarcoded caps and seams, loading mode and occupied primer register. No new exact source returned an access failure. No reads were sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-telobait-wi38-platform-and-primer-scope",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "scope": "Unmodified endogenous WI38 archived replicate scope and PacBio period references. No new sequencing records sampled.",
+      "documents": 3,
+      "locations": "Published Supplementary Data 1 ZMW sheet cell_lines_1_210707; vendor historical product releases Sequel II October 2019 and original Sequel January 2020; PacBio PN 101-853-100 v05 p. 18 printed revision history. Reused previously verified matched ENA project filereport.",
+      "findings": "The two WI38 submissions refer to m54164Ue_210707_030925 and carry the Sequel instrument label. The cultured-cell run summary for that date lists 8,008,939 sequencing ZMWs. Vendor releases identify distinct 1M and 8M SMRT Cell families. The count alone does not establish the number of cells or exact instrument configuration. The vendor revision history records the April 2021 v04 transition to Primer v5 and Enzyme Clean Up Kit 2.0. The visible page keeps the figure-derived EcoRI route and does not assign V4 or V5 to the native occupied contact.",
+      "deferred": [
+        "The study-used checklist revision and exact run chemistry, occupied hairpin contact, complete hairpin cap orders and WI38 post-EcoRI boundary. No exact new gated original; the March historical capture predates the April revision."
+      ],
+      "verification": "115 native and shared primitive checks, source schema and two source oligos, PCR/readout audit, pairing, one continuous visible molecular route, no early readout or placeholder-only output, and the expected one closed-template issue."
+    },
+    {
+      "round": "2026-12-20-telobait-b101-wi38-submissions-and-retained-input",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native WI38 readout and matching paper-defined cultured-cell TeloBait preparation. No sequence files loaded.",
+      "locations": "Original NCBI ERX8661858/ERR9118765 and ERX8661859/ERR9118766 packages, library, platform and submitted-format metadata; PacBio China historical manufacturer 101-853-100 archive capture pp. 1 and 18. Reused the recorded defining article Methods (Telomere enrichment using telobaits) and Figure 1a for native reaction order and loading topology.",
+      "findings": "Each replicate has one submitted WI38 HiFi BAM from the same July 2021 movie and one variable-length read per spot. The archive identifies the Sequel instrument family and Duke-NUS as submitter. The graph now routes the separately quantified genomic DNA into the approximately 20 µg enrichment aliquot and carries the bound closed product to the observed sequencing handoff. The alternate regional manufacturer capture prints v05 August 2021. Its revision history lists v04 April 2021 with a different cleanup and primer. The selected stock, caps, WI38 paired EcoRI interval and occupied register remain unassigned.",
+      "oligo_scraper": "Reran on defining originals and the new archived manufacturer checklist. Exact capture-oligo orders remain sourced to Supplementary Data 2.",
+      "deferred": [
+        "Exact April 2021 101-853-100 v04 PDF or run-specific work order, occupied primer register, native cap junctions and WI38 post-EcoRI end. No verified exact new access-blocked original."
+      ],
+      "verification": "External source revalidation, 120 native and shared primitive checks, two source oligos, source schema and scratch pairing/readout. No split flows or placeholder-only outputs. Existing closed-junction hold preserved."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Replace the visible 'primer contact unassigned' text with a modelled standard PacBio primer.",
+      "locations": "Previously read PacBio 101-742-600 v04 slide 14 (V4 order), June 2020 low-input guide (V4 for original Sequel), ENA ERR9118765/ERR9118766 instrument labels, April 2021 HiFi checklist revision history (v5).",
+      "findings": "Sequencing primer input now carries the printed V4 order AACGGAGGAGGAGGA as an inferred standard PacBio primer, scoped by the Sequel archive label; the study names no primer and v5 is noted as the later Sequel II alternative.",
+      "deferred": [
+        "Study-used primer stock, occupied hairpin and first copied base (not stated by the authors)."
+      ]
     }
   ],
+  "checkpoint_b85_bead_wash_and_v5_stock": {
+    "scope": "Native cultured human cell telomeres, selected WI38 metadata and a historical vendor stock comparison.",
+    "locations": "Tham et al. 2023 Methods JATS line 224; PacBio 101-853-100 v05 p. 18; PacBio 102-082-300 Rev. 01 Sequencing Primer v5 safety data sheet, 18 Feb 2021, §§1.1–1.2 and 3.1–3.2, https://pacbio.cn/wp-content/uploads/SDS-Sequencing-Primer-v5.pdf.",
+    "finding": "The original Methods place three bead washes and a FastDigest equilibration after capture and before the gap-fill reaction. The graph now carries that DNA into a T4 polymerase reaction with a separate dNTP substrate and incubation, then recovers the washed material for EcoRI cleavage. The exact historical SDS confirms stock 102-023-300 in product 102-067-400 for Express 2.0 HiFi templates. The v05 revision history gives the timing of the earlier change to primer v5; neither source connects that stock to the WI38 vial or assigns an oligo order, occupied register, or paired physical seam.",
+    "verification": "The manufacturer SDS is a valid four-page PDF, 232031 bytes, MD5 aca3ce615436327343d2eb54d146f137. Reran the source-bundle oligo tool. No new blocked original URL identified; no public reads examined."
+  },
   "checkpoint_5420_scope": "Native human telomere library. Kept the named kit family distinct from an unverified checklist revision and primer SKU.",
   "checkpoint_6380_mapped_readout": {
     "source_scope": "Tham et al. 2023 PMC9845338 Methods, Telobait enriched PacBio HiFi data line 232, native human analytical scope.",
     "assessment": "Documents orientation by capture-oligo search, the telomere interval between first tandem repeat and oligo, and chromosome-end assignment from aligned subtelomeric consensus.",
     "open": "Measured interval and chromosome-end group are derived from HiFi reads; proprietary sequencing-primer geometry remains unknown.",
     "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  },
+  "checkpoint_sequencing_ends_telobait_followup": {
+    "source_scope": "Endogenous cultured human-cell TeloBait, published Fig. 1a and Methods Analysis of Telobait-enriched PacBio HiFi sequencing data, plus the June 2020 101-730-400 kit checklist and primary vendor printed v4 sequence.",
+    "assessment": "The non-multiplexed Sequel checklist predates the WI38 movie. Its overhang clipping is incompatible with direct preservation of the released AATT shown paired in the paper. It supplies Overhang Adapter v3 and V4 as comparator stock names; the barcoded training slide supplies only the named V4 order. The visible Telomap interval is an illustrative oriented insert window from published Fig. 1a, not a physical read initiation site.",
+    "open": "Actual procedures, cap bodies and junctions, occupied primer register and first copied base are unassigned. No read sequences sampled while native procedure remains open.",
+    "verification": "Native tests, visible end and contact audits, pairing and local source transcription/schema checks."
+  },
+  "checkpoint_2026_12_20_standard_hairpin": {
+    "date": "2026-12-20",
+    "rule": "AGENTS.md standard vendor chemistry (user decision 2026-12-20)",
+    "sources_checked": [
+      "Tham et al. 2023 Methods (PMC9845338 JATS line 224): library made with SMRTbell Express Template Prep Kit 2.0 as per manufacturer's recommendation; no cap printed; kit chemistry not modified.",
+      "PacBio 101-742-500 v01 slides 7 and 9: unbarcoded Overhang Adapter v3 with a T overhang, A/T seam.",
+      "PacBio 101-742-600 v04 slide 14 (visually checked): 27-base loop TTTTCCTCCTCCTCCGTTGTTGTTGTT and primer 5'-AACGGAGGAGGAGGA-3' for the barcoded designs.",
+      "PacBio 101-730-400 v06 p. 2: single-strand overhangs removed before damage repair and end repair/A-tailing."
+    ],
+    "disposition": "Both caps drawn as the standard SMRTbell overhang hairpin from lib/pacbio.py (inferred, kit named). Closed-template ends gate passes.",
+    "discrepancy": "Declared SourceDiscrepancy on pair_ecori_end: retained, paired EcoRI AATT (Fig. 1a, Fig. S3) versus the cited kit procedure's single-strand overhang removal.",
+    "open": "Actual cap stock and revision, occupied primer (V4 or v5) and first copied base."
   }
 }

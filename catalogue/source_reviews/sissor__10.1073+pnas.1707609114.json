@@ -27,8 +27,8 @@
       "pass_1": {
         "reviewer": "round10_coordinator",
         "date": "2026-10-29",
-        "locations": "Publishedidentity/mainResults64\u201374/Fig1,Methods164,mapping168;originalPDFp6rendered",
-        "finding": "Alkalinepaired-strandseparation/random24chamberpartition/separateMDA/indexedlibrarypooling;source3\u2032phosphorylatedhexamerwordingretained,notreinterpreted."
+        "locations": "Publishedidentity/mainResults64–74/Fig1,Methods164,mapping168;originalPDFp6rendered",
+        "finding": "Alkalinepaired-strandseparation/random24chamberpartition/separateMDA/indexedlibrarypooling;source3′phosphorylatedhexamerwordingretained,notreinterpreted."
       },
       "pass_2": null
     },
@@ -43,7 +43,7 @@
       "pass_1": {
         "reviewer": "round10_coordinator",
         "date": "2026-10-29",
-        "locations": "PublishedSIAppendixI.1\u2013I.5;I.7\u2013I.8overview;QCprimercontextsTableS9/text1761\u20131767",
+        "locations": "PublishedSIAppendixI.1–I.5;I.7–I.8overview;QCprimercontextsTableS9/text1761–1767",
         "finding": "DistinctCoRECell3/transposonCell2libraryoperationroutesandrunoptionssource-qualified;notinventedCell1same-chambersplit."
       },
       "pass_2": null
@@ -95,7 +95,7 @@
     }
   ],
   "open_questions": [
-    "HistoricalMDApriming/endnotationandformulation,notassumedordinary3\u2032OH/PS.",
+    "HistoricalMDApriming/endnotationandformulation,notassumedordinary3′OH/PS.",
     "Fullsourcegenomic/fragment/adapter/index/PCR/rungeometry.",
     "Remainingresulttablesandindependentoriginal/linked-materialreview."
   ],
@@ -133,8 +133,8 @@
       "reviewer": "bounded-publication-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published mainFig1/Results64\u201374/Methods164 andpublishedSI I.3\u2013I.5; capped positive preparation review, not full linked-source/absence review.",
-      "locations": "Main64\u201374/164; SI105\u2013173.",
+      "scope": "Published mainFig1/Results64–74/Methods164 andpublishedSI I.3–I.5; capped positive preparation review, not full linked-source/absence review.",
+      "locations": "Main64–74/164; SI105–173.",
       "findings": "Capture/retrieve preserve molecularidentity, sameactualMDAstockproducesprimer/Phi29/NT/bufferviews, actualsamecellpoolsource verified, sourceinventoryliteralinsteadconstruction-derived. Originalhistorical_geometry and3primephosphorylatedprimerwording retained.",
       "deferred": [
         "HistoricalMDA/initiation/end/adapter/primer/product/read geometry and actualcitedPeters/Adey originals.",
@@ -149,7 +149,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped review of physical library allocation and published acquisition scope.",
-      "locations": "Published main and SI Appendix \u00a7I.5, DNA sequencing using next-generation short-read sequencing, and Table S3 scope.",
+      "locations": "Published main and SI Appendix §I.5, DNA sequencing using next-generation short-read sequencing, and Table S3 scope.",
       "findings": "Published SI reports sequential runs on existing libraries: a 36/50-base single-end pilot, 100-base single-end follow-up, and further 100-base single- or paired-end runs. The main article reports 100-base paired-end reads. Removed unconditional PE100 from both graph routes and show the source run alternatives next to each pooled endpoint.",
       "deferred": [
         "Chamber-library-to-run assignments and physical index/adapter geometry."
@@ -198,6 +198,20 @@
       ],
       "verification": "Twenty-two native checks and the private build pass. Structured readout precedes six visible reactions. Pairing has no findings. Three graph holds and the visible sequence gate remain.",
       "oligo_scraper": "Eight candidates in two cached source-bundle text files. No native historical oligo was assigned from the free adapter comparison."
+    },
+    {
+      "documents": 3,
+      "scope": "Attempted discharge of mda_initiation, core_library_contacts and chamber_run_geometry; stopped at mda_initiation.",
+      "locations": "PMC5703283 Methods line 164 (Nextera MDA mastermix, 84 uM 3-prime phosphorylated random hexamers; modified protocol of the Nextera Phi29 kit); SI Appendix I.3-I.5; Peters et al. 2012 Supplementary Methods (PMC3397394 SD3) LFR MDA and CoRE.",
+      "findings": "Peters 2012 (cited predecessor) uses 3-prime thio-protected random octamers, suggesting the SISSOR wording denotes exonuclease-protected primers, but this is not established. The delegated Epicentre/Illumina Nextera Phi29 kit protocol was not identified (web search found no document); it remains an unread relevant original for MDA initiation. core_library_contacts (standard NEBNext loop adapter, universal and index primers) and chamber_run_geometry appear dischargeable under the 2026-12-20 vendor rule but were not edited because the protocol stays held.",
+      "deferred": [
+        "Nextera Phi29 kit protocol (Epicentre/Illumina, catalogue and revision unidentified) - unread; resolves hexamer 3-prime modification and MDA initiation.",
+        "NEBNext E7335 loop adapter/primer drawing and run geometry once the MDA hold is resolved."
+      ],
+      "verification": "No code changes; existing selftest unchanged.",
+      "round": "w3-disabled-reenable",
+      "reviewer": "w3_09_disabled_reenable",
+      "date": "2026-12-21"
     }
   ],
   "superseded_sources": [

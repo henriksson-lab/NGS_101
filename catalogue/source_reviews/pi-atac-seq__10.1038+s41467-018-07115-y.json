@@ -942,13 +942,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Published Chen et al. PMC6214962, index sorting and library preparation, PDF lines 1667\u20131679; authors\u2019 23 October 2018 Pi-ATAC protocol steps 34\u201340.",
+      "locations": "Published Chen et al. PMC6214962, index sorting and library preparation, PDF lines 1667–1679; authors’ 23 October 2018 Pi-ATAC protocol steps 34–40.",
       "findings": "The graph-driven primer view preserves both reported 75-base genomic acquisitions. Keep index primer footprints conditional and mark both index acquisition roles and lengths unassigned.",
       "deferred": [
         "Exact run index cycles and per-well priming stock."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Public build, self-test and rendered table comparison"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-review-b01C",
+      "date": "2026-12-20",
+      "scope": "Pi-ATAC well-PCR primer identity (unresolved-primers prose row)",
+      "locations": "Chen et al. 2018 PMC6214962 Methods lines 204-222 and Discussion line 162 (96 x 90 adapter combinations); author protocol protocols.io q6gdzbw step 34 (Ad1, Ad2 individual) and citation of Buenrostro 2015; Buenrostro et al. 2015 Nature Supplementary Table 1 (MOESM36) rows 3-194.",
+      "findings": "The cited Buenrostro 2015 v2_Ad1.x (92) and v2_Ad2.x (96) indexed families are adopted as inferred well-PCR primers with variable 8-base indexes; exact PCR geometry now checked. No source maps wells to index members. Article-vs-protocol condition conflicts (crosslink buffer volume/temperature, proteinase K, primer stock 25 mM vs 25 uM) declared as SourceDiscrepancy.",
+      "documents": 3,
+      "deferred": [
+        "Well-to-index-pair map: not printed in article, supplements or protocol; GEO SuperSeries GSE112091 per-cell metadata not mined for index sequences."
+      ]
     }
   ],
   "checkpoint_5380_scope": "Verify exact named kit and independent assay; only the capped column identity is derived from the historical manufacturer comparison."

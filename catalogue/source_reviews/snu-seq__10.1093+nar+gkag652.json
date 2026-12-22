@@ -654,6 +654,35 @@
       "deferred": [
         "Sample-to-run assignment and actual common-stock allocation remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "2026 published Supplemental Methods, Library preparation and sequencing lines 380–388; Lexogen June 2018 QuantSeq Ion Torrent and August 2021 QuantSeq Illumina FWD guide library diagrams.",
+      "oligo_scraper": "Ran the source bundle scraper. Checked original platform assignment and the previously modelled reference arms in the dated vendor guides.",
+      "findings": "Both dated vendor reference architectures are explicitly conditional in the native graph. Show each independent workflow and its retained library in the open page above both readouts.",
+      "deferred": [
+        "Exact study kit revisions, ordered PCR primers and barcode/index members remain unassigned."
+      ],
+      "scope": "Published SNU-Seq +bPAP preparations on Ion Torrent and Illumina FWD.",
+      "verification": "Both open routes supply the displayed terminal sequences in the readout audit. Native graph self-test passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace 'copied poly(A) and primer-derived junction; length unassigned' on the Ion and FWD endpoints.",
+      "locations": "Lexogen 012UG036V0130 lines 114, 1585-1587; 015UG009V0260 Appendix G lines 2040-2050; GSE179306 runs SRR15130589 (Ion, first 100,000 reads) and SRR15130590 (NextSeq, first 200,000 reads) from ENA FASTQ.",
+      "oligo_scraper": "No oligo(dT) primer sequence in either guide.",
+      "findings": "Ion: poly(A) copy of 12-18 A (mode 15-16) directly followed by P1 in reads; drawn as inferred 15 A. FWD: junction composition from Appendix G; oligo(dT) length undisclosed, kept as labelled placeholder. SRR15130590 shows no A run before the Illumina adapter and does not match the FWD architecture.",
+      "deferred": [
+        "FWD oligo(dT) length (no matching FWD deposit identified)",
+        "Lexogen PCR primer orders"
+      ],
+      "verification": "suite 17/17, page build, pairing lint 0, PCR audit 2 explicit exceptions (unchanged), ends gate pass; flow screen flags pre-existing condition text in the FWD input label."
     }
   ],
   "checkpoint_5020_scope": "Scoped the exact author repository landing page to processing evidence. Existing vendor evidence and study-specific primer ordering/member identity limits remain."

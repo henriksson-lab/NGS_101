@@ -52,9 +52,9 @@
       "id": "published_supp",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7785298/bin/NIHMS1652075-supplement-manuscript_supplementary.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "The final article PDF hosted by the authors, Online Materials and Methods, confirms that full supplementary materials and protocols.io are distinct sources. Neither the PMC instance attachment nor the attempted Science supplementary delivery route provided the procedure PDF in this pass. Table S7 and the protocols.io original remain separately inspected.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC7785298: /husky/henriksson/NGS101_papers/sources/sci-atac-seq3__10.1126+science.aba7612/NIHMS1652075-supplement-manuscript_supplementary.pdf (+ .txt). Earlier: The final article PDF hosted by the authors, Online Materials and Methods, confirms that full supplementary materials and protocols.io are distinct sources. Neither the PMC instance attachment nor the attempted Science supplementary delivery route provided the procedure PDF in this pass. Table S7 and the protocols.io original remain separately inspected.",
       "pass_2": null,
       "discovered_from": "paper"
     },
@@ -197,6 +197,18 @@
       "findings": "Replaced analytical PCR geometry fallback with the verified fixed P5/N5 and P7/N7 contacts on the selected filled fragment, keeping test and production primer stocks separate. Selected test-well index members and population proportions remain unassigned.",
       "deferred": [
         "Selected test-well index members and population proportions remain unassigned."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "published_supp=C",
+      "documents": 1,
+      "deferred": [
+        "published_supp: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC7785298: /husky/henriksson/NGS101_papers/sources/sci-atac-seq3__10.1126+science.aba7612/NIHMS165207)"
       ]
     }
   ],

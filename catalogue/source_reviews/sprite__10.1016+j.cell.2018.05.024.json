@@ -596,7 +596,7 @@
       "role": "linked_material",
       "locator": "https://www.youtube.com/watch?v=6SdWkBxQGlg",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "author_protocols_page",
       "availability_checks": [
         {
@@ -612,7 +612,7 @@
           "result": "Browser fetch error; no content reading pass fabricated. Actual publisher companion is separately identified, not silently substituted."
         }
       ],
-      "reason": "Direct original watch-URL retrieval and independent browser access failed. A separately recovered publisher procedure video is not established as byte-identical to the YouTube original; no content pass is assigned to the failed URL."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Procedure video on YouTube; publisher procedure video recovered separately; video not a sequence source. Earlier: Direct original watch-URL retrieval and independent browser access failed. A separately recovered publisher procedure video is not established as byte-identical to the YouTube original; no content pass is assigned to the failed URL."
     }
   ],
   "linked_information": {
@@ -773,7 +773,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published SPRITE Cell Methods, Sequencing and cluster generation, PMC6548320 lines 1215\u20131218.",
+      "locations": "Published SPRITE Cell Methods, Sequencing and cluster generation, PMC6548320 lines 1215–1218.",
       "findings": "Declare paired acquisition and preserve 115/100 as source lower bounds. Read 1 supplies the initial DPM/genomic portion and Read 2 the remaining tags. The representative i7 footprint does not establish an acquired index read or cycles.",
       "deferred": [
         "Executed per-run cycle counts and index acquisition."
@@ -794,6 +794,16 @@
       ],
       "oligo_scraper": "Ran the original-bundle scraper and verified the selected source entries directly.",
       "verification": "16 native checks, public wrapper build, clean graph gates, visible sequence and pairing lint."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "author_procedure_youtube=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5400_scope": "Native analytical contact library. Final QC and physical production pool remain distinct, with no quantitative pool claim inferred."

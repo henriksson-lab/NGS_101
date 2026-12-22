@@ -73,6 +73,20 @@
       "relevance": "relevant",
       "source_version": "Official NCBI XML for ERR2777659 Lib141 ERX2789734.",
       "inspection_scope": "Run Statistics/Read fields report two fixed 75-base mates on NextSeq 500. The ENA view crosslinks study ERP110678 and sample ERS2702127 and gives a mean of 150 bases per spot. The archive does not establish programmed cycles or index acquisition."
+    },
+    {
+      "id": "nature_chemistry_vor_2019",
+      "role": "defining",
+      "locator": "Liu et al., Nature Chemistry (2019), doi:10.1038/s41557-019-0279-9; publisher PDF https://www.nature.com/articles/s41557-019-0279-9.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Single request to the publisher PDF URL returned the HTML article page with institutional access prompts, not the PDF.",
+        "finding": "Published Methods (version of record) not obtained. Under the 2026-12-20 rule the PMC6589398 accepted manuscript cannot substitute, so published_procedure stays held; the publisher SI refers back to the article Methods for the selected preparation."
+      },
+      "reason": "Publisher PDF URL returns the institutional-access HTML page; the PMC accepted manuscript cannot substitute (2026-12-20 rule)."
     }
   ],
   "linked_information": {

@@ -3,6 +3,52 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "pacbio_isoseq_monomer_rev08_may_2026",
+      "role": "vendor",
+      "locator": "https://pacbio.cn/wp-content/uploads/Procedure-checklist-Preparing-Iso-Seq-libraries-using-SMRTbell-prep-kit-3.0.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/pacbio-isoseq-smrtbell-prep-kit-3-0/pacbio-102-396-000-rev08-2026-05.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio Iso-Seq v2 monomer 102-396-000 Rev08 May 2026, 20 pages, MD5 844322a6ff4ef1e7d9586c40260da3e8",
+      "reason": "Historical predecessor of the selected cDNA guide. The current separate downstream amplicon procedure uses document number 102-359-000.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Cover, §7.1 p. 17, Appendix A1 rendered p. 19 and revision history p. 20.",
+        "finding": "The May 2026 revision adds SPRQ-Nx. Section 7.1 specifies the Standard primer, while the custom-volume appendix labels the primer Kinnex. The original renders the appendix consistently with the indexed text despite nonfatal PDF cross-reference warnings. No exact order or occupied contact is established from either label."
+      }
+    },
+    {
+      "id": "pacbio_amplicon_overview_nuclease",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-Multiplexed-amplicon-and-hybrid-capture-library-preparation-using-SMRTbell-prep-kit-3.0.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/pacbio-isoseq-smrtbell-prep-kit-3-0/pacbio-103-705-200-rev01-2025-11.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio 103-705-200 Rev01 November 2025, 69 pages, MD5 7583faa12a26bda0668b677a6d995fcc",
+      "reason": "The amplicon overview supports the shared downstream kit 3.0 cleanup in the monomer route. The selected Rev08 checklist remains the controlling revision.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Cover, p. 11 prep kit inventory and pp. 27–30 repair, adapter ligation, nuclease treatment and bead cleanup.",
+        "finding": "The inventory assigns SMRTbell adapter 102-167-800 and nuclease mix 102-166-200. The treatment and separate bead cleanup remove unligated fragments and leftover adapters from the ligation mixture. The source leaves cleavage sites, fragment yields and physical hairpin or primer sequences open."
+      }
+    },
+    {
+      "id": "pacbio_file_formats_13_1_revio",
+      "role": "other",
+      "locator": "https://pacbiofileformats.readthedocs.io/en/13.1/Primer.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official PacBioFileFormats 13.1.0, Primer and Revio & Vega file structure",
+      "pass_1": {
+        "reviewer": "bounded_pacbio_revio_read_output",
+        "date": "2026-12-20",
+        "locations": "'Brief primer and lexicon', SMRTbell definition, complete ZMW output and BAM section; 'FileStructure.html' Revio barcoded-data example.",
+        "finding": "The original specification distinguishes adapter-containing full polymerase output from Revio's public HiFi insert-consensus type. The standard unbarcoded TC6 example assigns the default filename infix to an adapter class. It does not map that classifier to the selected 102-167-800 stock or establish adapter or Standard primer oligo bases."
+      }
+    },
+    {
       "id": "current_guide",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/pacbio-isoseq-smrtbell-prep-kit-3-0/Procedure-checklist-_-Preparing-Kinnex-compatible-cDNA-using-Iso-Seq-express-2.0-kit-1.pdf.txt",
@@ -44,12 +90,22 @@
     {
       "id": "smrtbell3_guide",
       "role": "linked_material",
-      "locator": "PacBio 102-396-000 Rev07 kit-specific Iso-Seq SMRTbell prep 3.0 PDF, https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Iso-Seq-libraries-using-SMRTbell-prep-kit-3.0.pdf",
-      "availability": "unavailable",
+      "locator": "PacBio 102-396-000 Rev07 June 2025, exact 19-page archived original https://web.archive.org/web/20251120030033id_/https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Iso-Seq-libraries-using-SMRTbell-prep-kit-3.0.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Official 2025 PDF is indexed by search but current official URL returns HTTP 404; full guide not available for two source readings.",
+      "pass_1": {
+        "reviewer": "isoseq_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "Indexed text of original PacBio PDF, title and footer, pp. 1–2 and §§4–7, indexed lines 15–44, 471–538 and 779–797.",
+        "finding": "Printed document is 102-396-000 Rev07 June 2025. It describes repair followed by A-tailing, the non-barcoded orange adapter for cDNA-only barcode multiplexing, nuclease treatment, and annealing the Standard primer. This is historical corroboration, not the current workflow specification."
+      },
+      "pass_2": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original 19-page PDF pp. 1, 12–18, and 19 Appendix A1, then selected 102-359-000 Rev08 §§5.1 and A1 for applicability.",
+        "finding": "Rev07 §5.1.1 uses non-barcoded adapter with cDNA primer barcodes. §7.1 names Standard primer; historical A1 labels Kinnex primer. Selected current Rev08 §5.1 and A1 consistently name Standard primer. Neither lists the oligo bases."
+      },
+      "reason": "Recovered exact original with 2025 title/footer and MD5 291dda1deec93b1bac5235032809afb9. The original live locator returns 404; the regional Rev08 is a different May 2026 revision.",
       "discovered_from": "current_guide"
     },
     {
@@ -92,10 +148,146 @@
         "finding": "Training overview identifies kit 3.0 for Iso-Seq full-length cDNA and shows repair/A-tailing, SMRTbell adapter ligation and nuclease treatment. It does not print ligating terminal or full hairpin sequence in these sections."
       },
       "discovered_from": "current_guide"
+    },
+    {
+      "id": "standard_revio_library",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRT-Link-User-Guide-v13.1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "smrtbell3_amplicon",
+      "pass_1": {
+        "reviewer": "isoseq_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "PacBio SMRT Link v13.1, p. 25, Specify the Standard Library Type.",
+        "finding": "A Standard monomer has the same SMRTbell loop on both insert ends. The instrument uses one adapter-calling sequence. This supports the one-stock and repeated-traversal model and does not assign a physical base or occupied primer register."
+      }
+    },
+    {
+      "id": "express_2_rt_contact",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-library-preparation-using-Kinnex-full-length-RNA-kit-training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "current_guide",
+      "pass_1": {
+        "reviewer": "isoseq_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "PacBio 103-344-700 Rev02 December 2025, the Iso-Seq Express 2.0 reagent list and p. 17 RNA/RT primer figure.",
+        "finding": "The same Express 2.0 cDNA front end depicts the RNA poly(A) contact with RT-primer poly(T). The reference supports an illustrative contact and RT-first strand polarity. Kinnex array or amplification conditions are outside this source use."
+      }
+    },
+    {
+      "id": "prep_3_stock_insert",
+      "role": "vendor",
+      "discovered_from": "smrtbell3_amplicon",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-prep-kit-3.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "PacBio SMRTbell prep kit 3.0 insert 102-167-100 Rev08, verified PDF a502488b76282b507da6ce6cbb6e24f7.",
+      "pass_1": {
+        "reviewer": "isoseq boundary follow-up",
+        "date": "2026-12-19",
+        "locations": "p. 1 Description and Configuration; linked through PacBio product page for the Rev08 package 102-182-700.",
+        "finding": "The bundle includes reagent box 102-141-700. The insert lists the orange overhang adapter stock 102-167-800. This connects the reported ligation to the stock identity. It leaves the entire order and stem footprint open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "revio_sprq_stock_insert",
+      "role": "vendor",
+      "discovered_from": "smrtbell3_amplicon",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Revio-SPRQ-polymerase-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "PacBio Revio SPRQ polymerase kit insert 103-548-900 Rev02, verified PDF b68d7a24c90b911b2229ae315bf4142b.",
+      "pass_1": {
+        "reviewer": "isoseq boundary follow-up",
+        "date": "2026-12-19",
+        "locations": "p. 1 Description and Configuration; linked through PacBio product page for the Rev08 package 103-520-100.",
+        "finding": "The bundle includes kit 103-496-900. The insert identifies Standard primer 102-797-700 as distinct from the kit’s Kinnex primer. It identifies SPRQ sequencing polymerase 103-512-800 and loading buffer 103-485-400. The insert does not assign primer bases or an exact register."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "prep_3_stock_insert_rev05",
+      "role": "vendor",
+      "locator": "PacBio 102-167-100 Rev05 (2022), early kit 3.0 original https://www.pacb.com/wp-content/uploads/Package-Insert-SMRTbell-Prep-Kit-3.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "prep_3_stock_insert",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Title, part number, configuration and footer p. 1.",
+        "finding": "Same product 102-141-700 and orange overhang adapter 102-167-800 as current Rev08 insert. Earlier kit configuration remains separately scoped; no tail/stem or loop sequence disclosed by the table."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "revio_sprq_loading_training",
+      "role": "vendor",
+      "locator": "PacBio 103-585-900 Rev01 (December 2024), Revio SPRQ platform training https://www.pacb.com/wp-content/uploads/Technical-overview-Revio-system-ICS-v13.3-and-SPRQ-chemistry-training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "smrtbell3_amplicon",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Slides 12 and 35–37, package comparison and Loading Calculator/plate control sequence.",
+        "finding": "Original Revio and Revio SPRQ packages share Standard primer 102-797-700 and use different polymerases and controls. The SPRQ loading dilution incorporates separately diluted control 103-508-800 alongside sample. This stage supplies the plate admixture, while Iso-Seq-specific ABC and concentration use the selected amplicon Rev08."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "revio_polymerase_kit_sds_standard_stock",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/SDS-Revio-polymerase-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio SDS 102-887-800 Rev. 02, revised 13 November 2023, MD5 3a0c3e204a720b09cf25182ea9d5a41b.",
+      "inspection_scope": "Product/component inventory in section 1 and primer entry in section 2.",
+      "finding": "Confirms Standard sequencing primer 102-797-700 as a shared stock in the older Revio polymerase kit. The complete sequence and occupied contact remain unassigned."
+    },
+    {
+      "id": "pacbio_amplifi_103_645_000_stock_inventory",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-Amplifying-genomic-DNA-for-SMRTbell-library-preparation-and-HiFi-sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "pacbio-103-645-000-rev02-2025-07.pdf",
+      "source_version": "Official PacBio Ampli-Fi 103-645-000 Rev02 July 2025. HTTP 200, 68 pages, 5949647 bytes, MD5 3e9d8bb28d6e804e94c9f7aa3f2fae4b.",
+      "inspection_scope": "Printed cover and p. 7 visual inventory only. The boxed table confirms bundle 102-182-700 includes reagent box 102-141-700, which contains orange-cap 102-167-800. The document's reaction conditions apply to Ampli-Fi genomic DNA. The cap sequence, occupied contact and sample lot remain open."
+    },
+    {
+      "id": "pacbio_isoseq_bulk_analysis",
+      "role": "vendor",
+      "locator": "https://isoseq.how/clustering/cli-workflow.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Bulk Iso-Seq CLI Workflow, Steps 1–3 and complete v2 primer-family example at Step 2.",
+        "finding": "HiFi consensus is the input. The workflow identifies sample cDNA barcodes and clips cDNA PCR primers, then trims the poly(A) tail during transcript refinement. These processing stages leave sequencing primer occupancy and physical cap sequences open."
+      }
+    },
+    {
+      "id": "pacbio_isoseq_uhrr_monomer_consensus_example",
+      "role": "vendor",
+      "locator": "https://isoseq.how/clustering/examples.html#multiplexed-samples",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Multiplexed samples, workflow and primary HiFi input name.",
+        "finding": "The original official example names the 12-plex non-Kinnex Sequel II monomer run m64307e_230628_025302, its UHRR monomer CCS path and the exact Iso-Seq v2 primer FASTA. This comparator is post-consensus and does not assign the selected Revio SPRQ caps, standard primer or template entry."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
@@ -107,17 +299,31 @@
       "date": "2026-10-16",
       "locations": "Rev10 cDNA checklist lines 1–26, 260–268, 358–374, 416/565/589–602; official FASTA lines 1–26; PacBio kit3 training pages 5–6, 11–13; kit3 exact-guide URL HTTP 404; official 102-359-000 Rev08 amplicon PDF web lines 0–34, 112–125, 152–169, 217–243",
       "finding": "Separated source versions: cDNA front end and official PCR primers verified, downstream repair/ligation order verified by official training, exact kit3 hairpin overhang and primer bases blocked by unavailable procedure. Related amplicon guide checked separately; it does not resolve Iso-Seq adapter-end geometry."
-    }
+    },
+    "latest_finding": "Recovered the historical Rev07 PDF and identified the physical stock and loading originals. Exact oligo orders and occupied bases are unassigned component details."
   },
   "missing_claims": [
     {
       "claim": "RT primer mix, TSO 2.0, SMRTbell hairpin and sequencing primer base sequences",
-      "evidence": "Current Kinnex guide and official primer FASTA inspected; specific Iso-Seq/SMRTbell 3.0 guide remains unavailable; no proprietary absence confirmed.",
+      "evidence": "Current cDNA/SMRTbell delegates and the official primer FASTA establish the PCR primers and reagent identities. Recovered historical Rev07 supports the non-barcoded cap route and names Standard primer in §7.1. Exact hairpin, RT and TSO oligos and the Standard primer footprint remain open. No absence is accepted.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "The cDNA, primer and official training references each have two located source reads. Rev10 explicitly delegates monomer preparation to the identified 102-359-000 amplicon procedure. The kit insert supports the adapter class. The earlier 102-396-000 Rev07 is inaccessible; full hairpin and sequencing-primer orders remain unresolved.",
+  "conclusion": "Rev10 delegates monomer preparation to the identified 102-359-000 Rev08 amplicon procedure. Vendor inserts establish exact adapter and Standard primer stocks. The inferred dA/dT pair and matching loop topology stay visible. The final plate handoff uses a separate SPRQ control. The recovered historical Rev07 confirms the non-barcoded route with cDNA primer indexing. Its Appendix A1 names Kinnex primer while its §7.1 names Standard; the selected current delegate names Standard in both places. Both physical cap seams and occupied primer contact remain unresolved.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-isoseq-revio-output",
+      "reviewer": "bounded_pacbio_revio_read_output",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Monomer transcript library and selected Revio SPRQ readout.",
+      "locations": "PacBioFileFormats 13.1.0 Primer and FileStructure chapters and PacBio 102-167-100 Rev08 kit insert description and stock table.",
+      "findings": "The diagram now distinguishes the full adapter-containing polymerase traversal from the HiFi insert output. The public file infix example and exact adapter stock number remain separate forms of provenance. Neither assigns the actual chemistry of the cap stem or occupied site.",
+      "deferred": [
+        "Selected 102-167-800 cap seams and exact occupied 102-797-700 Standard primer register. No reads were sampled."
+      ],
+      "verification": "Native and scratch diagram checks with expected physical-junction hold."
+    },
     {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
@@ -190,6 +396,92 @@
       "deferred": [
         "The compatible dT is inferred and the full hairpin and ligated register remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "isoseq_boundary_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Retained Iso-Seq 2.0 monomer through SMRTbell 3.0 adapter closure and Standard-mode sequencing.",
+      "locations": "Recorded current 102-396-000 Rev10 reagent list and §§2–3, 102-359-000 Rev08 §§2–5, and exact 102-396-000 Rev07 indexed original PacBio text §§4–7. Checked applicability against existing PacBio v13.1 Standard mode p. 25 and 103-344-700 Rev02 Express 2.0 front-end training p. 17 evidence.",
+      "oligo_scraper": "Cached-source bundle scraped, then checked exact PCR FASTA records and original vendor locators.",
+      "findings": "Both sealed cap contacts retain the dA from the repaired cDNA and inferred complementary dT from the same overhang adapter stock. The acquirable closed template now carries those bases and both unknown hairpin bodies into the sequencing circuit. Standard mode specifies two matching loops and the Rev08 annealing mix uses the Standard primer plus annealing buffer. Fixed original first-strand orientation and retained an illustrative poly(A)/poly(T) contact through amplification. Current workflow continues to use Rev10 and its exact delegate, independent of the historical numbered steps. The direct Rev07 PDF path still returns 404, with readable exact indexed publisher text for the relevant sections.",
+      "deferred": [
+        "Full stem and adapter sequences across both junctions, exact Standard sequencing primer order/footprint and first copied base.",
+        "Complete order and binding registers of the RT mix and TSO 2.0 and first PCR contacts. The illustrative homopolymer tract is not a length assignment."
+      ],
+      "verification": "Five native checks, local page build, pairing lint, PCR and source oligo audits and source review validation. Focused sequencing boundary audit retains review_required for unresolved hairpin junction sequences."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-stock-followup",
+      "date": "2026-12-19",
+      "reviewer": "isoseq boundary follow-up",
+      "documents": 3,
+      "locations": "PacBio 102-359-000 Rev08 materials table, section 3 and section 5 pp. 13–14; PacBio SMRTbell prep kit 3.0 insert 102-167-100 Rev08 p. 1; Revio SPRQ polymerase kit insert 103-548-900 Rev02 p. 1. Official catalogue product listings supplied package-to-box identity and insert links.",
+      "findings": "Selected the Rev08 Revio SPRQ branch and recorded the exact adapter and primer stock numbers. Retained closed topology through separate primer annealing and polymerase binding, 1.3X post-binding cleanup, Qubit aliquot and calculated dilution. No matching complete sequence or occupied register emerged for these precise stocks. No candidate from a different kit or adapter plate was imported. The official PacBio Datasets RNA listing gives Kinnex libraries for its Revio SPRQ UHRR entry (https://www.pacb.com/connect/datasets/). GEO GSM8586287 and GSM8989140 name the earlier NEB/Express cDNA front end. No verified matching untrimmed polymerase file was found in the bounded metadata search and no sequence records were sampled.",
+      "deferred": [
+        "Exact standard hairpin and primer orders and native occupied register.",
+        "Exact native RT primer stock 103-104-000 and TSO 2.0 stock 103-104-300 orders."
+      ],
+      "scope": "Current Rev10 selected endogenous polyadenylated mammalian RNA, Rev08 monomer prep and Revio SPRQ loading route.",
+      "oligo_scraper": "Ran the full protocol bundle and separately checked both new vendor inserts, then read the exact primary kit tables. The hits in older training and the current cDNA FASTA concern distinct oligos.",
+      "verification": "Native self-test 10/10 with cached exact inserts. Page rendering, pairing, two source oligo checks, PCR assignment, source review and Markdown checks pass. The readout has no computed primer contact. The sole sequencing-end finding is the unresolved hairpin junction."
+    },
+    {
+      "round": "2026-12-20-isoseq-closed-library-selection",
+      "reviewer": "sequencing-library-ends",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Source-supported selection for the closed Iso-Seq monomer through nuclease treatment and cleanup.",
+      "locations": "Selected 102-359-000 Rev08 sections 4–5 and Appendix A1, PacBio 103-705-200 Rev01 pp. 11, 27–30, and historical 102-396-000 Rev08 section 7.1, Appendix A1 and revision history.",
+      "findings": "The production workflow shows nuclease treatment and separate recovery of closed templates. The manufacturer's earlier amplicon overview identifies both unligated DNA and excess adapter as removed across those steps. The selected Rev08 checklist specifies bulk discard during cleanup. The historical May 2026 Iso-Seq Rev08 retains the Standard and Kinnex primer discrepancy across the main procedure and custom-volume appendix. The selected downstream amplicon Rev08 uses Standard consistently. Individual byproduct fates, exact hairpin orders and the occupied primer register remain open.",
+      "oligo_scraper": "Reran the source bundle scraper and checked the primary inventory and section text.",
+      "deferred": [
+        "Both hairpin seam sequences and occupied register of Standard primer 102-797-700."
+      ],
+      "verification": "Verified the full manufacturer's PDF and the original continued route. No new public sequencing reads sampled."
     }
-  ]
+  ],
+  "checkpoint_b82_sprq_plate_transfer": {
+    "scope": "Current Iso-Seq monomer Rev08 delegated preparation and Revio SPRQ sample-loading path.",
+    "locations": "PacBio 102-359-000 Rev08 §§5.22–5.24; PacBio 103-585-900 Rev01 pp. 35–37; archived-generation Revio polymerase SDS 102-887-800 Rev02 (13 Nov 2023) §§1.1 and 2.1, official https://www.pacb.com/wp-content/uploads/SDS-Revio-polymerase-kit.pdf.",
+    "finding": "The Rev08 post-binding Qubit measurement determines the calculated loading dilution. The SPRQ overview directs sample, diluted control and SPRQ loading buffer into a 26 µL mixture and a separate 23 µL transfer to the plate. The diagram carries the same closed template through both steps. No fate is specified for the residual mixture. The older original Revio SDS lists Standard primer 102-797-700 as the same stock identifier and a distinct Kinnex primer. It supplies no exact oligo or occupied register.",
+    "oligo_scraper": "Reran the source-bundle scraper. No adapter or Standard primer sequence emerged from the exact selected originals.",
+    "outstanding": "Exact 102-167-800 sequence, both native cap seams and occupied 102-797-700 primer footprint remain unresolved. No raw reads examined or new blocked original URL identified."
+  },
+  "checkpoint_b96_pre_abc_closed_library_qc": {
+    "scope": "Selected current Iso-Seq monomer through Revio SPRQ primer annealing.",
+    "locations": "Directly delegated PacBio 102-359-000 Rev08 §§4.21–4.23 and §5, existing exact Revio SPRQ insert p. 1, and new exact manufacturer 103-645-000 Rev02 July 2025 cover and visually inspected p. 7 component table.",
+    "finding": "Before primer annealing, the selected Rev08 protocol measures a separately diluted 1 µL sample from the closed-library eluate, then adjusts 25 µL of retained stock when necessary for the fragment-size-dependent concentration. This handoff is now visible and supplies the Standard-primer annealing input. The Ampli-Fi table corroborates the exact adapter part number. Both cap sequences and the Standard primer footprint remain open.",
+    "oligo_scraper": "Reran on the protocol bundle and the scoped new manufacturer's PDF text. The adapter identity is from visual inspection of the image-based p. 7 table.",
+    "verification": "13 native checks, source and PCR audits, scratch pairing/readout, and open handoff witness. No raw read sampling or new verified access-blocked original. The closed cap-junction hold remains."
+  },
+  "checkpoint_b103_monomer_selection_and_processing": {
+    "scope": "Current polyadenylated RNA monomer selection and read processing, with Sequel II UHRR as a software comparator only.",
+    "documents": 3,
+    "locations": "Iso-Seq Express 2.0 102-396-000 Rev10 §§3.2–3.3, PacBio bulk Iso-Seq CLI Workflow Steps 1–3, and PacBio bulk Iso-Seq Examples Multiplexed samples.",
+    "finding": "The production workflow visibly retains the cDNA through the length-selective post-PCR cleanup and the separately delegated input cleanup. Rev10 documents the 0.9X option favoring longer cDNA and optional equal-mass pooling. The readout separates cDNA-primer demultiplexing/clipping and poly(A) trimming from sequencing and HiFi generation. Official Sequel II monomer example starts from HiFi consensus and does not recover the selected SPRQ cap sequences or occupied Standard primer register.",
+    "oligo_scraper": "Reran on the complete external bundle; checked the printed cleanup instructions and the linked v2 primer-family software example.",
+    "outstanding": "Both hairpin seam sequences and occupied register of Standard primer 102-797-700. No reads were sampled or new verified access-blocked original found."
+  },
+  "checkpoint_sequencing_ends_sprq_followup": {
+    "scope": "Selected Rev10 endogenous polyadenylated mammalian RNA, Rev08 monomer prep and Revio SPRQ loading route.",
+    "evidence": "Three original vendor PDFs reviewed for new historical and shared stock evidence. Historical Rev07 19-page archive emits documented non-fatal xref warnings during conversion; title, body pages and footer are readable. The early Rev05 insert and Revio SPRQ technical overview identify the same applicable stocks, and Revio software/loading training supports the separate SPRQ control during plate dilution.",
+    "outstanding": "Both actual adapter seams, full cap stock and occupied Standard primer footprint remain unresolved. No raw reads were sampled, and the recovered historical revision no longer presents an access gate."
+  },
+  "checkpoint_2026_12_20_standard_hairpin": {
+    "date": "2026-12-20",
+    "rule": "AGENTS.md standard vendor chemistry (user decision 2026-12-20): classic hairpin allowed unless the kit adapter is known to differ in a way that changes the drawing.",
+    "sources_checked": [
+      "Insert-SMRTbell-prep-kit-3.0 (orange SMRTbell adapter 102-167-800; no bases).",
+      "102-396-000 Rev07 and Rev08 Iso-Seq checklists; 102-359-000 Rev08 amplicon delegate (no adapter bases).",
+      "Iso-Seq library preparation using SMRTbell prep kit 3.0 training, p. 19: barcoded adapter 3.0 has a 5-bp padding sequence and a 10-bp barcode.",
+      "PacBio 101-742-600 v04 slide 14 (visually checked; on disk under the telobait source directory): plate 102-009-200 drawn as the classic 27-base loop closed by barcode + buffer, without the classic 9-bp stem; primer 5'-AACGGAGGAGGAGGA-3'.",
+      "103-705-200 Rev01 pp. 37 and 63: SMRT Link adapter design 'Overhang - SMRTbell prep kit 3.0'.",
+      "103-645-000 Rev02, Revio SPRQ insert and Revio v13.3 SPRQ training: no adapter bases."
+    ],
+    "disposition": "Not repaired. The kit-3.0 adapter generation is shown to differ from the classic cap at the stem that forms the insert-hairpin seam, and the non-barcoded 102-167-800 stem is undisclosed. The classic hairpin is not drawn; hairpin bodies stay placeholders; the ends gate still reports unresolved hairpin junction sequence. Postponed as tricky.",
+    "open": "Non-barcoded SMRTbell adapter 3.0 (102-167-800) bases, seam, Standard primer 102-797-700 bases and occupied contact.",
+    "resolving_evidence": "A PacBio document printing or drawing the non-barcoded adapter 3.0, or adapter-containing subread/ZMW reads from an unbarcoded kit-3.0 library (after the cited-method review)."
+  }
 }

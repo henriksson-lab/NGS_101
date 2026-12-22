@@ -52,6 +52,22 @@
       ]
     },
     {
+      "id": "author_mouse_benchmark_archive_index",
+      "role": "linked_material",
+      "locator": "https://bis.zju.edu.cn/chatac/download.html#panelsStayOpen-heading14",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "source_version": "Original author atlas download index, HTTP 200 validated, 78,340 bytes, MD5 9badce8ea785f6fa7a1bc68e3e5f90e8",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Human & Mouse Mix accordion heading and mouse 3T3 fresh and fixed file entries",
+        "finding": "The original public manifest identifies the mouse single-nucleus benchmark output as processed fragment BED files. Exact names are mixed_species_fixed_3T3_fragment.bed.gz and mixed_species_fresh_3T3_fragment.bed.gz. These file entries expose no FASTQ, native custom sequencing primer orders, strand positions or index acquisition recipe. No data files were opened."
+      },
+      "pass_2": null
+    },
+    {
       "id": "original_oligos",
       "role": "supplement",
       "locator": "CH-ATAC-seq published Supplementary Table 1 mirrored as scg_CH-ATAC-seq_SupplementaryTable1.xlsx.txt",
@@ -181,12 +197,33 @@
     {
       "id": "vazyme_nm201_v202",
       "role": "linked_material",
-      "locator": "https://bio.vazyme.com/companyfile/599.html",
-      "source_version": "Vazyme manufacturer NM201 V20.2 instructions, manufacturer catalogue locator",
-      "availability": "unread",
-      "relevance": "relevant",
+      "locator": "https://v1.cecdn.yun300.cn/100001_2005205005/NM201-20.2.pdf",
+      "source_version": "Vazyme manufacturer NM201 V20.2 instructions, official download asset",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
       "discovered_from": "main",
-      "reason": "The manufacturer lists a 433.2 kB instruction document with this revision and exact product name. The landing page was read but the document was not delivered by the available browser access. The earlier product listing identifies a second real revision in the family, so neither that revision nor the already-reviewed V22.1 can be assigned to the study from the trade name alone."
+      "reason": "standard vendor chemistry (2026-12-20 rule): MGI library circularization kit (Vazyme NM201); NM201 guide V22.1 is on disk as an authoritative vendor document. Earlier: The official landing page https://bio.vazyme.com/companyfile/599.html identifies this 433.2 kB instruction document and its exact asset URL. The direct original asset returned HTTP 567 in the parent worker's ordinary retrieval. The historical study revision remains unassigned; this original would permit comparison against the V22.1 conditional mechanism.",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Exact official PDF URL and Internet Archive availability check.",
+          "result": "HTTP 567 repeated at https://v1.cecdn.yun300.cn/100001_2005205005/NM201-20.2.pdf. No Internet Archive snapshot. Existing request #186 stays active."
+        }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "curation",
+          "date": "2026-12-20",
+          "locations": "Official Vazyme V20.2 listing https://bio.vazyme.com/companyfile/599.html, title, preview/download row and original 433.2 kB linked asset value",
+          "finding": "HTTP 200 validates the same document listing. Both controls are presented on the same row for the existing v1.cecdn.yun300.cn/100001_2005205005/NM201-20.2.pdf asset. No independent exact alternate PDF locator or bytes were recovered. Earlier 567, archive miss and #186 remain as recorded."
+        },
+        {
+          "reviewer": "bounded-library-end-review",
+          "date": "2026-12-20",
+          "locations": "Official Vazyme product page https://bio.vazyme.com/product/309.html, NM201-01/02 product materials and both embedded fileList controls",
+          "finding": "The accessible product page identifies the same 433.2 kB vendor asset ID 1767350435549757440 and both controls use the exact same NM201-20.2.pdf CDN URL already in request #186. This is a second official locator for the existing attachment, not a second file or evidence of the study's kit revision."
+        }
+      ]
     },
     {
       "id": "mgi_h_t_012",
@@ -208,9 +245,9 @@
       "role": "vendor",
       "locator": "Study-era instructions for the MGI DNBSEQ DNB preparation kit named in CH-ATAC STAR Methods lines 1885–1887",
       "availability": "unread",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "main",
-      "reason": "Exact sold kit module and revision unassigned; RCR family similarity gives no operative identity. The contemporary MGI T7RS sequencing-set guide is stage context only."
+      "reason": "standard vendor chemistry (2026-12-20 rule): MGI DNBSEQ DNB preparation (rolling-circle replication) is standard platform chemistry. Earlier: Exact sold kit module and revision unassigned; RCR family similarity gives no operative identity. The contemporary MGI T7RS sequencing-set guide is stage context only."
     },
     {
       "id": "mgi_t7rs_a0_comparator",
@@ -223,6 +260,51 @@
         "date": "2026-12-06",
         "locations": "CH-ATAC STAR Methods lines 1885–1887 and MGI DNBSEQ-T7RS High-throughput Sequencing Set manual §3",
         "finding": "The MGI instrument guide separately names circular single-stranded input, DNB generation and flow-cell loading. It corroborates stage boundaries only. CH-ATAC names the VAHTS circularization kit and MGI DNB preparation kit without the exact MGI module or revision. The instrument manual cannot supply that assignment."
+      }
+    },
+    {
+      "id": "authors_zenodo_10500481_v101",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/api/records/10500481/files/YutingFu27/CH-ATAC_code-v1.01.zip/content",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "main",
+      "reason": "Defining paper’s archived author code contains downstream analysis for the selected preparation. It supplies no raw demultiplexing, read configuration or procedural primers.",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "Original Zenodo v1.01 ZIP inventory (58 entries), README and directory scopes Atlas, Benchmark, CCRE and Cross-species.",
+        "finding": "Archive MD5 equals Zenodo checksum 067eabfa5d2a463fdd238380685524b4. Only downstream analyses were identified in its release inventory."
+      }
+    },
+    {
+      "id": "mgi_2021_standard_primer_counterexample",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20251111140944id_/https://en.mgi-tech.com/Uploads/Temp/file/20210122/600a95a858ddd.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "reason": "Manufacturer standard primers are an explicit comparison to the native custom TM sites.",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "Original MGI January 2021 archived oligo sheet, PDF p. 5, printed R1/R2 orders.",
+        "finding": "The standard R1 primer matches across the inferred seam but would initiate 33 bases earlier than the native barcode-first candidate. The standard R2 has no full match on either cyclic orientation. The sheet does not assign custom TM orders."
+      }
+    },
+    {
+      "id": "cn114107459a_endogenous_atac_comparator",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/9f/22/a3/1c3f7b9dd64956/CN114107459A.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "CN114107459A, 2022-03-01, official CNIPA publication, 25 pages, MD5 8beaf2a56d2e7cb3cf9b0d0d6a89c3a1.",
+      "inspection_scope": "Example 4 [0123]–[0126] and endogenous 293T/3T3 benchmark Example 5 [0138]–[0178], PDF pp. 13–15; Example 7 [0182]. Compared with the published 2024 STAR Methods and Supplementary Table 1.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "CNIPA PDF Examples 4, 5 and 7; Cell STAR Methods pp. e4–e5 and Supplementary Table 1.",
+        "finding": "The comparator matches the base orders of phosphorylated ME and Primer C, and indexed transfer constant regions with a 10-base variable slot. The exact 2024 index members and first-bond phosphorothioate are established by the published study table. The patent uses an earlier Illumina finish; the selected study uses MGI circle conversion and custom TM on T7. The source does not assign the native TM or splint contacts."
       }
     }
   ],
@@ -256,8 +338,36 @@
       "evidence": "Resolved 2026-10-17 by two readers of the defining article (row main pass_1 agent-P4-source-reviews, pass_2 agent-pkg6-source-review-followups): STAR Methods mmc3.pdf.txt lines 1834-1863 (p. e4) print the reaction order, enzymes and 12-cycle PCR; lines 1884-1888 (p. e5) print the DNBSEQ-T7 recipe (read 1 100 cycles with dark 11-33 and 44-62; read 2 100 cycles). Still not printed (open questions, not absence claims): custom TM sequencing primer bases and the index-read length. Earlier: STAR Methods not available; sibling CH-RNA cannot establish ATAC-specific details."
     }
   ],
-  "conclusion": "Two readers verified CH-ATAC published oligo table and CH-RNA predecessor. Main CH-ATAC Methods and its preprint are unavailable; reaction detail remains blocked.",
+  "conclusion": "Published STAR Methods and Supplementary Table 1 support the conditional P5-initiated circle and the paired dark-cycle acquisition schedule. The published standard MGI primers are incompatible with the barcodes-first candidate entry and complementary R2 site. The native custom TM primers, occupied repeat boundaries and exact V20.2 issuance remain unresolved. The original atlas lists processed fresh/fixed mouse 3T3 benchmark fragment BEDs. The corresponding reduced repertoire comes from the STAR Methods; the molecule uses representative workbook orders and assigns no mouse benchmark sample-specific indices.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-ch-atac-dnb-handoff",
+      "reviewer": "bounded_ch_atac_earlier_illumina_comparison",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Published endogenous CH-ATAC after bead-purified PCR and an earlier analytical Illumina benchmark comparison.",
+      "locations": "Published STAR Methods pp. e4–e5, exact published Supplementary Table 1 (common oligos, barcoded Tn5 and MGI P7 sheet) and original CN114107459A PDF pp. 12–16, Examples 4, 5 and 7.",
+      "oligo_scraper": "External original bundle scraper rerun after archiving the patent. Verified the actual printed ME, Primer C and indexed transfer descriptions.",
+      "findings": "The retained linear library proceeds to ssDNA circularization after the reported dsDNA quantification. The figure separates a concentration-measurement aliquot and tracks the same P5-side phosphorylated primer contribution into the inferred circle. The same candidate repeat is carried from nanoball preparation to DNBSEQ-T7. The published Read 1 count and dark cycles are distinct from the candidate barcode cycle register. The earlier patent's Illumina PCR and acquisition are separate.",
+      "deferred": [
+        "Exact Vazyme NM201 V20.2 remains in download request 186. Exact occupied custom TM priming sites, the native splint/junction and native index acquisition remain open. No reads were sampled."
+      ],
+      "verification": "Fifteen native checks, source and PCR audits, scratch pairing and connected workflow pass. The internal DNB read-boundary finding remains expected; general diagnostics still list earlier pre-fill nuclei populations without a depicted concrete output."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Post-PCR circularization and DNB handoff in CH-ATAC. Candidate physical boundary, not a kit-version or sequencing-primer assignment.",
+      "locations": "Published STAR Methods mmc3 pp. e4–e5 lines 1884–1893, published Supplementary Table 1 common primer and 96 MGI P7 indexed primer worksheets (publisher mmc2 workbook SHA-256 agrees with cached twin), and Vazyme NM201 V22.1 supplier mirror PDF §§8.1–8.4.",
+      "oligo_scraper": "Ran the source bundle scraper. Verified the P5 5′ phosphorylation and the P7 oligo orders against the publisher workbook.",
+      "findings": "Table S1 explicitly marks the P5 PCR primer as phosphorylated and leaves modification unspecified on the P7 index orders. The NM201 V22.1 comparator denatures with a splint, then adds ligase and digests before purification; no separate kinase is listed in this sequence. A P5-strand circle and its complementary repeat interval are a source-supported candidate. The published DNB read lengths and dark reaction windows are shown apart from the comparison contacts on the linear PCR product.",
+      "deferred": [
+        "Actual circularization and DNB kit revisions, splint sequence and pairing register, actual custom TM primers and their occupied DNB start sites, and the index acquisition. Keep the sequencing-ends hold."
+      ],
+      "verification": "Native circle inheritance, complementary repeat and read-plan checks; pairing lint and presentation audit. The unresolved DNB sequencing boundary still triggers the focused ends audit."
+    },
     {
       "round": "post-7840",
       "reviewer": "checkpoint_7840_source_reader",
@@ -433,11 +543,69 @@
       "deferred": [
         "CH-ATAC names the VAHTS circularization kit and MGI DNB preparation kit without the exact MGI module or revision. The instrument manual cannot supply that assignment."
       ]
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "smart_seq3",
+      "round": "2026-12-19-sequencing-library-ends",
+      "documents": 3,
+      "scope": "Endogenous chromatin readout and native custom TM candidate register only.",
+      "locations": "Published STAR Methods mmc3 p. e5 lines 1884–1893, author Zenodo v1.01 ZIP inventory and README, original January 2021 MGI platform primer PDF p. 5.",
+      "findings": "Refined the open published dark-cycle map for both barcodes and the genomic portion through instrument cycle 100. Computed both standard MGI contacts on the conditioned repeat. Standard R1 has a full seam-spanning contact 33 bases before the native candidate barcode start, and standard R2 has no full contact. Author code supplies no acquisition protocol.",
+      "oligo_scraper": "Run over bundle; standard platform primer orders checked directly in the printed table.",
+      "deferred": [
+        "Existing exact Vazyme V20.2 #186, native custom TM footprint and run index recipe. No raw read sampling."
+      ],
+      "verification": "13 native checks, zero mismatched duplexes and expected repeat-boundary hold."
+    },
+    {
+      "round": "2026-12-20-chatac-mouse-archive-and-variant",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous mouse 3T3 scATAC benchmark material, general DNBSEQ-T7 method and comparative NM201 source identity only.",
+      "locations": "Dev Cell STAR Methods, p. e5, cultured mouse and human benchmark through MGI sequencing; author atlas download index Human & Mouse Mix; original Vazyme V20.2 download listing.",
+      "findings": "Visibly identifies the 96 Tn5, 384 HY and 32 PCR benchmark repertoire and scopes individual oligo orders to the workbook representative. Author source exposes fresh/fixed 3T3 processed fragment outputs, which do not preserve library readout coordinates. The general STAR Methods dark-cycle schedule remains separate from unknown sample-specific mouse read data. Exact V20.2 alternate physical retrieval not established. The existing source-supported conditional transfer and HY capture windows now follow one retained lineage through the pooling, blocker, kinase and well handoffs. Unknown occupied junctions and benchmark-specific barcode identities are not assigned.",
+      "oligo_scraper": "Reran the source-bundle scan. Verified related library arms and printed primer rows only as already supported by the workbook and recorded comparator.",
+      "deferred": [
+        "Existing request #186 for exact Vazyme V20.2, complete native occupied TM contacts and exact mouse acquisition. No new gated original URLs or raw reads."
+      ],
+      "verification": "Native, source-review schema, local source oligo and PCR tests, scratch render/order/pairing and expected repeat-end hold."
+    },
+    {
+      "round": "sequencing-library-ends-b105",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous NIH/3T3 benchmark contextualized by the published common DNBSEQ readout.",
+      "locations": "Published STAR Methods mmc3 p. e5, TSS benchmark, MGI library preparation and preprocessing; published Supplementary Table 1, common and MGI P7 orders; Vazyme NM201 official product page, Product Materials V20.2.",
+      "findings": "Removed a contradictory note that assigned the linear Nextera comparison primers as actual DNBSEQ contacts or an exact index-read outcome. The open view now distinguishes the article's general barcode-containing and complete-DNA FASTQ outputs, downstream adapter trimming, modeled Read 1 and Read 2 registers, and available benchmark fragment intervals. The official product page links the same #186 asset. Neither it nor the source report establishes the actual native circle closure or occupied TM repeat boundaries.",
+      "oligo_scraper": "Reran on defining Methods and the published workbook extraction. Existing published PCR orders stay assigned; no native TM primer order assigned.",
+      "deferred": [
+        "Existing #186 for the exact vendor V20.2 PDF; no alternate exact file was found.",
+        "Historical kit stock/strand closure, occupied custom TM contacts, native index acquisition and mouse-specific raw acquisition remain open. No reads were obtained or analyzed."
+      ],
+      "verification": "Native suite, scratch pairing/readout, PCR and source review checks. Expected repeat-window hold remains."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "vazyme_nm201_v202=B; mgi_study_dnb_guide=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",
   "conclusion_update_2": "2026-10-17 (agent-P4-source-reviews): the defining Dev Cell article is now on disk (mmc3) and was read once (row main pass_1). It prints the previously blocked reaction order, enzymes, PCR cycles and read recipe. Status is in_progress: the next action is an ordinary independent second reading of row main (and mmc2/mmc1 rows). The repository note and model have not yet been updated from these Methods (outside this package).",
   "conclusion_update_3": "2026-10-17 (agent-pkg6-source-review-followups): second reader agrees with pass_1 for rows main, mmc2_tables and mmc1_figures, and found one additional published discrepancy (Results '384 indexed P7 adapters' vs 96 printed MGI P7 primers). Note, model and page now follow the STAR Methods: pooled T4 PNK step, gap fill with T4 DNA polymerase + Ampligase in the final wells (no longer inferred), proteinase K/SDS lysis, 12-cycle KAPA HiFi PCR, printed read 1/read 2 lengths and dark windows in the sequencing plan, VAHTS MGI circularization stated. The missing claim is resolved. Status stays in_progress: linked information remains blocked on the unidentified circularization-kit document and context-only checks of refs 17/28.",
   "checkpoint_4980_scope": "The circularization graph distinguishes named kit components in the source-qualified same-name comparison. The exact splint and near-end register remain open.",
-  "checkpoint_5140_scope": "Registered the actual comparator identity and narrowed the MGI production source label; study T7 kit and native primers remain open."
+  "checkpoint_5140_scope": "Registered the actual comparator identity and narrowed the MGI production source label; study T7 kit and native primers remain open.",
+  "repeat_boundary_check_2026_12_19": {
+    "locations": "Published STAR Methods, MGI library preparation and sequencing; earlier Vazyme NM201 circularization comparison.",
+    "finding": "The published DNBSEQ recipe gives the dark windows and read lengths. The model now tags the displayed complementary traversal as a repeat. The custom TM primer contact is still unknown, so the repeat verifier holds the readout for a missing internal window.",
+    "remaining": "The Vazyme NM201 V20.2 comparator is still requested as download 186. Exact custom TM primer entries require a study-specific source."
+  }
 }

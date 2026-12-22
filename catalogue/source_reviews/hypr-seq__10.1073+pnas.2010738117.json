@@ -1,6 +1,6 @@
 {
   "dir": "hypr-seq__10.1073+pnas.2010738117",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source1",
@@ -44,11 +44,18 @@
     },
     {
       "id": "hypr_protocol_v1_export",
-      "role": "predecessor",
-      "locator": "https://www.protocols.io/view/hypr-protocol-3byl42pq2vo5/v1",
-      "availability": "unavailable",
+      "role": "detailed_protocol",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hypr-seq__10.1073+pnas.2010738117/_invalid/protocolsio_hypr-protocol-3byl42pq2vo5_v1.pdf.txt",
+      "original": "https://www.protocols.io/view/hypr-protocol-3byl42pq2vo5/v1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The declared fetcher downloaded an export whose printed revision could not be verified as the cited v1. The response was retained as invalid outside the repository and supplied no reviewed procedure or attachments."
+      "source_version": "protocols.io HyPR Protocol, document integer ID 26641, PDF export created 7 Aug 2019, last modified 6 Nov 2020, 'draft, published without a DOI' (md5 6e5d88bc5d9de72c8b47b57c87a232b3). Identity: anonymous public metadata https://www.protocols.io/api/v1/protocols/26641 (saved as protocolsio_26641_public.json) gives uri hypr-protocol-59rg956 = the PNAS reference 48 slug, version_uri hypr-protocol-3byl42pq2vo5/v1, version_id 0, public, no DOI. The export prints no 'Version' label, so the fetcher kept it under _invalid; the integer ID plus metadata establish it as the cited record and its v1.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_hypr",
+        "date": "2026-12-20",
+        "locations": "Whole export pp. 1-6: Preparation; Protocol steps 1-45 (fixation, hybridization, B1H1/0B H2 hairpins, T4 ligation, filtration); PCR (Emulsions and Bulk recipes, cycling, DG8 loading, UV, SPRI); Illumina Read Structure; Buffers.",
+        "finding": "Procedure matches the published Methods route (sequential B1H1 then readout '0B H2', T4 ligation of the reporter, bead-primer emulsion PCR with a soluble ad1 primer, UV release, 30 cycles, 1.8x SPRI). It prints the bead oligo identical to the published one, specifies ad1.3-1.10 primers for EM PCR, and gives Read1 42, Read2 0, Index1 14, Index2 8. Draft-level amounts differ from the published Methods (ligase 1:50 vs 1:100, UV 2 min, 10,000 cells per 62.5 ul tube); the model keeps the published Methods values and treats these as revision differences, not published errors."
+      }
     },
     {
       "id": "dataset_s3_indexing_workbook",
@@ -75,7 +82,68 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "source2",
-      "inspection_scope": "GSM4783936 endogenous K562 highly expressed panel on NextSeq 550. Two variable stored fields with means 41.84 and 11.77 and standard deviations 0.64 and 0.61, with paired-named submitted files but no READ_SPEC roles."
+      "inspection_scope": "GSM4783936 endogenous K562 highly expressed panel on NextSeq 550. Two variable stored fields with means 41.84 and 11.77 and standard deviations 0.64 and 0.61, with paired-named submitted files but no READ_SPEC roles.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_hypr",
+        "date": "2026-12-20",
+        "locations": "fastq-dump -X 2000 --split-files SRR12646008 (first 2,000 spots; scratch only, not retained)",
+        "finding": "Field 1: 42 bases (1980/2000), positions 1-10 random, positions 11-35 dominated by recurring 25-base probe sequences, positions 36-42 partly conserved (40-42 'TT'), not a clean match to the printed TT+CCGTT initiator complement. Field 2: up to 12 random bases, consistent with the 12-J bead barcode. No well-index field stored. Supports Read 1 = UMI + probe arm and a 12-base bead barcode in Index 1; bases after Read 1 position 35 are not assigned."
+      }
+    },
+    {
+      "id": "hcr_v3_design_parent",
+      "role": "predecessor",
+      "locator": "Choi et al. 2018 Development, HCR v3.0 (cited by the PNAS Methods for the adapted probe design)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Design attribution only. The PNAS Methods and the cited protocols.io v1 print every HyPR oligo used here (both initiators, B1H1, the adapted readout, bead oligo) and every reaction condition; no HyPR step delegates a procedure or sequence to the HCR v3 paper."
+    },
+    {
+      "id": "published_pdf_local",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hypr-seq__10.1073+pnas.2010738117/user_marshall-et-al-2020-hypr-seq-single-cell-quantification-of-chosen-rnas-via-hybridization-and-sequencing-of-dna-probes.pdf.txt",
+      "original": "https://doi.org/10.1073/pnas.2010738117 (PNAS 117:33404, publisher PDF; user browser download 2026-12-20)",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published PNAS version of record",
+      "pass_1": {
+        "reviewer": "disabled_repair_reader",
+        "date": "2026-12-20",
+        "locations": "Design of HyPR-Seq Probes (txt 1140-1175), Custom Barcoded Bead Design, HyPR-Seq Experimental Protocol (1199-1262), Sequencing (1263-1275), Computational pipeline steps 1-3; Construction of a gRNA Vector (1350-1368)",
+        "finding": "Every printed order used by the page (5' initiator /5Phos/, spacers, UMI, primer binding site, 3' initiator, B1H1, readout, bead oligo flanks, custom Read 1/Index 1/Index 2) matches verbatim. Conditions (20 nM probes, 75 nM hairpin/readout, T4 ligase 1:100 1 h, EvaGreen, 500 nM indexing primer, 30 cycles, 1.8x SPRI, 206 bp) match. Sequencing paragraph prints Read 1 35, Index 1 8, Index 2 12 - the declared SourceDiscrepancy 'library' stands."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "si_appendix_local",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hypr-seq__10.1073+pnas.2010738117/user_pnas.2010738117.sapp.pdf.txt",
+      "original": "PNAS SI Appendix (user download 2026-12-20)",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "byte-identical (md5 6bdcf910...) to the Europe PMC copy already reviewed",
+      "pass_1": {
+        "reviewer": "disabled_repair_reader",
+        "date": "2026-12-20",
+        "locations": "md5 comparison; Figure S2 p. 14",
+        "finding": "Identical file; Figure S2 read windows unchanged."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "datasets_s3_s5_s6_s7",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hypr-seq__10.1073+pnas.2010738117/user_pnas.2010738117.sd03.xlsx.txt; sd05; sd06; sd07",
+      "original": "PNAS Datasets S3, S5, S6, S7 (user download 2026-12-20)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_repair_reader",
+        "date": "2026-12-20",
+        "locations": "All sheets",
+        "finding": "S3 byte-identical to the reviewed copy (Ad1 indexing primers). S5 detection barcodes belong to the sgOpti-HyPR CRISPR vector, S6 gRNA cloning/guide-barcode map, S7 kidney analysis tables: outside the drawn K562 reporter route. Dataset S1 (probe sequences) was not supplied; the page keeps the 25-nt target homology arms as a placeholder, which does not change the chemistry."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -219,20 +287,38 @@
       ],
       "verification": "12 native checks passed, one pre-existing local article-cache check skipped, private build and audit with one graph finding reduced from two. Structured readout precedes three open reactions, visible sequence and zero pairing findings. Note helper renders.",
       "oligo_scraper": "Mandatory scraper reran on the recovered workbook and SI. Exact Ad1.1 oligo transcription and the three Figure S2 local sequencing contacts are checked."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled_reenable_hypr",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge the graph hold 'Native droplet products, sample index assignment and platform acquisition'.",
+      "locations": "protocols.io HyPR Protocol v1 export (integer ID 26641) whole document; protocols.io public metadata for 26641; Dataset S3 Ad1 rows; SI Figure S2 p. 14 (prior reading); SRR12646008 XML and 2,000-spot read sample. PNAS main not re-read: PNAS PDF and Europe PMC returned challenge/403, PMC Cloud has no PMC7776864 objects; earlier browser readings of the Broad reprint p. 33410 are relied on.",
+      "findings": "Hold replaced by four covered items: protocol_v1 (read; route consistent with published Methods), well_index_member (EM uses ad1.3-1.10; representative switched from Ad1.1 to Ad1.3; per-deposit member not reported), acquisition_layout (three-way cycle-count conflict declared as SourceDiscrepancy and shown; Figure S2 windows modelled; deposit supports Read 1 UMI+probe and a 12-base bead Index 1), droplet_products (inferred conditional copy scoped as INFERRED).",
+      "deferred": [
+        "Two-reader source audit not performed; no missing-information claim made.",
+        "Bases 36-42 of deposited Read 1 do not cleanly match the printed initiator complement; not drawn."
+      ],
+      "verification": "protocol.py test 12 passed 1 skipped; build; protocol audit 0 findings; ends gate passes; lint_pairing 0; audit_pcr_primers inspected; selftest_source_oligos 0 failed.",
+      "oligo_scraper": "Ran on the source directory (Dataset S3 Ad1/Ad2 hits) and on _invalid (no manifest, 0 hits); bead oligo in the protocols.io export compared by hand with the published order."
     }
   ],
   "linked_information": {
-    "result": "blocked",
-    "notes": "Actual linked sources remain deferred or unavailable as listed; no recursive follow-up, preprint substitution or confirmed missing-information claim."
+    "result": "enumerated",
+    "notes": "Linked procedural material: protocols.io v1 (read), Dataset S3 (read), SI Appendix (read), SRR12646008 (read, bounded sample). HCR v3 design parent recorded as not procedurally relevant. Single reader only."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Whole linkedhistoricalkit/component/source-geometry review; ordinary unreviewed scope is not confirmed absence."
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round24",
     "date": "2026-10-30",
     "scope": "Selected source/model review only, with explicit HyPRoriginal-access limit; not full source/linked-material absence audit.",
     "finding": "Coordinator independently reviewed model semanticaccounting/SelectedProbePair and explicitpublishedindexnotice, but PRIMARYORIGINALACCESSFAILED (PNAScachemiss/PMCreCAPTCHA). This is modelreview only, not independent confirmation of primarysourcefacts. No furthercriticalmodelissue found; full independent sourcecheck andSI remain pending."
+  },
+  "checkpoint_20261220_published_pdf": {
+    "assessment": "Page verified against the local published PDF and SI; source-oligo exceptions now cite the local text. No new discrepancy; existing read-length discrepancy confirmed.",
+    "open": "Dataset S1 (probe sequences) not on disk - optional, would supply an example target arm only.",
+    "verification": "selftest 12/12 (1 skipped), require_publishable, marker present, source-oligo guard 0 failed."
   }
 }

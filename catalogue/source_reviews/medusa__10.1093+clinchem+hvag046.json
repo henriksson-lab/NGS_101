@@ -84,6 +84,21 @@
       ],
       "verification": "Three native checks and the private build pass. Structured readout precedes three visible reactions. Pairing lint reports zero. Two graph findings remain and the visible-sequence gate stays open. Research note expands successfully.",
       "oligo_scraper": "The mandatory cache scraper found no local original MEDUSA text files. Inspected the named original advance PDF in the browser. The retrieved cited CODEC information supplies only a topology reference."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Re-check availability of the published MEDUSA article and its supplement.",
+      "locations": "Europe PMC search for DOI 10.1093/clinchem/hvag046 (PMID 42300967); source directory MANIFEST.tsv.",
+      "findings": "Europe PMC reports inPMC=N, isOpenAccess=N and no supplement; nothing new is on disk (no user_* file). The published Clin Chem 72(7):756-763 article and its supplementary data remain unavailable (OUP HTTP 403), so the protocol stays held. Listed in w4_needs_w4_09.txt.",
+      "deferred": [
+        "Published article https://doi.org/10.1093/clinchem/hvag046 and its Supplementary Data are needed before repair."
+      ],
+      "oligo_scraper": "Not re-run for chemistry; no new source text on disk.",
+      "verification": "No model change; protocol remains disabled.",
+      "cap": "Availability check only."
     }
   ]
 }

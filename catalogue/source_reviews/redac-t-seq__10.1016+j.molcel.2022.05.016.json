@@ -25,13 +25,18 @@
     {
       "id": "final_main",
       "role": "defining",
-      "locator": "https://www.sciencedirect.com/science/article/pii/S109727652200483X",
-      "availability": "unavailable",
-      "reason": "ExactdeclaredpublisherstandardrouteactualHTTP403; finalbody notread.",
+      "locator": "/husky/henriksson/NGS101_papers/sources/redac-t-seq__10.1016+j.molcel.2022.05.016/1-s2.0-S109727652200483X-mmc9.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Also checked the exact PII Cell Press PDF and journal full-text routes. Neither returned the published body. The separate STAR Protocols original remains a later procedure.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "mmc9.pdf (published article PDF as supplied by the publisher): Key Resources Table (txt 1466-1852, NEBNext rows 1835-1850); STAR Methods \"NaBH4 treatment and RedaC:T-seq library preparation\" (txt 2256-2264).",
+        "finding": "Published text matches the associated manuscript: 1 ug DNase-treated RNA, E7850 ribodepletion, 100 mM NaBH4 20 ul 55 C 1 h dark, reduction plus fragmentation to 100-200 bp, NaOAc/linear acrylamide/ethanol precipitation, E7760 directional kit with RT at 48 C, HiSeq2500 TruSeq V4.0, 126 cycles paired-end. Key Resources still lists E6310L and E7770S, so both kit discrepancies persist in the version of record. No library oligo, adapter or index sequence."
+      },
+      "pass_2": null,
+      "original": "https://www.sciencedirect.com/science/article/pii/S109727652200483X"
     },
     {
       "id": "star_protocol",
@@ -96,6 +101,60 @@
         "finding": "Wild-type treated replicate 2. Both populated mates on HiSeq 2500 average 126 with zero standard deviation."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_supplement_mmc1",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/redac-t-seq__10.1016+j.molcel.2022.05.016/1-s2.0-S109727652200483X-mmc1.pdf.txt",
+      "original": "https://www.sciencedirect.com/science/article/pii/S109727652200483X",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Whole Supplemental information PDF (Figures S1-S7 legends, txt 1-504); scrape_primers 0 hits.",
+        "finding": "Figure legends only (translation reporters, RedaC:T-seq mismatch analyses Fig. S2, cryo-EM). No library construction, adapter, primer or index information."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_table_s1_mmc2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/redac-t-seq__10.1016+j.molcel.2022.05.016/1-s2.0-S109727652200483X-mmc2.xlsx.txt",
+      "original": "https://www.sciencedirect.com/science/article/pii/S109727652200483X",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "All sheets: Tabs, Sequencing_experiments_summary, Sequencing_depth_details, Oligonucleotides (seq #1-52).",
+        "finding": "RedaC:T-seq samples CX1-CX4 (GSM4932136-9) listed as 125bp PE, versus 126 cycles in STAR Methods and 126-base SRA mates; shown on the page as a published discrepancy. Oligonucleotide sheet holds reporter RNAs, IVT/splint/Northern/qPCR oligos only; no library oligos."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_tables_mmc3_mmc4",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/redac-t-seq__10.1016+j.molcel.2022.05.016/1-s2.0-S109727652200483X-mmc3.xlsx; mmc4.xlsx",
+      "original": "https://www.sciencedirect.com/science/article/pii/S109727652200483X",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Workbook sheet names and header rows (mmc3: Candidate_variants, RedaCT_locations, ac4C_gene_summary, GO; mmc4: P-sites, TIS tables).",
+        "finding": "Result tables of called sites and ribosome-profiling positions; no chemistry or library content."
+      },
+      "pass_2": null,
+      "reason": "Result tables of called ac4C sites and ribosome-profiling positions; no library chemistry."
+    },
+    {
+      "id": "refseq_nr_003286_4",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NR_003286.4&rettype=fasta&retmode=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Human 18S rRNA RNA18SN5, 1869 nt; positions 1801-1869 including C1842 used as the representative fragment."
     }
   ],
   "bounded_checks": [
@@ -184,6 +243,18 @@
         "Version of record and historical E7760 versus E7770S selection, actual oligo kit and occupied contacts, and unassigned native bases. Raw data sampling requires applicable original methods."
       ],
       "verification": "12 native checks, direct build/audit and pairing lint. One catalogue identity hold and missing visible sequence."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge kit_catalogue hold by drawing the interval shared by the two named NEBNext kits; replace placeholder-only RNA/cDNA with a representative 18S fragment; complete library ends",
+      "locations": "Published STAR Methods (mmc9 VOR) RedaC:T-seq preparation and Key Resources Table (E7760/E7850 versus E7770S/E6310L); associated manuscript PMC9361928 Results line 97 and Figure S2B caption line 842 (18S ac4C1337 and ac4C1842, ~25% C:T at 1842 in residual 18S reads); NCBI RefSeq NR_003286.4 FASTA (cached 2026-12-21), positions 1801-1869; NEB E7760/E7770 manuals sections 4.4-4.8 and E7335 v8.0 p. 5 as previously reviewed.",
+      "findings": "The kit-number conflict remains a declared published discrepancy. Both candidates are standard NEBNext Ultra II RNA kits; random-primed RT, second-strand synthesis, end prep/dA-tailing, NEBNext Adaptor ligation, USER opening and PCR with NEBNext Universal and index primers are shared, so these are drawn as inferred and the final P5-insert-index-P7 structure is common. E7760 dUTP second-strand marking and strand selection stay open. Position 1842 of NR_003286.4 is the C of UCCGU; the wild-type route shows reduced ac4C1842 copied as A in cDNA and T in the second strand, the NAT10-null route the unmodified C.",
+      "deferred": [
+        "Used kit (E7760 vs E7770), strand selection, index member and index-read acquisition remain open. No raw reads sampled."
+      ]
     }
   ],
   "linked_information": {

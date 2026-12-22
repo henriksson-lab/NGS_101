@@ -54,8 +54,8 @@
       "role": "supplement",
       "locator": "Original MOESM2-5 publisher supplement files in bundle",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Tables/plots include bulky result files; exact chemistry relevance not yet classified source by source."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS labels MOESM2 Reporting Summary, MOESM3 Description of Additional Supplementary Files, MOESM4 Supplementary Software, MOESM5 data workbook; chemistry is in MOESM1 Supplementary Information. Earlier: Tables/plots include bulky result files; exact chemistry relevance not yet classified source by source."
     }
   ],
   "linked_information": {
@@ -140,6 +140,16 @@
       ],
       "verification": "Graph suite, built page and pairing",
       "oligo_scraper": "20 hits across six files; cited original read from predecessor bundle"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "other_supp=D",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6060": {

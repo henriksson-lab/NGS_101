@@ -91,6 +91,17 @@
       "discovered_from": "source_0",
       "source_version": "Wu et al. 2021 Neuronal enhancers original Methods",
       "reason": "The defining RKO paper cites this case for its different neuronal S1 assay. Its original END-seq and S1 END-seq methods give distinct treatment and then refer to standard END-seq. The neuronal application and comparative branches remain outside the selected RKO workflow."
+    },
+    {
+      "id": "published_vor_molcel_2022",
+      "role": "defining",
+      "locator": "https://www.cell.com/action/showPdf?pii=S1097-2765(22)00760-2",
+      "original": "https://doi.org/10.1016/j.molcel.2022.08.007",
+      "source_version": "Published Molecular Cell 82(20) version of record, PII S1097276522007602",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "2026-12-21 automated pdf: fetch through catalogue/extra_sources.tsv returned HTTP 403 (MANIFEST (manual) source_pdf_82b03c8e969ef43c5972.pdf). Under the 2026-12-20 rule the associated author manuscript PMC9547894 cannot substitute for the version of record; the library finishing hold stays open until the published Methods are read (interactive browser download needed).",
+      "reason": "Automated publisher PDF request returned HTTP 403 on 2026-12-21; needs interactive download of the version of record."
     }
   ],
   "linked_information": {

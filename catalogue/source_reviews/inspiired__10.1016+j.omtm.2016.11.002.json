@@ -1,72 +1,83 @@
 {
-  "dir": "inspiired__10.1016+j.omtm.2016.11.002",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/PMC5363316.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publishedmain Methods177\u2013185 and biochemical-method overview"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/mmc1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedProtocolsteps1\u201310,TablesS9\u201312; originalS9p6rendered andchecked"
-    },
-    {
-      "id": "source3",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/mmc2.xls",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publishedworkbook selectediSL1row only; source-specificfixedlinker/N12/commonbody"
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-19",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Cappedselectedoriginalreading; noabsenceaudit; sourceblockedidentity-onlywhenactualchemistryoriginalunretrieved",
-      "locations": "Publishedmain Methods177\u2013185 and biochemical-method overview; PublishedProtocolsteps1\u201310,TablesS9\u201312; originalS9p6rendered andchecked; Publishedworkbook selectediSL1row only; source-specificfixedlinker/N12/commonbody",
-      "findings": "Publishedsource-localprep/physicalfatesmodeled incompletely TwoindependentreadersverifiedwholeHIVTableS9originalp6row/modificationlegend;only8identicalblockinginputstrandsource-format exceptionsapproved;fullmodifiedBLOCKsource testretained. Coordinatorcriticalreviewclosed2026-10-29: inspectedINSPIIREDwholeS9original,HIVmodifications,physicalQC/replicateallocation/poolingandprintedvolume/runlimits;LAMassociatedMethods105versus107positivelydistinguished,allmodeledLAMoperationsin107,conditionalend/site/fate/versionboundariesconsistent. No consequentialimplementationdefectfound;notabsencegateapproval.",
-      "deferred": [
-        "Remainingwholevector/linker/Golayprimers andallsourceworkbookrows; fullgenomic/library/readgeometry",
-        "Directlycitedintegration-sitepredecessors/historicalkitrevisions",
-        "ExactPCR1replicatevolumescaling andsourceMiSeqkit/cycleallocation applicability"
-      ],
-      "verification": "20localchecks9INSPIIRED/11LAM pass;2privatebuilds/schema/pairing0problems pass;sourceguard3checked0failed8BNAstrandexemptions23unassembledinputs,notfullsequencevalidation;chemistry1pairingrelationestablished46unresolved0contradictory. IndependentwholeHIVblockeroriginaltranscriptionapproved;Coordinatorindependentcriticalimplementationreviewclosed,noconsequentialdefect;notabsenceaudit.",
-      "oligo_scraper": "Mandatorybundle scraper run; selected originalpointersandmodificationsverified. Collapsedhits/zerofilesneverabsenceevidence."
-    },
-    {
-      "round": "16100",
-      "reviewer": "checkpoint_16100_dna",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Analytical interpretation of the completed human peripheral blood follow-up library.",
-      "locations": "Published PMC5363316, Fig. 1, the Methods Illumina sequencing and Sequence processing sections (lines 185–201), and Data Availability; published protocol supplement mmc1 Table S13 clinical PBMC row, lines 438–483.",
-      "findings": "Private readout now distinguishes the Read 1 fragment endpoint that supports the abundance estimate, the Read 2 human junction, and the 12-base Golay Index 1 replicate identifier. Table S13 links the selected clinical library to SRR3882948. The listed cycle allocation is stated alongside the conflicting kit label.",
-      "deferred": [
-        "The public SRA run XML returned HTTP 400 and the public ENA run XML returned HTTP 404. Actual stored reads, run-specific configuration and native final-library geometry are unassigned. No reads were sampled."
-      ],
-      "verification": "Nine native checks and the private build pass. Structured readout is visible. Pairing lint is clean. The analytical page has no qualifying reaction, while the existing graph has 15 findings. Research-note expansion passes.",
-      "oligo_scraper": "Mandatory cache scraper found 164 candidates in three files. Reviewed only read and replicate metadata for this pass."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Directsourcequestionsandactualbarriersenumerated;no recursivechase oracceptedabsence."
+ "dir": "inspiired__10.1016+j.omtm.2016.11.002",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/PMC5363316.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publishedmain Methods177–185 and biochemical-method overview"
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/mmc1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedProtocolsteps1–10,TablesS9–12; originalS9p6rendered andchecked"
+  },
+  {
+   "id": "source3",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5363316.1/mmc2.xls",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publishedworkbook selectediSL1row only; source-specificfixedlinker/N12/commonbody"
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-19",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Cappedselectedoriginalreading; noabsenceaudit; sourceblockedidentity-onlywhenactualchemistryoriginalunretrieved",
+   "locations": "Publishedmain Methods177–185 and biochemical-method overview; PublishedProtocolsteps1–10,TablesS9–12; originalS9p6rendered andchecked; Publishedworkbook selectediSL1row only; source-specificfixedlinker/N12/commonbody",
+   "findings": "Publishedsource-localprep/physicalfatesmodeled incompletely TwoindependentreadersverifiedwholeHIVTableS9originalp6row/modificationlegend;only8identicalblockinginputstrandsource-format exceptionsapproved;fullmodifiedBLOCKsource testretained. Coordinatorcriticalreviewclosed2026-10-29: inspectedINSPIIREDwholeS9original,HIVmodifications,physicalQC/replicateallocation/poolingandprintedvolume/runlimits;LAMassociatedMethods105versus107positivelydistinguished,allmodeledLAMoperationsin107,conditionalend/site/fate/versionboundariesconsistent. No consequentialimplementationdefectfound;notabsencegateapproval.",
+   "deferred": [
     "Remainingwholevector/linker/Golayprimers andallsourceworkbookrows; fullgenomic/library/readgeometry",
     "Directlycitedintegration-sitepredecessors/historicalkitrevisions",
     "ExactPCR1replicatevolumescaling andsourceMiSeqkit/cycleallocation applicability"
-  ]
+   ],
+   "verification": "20localchecks9INSPIIRED/11LAM pass;2privatebuilds/schema/pairing0problems pass;sourceguard3checked0failed8BNAstrandexemptions23unassembledinputs,notfullsequencevalidation;chemistry1pairingrelationestablished46unresolved0contradictory. IndependentwholeHIVblockeroriginaltranscriptionapproved;Coordinatorindependentcriticalimplementationreviewclosed,noconsequentialdefect;notabsenceaudit.",
+   "oligo_scraper": "Mandatorybundle scraper run; selected originalpointersandmodificationsverified. Collapsedhits/zerofilesneverabsenceevidence."
+  },
+  {
+   "round": "16100",
+   "reviewer": "checkpoint_16100_dna",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Analytical interpretation of the completed human peripheral blood follow-up library.",
+   "locations": "Published PMC5363316, Fig. 1, the Methods Illumina sequencing and Sequence processing sections (lines 185–201), and Data Availability; published protocol supplement mmc1 Table S13 clinical PBMC row, lines 438–483.",
+   "findings": "Private readout now distinguishes the Read 1 fragment endpoint that supports the abundance estimate, the Read 2 human junction, and the 12-base Golay Index 1 replicate identifier. Table S13 links the selected clinical library to SRR3882948. The listed cycle allocation is stated alongside the conflicting kit label.",
+   "deferred": [
+    "The public SRA run XML returned HTTP 400 and the public ENA run XML returned HTTP 404. Actual stored reads, run-specific configuration and native final-library geometry are unassigned. No reads were sampled."
+   ],
+   "verification": "Nine native checks and the private build pass. Structured readout is visible. Pairing lint is clean. The analytical page has no qualifying reaction, while the existing graph has 15 findings. Research-note expansion passes.",
+   "oligo_scraper": "Mandatory cache scraper found 164 candidates in three files. Reviewed only read and replicate metadata for this pass."
+  },
+  {
+   "round": "rebuild-2026-12-21",
+   "reviewer": "rebuild_rb_07",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Full graph and page rebuild from the published article and its supplement; no read analysis.",
+   "locations": "Published PMC5363316 Materials and Methods (Recovery of Integration Sites..., Illumina sequencing); supplement mmc1 Protocol steps 1-10, Tables S1-S13; workbook mmc2 iSL-1 row (linker, PCR1 and PCR2 primer columns).",
+   "findings": "Rebuilt as a connected graph: linker annealing, sonication, cleanup, end repair/dA tailing, TA ligation, replicate split, nested blocked PCR1/PCR2, gel aliquots, replicate pooling, PicoGreen, sample pooling, qPCR/ScreenTape analytics and MiSeq load. Library ends and primers are source-supported: PCR2 linker primer P5 + R1 arm + iSL-1 region (workbook), PCR2-HIV-XXXX P7 + 12-base Golay barcode + R2 arm + LTR site (Table S11), sequencing primers R1-Linker, R2-HIV-LTR, Index1-HIV-LTR (Table S12) land on the drawn library; read 1 179 cycles gives about 130 host bases after 49 linker bases, read 2 143 cycles gives 7 LTR bases then host. Two published discrepancies declared: 4 x 15 uL PCR1 templates from a 15 uL ligation eluate; 179+12+143 = 334 cycles on a 300-cycle kit. Optional extraction, optional re-purification and controls are recorded as excluded. The NEBNext end-prep/ligation modules and Illumina flow-cell arms are standard vendor chemistry (2026-12-20 rule). The HIV primer set and iSL-1 are one source-printed worked set, not an assigned specimen. The position of the PCR2 LTR site inside the PCR1 amplicon follows from the nested design and is drawn as inferred; the LTR sequence is not printed in the paper.",
+   "deferred": [
+    "Companion analysis paper (.003), MLV/sinMLV/EIAV primer sets and other workbook linkers are outside this HIV iSL-1 example.",
+    "Reference 56 (origin of the GW-4 LTR primer) is cited for the primer; its sequence is printed in Table S11, so the paper is not needed for the drawn route."
+   ],
+   "verification": "protocol.py test (20 checks), audit (0 findings), audit_sequencing_readouts --ends passes, lint_pairing 0 problems, audit_pcr_primers 4 assigned, selftest_source_oligos 7 checked 0 failed 6 exempt strands (BNA notation and XXXX window, each checked whole in the text layer).",
+   "oligo_scraper": "Mandatory bundle scraper reviewed in earlier rounds (164 candidates); Table S9-S12 and workbook rows read directly in this pass."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Directsourcequestionsandactualbarriersenumerated;no recursivechase oracceptedabsence."
+ },
+ "missing_claims": [],
+ "pending_sources": []
 }

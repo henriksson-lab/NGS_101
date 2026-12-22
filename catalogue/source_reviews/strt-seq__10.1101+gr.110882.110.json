@@ -61,8 +61,8 @@
       "role": "linked_material",
       "locator": "Illumina Genome Analyzer IIx sequencing protocol cited in manuscript Methods",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Manufacturer protocol/version not identified in local source bundle; needed to verify whether custom run primer is disclosed.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Genome Analyzer IIx operation; a study custom primer would be in the paper, not the vendor manual. Earlier: Manufacturer protocol/version not identified in local source bundle; needed to verify whether custom run primer is disclosed.",
       "discovered_from": "paper"
     },
     {
@@ -159,6 +159,16 @@
       ],
       "verification": "1 source check, 7 guarded oligos, build and pairing",
       "oligo_scraper": "23 hits across five cached files"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "ga2x_manual=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

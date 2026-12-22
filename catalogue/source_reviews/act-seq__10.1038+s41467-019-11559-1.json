@@ -17,7 +17,7 @@
       "pass_2": {
         "reviewer": "bounded-precursor-source-check-5380",
         "date": "2026-12-06",
-        "locations": "Published PMC6702168, native bulk DNA purification and Sequencing and data analysis lines 85\u2013101",
+        "locations": "Published PMC6702168, native bulk DNA purification and Sequencing and data analysis lines 85–101",
         "finding": "Native bulk preparation yields gel-recovered DNA for paired-end Illumina HiSeq 2500 sequencing. The Methods identify the platform and mate acquisition without resolving lengths or index cycles."
       }
     },
@@ -65,7 +65,7 @@
       "locator": "https://doi.org/10.1038/protex.2019.026",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The DOI redirects to Protocol Exchange nprot-7399/v1, which then redirects to the protocols.io home page. The accessible Research Square PDF bears the separate preprint DOI 10.21203/rs.2.1708/v1 and points back to the published DOI.",
+      "reason": "The DOI redirects to Protocol Exchange nprot-7399/v1, which then redirects to the protocols.io home page. The accessible Research Square PDF bears the separate preprint DOI 10.21203/rs.2.1708/v1 and points back to the published DOI. 2026-12-20 triage: still needed (user download requested): Protocol Exchange nprot-7399/v1 (10.1038/protex.2019.026) detailed protocol not obtained; user download needed.",
       "discovered_from": "article"
     },
     {
@@ -78,7 +78,7 @@
         "reviewer": "curation",
         "date": "2026-12-05",
         "locations": "Addgene 121137 depositor record, Purpose, Publication, and Gene/Insert sections; defining PMC6702168 Methods line 81.",
-        "finding": "The named pET15bpATnp deposit encodes the His6-tagged Protein A\u2013Tn5 fusion. This resolves the input identity for the modeled chromatin assay. Plasmid reconstruction is outside the selected route."
+        "finding": "The named pET15bpATnp deposit encodes the His6-tagged Protein A–Tn5 fusion. This resolves the input identity for the modeled chromatin assay. Plasmid reconstruction is outside the selected route."
       },
       "discovered_from": "article"
     },
@@ -90,11 +90,11 @@
       "relevance": "relevant",
       "source_version": "Illumina Adapter Sequences #1000000002694 v11, April 2019; period revision reproduced by UC Davis",
       "reason": "The vendor table corroborates the bulk molecular bases for the index members matching N501 and N706 and distinguishes adapter-strand bases from HiSeq 2500 sample-sheet values. Corrected ACT Supplementary Data 2 still governs the full study oligo orders and does not provide instrument cycles.",
-      "inspection_scope": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15\u201316 and revision history p. 48.",
+      "inspection_scope": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15–16 and revision history p. 48.",
       "pass_1": {
         "reviewer": "checkpoint_11180_source_reader",
         "date": "2026-12-07",
-        "locations": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15\u201316 and revision history p. 48.",
+        "locations": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15–16 and revision history p. 48.",
         "finding": "The vendor table corroborates the bulk molecular bases for the index members matching N501 and N706 and distinguishes adapter-strand bases from HiSeq 2500 sample-sheet values. Corrected ACT Supplementary Data 2 still governs the full study oligo orders and does not provide instrument cycles."
       },
       "discovered_from": "article",
@@ -115,8 +115,8 @@
       "locator": "https://doi.org/10.1126/science.aab1601",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Comparator for the article\u2019s single-cell indexing strategy. The selected bulk ACT-seq route does not inherit reagents or sequencing geometry from it.",
-      "inspection_scope": "DOI-matched author manuscript at https://stacks.cdc.gov/view/cdc/38983/cdc_38983_DS1.pdf, p. 2 lines 44\u201365 and Figure 1A. Read for the cited indexing relationship only."
+      "reason": "Comparator for the article’s single-cell indexing strategy. The selected bulk ACT-seq route does not inherit reagents or sequencing geometry from it.",
+      "inspection_scope": "DOI-matched author manuscript at https://stacks.cdc.gov/view/cdc/38983/cdc_38983_DS1.pdf, p. 2 lines 44–65 and Figure 1A. Read for the cited indexing relationship only."
     },
     {
       "id": "qiaquick_gel_extraction_comparator_2002",
@@ -128,7 +128,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3920_source_reader",
         "date": "2026-12-06",
-        "locations": "Printed p. 4 kit contents; pp. 23\u201327 gel extraction under spin and vacuum routes",
+        "locations": "Printed p. 4 kit contents; pp. 23–27 gel extraction under spin and vacuum routes",
         "finding": "Published bulk Methods print QIAquick Gel Extraction Kit catalog #28506. The July 2002 QIAGEN handbook lists 28704/28706 for that product family. Both handbook extraction routes dissolve excised agarose before separating DNA on silica. The study stock and extraction variant are unconfirmed."
       },
       "pass_2": null
@@ -181,7 +181,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local repair of generic human bulk ACT-seq library PCR handoff. No public sequencing reads sampled.",
-      "locations": "Published Carter 2019 bulk Methods PMC6702168 line 87; corrected published Supplementary Data2 MOESM3 first sheet rows 3\u20137 (Springer asset); NEB M0531S catalogue-specific product composition, nominal PS-M0531S/L v2.0 specification, later lot not assigned to the paper.",
+      "locations": "Published Carter 2019 bulk Methods PMC6702168 line 87; corrected published Supplementary Data2 MOESM3 first sheet rows 3–7 (Springer asset); NEB M0531S catalogue-specific product composition, nominal PS-M0531S/L v2.0 specification, later lot not assigned to the paper.",
       "findings": "Published bulk Methods add both indexed primers and the named stock to the extracted DNA before the first hold. The graph now represents that single PCR setup and carries its retained material and stock-derived nucleotide/polymerase contributors through the distinct initial extension and cycling. Existing exact primer sites validate against the actual filled material. The stock specification corroborates component classes only; old lot/formulation not assigned.",
       "deferred": [
         "Exact native gap completion and product distributions",
@@ -194,7 +194,7 @@
       "reviewer": "primary-curator",
       "date": "2026-12-06",
       "scope": "Bulk acquisition and scope of single-cell indexing attribution",
-      "locations": "Defining ACT-seq JATS lines 59 and 101; Cusanovich 2015 author manuscript p. 2, lines 44\u201365; Protocol Exchange DOI access check.",
+      "locations": "Defining ACT-seq JATS lines 59 and 101; Cusanovich 2015 author manuscript p. 2, lines 44–65; Protocol Exchange DOI access check.",
       "findings": "The cited Cusanovich workflow supports the single-cell indexing analogy only. Bulk ACT-seq Methods directly establish paired-end HiSeq 2500 acquisition, now declared without assigning index cycles or exact primer landing. Protocol Exchange DOI was inaccessible through the tested route.",
       "documents": 2,
       "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
@@ -229,6 +229,31 @@
         "Exact Protocol Exchange version and linked appendix remain uninspected. No public reads sampled."
       ],
       "verification": "Source identity and redirect checked. Focused suite and bulk schematic checked separately."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: same-end class fate; sequencing primers.",
+      "locations": "PMC6702168 Methods (Sequencing and data analysis, lines 863-866); corrected Supplementary Data2 (MOESM3 xlsx) A/B adapters and bulk PCR primers.",
+      "oligo_scraper": "Existing Data2 transcription checks re-run.",
+      "findings": "Same-end A/A and B/B products amplify with one primer only and lack one flow-cell arm (derived from printed primers). Standard Nextera sequencing primers declared as inferred; they land on the printed S5/S7+ME arms. Read lengths and index acquisition are not reported.",
+      "deferred": [
+        "GSE125971 read lengths and index acquisition not sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "protocol_exchange=A",
+      "documents": 0,
+      "deferred": [
+        "protocol_exchange: still needed (user download)"
+      ]
     }
   ],
   "checkpoint_5380_scope": "Verify the correction and native library finishing only. No upstream targeting reagent work."

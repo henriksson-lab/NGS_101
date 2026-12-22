@@ -1,182 +1,196 @@
 {
-  "dir": "miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/PMC3730056.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "si",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/mmc9.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "predecessor",
-      "role": "predecessor",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "geo-he293-rep1",
-      "role": "other",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "GSE44385 deposited GSM1084150 extraction/library metadata and SRX242690 link. Confirms N5 and opening order. GEO lists 7 M urea and broad TruSeq kit metadata, differing from the explicit defining Methods."
-    },
-    {
-      "id": "bamhi-site",
-      "role": "vendor",
-      "locator": "https://www.neb.com/en-au/products/r0136-bamhi",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Authoritative BamHI recognition and cut positions only. No vendor incubation, buffer or stock assigned from this documentation."
-    },
-    {
-      "id": "sugimoto_genome_biol_2012_r67",
-      "role": "predecessor",
-      "locator": "https://link.springer.com/article/10.1186/gb-2012-13-8-r67",
-      "source_version": "Genome Biology 13:R67, published 2012",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "biosearch_circligase_ii_original",
-      "role": "vendor",
-      "locator": "https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-003_CircLigase-II-ssDNA-Ligase",
-      "source_version": "Manufacturer NXGENZ-003 CircLigase II CL9021K/CL9025K product manual, later comparator",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "si",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5200",
-        "date": "2026-12-06",
-        "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
-        "finding": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-40",
-      "reviewer": "independent_dna_peer_round40",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "Independentselectedcriticalimplementationreview againstsame3owner-selectedoriginals; noadditionaloriginals/retrieval and noacceptedabsenceaudit.",
-      "locations": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.; Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.; ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
-      "findings": "No blockingmolecular/source defect. PreservedCys321attacker/C271Arelease-mutant/noUV/proteinasepeptideremnant, primaryfractionfates, 3PNKprocessing beforeactivatedlinker/separate32Plabel, RT/circle/BamHI/PCR25 andQC/loadingstockallocations. Correct2013N5versus2010N3+2boundary.",
-      "deferred": [
-        "Sugimoto2012/citedexpressionconstruct/historicalreagentwholeorders andotherlinkedchemistry originals ordinaryunread, notdeclaredabsent.",
-        "Eightdataworkbooks andTruSeq/bisulfitevalidationrecipes outside selectedscope; noirrelevancefinding or absenceinference."
-      ],
-      "oligo_scraper": "Coordinatorreports mandatorydefiningbundle/predecessorSI scans inowner note; peerverifiedexactselectedoriginalbarcodeparagraphs andactualfigures, nozeroscraperabsenceinference."
-    },
-    {
-      "round": "2026-12-03-notes-holds",
-      "reviewer": "protocol-curation-pass",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Selected BamHI molecular geometry and discrepancy in author-deposited sample metadata.",
-      "locations": "Defining miCLIP Methods JATS 158; deposited GSM1084150 library/extraction metadata; NEB BamHI recognition/cut site.",
-      "findings": "Inferred local cDNA recognition duplex and linear ends render in two typed selected reactions. Depositor conflicts on urea and includes a generic TruSeq entry alongside custom construction; defining recipe controls.",
-      "deferred": [
-        "Exact study linker, whole N5 RT and cut primers, size bin and indexed products, and run metadata. Sugimoto 2012 is a direct non-tRNA analysis delegate and related prior NSUN2 iCLIP method."
-      ],
-      "oligo_scraper": "Cached defining protocol bundle rescanned. Applied fixed sequence is derived from the explicitly named BamHI site; no workbook validation oligo was substituted.",
-      "verification": "14 protocol checks, private render, sequence gate and pairing lint passed."
-    },
-    {
-      "round": "post-4880",
-      "reviewer": "checkpoint_4880_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
-      "findings": "The cited iCLIP method distinguishes cDNA truncation-start and deletion-based evidence. This supports the distinction in analytical provenance, while the defining miCLIP article governs its positional assignment and library chemistry.",
-      "deferred": [
-        "Resolve study-specific linker/RT/PCR orders and read-cycle settings from their own chemistry originals."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5200",
-      "reviewer": "bounded-source-review-5200",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
-      "findings": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream.",
-      "deferred": [
-        "Verify the 2013 source RT primer order, exact end introduction and geometry through opening and PCR."
-      ],
-      "verification": "all 14 checks passed; private build passes; visible sequence passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5460",
-      "reviewer": "bounded-source-review-5460",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published Experimental Procedures, Bioinformatics Analyses",
-      "findings": "The paper uses barcodes for duplicate handling, removes adapters and barcodes before alignment and derives tRNA stop positions computationally. This identifies the source read interpretation without resolving the RT-primer order or physical landing.",
-      "deferred": [
-        "2013 study RT oligo order, BamHI-parent geometry, occupied loading primers and cycle mask."
-      ],
-      "verification": "all 14 checks passed; visible sequence passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "15400",
-      "reviewer": "checkpoint_15400_source_reader",
-      "date": "2026-12-10",
-      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
-      "documents": 3,
-      "scope": "Native HEK293 RNA library after isolated RNA recovery and the selected fixed-length archive read.",
-      "locations": "Published mmc9 Supplementary Experimental Procedures lines 604–611 and 672–677. Original GEO GSM1084150 title, library construction, instrument and accession relation. NCBI SRX242690 full XML, SRR747665 Run/Statistics/Read.",
-      "findings": "Use a typed reverse-transcription step and preserve the same five-base molecule-identifier interval from first-strand cDNA through conditional circle opening and into the amplified strand. Identify the fixed single 50-base Read 1 at SRR747665 and expose barcode handling and mapped tRNA stops before the workflow.",
-      "deferred": [
-        "2013 native primer orders, exact barcode placement, cDNA binding and instrument mask remain open. The older fixed-handle representation is explicitly conditional. No reads sampled."
-      ],
-      "verification": "14 native checks, direct build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 34 source and inventory findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Cited2010publishedsupplementcheckedonlyatbarcodeboundary. Sugimoto2012, sourceexpressionconstruct/historicalreagents ordinaryunread; completeoriginal/linked-sourceaudit notperformed."
+ "dir": "miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/PMC3730056.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Sourcepositiveboundedprivatepartialgraph; selectedcriticalpeerclosed, nofullchemistryproof/two-passabsenceclaim.",
-  "independent_implementation_recheck": [
-    {
-      "round": "2026-10-30-ngs-expansion-40",
-      "reviewer": "dna_independent_round40",
-      "date": "2026-10-30",
-      "scope": "Same3originals/main86–90/158+Fig1p2;mmc9methods595–611/FigS1p11;actualpublishedKönig2010SI2098–2121 barcodecontext. No neworiginals.",
-      "findings": "Criticalsource/modelreviewclosed withoutmodelchanges; actual14focusedPASS; sourceguard0exact/0failed/3unassembled;chemistry23unresolved0contradictory. N5UMIversusN3+2sourceboundary/peptideremnant/actualfractionprovenance preserved. Narrowimplementationrecheck, notabsencepass2."
-    }
-  ]
+  {
+   "id": "si",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3730056.1/mmc9.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "predecessor",
+   "role": "predecessor",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "geo-he293-rep1",
+   "role": "other",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "GSE44385 deposited GSM1084150 extraction/library metadata and SRX242690 link. Confirms N5 and opening order. GEO lists 7 M urea and broad TruSeq kit metadata, differing from the explicit defining Methods."
+  },
+  {
+   "id": "bamhi-site",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en-au/products/r0136-bamhi",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Authoritative BamHI recognition and cut positions only. No vendor incubation, buffer or stock assigned from this documentation."
+  },
+  {
+   "id": "sugimoto_genome_biol_2012_r67",
+   "role": "predecessor",
+   "locator": "https://link.springer.com/article/10.1186/gb-2012-13-8-r67",
+   "source_version": "Genome Biology 13:R67, published 2012",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "biosearch_circligase_ii_original",
+   "role": "vendor",
+   "locator": "https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-003_CircLigase-II-ssDNA-Ligase",
+   "source_version": "Manufacturer NXGENZ-003 CircLigase II CL9021K/CL9025K product manual, later comparator",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "si",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5200",
+    "date": "2026-12-06",
+    "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
+    "finding": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream."
+   },
+   "pass_2": null
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-40",
+   "reviewer": "independent_dna_peer_round40",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "Independentselectedcriticalimplementationreview againstsame3owner-selectedoriginals; noadditionaloriginals/retrieval and noacceptedabsenceaudit.",
+   "locations": "Publishedmain86–90and158; actualFig1originalPDFp2 independentlyviewed. Cys321/C271A/noUV, retainedproteinRNAclass andorderedlibraryworkflow.; Consolidatedmmc9extended595–611 andactualFigS1p11 independentlyviewed; RNaseI1:1000/25cycle/HMLselectioncontext. Repeatedmainbody nottreatedindependentconfirmation.; ActualpublishedKönig2010SIidentity/2098–2121 barcodecontextonly; three-random+two-experimentbarcode preventswhole2010RTinheritance; no otherpredecessorrecipe adopted.",
+   "findings": "No blockingmolecular/source defect. PreservedCys321attacker/C271Arelease-mutant/noUV/proteinasepeptideremnant, primaryfractionfates, 3PNKprocessing beforeactivatedlinker/separate32Plabel, RT/circle/BamHI/PCR25 andQC/loadingstockallocations. Correct2013N5versus2010N3+2boundary.",
+   "deferred": [
+    "Sugimoto2012/citedexpressionconstruct/historicalreagentwholeorders andotherlinkedchemistry originals ordinaryunread, notdeclaredabsent.",
+    "Eightdataworkbooks andTruSeq/bisulfitevalidationrecipes outside selectedscope; noirrelevancefinding or absenceinference."
+   ],
+   "oligo_scraper": "Coordinatorreports mandatorydefiningbundle/predecessorSI scans inowner note; peerverifiedexactselectedoriginalbarcodeparagraphs andactualfigures, nozeroscraperabsenceinference."
+  },
+  {
+   "round": "2026-12-03-notes-holds",
+   "reviewer": "protocol-curation-pass",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Selected BamHI molecular geometry and discrepancy in author-deposited sample metadata.",
+   "locations": "Defining miCLIP Methods JATS 158; deposited GSM1084150 library/extraction metadata; NEB BamHI recognition/cut site.",
+   "findings": "Inferred local cDNA recognition duplex and linear ends render in two typed selected reactions. Depositor conflicts on urea and includes a generic TruSeq entry alongside custom construction; defining recipe controls.",
+   "deferred": [
+    "Exact study linker, whole N5 RT and cut primers, size bin and indexed products, and run metadata. Sugimoto 2012 is a direct non-tRNA analysis delegate and related prior NSUN2 iCLIP method."
+   ],
+   "oligo_scraper": "Cached defining protocol bundle rescanned. Applied fixed sequence is derived from the explicitly named BamHI site; no workbook validation oligo was substituted.",
+   "verification": "14 protocol checks, private render, sequence gate and pairing lint passed."
+  },
+  {
+   "round": "post-4880",
+   "reviewer": "checkpoint_4880_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
+   "findings": "The cited iCLIP method distinguishes cDNA truncation-start and deletion-based evidence. This supports the distinction in analytical provenance, while the defining miCLIP article governs its positional assignment and library chemistry.",
+   "deferred": [
+    "Resolve study-specific linker/RT/PCR orders and read-cycle settings from their own chemistry originals."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5200",
+   "reviewer": "bounded-source-review-5200",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
+   "findings": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream.",
+   "deferred": [
+    "Verify the 2013 source RT primer order, exact end introduction and geometry through opening and PCR."
+   ],
+   "verification": "all 14 checks passed; private build passes; visible sequence passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5460",
+   "reviewer": "bounded-source-review-5460",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Published Experimental Procedures, Bioinformatics Analyses",
+   "findings": "The paper uses barcodes for duplicate handling, removes adapters and barcodes before alignment and derives tRNA stop positions computationally. This identifies the source read interpretation without resolving the RT-primer order or physical landing.",
+   "deferred": [
+    "2013 study RT oligo order, BamHI-parent geometry, occupied loading primers and cycle mask."
+   ],
+   "verification": "all 14 checks passed; visible sequence passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "15400",
+   "reviewer": "checkpoint_15400_source_reader",
+   "date": "2026-12-10",
+   "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+   "documents": 3,
+   "scope": "Native HEK293 RNA library after isolated RNA recovery and the selected fixed-length archive read.",
+   "locations": "Published mmc9 Supplementary Experimental Procedures lines 604–611 and 672–677. Original GEO GSM1084150 title, library construction, instrument and accession relation. NCBI SRX242690 full XML, SRR747665 Run/Statistics/Read.",
+   "findings": "Use a typed reverse-transcription step and preserve the same five-base molecule-identifier interval from first-strand cDNA through conditional circle opening and into the amplified strand. Identify the fixed single 50-base Read 1 at SRR747665 and expose barcode handling and mapped tRNA stops before the workflow.",
+   "deferred": [
+    "2013 native primer orders, exact barcode placement, cDNA binding and instrument mask remain open. The older fixed-handle representation is explicitly conditional. No reads sampled."
+   ],
+   "verification": "14 native checks, direct build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 34 source and inventory findings."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of the version_boundary and chemical_scope graph holds for the selected HEK293 25-cycle miCLIP page.",
+   "locations": "mmc9 miCLIP Methods text lines 594-611 and Figure S1 legend 720-724; main text line 86 and Figure 1; König 2010 Supplementary Methods (MOESM21) proteinase K/urea recovery (lines 2091-2098) and PCR primer mix (lines 2159-2165); GEO GSM1084150 extraction fields.",
+   "findings": "mmc9 explicitly delegates miCLIP to König 2010 with a five-random barcode, supporting the labelled handle inference. The trapped Cys321-cytosine class is modelled qualitatively. The 3.5 M (mmc9) versus 7 M (GEO) urea conflict is declared as a SourceDiscrepancy; the cited iCLIP uses a 7 M stock. PCR primer orders are not printed; recorded as a step-specific exception. Holds covered; reviewed scope declared for all inputs; graph publishable; marker added.",
+   "deferred": [
+    "Study linker, RT, cut-oligo and PCR orders; native PCR contacts; H/M/L bin identity and GA2 cycle mask. No reads sampled."
+   ],
+   "verification": "15 native checks, page build, documented-page checks replicated, ends gate, pairing lint 0, PCR primer audit explicit exception, source-oligo guard 0 failed, protocol audit 0 graph findings.",
+   "oligo_scraper": "Existing bundle scan reused; no study-specific linker/RT/PCR orders in the 2013 article, mmc9 or data workbooks."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Cited2010publishedsupplementcheckedonlyatbarcodeboundary. Sugimoto2012, sourceexpressionconstruct/historicalreagents ordinaryunread; completeoriginal/linked-sourceaudit notperformed."
+ },
+ "missing_claims": [],
+ "conclusion": "Sourcepositiveboundedprivatepartialgraph; selectedcriticalpeerclosed, nofullchemistryproof/two-passabsenceclaim.",
+ "independent_implementation_recheck": [
+  {
+   "round": "2026-10-30-ngs-expansion-40",
+   "reviewer": "dna_independent_round40",
+   "date": "2026-10-30",
+   "scope": "Same3originals/main86–90/158+Fig1p2;mmc9methods595–611/FigS1p11;actualpublishedKönig2010SI2098–2121 barcodecontext. No neworiginals.",
+   "findings": "Criticalsource/modelreviewclosed withoutmodelchanges; actual14focusedPASS; sourceguard0exact/0failed/3unassembled;chemistry23unresolved0contradictory. N5UMIversusN3+2sourceboundary/peptideremnant/actualfractionprovenance preserved. Narrowimplementationrecheck, notabsencepass2."
+  }
+ ]
 }

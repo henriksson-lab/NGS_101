@@ -219,6 +219,18 @@
         "Independent scoped review, relevant published Amini attachment and exact bulk PCR primer assignment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Bulk barcoded i5/i7 PCR primers only (queue row prose 'PCR geometry limitation').",
+      "locations": "Published PMC8604773 JATS STAR Methods line 167 (Bulk multi-CUT&Tag library amplification) and 171 (sequencing); published Table S1 mmc1.pdf.txt lines 47-105 (names, functions, sequences).",
+      "findings": "Methods name 'barcoded i5 and i7 primers' without sequences; Table S1 lists only loading oligos, Tn5MErev and custom/PhiX sequencing primers. All Table S1 A oligos begin with Nextera S5 and all B oligos with Nextera S7. Bulk PCR now uses PCRGeometry.exact with inferred standard Illumina Nextera S5xx (P5-i5-S5) and N7xx (P7-i7-S7) primers (2026-12-20 standard-vendor rule); per-sample index pairs remain unreported. Reaction conditions moved from labels to CONDITION inputs (loading, binding, gap fill, PCR cycling). TABLE_S1 provenance now cites published mmc1.",
+      "documents": 2,
+      "deferred": [
+        "Amini et al. 2014 predecessor (adapter design) not read in this pass"
+      ]
     }
   ],
   "checkpoint_3440": {

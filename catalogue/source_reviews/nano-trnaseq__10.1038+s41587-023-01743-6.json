@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "ambion_am7119_stock_sheet",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/sp_7119.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "source_version": "Ambion 4382145B dated 6/5/2008, two pages, MD5 0b90357bc8395c4a9bc019a1766e4878, archived as ambion_AM7119_4382145B_2008.pdf.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Manufacturer stock sheet p. 1 product description and specification; defining paper tRNA deacylation and Basecalling and mapping tRNA reads; Supplementary Table 27 Templates and Strategy columns.",
+        "finding": "The published SKU AM7119 identifies an Ambion preparation of brewer’s yeast tRNA even though the paper separately names Sigma-Aldrich as the supplier. The selected graph identifies the input by SKU and records the attribution discrepancy. The paper reports Guppy 3.6.1 high-accuracy basecalling. Supplementary Table 27 gives no run identified as total commercial AM7119. Sample-level settings and first/last calls remain open. No raw records were sampled."
+      }
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10791586.1/PMC10791586.1.xml",
@@ -46,6 +61,37 @@
       "pass_2": null
     },
     {
+      "id": "bailey_2022_native_rrna_ont_rna002_orders",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC9045821/elife-76562-supp1.xlsx",
+      "source_version": "Bailey et al. eLife 11:e76562 original published Supplementary file 1, BioStudies S-EPMC9045821, MD5 b3e0d2823866e2d27f479a3b77c41609",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Independent historical SQK-RNA002 comparison for the RTA-side arm in an endogenous yeast RNA assay. The target splints serve different endogenous RNA substrates.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Published Supplementary file 1E, Table E, rows 3–5; published eLife.76562 Methods, Sequencing library preparation, endogenous 18S and 25S sample scope.",
+        "finding": "The workbook labels a 5′-phosphorylated row as sequencing adapter, and the Methods identify its duplex as a custom replacement for the supplied RTA used upstream of RMX. This row exactly matches the complete order of nano-tRNAseq RTA A in its original Table S25 and the custom RTA oligo A in the ONT RNA002 sequence-specific guide DSS_9081_v2_revT_25May2022, Custom-ordered Reverse Transcription Adapter sequence. The splints are rRNA-specific. The agreement independently supports the RTA arm at the inferred post-RT junction and leaves the RMX donor sequence, companion arm and motor geometry unassigned."
+      }
+    },
+    {
+      "id": "author_ep4345167a1_native_rmx",
+      "role": "linked_material",
+      "discovered_from": "source_0",
+      "locator": "https://data.epo.org/publication-server/rest/v1.2/patents/EP4345167NWA1/document.pdf",
+      "source_version": "Official EPO EP4345167A1, application EP22382917.7, published 2024-04-03, MD5 51ecc7f4ae692e36a12e51e0b405dbfe, archived as EP4345167A1-nano-trnaseq-2024-04-03.pdf.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The defining publication names this author application under Competing Interests. The native yeast example independently links the same RTA A/B to the same local RMX role.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Table 1 SEQ ID 6; [0068], [0076]–[0078], [0120]–[0121]; original Fig. 2C step 4, printed page 63, visually inspected.",
+        "finding": "The opposite arm contains a region that hybridizes to the first DNA adapter. Figure 2C places it over the exposed distal end of RTA A in the native yeast preparation. The last ten bases identified in [0068] still occur in the selected Table S25 RTA A and lie outside its computed 20-base RTA B stem. Their reverse complement supports an inferred local RMX contact. The complete RMX strand orders and end modifications, RNA-containing motor-bearing physical 3′ end and pore-entry register remain open. No alternate substrate or barcoded variant inherited."
+      }
+    },
+    {
       "id": "author_minknow_configuration_readme",
       "role": "linked_material",
       "locator": "https://github.com/novoalab/Nano-tRNAseq/tree/main/conf",
@@ -65,9 +111,111 @@
         "locations": "Author Novoalab/Nano-tRNAseq conf directory, README for default/custom read capture",
         "finding": "The author configuration scope is MinKNOW signal selection, separate from physical ligation or solution separation. Main branch content is a moving reference with no exact archival configuration assigned."
       }
+    },
+    {
+      "id": "ont_rna002_historical_revr_original",
+      "role": "linked_material",
+      "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "source_version": "Oxford Nanopore SQK-RNA002 DRS_9080_v2_revR_14Aug2019, 24-page NCI institutional copy, PDF title matches exact revision; 2022 Preview export; MD5 7d014e60d1eae61f6b0c194faf91bfc0, archived as ont_DRS_9080_v2_revR_14Aug2019_nci.pdf.",
+      "reason": "Historical original for the named kit; the paper does not identify a protocol revision. Physical direction and stock roles are the applicable evidence here.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original PDF pp. 1–3, Overview workflow illustration, translocation and basecalling note and kit materials diagram. Text-layer font encoding is irregular; visually checked the rendered PDF.",
+        "finding": "The manual distinguishes physical RNA translocation 3′→5′ from basecalled display 5′→3′. It identifies post-RT RNA adapter addition and names RMX in the stock diagram. This scope does not resolve the RMX donor order, exact contact and occupied pore-entry register or the specific study revision."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ont_rna002_2018_stock_sheet_zh",
+      "role": "vendor",
+      "locator": "https://nanopore.yilimart.com/static/images/msds/Chinese%20MSDS%20-%20SQK-RNA002.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "ont_SQK-RNA002_SDS_2018-10-18_zh.pdf",
+      "source_version": "Oxford Nanopore Technologies Chinese edition of SQK-RNA002 Direct RNA Sequencing Kit safety sheet, cover dated 18 October 2018, 9 pages, 493004 bytes, MD5 d0d0e418d1e48011175a665defa9a351.",
+      "inspection_scope": "Manufacturer cover and composition notes in section 3. Distinct listed components include 45 µL RNA sequencing adapter, RT adapter, wash, elution and running buffers. The indexed official English edition agrees on these inventory items. Its exact CDN URL currently returns HTTP 404. The accessible manufacturer translation establishes the kit inventory and leaves strand orders, study lot and motor-contact details open."
+    },
+    {
+      "id": "neb_sun_induro_rna002_topology",
+      "role": "other",
+      "locator": "https://www.neb.com/en-us/-/media/posters/document/induro-a-novel-reverse-transcriptase-for-nanopore-direct-rna-sequencing.pdf?hash=DCB2F796C9C740875D19635AEA70F124&rev=a288b7b9fa9b406c8a679f2f2338f408&sc_lang=en-us",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Luo Sun et al., NEB, Induro, a Novel Reverse Transcriptase for Nanopore Direct RNA Sequencing with Significantly Improved RNA 5′ Coverage. One page, PDF metadata creation 2020 and modification 2022, MD5 da3990ad3285426433d796d353f196db, archived as neb_sun_induro_rna002_fig1.pdf.",
+      "reason": "Vendor-produced primary comparator for the same RNA002 stock geometry. The poly(A)-enriched mouse RNA, reverse transcriptases and exact occupied preparation differ from native yeast tRNA.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original Figure 1 Methods diagram, Final Library and caption, visually verified from the downloaded original.",
+        "finding": "The RNA-linked strand continues from poly(A) through RTA into distal RMX. A shorter opposing arm is illustrated on the RNA002 stock. The diagram does not disclose either strand order, native tRNA overlap bases or how the pore contacts the loaded yeast substrate."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_prjeb55684_native_yeast",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB55684&result=read_run&fields=run_accession,experiment_accession,sample_accession,experiment_title,library_name,instrument_model,run_alias,fastq_ftp,submitted_ftp,submitted_format&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published Data Availability and published Table S27",
+      "inspection_scope": "Official ENA report library names, sample IDs, instrument and file-format fields. Compared to official published Tables S7 and S27.",
+      "finding": "Supplementary Table 7 assigns a 2-second adapter maximum and a 1-second strand minimum to custom processing for cultured yeast runs 7 and 11. Table 27 maps these custom records to ERS13428226 and ERS13428230. ENA names the matching MinION runs ERR10224971 and ERR10224975 and reports Oxford Nanopore native tar.gz submissions with no separately listed archive FASTQ. Those cultured extracts are comparisons for the pictured commercial AM7119 yeast tRNA input. The deposited settings do not assign its acquisition, the complete RMX oligos, or their junction and first translocated bases."
+    },
+    {
+      "id": "pinned_author_yeast_padded_reference",
+      "role": "linked_material",
+      "discovered_from": "Defining paper Code Availability and Methods.",
+      "locator": "https://raw.githubusercontent.com/novoalab/Nano-tRNAseq/38b68e30fb66c108fb8602b0bb1bb55f95711c62/ref/yeast.tRNA.ext.fa",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Authors’ original repository submission, commit 38b68e30fb66c108fb8602b0bb1bb55f95711c62, 15 June 2022. MD5 fbb3de957c691b1650b27032c1c5e2a6.",
+      "inspection_scope": "All 46 FASTA entries. Compared the 42 tRNA reference flanks to the sugar-typed native padding orders in Table S25.",
+      "finding": "The 42 tRNA references carry the complete 24-base 5′ padding and the 30-base RNA-only part of 3′ padding. The three DNA adenosines, RTA and RMX are outside the alignment interval. This reference does not measure actual basecall ends."
+    },
+    {
+      "id": "pinned_author_short_read_capture",
+      "role": "linked_material",
+      "discovered_from": "Defining paper Code Availability and Methods.",
+      "locator": "https://raw.githubusercontent.com/novoalab/Nano-tRNAseq/38b68e30fb66c108fb8602b0bb1bb55f95711c62/conf/package/sequencing/sequencing_MIN106_RNA_short.toml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Authors’ original repository submission, commit 38b68e30fb66c108fb8602b0bb1bb55f95711c62, 15 June 2022. MD5 433465ffd03b9acd5f4f10df2be1ab99.",
+      "inspection_scope": "MinKNOW protocol metadata and channel state adapter and strand classification expressions, compared to Table S7.",
+      "finding": "The pinned custom RNA002 config classifies adapter duration below 2 s and strand duration above 1 s. The thresholds correspond to Table S7 cultured wild-type custom runs 7 and 11. No execution log assigns this file to commercial AM7119."
+    },
+    {
+      "id": "ends_gate_published_oligo_ends",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nano-trnaseq__10.1038+s41587-023-01743-6/EP4345167A1-nano-trnaseq-2024-04-03.pdf.txt",
+      "source_version": "EP4345167A1 (2024-04-03) with PMC10791586 Methods oligo table",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Oligo sequence listings at lines ~544 and ~1969 (RTA A, RTA B); paragraphs 0012-0015, 0049.",
+        "finding": "RTA A /5Phos/GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC is printed; the strand 3' end at RTA A is therefore known. No RMX donor order is printed. Sequencing-ends gate repaired by moving the RMX donor continuation out of the drawn bases into a labelled 3' extension; RMX bases remain unassigned."
+      }
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-20-nanotrna-rna002-stock-orientation",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous yeast RNA002 analytical library. The pictured commercial tRNA and the independently archived cultured wild-type BY4741 runs retain separate sample custody.",
+      "locations": "Defining paper Methods tRNA deacylation and Nano-tRNAseq (JATS 200–206), Fig. 1b; ONT DRS_9080_v2_revR_14Aug2019, original PDF pp. 1–3; NEB Sun et al., original product comparison poster Fig. 1.",
+      "oligo_scraper": "Reran on the protocol bundle. The distinct historical original guide and NEB schematic disclose no exact new oligo. No sequence orders transferred between substrates.",
+      "findings": "The ONT historical original requires keeping physical 3-prime to 5-prime passage distinct from the basecalled 5-prime to 3-prime display. The unrelated same-kit NEB diagram independently places the continuous RNA-connected RMX on the distal RTA end with an opposing arm; both original graphics were inspected. The visible route now follows the inferred covalent leader path. Table S7/S27 native cultured-run thresholds remain a comparison, and no commercial run was assigned from those records.",
+      "deferred": [
+        "Exact full RNA002 RMX donor and opposing arm, attachment chemistry and occupied register, native physical 3-prime end and first translocated bases. No new identified original returned an access failure. No reads were sampled."
+      ]
+    },
     {
       "round": "post-7700",
       "reviewer": "checkpoint_7700_source_reader",
@@ -166,6 +314,93 @@
       ],
       "scope": "Bounded native analytical route and local fallback review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Already reviewed published Methods, Fig. 1b and original Table S25, plus the historical RNA002 source context.",
+      "findings": "The open route reaches the motor-bearing library at SpotON loading. The actual RNA template is identified for the end gate; the independently drawn protective cDNA cannot supply its physical boundaries.",
+      "deferred": [
+        "Exact historical native RNA002 RMX strand order, 3′ motor-bearing end and pore-entry geometry."
+      ]
+    },
+    {
+      "round": "2026-12-20-native-yeast-rmx-contact",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous commercial yeast tRNA input, local post-RT RNA002 motor-adapter handoff and readout.",
+      "locations": "EP4345167A1 Table 1, [0068], [0076]–[0078], [0120]–[0121] and Fig. 2C p. 63; published Nano-tRNAseq Fig. 1b and original supplemental Table S25 RTA A/B orders.",
+      "findings": "The published and author-application diagrams agree on linear native RNA with RMX joined at the distal RTA A end. The loaded product now carries the inferred opposing contact through the same retained assembly. The ten-base interval is computed from the exact exposed RTA A segment; it is not an independently ordered RMX oligo. The protective cDNA remains separate. No raw reads were sampled.",
+      "deferred": [
+        "Exact native RMX donor and opposing full strand orders, end modifications, motor attachment and where the RNA-containing strand enters the pore."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "nano-trnaseq-custom-archive-scope",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original analytical native yeast tRNA readout, selection of commercial input vs cultured comparisons. No raw read sampling.",
+      "locations": "Defining paper Methods line 202 and Data Availability; original published Supplementary Data Tables S7 and S27; ENA official PRJEB55684 run file report.",
+      "findings": "Supplementary Table 7 assigns a 2-second adapter maximum and a 1-second strand minimum to custom processing for cultured yeast runs 7 and 11. Table 27 maps these custom records to ERS13428226 and ERS13428230. ENA names the matching MinION runs ERR10224971 and ERR10224975 and reports Oxford Nanopore native tar.gz submissions with no separately listed archive FASTQ. Those cultured extracts are comparisons for the pictured commercial AM7119 yeast tRNA input. The deposited settings do not assign its acquisition, the complete RMX oligos, or their junction and first translocated bases.",
+      "deferred": [
+        "Obtain contemporary RNA002 RMX donor/companion orders or a documented match of the actual commercial preparation and end-preserving archived evidence."
+      ],
+      "verification": "Native test, source-review schema, read order, pairing, continuity and the unchanged terminal evidence hold checked."
+    },
+    {
+      "round": "2026-12-20-nanotrna-b100-rmx-stock-and-retained-pellet",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous commercial yeast AM7119, native RNA002 motor-adapter handoff and SpotON loading. No read sampling.",
+      "locations": "Defining Nano-tRNAseq PDF PMC10791586 Methods, Nanopore tRNA sequencing library preparation; newly archived ONT SQK-RNA002 18 October 2018 Chinese stock sheet cover and §3; manufacturer-indexed DRS_9080_v2_revU_14Aug2019, Priming and loading, compared with the recorded RevR reference.",
+      "findings": "The original kit sheet lists a 45 µL RNA sequencing-adapter stock separate from the RT adapter and wash, elution and running buffers. The defining paper specifies the prior water-eluting cleanup after protective RT and a distinct RNA wash and elution after motor ligation. The graph now carries the same RMX-bound material from capture through WSB washing and ELB release. The stated mixture totals 75 µL nominally. The guide's reference loading volume agrees with that total and leaves the measured study loading transfer unassigned. The exact stock orders, motor contact and physical 3′ end remain open.",
+      "oligo_scraper": "Reran on the cached originals and scoped new stock-sheet text. The new sheet supplies component roles only.",
+      "deferred": [
+        "Exact historical RMX donor/companion orders, occupied motor and pore-entry register, and an identified native commercial dataset. The English stock-sheet CDN URL currently returns 404. The matching manufacturer-authored Chinese edition was recovered and inspectable. No new required access-gated original."
+      ],
+      "verification": "27 native checks, four exact source oligos, source schema and scratch pairing/readout. No split flows or placeholder-only outputs. Existing unresolved terminal evidence hold preserved."
+    },
+    {
+      "round": "2026-12-20-nanotrna-pinned-reference-boundaries",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Commercial yeast RNA002 analytical library, published cultured-yeast comparisons, and the original author repository at an immutable submission commit.",
+      "locations": "Published Methods Aligning tRNA sequencing reads and Adjusting MinKNOW parameters; published Tables S7, S25 and S27; author submission ref/yeast.tRNA.ext.fa and conf/package/sequencing/sequencing_MIN106_RNA_short.toml.",
+      "oligo_scraper": "Checked the source bundle and verified sugar-specific padding orders against Table S25. Exact native RMX remains unassigned.",
+      "findings": "The open readout now identifies both ends of the computational alignment reference and distinguishes them from physical translocation boundaries. The pinned custom signal settings corroborate the two cultured-run rows. Code and reference assets were read; repository FASTQ and other raw files were not sampled.",
+      "deferred": [
+        "Exact commercial AM7119 run assignment, RMX orders and physical 3′ motor-bearing end or suitable end-preserving evidence."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose pass: leftover padding/RTA stock terminals and ligation-label conditions.",
+      "locations": "Lucas et al. 2023 Nat Biotechnol, PMC10791586 Methods, library preparation (padding annealing and ligation, RTA ligation, RMX ligation).",
+      "findings": "Both adapter stocks are printed oligos already modelled. The Methods give per-ligation ratios but no prepared stock amounts or remainder handling; terminal wording now states this. Ligation volumes/times moved from step labels into CONDITION inputs.",
+      "deferred": [
+        "Prepared padding/RTA stock amounts and remainder handling (not stated in the Methods)."
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The RTA A tail and RTA B 5′ arm carry notes identifying them as the RMX ligation contact and probable tether site (class d). Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "linked_information": {
@@ -174,13 +409,13 @@
     "pass_2": null,
     "notes": "Directly linked source/vendor targets ordinary unread outside selected capped scope; no accepted absence claim.",
     "deferred_targets": [
-      "Full occupied RNA/RTA/RMX/cDNA/motor molecules and read geometry; in-houseRnl2 production and historicalRNA002 vendor originals ordinary unread.",
+      "Full occupied RNA/RTA/RMX/cDNA/motor molecules and read geometry remain open beyond the native local RTA A–RMX contact. No original assigning the complete study RMX stock has been identified.",
       "Actual computational threshold configuration versus differing main250/ED4caption300 descriptions; preserveboth without silently choosing physical size cutoff.",
       "Excludedall-RNA/polyA/DNA-onlystrategies, IVTgeneconstructs and later native-tRNA predecessor92 not inherited."
     ]
   },
   "missing_claims": [],
-  "conclusion": "Capped source-positive selected preparation only; full molecules/reactions/readout and directly linked depth-one follow-up remain unassembled. No accepted absence/pass2.",
+  "conclusion": "The selected linear yeast library carries the inferred local opposing RMX contact from ligation through loading. The RNA-containing strand’s motor-bearing physical 3′ end and pore-entry register remain unresolved. No accepted absence claim. The pinned alignment reference and MinKNOW settings determine the analysis intervals and support the cultured comparator signal settings. They do not determine the physical RMX end or the actual commercial-run configuration.",
   "independent_implementation_recheck": {
     "reviewer": "independent_round39_nano",
     "date": "2026-10-30",

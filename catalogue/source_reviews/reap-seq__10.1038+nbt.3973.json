@@ -80,9 +80,40 @@
       "relevance": "relevant",
       "source_version": "GSE100501 family SOFT and original SRX2958327 experiment XML",
       "inspection_scope": "GEO sample titles and characteristics for GSM2685238 and GSM2685243; SRA run SRR5758365 platform and Run Statistics. The mRNA run on HiSeq 2500 has one fixed 98-base deposited block."
+    },
+    {
+      "id": "version_of_record_nature",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_published.pdf",
+      "original": "https://www.nature.com/articles/nbt.3973.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Biotechnology 35:936-939 (2017) version of record, 21-page PDF incl. Online Methods; downloaded 2026-12-20 via institutional access",
+      "inspection_scope": "Main text lines 30-60; Online Methods Antibody DNA barcode conjugations 1043-1062, REAP-seq assay 1181-1234, blocking-buffer experiment 1340-1355 (Table 8 use).",
+      "pass_1": {
+        "reviewer": "disabled-hold-review-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Online Methods 1043-1062, 1181-1234; MOESM5 Supplementary Discussion 1-34, Figs. 2-3, Tables 6-8 (3521-3760); CG00026 Rev B Step 2 (950-975), Step 4 (2814-2840), Step 5 (3655-3705)",
+        "finding": "Label poly(dA) binds bead poly(dT) (earlier poly(dT)-label discrepancy withdrawn). GEM: bead oligo-dT primes label; RT extends through Ab barcode and Nextera arm; ~155 bp product, ~114 nt free bead oligo, 65-66 nt free label. Table 8 gives bead-mimic order P7-barcode-TruSeq Read 2-UMI-dT. Protein PCR KAPA HiFi, three primers 0.3 uM, 18 cycles. RNA branch unmodified v1. Published discrepancies: Table 6 P7 orientation vs Table 8; 30 bp oligo-dT vs Table 7 25 bp."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "disabled-hold-review-2026-12-20",
+      "reviewer": "disabled-hold-review-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph source items gem_initial_copying and rna_library_finish.",
+      "locations": "Version-of-record Online Methods; MOESM5 Supplementary Discussion, Figs. 2-3, Tables 6-8; CG00026 Rev B Steps 2, 4, 5.",
+      "oligo_scraper": "Bundle scraper hits for Tables 6-8 verified in MOESM5 text; selftest pins Table 8 P7/Read 2 order and VOR poly(dA) wording.",
+      "findings": "GEM copying modelled as bead-primer extension through the label; v1 RNA library modelled in standard order with standard Illumina primers (2026-12-20 vendor-chemistry rule) and v1 recommended cycles; P7 modelled in priming orientation with SourceDiscrepancy; oligo-dT length SourceDiscrepancy.",
+      "deferred": [
+        "Label 3' extension across the bead oligo not stated; v1 adaptor, cDNA primer mix and SI-PCR oligo sequences not printed by vendor; study RNA sample index and RNA run mask not reported (placeholders, no absence claim)."
+      ],
+      "verification": "17 native checks, protocol audit 0 findings, lint 0, PCR audit 2 explicit exceptions + 1 assigned, ends gate passes, presentation flow score 0, require_publishable passes."
+    },
     {
       "round": "7860",
       "reviewer": "bounded-read-check-7860",
@@ -258,14 +289,11 @@
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Discussion/Fig3 explicitly cites Zheng2017 and standard 10x v1 RNA processing. Original/revision check and rest of supplements deferred. No absence determination."
+    "notes": "Discussion/Fig3 explicitly cites Zheng2017 and standard 10x v1 RNA processing. Original/revision check and rest of supplements deferred. No absence determination. 2026-12-20: version of record and Table 8 read; cited Zheng2017 and CG00026 Rev B already read."
   },
   "missing_claims": [],
   "pending_sources": [
-    "Exact GEM strand geometries and study-specific RNA finishing details beyond the verified published Online Methods handoff",
-    "Remainder MOESM5 including Table1 and Table8",
-    "MOESM6 inspection",
-    "Exact study reagent revision beyond the checked published 10x v1 user guide comparator"
+    "Second independent pass for any future missing-information claim (none asserted)."
   ],
   "publication_review_2026_10_30": {
     "result": "blocked_required_coverage",

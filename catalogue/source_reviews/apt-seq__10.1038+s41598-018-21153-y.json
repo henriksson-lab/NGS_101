@@ -151,6 +151,18 @@
       ],
       "verification": "12 native checks passed, direct private build, structured readout ahead of 4 open reactions, 2 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran and eligible pointers were checked against the exact published Methods and Tables 1–2. No new exact oligo used."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Holds native_joint_library_occupancy and native_miseq_acquisition.",
+      "locations": "Published Methods line 99 (joint PCR, aptamer primers carrying GTCTCGTGGGCTCGG, MiSeq v3 paired-end); SI Tables 1-2 (as transcribed in the model).",
+      "findings": "Computed: the aptamer amplicon carries only the 15-nt Nextera s7 tract (from the aptamer primer) followed by the aptamer flank, not the 19-nt mosaic end. The standard Nextera Read 2 primer (s7+ME) therefore has a 3' mismatch on the aptamer class (the Index 1 primer keeps only a 15-nt 3' s7 match), so the standard Drop-seq read layout cannot explain how aptamer identities were acquired (custom primer spike, or long Read 1 through barcode/UMI/dT30 into the aptamer). Run cycles and read primers are unreported and the data are available only on request. Hold native_miseq_acquisition stays; native_joint_library_occupancy not remodelled in this pass.",
+      "deferred": [
+        "Study read primers and cycle mask for the aptamer class (authors' data on request); no public run identified."
+      ]
     }
   ],
   "linked_information": {

@@ -1,335 +1,355 @@
 {
-  "dir": "ice-seq__10.1101+gr.162537.113",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_PMC3941116.xml.txt",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published version of record",
-      "pass_1": {
-        "reviewer": "bounded-source-model-review",
-        "date": "2026-12-04",
-        "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160–162.",
-        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
-      },
-      "pass_2": {
-        "reviewer": "independent checkpoint 8520 source review",
-        "date": "2026-12-06",
-        "locations": "Published PMC3941116 ICE-seq Methods, JATS 160–162.",
-        "finding": "The selected analytical cDNA workflow explicitly identifies the Illumina PE Sample Prep v3.6 predecessor and a Genome Analyzer II paired-end endpoint."
-      }
-    },
-    {
-      "id": "si",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_supp_supp_gr.162537.113_SI_ICE-Seq.docx.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3941116.1/supp_supp_gr.162537.113_SI_ICE-Seq.docx",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published original Supplementary Methods",
-      "pass_1": {
-        "reviewer": "bounded-source-model-review",
-        "date": "2026-12-04",
-        "locations": "ICE-seq library preparation and run, converted lines 16–19.",
-        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
-      },
-      "pass_2": {
-        "reviewer": "independent checkpoint 8520 source review",
-        "date": "2026-12-06",
-        "locations": "Published Supplemental Methods, converted lines 16–19.",
-        "finding": "The study gives two physical size selections separated by local amplification. In the native untreated library, the two acquired mates were 75 bases. Shorter reported lanes were subsequently trimmed."
-      }
-    },
-    {
-      "id": "pe36",
-      "role": "vendor",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/source_pdf_d7d744c400e32dd3acec.pdf.txt",
-      "original": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Illumina RNA-Seq PE Sample Prep v3.6, effective October 24 2008",
-      "pass_1": {
-        "reviewer": "bounded-source-model-review",
-        "date": "2026-12-04",
-        "locations": "Steps 8–10 (gel purification, PCR and final gel purification).",
-        "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
-      },
-      "pass_2": {
-        "reviewer": "independent checkpoint 8520 source review",
-        "date": "2026-12-06",
-        "locations": "Illumina v3.6, printed version page and PCR/gel procedure, extracted lines 315–395.",
-        "finding": "The predecessor names PCR Primer 1.0 and PCR Primer 2.0 and describes separate pre-PCR and post-PCR gel recoveries. The inspected sections do not give complete ordered oligos."
-      }
-    },
-    {
-      "id": "dra000478_ice_submission",
-      "role": "linked_material",
-      "locator": "https://www.ebi.ac.uk/ena/browser/view/DRA000478",
-      "source_version": "Published DDBJ submission DRA000478, linked mirror browser; exact run unassigned",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "The archive mirror did not return a usable study or run metadata page in this pass.",
-      "inspection_scope": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory. Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record."
-    },
-    {
-      "id": "drr001622_original",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR001622&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "NCBI original XML, SRA submission DRA000478",
-      "pass_1": {
-        "reviewer": "checkpoint_15160",
-        "date": "2026-12-10",
-        "locations": "SUBMISSION, EXPERIMENT PLATFORM and RUN Statistics/Read",
-        "finding": "Human ICESeq CE− identifies the selected untreated library. ORIGINAL instrument metadata record Genome Analyzer IIx and two fixed 76-base mates for 14,461,709 spots."
-      },
-      "pass_2": null,
-      "discovered_from": "main"
-    },
-    {
-      "id": "official_legacy_pe_orders",
-      "role": "vendor",
-      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Illumina Adapter Sequences Doc. 1000000002694 v22, obsolete Oligonucleotide Sequences for Paired End DNA.",
-      "inspection_scope": "Table lines 7–27, PE adapter strand orders, Library PCR 1.0/2.0 and PE Read 1/2 orders. This identifies the named reference class and leaves study stock-sealing and occupancy open."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "bounded-source-model-review",
-      "date": "2026-12-04",
-      "locations": "Defining paper and supplement compared with the cited Illumina v3.6 procedure.",
-      "finding": "Exact reagent-ordering source and kit-specific primer geometry remain open."
-    }
+ "dir": "ice-seq__10.1101+gr.162537.113",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_PMC3941116.xml.txt",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published version of record",
+   "pass_1": {
+    "reviewer": "bounded-source-model-review",
+    "date": "2026-12-04",
+    "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160–162.",
+    "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+   },
+   "pass_2": {
+    "reviewer": "independent checkpoint 8520 source review",
+    "date": "2026-12-06",
+    "locations": "Published PMC3941116 ICE-seq Methods, JATS 160–162.",
+    "finding": "The selected analytical cDNA workflow explicitly identifies the Illumina PE Sample Prep v3.6 predecessor and a Genome Analyzer II paired-end endpoint."
+   }
   },
-  "missing_claims": [],
-  "open_questions": [
-    "Exact library primer/adaptor sequences, end geometry and final read placement."
-  ],
-  "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
-  "bounded_checks": [
-    {
-      "round": "first-reading-15160",
-      "reviewer": "checkpoint_15160",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Native human brain untreated paired library",
-      "locations": "Sakurai et al. Supplemental Methods, Read mapping and data processing; SRA DRR001622 original XML under DRA000478.",
-      "findings": "Report both stored 76-base mates and the source 75-base read statement. Make the regional conditional legacy PE diagram and both mapped mate purposes visible in the first view.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
-      "deferred": [
-        "Actual mixture and occupied adapter or loaded primer contacts, exact cycle mask and run-to-lane relation remain open. No reads sampled."
-      ],
-      "verification": "Native suite, preview and visible-sequence and pairing audit. Two assembly/source items remain."
-    },
-    {
-      "round": "post-7620",
-      "reviewer": "checkpoint_7620_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native cDNA two gel recoveries and historical paired-end kit",
-      "locations": "Sakurai et al. published PMC3941116 Library Preparation line 162",
-      "findings": "Confirmed two bounded 300-bp gel workups bracket the separate amplification. The graph already follows the actual gel-selected precursor and endpoint.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact Illumina RNA-seq PE Sample Prep v3.6 original and occupied adapter/primer geometry remain open."
-      ],
-      "verification": "Cached and empty-source focused tests and builds."
-    },
-    {
-      "round": "post-7320",
-      "reviewer": "checkpoint_7320_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native human transcriptome legacy adapter stock and acquisition geometry",
-      "locations": "Sakurai et al. published gr.162537.113 VOR Methods ICE-seq; published Supplemental Methods, line 16 cDNA/PE mix and line 19 acquisition",
-      "findings": "Clarify the known PE adaptor stock and historical PCR primer names separately from the study 75-base paired read recipe and unresolved actual primer occupation.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Original Illumina PE Sample Prep v3.6 revision and occupied native library and read contacts."
-      ],
-      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
-    },
-    {
-      "round": "post-6820",
-      "reviewer": "checkpoint_6820_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Untreated human brain library acquisition",
-      "locations": "Published PMC3941116 ICE-seq Methods line 162, Supplemental sequence analysis line 19 and cited Illumina PE Sample Prep v3.6",
-      "findings": "Record the 11 untreated lanes and distinguish the paired 75-nt acquisition from later 65- and 60-nt trimming.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact occupied stock oligos and indexed library geometry remain open."
-      ],
-      "verification": "4 scoped checks and built preview."
-    },
-    {
-      "round": "post-6720",
-      "reviewer": "checkpoint_6720_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native human library size and quality confirmation",
-      "locations": "Published PMC3941116 Methods JATS line 162 and supplied Supplementary Methods",
-      "findings": "Carry the already defined conditional library state through the independent assayed Bioanalyzer aliquot. The report remains a distinct value used by the retained library branch.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact native adapter and primer assembly and study-specific instrument contacts remain open."
-      ],
-      "verification": "4 scoped checks and built preview."
-    },
-    {
-      "round": "post-6600",
-      "reviewer": "checkpoint_6600_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Selected native human library to Genome Analyzer II",
-      "locations": "Published PMC3941116 Methods JATS line 162",
-      "findings": "Make the named acquisition instrument an explicit condition downstream of the measured size and quality report.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact adapter assembly and physical instrument primer contacts remain open."
-      ],
-      "verification": "4 scoped checks, private preview and pairing."
-    },
-    {
-      "round": "post-6560",
-      "reviewer": "checkpoint_6560_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "DNA 1000 size and quality confirmation before paired-end run",
-      "locations": "Published-associated PMC3941116 Methods JATS line 162 and SI DOCX lines 16–19",
-      "findings": "Expose the Bioanalyzer measurement and record its size-and-quality confirmation on the retained acquisition path.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "No invented minimum trace or selection threshold. Native primer geometry remains open."
-      ],
-      "verification": "Local suite, graph, rendered view and pairing checks"
-    },
-    {
-      "round": "2026-12-04-ice-gel-handoff",
-      "reviewer": "bounded-source-model-review",
-      "date": "2026-12-04",
-      "documents": 3,
-      "scope": "Conventional human-brain CE− reference library downstream of adapter ligation.",
-      "locations": "Published Methods and Fig. 1B; paper Supplementary Methods; vendor v3.6 steps 8–10.",
-      "findings": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles.",
-      "deferred": [
-        "Exact oligo identities and placements, whole-library geometry and remaining upstream chemistry."
-      ],
-      "oligo_scraper": "Ran on external source bundle. No targeted-validation assay primer used for the sequencing library.",
-      "verification": "4 focused tests, private build, pairing lint, docs and scope review."
-    },
-    {
-      "round": "post-3100",
-      "reviewer": "checkpoint_3100_source_reader",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Human-brain ICE-seq acquisition and local legacy PE sequencing-primer reference.",
-      "locations": "Published PMC3941116 PDF text lines 192–197 and 1515–1532; Illumina Adapter Sequences #1000000002694 v22, legacy PE DNA adapter, PCR primer and Read 1/Read 2 primer rows.",
-      "findings": "The recovered 300-bp library feeds the stated Genome Analyzer II 2×75 nt acquisition. Both legacy PE read primers land at opposite ends of the inferred reference amplicon.",
-      "deferred": [
-        "Exact historical adapter stock and acquisition contacts for the physical study library; complete original scope and assembly."
-      ],
-      "oligo_scraper": "Cached defining bundle scraped. Legacy PE orders checked in the vendor table.",
-      "verification": "4 protocol checks, explicit acquisition and two full read-primer contacts, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
-    },
-    {
-      "round": "post-5320",
-      "reviewer": "bounded-source-review-5320",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Sakurai et al. Data access, original issue PDF p. 12; linked archive lookup",
-      "findings": "The paper identifies DRA000478 as the overall sequencing submission. The attempted archive browser did not return selected sample/run metadata that could verify the cycle or treatment-to-run correspondence.",
-      "deferred": [
-        "Identify individual native brain control and treated runs within DRA000478 without assigning cycle fields from a different sample."
-      ],
-      "verification": "all 4 checks passed; visible sequence passes; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "2026-12-06-source-curation-5580",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 1,
-      "locations": "Sakurai et al. defining published PMC3941116 JATS Methods and Data access lines 156–172; DDBJ DRA000478 original submission landing checked.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "The exact study-level accession is stated. The targeted validation primers are physically separate from the preparative ICE-seq readout. The DDBJ accession did not expose a run table in the current route.",
-      "deferred": [
-        "Sample-specific historical sequencing layout and assigned primer stock across ICE conditions."
-      ],
-      "verification": "4 checks passed. Source review schema validated."
-    },
-    {
-      "round": "7980",
-      "reviewer": "audit_7980_native_library_blockers",
-      "date": "2026-12-06",
-      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
-      "documents": 2,
-      "locations": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory",
-      "findings": "Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record.",
-      "deferred": [
-        "Unresolved sample-to-run assignment, final library contacts and delegated preparation matter. No reads were obtained or analyzed."
-      ]
-    },
-    {
-      "round": "post-12120",
-      "reviewer": "checkpoint_12120_b",
-      "date": "2026-12-07",
-      "documents": 2,
-      "scope": "Source 20-cycle PE PCR and transition into the second gel",
-      "locations": "Sakurai et al. published Supplementary Methods, Preparation of cDNA for RNA-seq, extracted line 16; Illumina v3.6 Sections 8–9, printed p. 4",
-      "findings": "The two sources name the PE primers but provide different amplification conditions. The study supplement specifies recovery into the dilute EB eluate, concentration and the second gel as separate actions. The graph now tracks the physical recovery and concentration distinctly. The identified v3.6 original names the PE oligo mix and PCR Primer 1.0/2.0 without printing ordered oligos in those sections.",
-      "deferred": [
-        "Exact historical adapter oligos, occupied reciprocal and read-primer sites remain open."
-      ],
-      "verification": "Focused private tests and build, pairing lint and source guard.",
-      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
-    },
-    {
-      "round": "16460",
-      "reviewer": "checkpoint_16460_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Ordinary untreated human brain cDNA, its selected PE reference contact and archival comparison.",
-      "locations": "Published ICE Supplementary Methods, Preparation of cDNA for RNA-seq and sequencing; original Illumina PE RNA-Seq v3.6 §§4–7; official Illumina obsolete PE DNA order table Doc 1000000002694 v22, PE adapters, PCR 1.0/2.0 and Read 1/2 primers.",
-      "findings": "Checks the named reference PE adapter 3′ dT against the actual modeled recovered cDNA 3′ dA, retaining the conditional sealed-strand view. The open structured readout gives the 75-base published mates and separately identifies the matching 76-base deposited fields.",
-      "deferred": [
-        "Exact study adapter and sealing geometry, native historical loading primer contacts, cycles and lane-to-run equivalence remain open. No reads were sampled."
-      ],
-      "verification": "Four native checks and the private build pass. Structured readout precedes nine visible reactions. Visible sequence passes and pairing lint reports zero. Two native geometry source holds remain.",
-      "oligo_scraper": "2,761 candidates in 16 cached textual source derivatives, including unrelated assay oligos. The official PE order table independently verifies reference adapter and PCR/read primer bodies."
-    }
-  ],
-  "checkpoint_6420": {
-    "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina RNA-Seq PE v3.6 §§5–7, including the PNK and dA-tail workup.",
-    "corrections": "Draw both selected 5′ phosphates after end repair and carry the recovered dA-tailed state into ligation. Show the legacy adapter reference on the actual structural reagent port and retain the conditional contact.",
-    "deferred": "Historical study adapter stock, complete covalent junction, and actual occupied primer sites remain open.",
-    "verification": "4 focused checks, private build and pairing passed."
+  {
+   "id": "si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/PMC3941116_supp_supp_gr.162537.113_SI_ICE-Seq.docx.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3941116.1/supp_supp_gr.162537.113_SI_ICE-Seq.docx",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published original Supplementary Methods",
+   "pass_1": {
+    "reviewer": "bounded-source-model-review",
+    "date": "2026-12-04",
+    "locations": "ICE-seq library preparation and run, converted lines 16–19.",
+    "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+   },
+   "pass_2": {
+    "reviewer": "independent checkpoint 8520 source review",
+    "date": "2026-12-06",
+    "locations": "Published Supplemental Methods, converted lines 16–19.",
+    "finding": "The study gives two physical size selections separated by local amplification. In the native untreated library, the two acquired mates were 75 bases. Shorter reported lanes were subsequently trimmed."
+   }
   },
-  "checkpoint_6440": {
-    "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina PE v3.6 §§5–7, cross-checked with conditional legacy PE order.",
-    "corrections": "Draw a selected continuous cDNA-to-adapter strand with the retained dA and a conditional local junction. Keep the adapter arm sequence open.",
-    "deferred": "Reciprocal strand seal, historical study adapter stock and occupied native primer sites remain open.",
-    "verification": "4 focused checks, private build and pairing passed."
+  {
+   "id": "pe36",
+   "role": "vendor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/source_pdf_d7d744c400e32dd3acec.pdf.txt",
+   "original": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Illumina RNA-Seq PE Sample Prep v3.6, effective October 24 2008",
+   "pass_1": {
+    "reviewer": "bounded-source-model-review",
+    "date": "2026-12-04",
+    "locations": "Steps 8–10 (gel purification, PCR and final gel purification).",
+    "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+   },
+   "pass_2": {
+    "reviewer": "independent checkpoint 8520 source review",
+    "date": "2026-12-06",
+    "locations": "Illumina v3.6, printed version page and PCR/gel procedure, extracted lines 315–395.",
+    "finding": "The predecessor names PCR Primer 1.0 and PCR Primer 2.0 and describes separate pre-PCR and post-PCR gel recoveries. The inspected sections do not give complete ordered oligos."
+   }
   },
-  "checkpoint_7000_library_handoff": {
-    "scope": "Published PMC3941116 Supplementary Methods, Preparation of cDNA for RNA-seq, lines 16–19; source oligo scan",
-    "finding": "Correct the first QIAquick eluate and trace resuspension before PCR and concentration before the second gel. Draw one conditional primer reference from the submitted stock.",
-    "open": "Historical loaded adapter and primer assignments and native occupancy remain unassigned.",
-    "verification": "Four focused checks, build and pairing lint."
+  {
+   "id": "dra000478_ice_submission",
+   "role": "linked_material",
+   "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=DRA000478&result=read_run&fields=run_accession,experiment_title,sample_title,library_layout,instrument_model,read_count,base_count&format=tsv",
+   "source_version": "ENA portal read_run report for DDBJ submission DRA000478, retrieved 2026-12-20",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "disabled-protocol-repair",
+    "date": "2026-12-20",
+    "locations": "All 21 run rows of the DRA000478 read_run report.",
+    "finding": "21 paired Genome Analyzer IIx runs: 6 CE−, 7 CE+, 8 CE++ (titles name templates 1–3). Every run has base_count/read_count = 152, i.e. two 76-base mates. DRR001622 is CE− template 1. The six CE− runs do not by themselves give the 11-lane crosswalk reported in the Supplemental Methods. Run metadata only; no reads sampled."
+   },
+   "pass_2": null,
+   "inspection_scope": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory. Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record.",
+   "local_file": "/husky/henriksson/NGS101_papers/sources/ice-seq__10.1101+gr.162537.113/ena-DRA000478-filereport.tsv",
+   "md5": "0e580364c46734308621771d512028f4"
+  },
+  {
+   "id": "drr001622_original",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR001622&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NCBI original XML, SRA submission DRA000478",
+   "pass_1": {
+    "reviewer": "checkpoint_15160",
+    "date": "2026-12-10",
+    "locations": "SUBMISSION, EXPERIMENT PLATFORM and RUN Statistics/Read",
+    "finding": "Human ICESeq CE− identifies the selected untreated library. ORIGINAL instrument metadata record Genome Analyzer IIx and two fixed 76-base mates for 14,461,709 spots."
+   },
+   "pass_2": null,
+   "discovered_from": "main"
+  },
+  {
+   "id": "official_legacy_pe_orders",
+   "role": "vendor",
+   "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Illumina Adapter Sequences Doc. 1000000002694 v22, obsolete Oligonucleotide Sequences for Paired End DNA.",
+   "inspection_scope": "Table lines 7–27, PE adapter strand orders, Library PCR 1.0/2.0 and PE Read 1/2 orders. This identifies the named reference class and leaves study stock-sealing and occupancy open."
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": {
+   "reviewer": "bounded-source-model-review",
+   "date": "2026-12-04",
+   "locations": "Defining paper and supplement compared with the cited Illumina v3.6 procedure.",
+   "finding": "Exact reagent-ordering source and kit-specific primer geometry remain open."
+  }
+ },
+ "missing_claims": [],
+ "open_questions": [
+  "Exact library primer/adaptor sequences, end geometry and final read placement."
+ ],
+ "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
+ "bounded_checks": [
+  {
+   "round": "first-reading-15160",
+   "reviewer": "checkpoint_15160",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Native human brain untreated paired library",
+   "locations": "Sakurai et al. Supplemental Methods, Read mapping and data processing; SRA DRR001622 original XML under DRA000478.",
+   "findings": "Report both stored 76-base mates and the source 75-base read statement. Make the regional conditional legacy PE diagram and both mapped mate purposes visible in the first view.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+   "deferred": [
+    "Actual mixture and occupied adapter or loaded primer contacts, exact cycle mask and run-to-lane relation remain open. No reads sampled."
+   ],
+   "verification": "Native suite, preview and visible-sequence and pairing audit. Two assembly/source items remain."
+  },
+  {
+   "round": "post-7620",
+   "reviewer": "checkpoint_7620_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native cDNA two gel recoveries and historical paired-end kit",
+   "locations": "Sakurai et al. published PMC3941116 Library Preparation line 162",
+   "findings": "Confirmed two bounded 300-bp gel workups bracket the separate amplification. The graph already follows the actual gel-selected precursor and endpoint.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact Illumina RNA-seq PE Sample Prep v3.6 original and occupied adapter/primer geometry remain open."
+   ],
+   "verification": "Cached and empty-source focused tests and builds."
+  },
+  {
+   "round": "post-7320",
+   "reviewer": "checkpoint_7320_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native human transcriptome legacy adapter stock and acquisition geometry",
+   "locations": "Sakurai et al. published gr.162537.113 VOR Methods ICE-seq; published Supplemental Methods, line 16 cDNA/PE mix and line 19 acquisition",
+   "findings": "Clarify the known PE adaptor stock and historical PCR primer names separately from the study 75-base paired read recipe and unresolved actual primer occupation.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Original Illumina PE Sample Prep v3.6 revision and occupied native library and read contacts."
+   ],
+   "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+  },
+  {
+   "round": "post-6820",
+   "reviewer": "checkpoint_6820_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Untreated human brain library acquisition",
+   "locations": "Published PMC3941116 ICE-seq Methods line 162, Supplemental sequence analysis line 19 and cited Illumina PE Sample Prep v3.6",
+   "findings": "Record the 11 untreated lanes and distinguish the paired 75-nt acquisition from later 65- and 60-nt trimming.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact occupied stock oligos and indexed library geometry remain open."
+   ],
+   "verification": "4 scoped checks and built preview."
+  },
+  {
+   "round": "post-6720",
+   "reviewer": "checkpoint_6720_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native human library size and quality confirmation",
+   "locations": "Published PMC3941116 Methods JATS line 162 and supplied Supplementary Methods",
+   "findings": "Carry the already defined conditional library state through the independent assayed Bioanalyzer aliquot. The report remains a distinct value used by the retained library branch.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact native adapter and primer assembly and study-specific instrument contacts remain open."
+   ],
+   "verification": "4 scoped checks and built preview."
+  },
+  {
+   "round": "post-6600",
+   "reviewer": "checkpoint_6600_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Selected native human library to Genome Analyzer II",
+   "locations": "Published PMC3941116 Methods JATS line 162",
+   "findings": "Make the named acquisition instrument an explicit condition downstream of the measured size and quality report.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact adapter assembly and physical instrument primer contacts remain open."
+   ],
+   "verification": "4 scoped checks, private preview and pairing."
+  },
+  {
+   "round": "post-6560",
+   "reviewer": "checkpoint_6560_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "DNA 1000 size and quality confirmation before paired-end run",
+   "locations": "Published-associated PMC3941116 Methods JATS line 162 and SI DOCX lines 16–19",
+   "findings": "Expose the Bioanalyzer measurement and record its size-and-quality confirmation on the retained acquisition path.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "No invented minimum trace or selection threshold. Native primer geometry remains open."
+   ],
+   "verification": "Local suite, graph, rendered view and pairing checks"
+  },
+  {
+   "round": "2026-12-04-ice-gel-handoff",
+   "reviewer": "bounded-source-model-review",
+   "date": "2026-12-04",
+   "documents": 3,
+   "scope": "Conventional human-brain CE− reference library downstream of adapter ligation.",
+   "locations": "Published Methods and Fig. 1B; paper Supplementary Methods; vendor v3.6 steps 8–10.",
+   "findings": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles.",
+   "deferred": [
+    "Exact oligo identities and placements, whole-library geometry and remaining upstream chemistry."
+   ],
+   "oligo_scraper": "Ran on external source bundle. No targeted-validation assay primer used for the sequencing library.",
+   "verification": "4 focused tests, private build, pairing lint, docs and scope review."
+  },
+  {
+   "round": "post-3100",
+   "reviewer": "checkpoint_3100_source_reader",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Human-brain ICE-seq acquisition and local legacy PE sequencing-primer reference.",
+   "locations": "Published PMC3941116 PDF text lines 192–197 and 1515–1532; Illumina Adapter Sequences #1000000002694 v22, legacy PE DNA adapter, PCR primer and Read 1/Read 2 primer rows.",
+   "findings": "The recovered 300-bp library feeds the stated Genome Analyzer II 2×75 nt acquisition. Both legacy PE read primers land at opposite ends of the inferred reference amplicon.",
+   "deferred": [
+    "Exact historical adapter stock and acquisition contacts for the physical study library; complete original scope and assembly."
+   ],
+   "oligo_scraper": "Cached defining bundle scraped. Legacy PE orders checked in the vendor table.",
+   "verification": "4 protocol checks, explicit acquisition and two full read-primer contacts, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+  },
+  {
+   "round": "post-5320",
+   "reviewer": "bounded-source-review-5320",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Sakurai et al. Data access, original issue PDF p. 12; linked archive lookup",
+   "findings": "The paper identifies DRA000478 as the overall sequencing submission. The attempted archive browser did not return selected sample/run metadata that could verify the cycle or treatment-to-run correspondence.",
+   "deferred": [
+    "Identify individual native brain control and treated runs within DRA000478 without assigning cycle fields from a different sample."
+   ],
+   "verification": "all 4 checks passed; visible sequence passes; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "2026-12-06-source-curation-5580",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 1,
+   "locations": "Sakurai et al. defining published PMC3941116 JATS Methods and Data access lines 156–172; DDBJ DRA000478 original submission landing checked.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "The exact study-level accession is stated. The targeted validation primers are physically separate from the preparative ICE-seq readout. The DDBJ accession did not expose a run table in the current route.",
+   "deferred": [
+    "Sample-specific historical sequencing layout and assigned primer stock across ICE conditions."
+   ],
+   "verification": "4 checks passed. Source review schema validated."
+  },
+  {
+   "round": "7980",
+   "reviewer": "audit_7980_native_library_blockers",
+   "date": "2026-12-06",
+   "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+   "documents": 2,
+   "locations": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory",
+   "findings": "Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record.",
+   "deferred": [
+    "Unresolved sample-to-run assignment, final library contacts and delegated preparation matter. No reads were obtained or analyzed."
+   ]
+  },
+  {
+   "round": "post-12120",
+   "reviewer": "checkpoint_12120_b",
+   "date": "2026-12-07",
+   "documents": 2,
+   "scope": "Source 20-cycle PE PCR and transition into the second gel",
+   "locations": "Sakurai et al. published Supplementary Methods, Preparation of cDNA for RNA-seq, extracted line 16; Illumina v3.6 Sections 8–9, printed p. 4",
+   "findings": "The two sources name the PE primers but provide different amplification conditions. The study supplement specifies recovery into the dilute EB eluate, concentration and the second gel as separate actions. The graph now tracks the physical recovery and concentration distinctly. The identified v3.6 original names the PE oligo mix and PCR Primer 1.0/2.0 without printing ordered oligos in those sections.",
+   "deferred": [
+    "Exact historical adapter oligos, occupied reciprocal and read-primer sites remain open."
+   ],
+   "verification": "Focused private tests and build, pairing lint and source guard.",
+   "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+  },
+  {
+   "round": "16460",
+   "reviewer": "checkpoint_16460_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Ordinary untreated human brain cDNA, its selected PE reference contact and archival comparison.",
+   "locations": "Published ICE Supplementary Methods, Preparation of cDNA for RNA-seq and sequencing; original Illumina PE RNA-Seq v3.6 §§4–7; official Illumina obsolete PE DNA order table Doc 1000000002694 v22, PE adapters, PCR 1.0/2.0 and Read 1/2 primers.",
+   "findings": "Checks the named reference PE adapter 3′ dT against the actual modeled recovered cDNA 3′ dA, retaining the conditional sealed-strand view. The open structured readout gives the 75-base published mates and separately identifies the matching 76-base deposited fields.",
+   "deferred": [
+    "Exact study adapter and sealing geometry, native historical loading primer contacts, cycles and lane-to-run equivalence remain open. No reads were sampled."
+   ],
+   "verification": "Four native checks and the private build pass. Structured readout precedes nine visible reactions. Visible sequence passes and pairing lint reports zero. Two native geometry source holds remain.",
+   "oligo_scraper": "2,761 candidates in 16 cached textual source derivatives, including unrelated assay oligos. The official PE order table independently verifies reference adapter and PCR/read primer bodies."
+  },
+  {
+   "round": "2026-12-20-disabled-repair",
+   "reviewer": "disabled-protocol-repair",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of the two remaining geometry holds (native adapter/primer orders; GAII read template) under the 2026-12-20 standard-vendor-chemistry rule, and the archived run inventory.",
+   "locations": "Published Supplemental Methods, Preparation of cDNA for RNA-seq and Illumina sequencing (PE adapter mix, PCR Primers 1.0/2.0, 20 cycles, 75-nt paired reads); Illumina RNA-Seq PE Sample Prep v3.6 §§7–10; Illumina legacy PE DNA oligo table (Doc 1000000002694); ENA DRA000478 read_run report.",
+   "findings": "The study names standard Illumina PE adapter mix and PCR Primers 1.0/2.0 without modification beyond cycle number (20 versus 15), which does not change the drawn geometry. Under the 2026-12-20 user rule the legacy vendor orders are drawn as inferred with the kit named; both holds are covered in the graph. The 75-nt published read length versus the 76-base archived mates is declared as a SourceDiscrepancy and shown on the page. Page restructured so the connected workflow precedes the graph-driven SequencingReadout.",
+   "oligo_scraper": "Earlier full-bundle scraper run (2,761 candidates) reused; no new study-specific adapter or primer sequence exists in the study sources.",
+   "deferred": [
+    "The programmed cycle count and run-to-lane crosswalk (6 CE− runs versus 11 reported lanes) remain open; no reads sampled."
+   ],
+   "verification": "require_publishable passes; native selftest, protocol audit, pairing lint, PCR-primer audit, source-oligo guard and sequencing-readout ends gate pass."
+  }
+ ],
+ "checkpoint_6420": {
+  "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina RNA-Seq PE v3.6 §§5–7, including the PNK and dA-tail workup.",
+  "corrections": "Draw both selected 5′ phosphates after end repair and carry the recovered dA-tailed state into ligation. Show the legacy adapter reference on the actual structural reagent port and retain the conditional contact.",
+  "deferred": "Historical study adapter stock, complete covalent junction, and actual occupied primer sites remain open.",
+  "verification": "4 focused checks, private build and pairing passed."
+ },
+ "checkpoint_6440": {
+  "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina PE v3.6 §§5–7, cross-checked with conditional legacy PE order.",
+  "corrections": "Draw a selected continuous cDNA-to-adapter strand with the retained dA and a conditional local junction. Keep the adapter arm sequence open.",
+  "deferred": "Reciprocal strand seal, historical study adapter stock and occupied native primer sites remain open.",
+  "verification": "4 focused checks, private build and pairing passed."
+ },
+ "checkpoint_7000_library_handoff": {
+  "scope": "Published PMC3941116 Supplementary Methods, Preparation of cDNA for RNA-seq, lines 16–19; source oligo scan",
+  "finding": "Correct the first QIAquick eluate and trace resuspension before PCR and concentration before the second gel. Draw one conditional primer reference from the submitted stock.",
+  "open": "Historical loaded adapter and primer assignments and native occupancy remain unassigned.",
+  "verification": "Four focused checks, build and pairing lint."
+ }
 }

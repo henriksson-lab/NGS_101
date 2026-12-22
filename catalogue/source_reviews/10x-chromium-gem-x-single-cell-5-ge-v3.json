@@ -378,6 +378,19 @@
       ],
       "scope": "Bounded native analytical route and first-copy review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose row: current RT Primer B and PN-2001109 adaptor strands.",
+      "locations": "CG000733 Rev A kit contents lines 296-324 and Appendix p. 99; CG000331 Rev E Appendix p. 73 (PN-2000007 RT primer, PN-2000094 Adaptor Oligos); CG000109 Rev D Protocol 7.2 adaptor.",
+      "oligo_scraper": "grep of the three bundles for the adaptor and poly(dT) primer strands.",
+      "findings": "CG000733 prints neither current oligo. Predecessor PN-2000007 RT primer and PN-2000094 half adaptor drawn as inferred; the 33-nt adaptor strand equals the post-insert bases of the CG000733 final library. Index PCR now exact (TT i5 13 nt, i7 22 nt on the inferred adaptor).",
+      "deferred": [
+        "10x does not print PN-2001110 or PN-2001109 strands; poly(dT) length and adaptor 5-prime groups unconfirmed for the current kit."
+      ]
     }
   ],
   "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain.",

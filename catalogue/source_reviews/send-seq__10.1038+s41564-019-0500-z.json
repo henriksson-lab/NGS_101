@@ -1,83 +1,107 @@
 {
-  "dir": "send-seq__10.1038+s41564-019-0500-z",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "author_hosted_version_of_record",
-      "role": "defining",
-      "locator": "https://liu.rockefeller.edu/assets/file/Nat%20Microbiol%202019.pdf",
-      "source_version": "Ju et al. Nature Microbiology 2019, DOI 10.1038/s41564-019-0500-z; native acquisition scope only",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": null,
-      "pass_1": {
-        "reviewer": "bounded-source-review-5380",
-        "date": "2026-12-06",
-        "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
-        "finding": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "geo_total_wt_rep2",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3307950",
-      "source_version": "GSM3307950, total wild-type K-12 log-phase replicate 2",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "author_hosted_version_of_record",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5380",
-        "date": "2026-12-06",
-        "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
-        "finding": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "srx4473915",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4473915&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_total_wt_rep2",
-      "inspection_scope": "Total SEnd-seq WT log phase replicate 2, K-12 MG1655, GSM3307950, SRR7609042 NextSeq 500, fixed stored 151/151."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-5380",
-      "reviewer": "bounded-source-review-5380",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
-      "findings": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check.",
-      "deferred": [
-        "Assign proven library boundaries and exact primer geometry for the selected native measurement before a private graph."
-      ],
-      "verification": "Source-record check only; no native graph or renderer",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "16200",
-      "reviewer": "round16200_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Archived laboratory K-12 total-RNA readout",
-      "locations": "Author-hosted version of record Data analysis lines 1748–1758 and Data availability lines 1854–1857. Exact GEO GSM3307950 and official SRX4473915 archive.",
-      "findings": "Notes now distinguish observations of the sequencing insert from the transcript interval inferred after merging and mapping linked ends. Study SEnd 150/150 differs from stored fixed 151/151 for SRR7609042 on NextSeq 500. The separate standard RNA-seq comparison uses the reported 75/75 setting.",
-      "deferred": [
-        "No source-qualified molecular route, primer landing or index acquisition assigned. No raw reads sampled."
-      ],
-      "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
-      "oligo_scraper": "Mandatory scraper ran. No exact sequence, ligation or substrate preparation was used in the readout."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "The defining article links the native study deposit and published supplement series. Only the exact native sample metadata was inspected in this bounded pass."
+ "dir": "send-seq__10.1038+s41564-019-0500-z",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "author_hosted_version_of_record",
+   "role": "defining",
+   "locator": "https://liu.rockefeller.edu/assets/file/Nat%20Microbiol%202019.pdf",
+   "source_version": "Ju et al. Nature Microbiology 2019, DOI 10.1038/s41564-019-0500-z; native acquisition scope only",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": null,
+   "pass_1": {
+    "reviewer": "bounded-source-review-5380",
+    "date": "2026-12-06",
+    "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
+    "finding": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Bounded provenance review for a native laboratory-strain library. Exact sequencing primer and library substrate geometry remain open."
+  {
+   "id": "geo_total_wt_rep2",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3307950",
+   "source_version": "GSM3307950, total wild-type K-12 log-phase replicate 2",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "author_hosted_version_of_record",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5380",
+    "date": "2026-12-06",
+    "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
+    "finding": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "srx4473915",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4473915&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_total_wt_rep2",
+   "inspection_scope": "Total SEnd-seq WT log phase replicate 2, K-12 MG1655, GSM3307950, SRR7609042 NextSeq 500, fixed stored 151/151."
+  },
+  {
+   "id": "moesm1_supplementary_table_5",
+   "role": "linked_material",
+   "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41564-019-0500-z/MediaObjects/41564_2019_500_MOESM1_ESM.pdf",
+   "source_version": "Springer supplementary information, Supplementary Table 5 (oligos)",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "author_hosted_version_of_record",
+   "inspection_scope": "Supplementary Table 5: 3' adaptors 1-3, 5' adaptor and biotinylated RT primer transcribed and checked by the module self-test."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-5380",
+   "reviewer": "bounded-source-review-5380",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Publisher-format original from author lab, Methods native strain and sequencing; original GEO GSM3307950",
+   "findings": "The author-hosted version of record and exact deposit identify wild-type laboratory K-12 MG1655 total-RNA replicate 2. GEO reports NextSeq 500 and paired reads. The Methods distinguish the paired SEnd-seq acquisition from standard RNA-seq settings. No model or read analysis was needed for this provenance check.",
+   "deferred": [
+    "Assign proven library boundaries and exact primer geometry for the selected native measurement before a private graph."
+   ],
+   "verification": "Source-record check only; no native graph or renderer",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "16200",
+   "reviewer": "round16200_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Archived laboratory K-12 total-RNA readout",
+   "locations": "Author-hosted version of record Data analysis lines 1748\u20131758 and Data availability lines 1854\u20131857. Exact GEO GSM3307950 and official SRX4473915 archive.",
+   "findings": "Notes now distinguish observations of the sequencing insert from the transcript interval inferred after merging and mapping linked ends. Study SEnd 150/150 differs from stored fixed 151/151 for SRR7609042 on NextSeq 500. The separate standard RNA-seq comparison uses the reported 75/75 setting.",
+   "deferred": [
+    "No source-qualified molecular route, primer landing or index acquisition assigned. No raw reads sampled."
+   ],
+   "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
+   "oligo_scraper": "Mandatory scraper ran. No exact sequence, ligation or substrate preparation was used in the readout."
+  },
+  {
+   "round": "rebuild-2026-12-21",
+   "reviewer": "rebuild-worker",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Total-RNA SEnd-seq library route for GSM3307950",
+   "locations": "Author-hosted version of record Methods SEnd-seq pipeline (3' adaptor ligation, RT, circularization, library preparation, data analysis); Supplementary Table 5; SRX4473915.",
+   "findings": "Oligos, circularization route and read layout assigned. NEBNext adaptor, USER and index primers drawn as inferred standard chemistry because the Methods name only kits. Second-strand priming and the adaptor barcode used for this sample are not reported.",
+   "deferred": [
+    "No raw reads sampled; Lama and Ryan circularization-ligase citation and other method citations treated as attribution only, not read."
+   ],
+   "verification": "tools/protocol.py test, build, audit, ends gate, pairing lint, PCR primer audit.",
+   "oligo_scraper": "Supplementary Table 5 oligos read directly in the extracted supplement text."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "The defining article links the native study deposit and published supplement series. Only the exact native sample metadata was inspected in this bounded pass."
+ },
+ "missing_claims": [],
+ "conclusion": "Route rebuilt in tools/send_seq.py; the Illumina finish is inferred and the adaptor barcode and second-strand priming remain unreported. Pass 2 pending."
 }

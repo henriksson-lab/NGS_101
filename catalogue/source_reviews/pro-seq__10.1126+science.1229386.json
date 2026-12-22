@@ -259,6 +259,18 @@
       "deferred": [
         "Exact historical trial primer pairing, index member and early-cycle strand occupancy remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: production RPI member, trial PCR primer/mix, loaded run primers.",
+      "locations": "Kwak 2013 SOM 594009_*.pdf.txt lines 139-148 (RP1 RT; trial amplification of an RT portion; 12.5 pmol GX1 or RPI-index primers, Phusion, 12-18 cycles; no trial primer, RPI member, sequencing primer or read cycles printed); Mahat 2016 PMC5502525 xml.txt steps 93-96 (test PCR mix RP1 + RPI-1, HF buffer, betaine, dNTP, Phusion) and Table 1 lines 2883-2903 (RPI-n, RPI-1 barcode CGTGAT).",
+      "findings": "Trial PCR now uses inferred RP1 + RPI-1 and the Phusion mix from Mahat 2016 step 94 (same-lab detailed protocol already cited by SOURCE), with StrandPCRGeometry contact of the RPI-1 3' arm on the retained first strand; production RPI kept as the RPI-n family (variable index) because the 2013 RPI members are not printed; 12.5 pmol moved from the input label to its source. Loaded sequencing primers and cycles stay undeclared: not reported in the 2013 SOM; visible labels now say so rather than 'unassigned'. Single pass; no missing-information claim accepted.",
+      "documents": 2,
+      "deferred": [
+        "GEO sample records for 2013 PRO-seq libraries (index member per sample; unread)"
+      ]
     }
   ],
   "checkpoint_6360": {

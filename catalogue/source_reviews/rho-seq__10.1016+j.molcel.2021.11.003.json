@@ -89,6 +89,21 @@
         "Exact study-specific index, occupied preparation and sequencing contacts, and remaining cited preparation predecessors remain open. Companion contact assignment stays inferred. No reads sampled."
       ],
       "verification": "17 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 1 source-accounting finding."
+    },
+    {
+      "round": "disabled-repair-2026-12-20",
+      "reviewer": "disabled-protocol-repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge 'selected' hold",
+      "locations": "Published VOR source_pdf_f770601125fb97467ea6.pdf.txt lines 1560-1575 (Rho-seq library preparation); Engreitz et al. 2013 SI (rap-dna source dir, source_pdf_c6466701617e9d25d50e.pdf.txt lines 260-290, RAP RNA sequencing); Europe PMC lookup of Shishkin et al. 2015 (PMC4712044, not yet fetched).",
+      "findings": "VOR combines Engreitz 2013 and Shishkin 2015 and ribodepletes S. pombe RNA with Thermo A15020/K155005 using a 'modified protocol provided by the manufacturer'. That study-modified vendor protocol is not public, so the ribodepletion step stays open and the hold remains. Engreitz 2013 SI confirms the RiL-19 / AR17 / 3Tr3 / SILANE framework; its Table S5 oligo file is a separate file not on disk. Shishkin 2015 (PMC4712044) is available for a follow-up round.",
+      "deferred": [
+        "Thermo manufacturer-provided modified ribodepletion protocol (not public).",
+        "Engreitz 2013 Table S5 (separate file).",
+        "Shishkin et al. 2015 PMC4712044 methods and oligo table."
+      ],
+      "verification": "require_publishable() still fails on the hold; no graph change."
     }
   ],
   "linked_information": {

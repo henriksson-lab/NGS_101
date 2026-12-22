@@ -44,11 +44,11 @@
       "id": "pmc_supp",
       "role": "supplement",
       "locator": "PMC5508988 NIHMS867560 supplement_1 PDF",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC copy gated; publisher supplementary PDF appears content-equivalent but identity remains unchecked."
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/dms-mapseq__10.1038+nmeth.4057/nmeth.4057_41592_2017_BFnmeth4057_MOESM168_ESM.pdf. publisher supplementary PDF on disk (MOESM168); verify identity with PMC copy when reading; needs reading. Earlier: PMC copy gated; publisher supplementary PDF appears content-equivalent but identity remains unchecked."
     },
     {
       "id": "dms_seq_predecessor",
@@ -158,6 +158,29 @@
         "The genome-wide 2016 Protocol Exchange companion was identified but not reviewed within this pass. Hydrolysis product recovery, iSp18 traversal on the original circle and index acquisition remain open. No reads were sampled."
       ],
       "verification": "11 native tests, direct build, checked graph, source oligo guard and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Fate of the ligated DNA linker and RNA after NaOH hydrolysis; condition text in step labels.",
+      "locations": "Zubradt 2017 PMC5508988 Methods line 101 (NaOH 95 C 3 min, EtOH precipitation, gel purification to remove excess RT primer); Supplementary Table S1 linker-2 order.",
+      "findings": "The released 18-nt linker-2 DNA is now an explicit waste material, inferred to be removed with the longer excess RT primer by the gel purification. RNA hydrolysate carry-over is not stated by the Methods. Temperatures, times and the 9-13 cycle range moved from step labels to CONDITION inputs.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "pmc_supp=C; genome_wide_2016_protocol_exchange=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "pmc_supp: read /husky/henriksson/NGS101_papers/sources/dms-mapseq__10.1038+nmeth.4057/nmeth.4057_41592_2017_BFnmeth4057_MOESM168_ESM.pdf",
+        "genome_wide_2016_protocol_exchange: download needed (Protocol Exchange companion for genome-wide DMS-MaPseq; not on disk)"
+      ]
     }
   ]
 }

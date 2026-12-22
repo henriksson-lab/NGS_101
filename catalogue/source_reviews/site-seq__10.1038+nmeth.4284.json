@@ -10,7 +10,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Defining Nature Methods article full text is not in local source bundle."
+      "reason": "Defining Nature Methods article full text is not in local source bundle. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "supp_protocol",
@@ -121,6 +121,18 @@
       ],
       "verification": "local suite3/3; page build; chemistry11steps5established2conditional16unresolved0contradictory; source guard10 unique exact oligo strands0failed; pairing0 problems",
       "oligo_scraper": "Ran full source-bundle scraper and followed relevant oligo pointers into the original methods/printed oligo tables. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "paper=A",
+      "documents": 1,
+      "deferred": [
+        "paper: still needed (download requested)"
+      ]
     }
   ]
 }

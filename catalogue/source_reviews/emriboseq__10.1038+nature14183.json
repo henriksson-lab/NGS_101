@@ -79,7 +79,7 @@
       "locator": "https://doi.org/10.1038/nature14183",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The publisher PDF redirects to subscription preview. The identity and Figure 3 title are visible, but the published Methods remain inaccessible. No version equivalence to the associated manuscript is claimed.",
+      "reason": "The publisher PDF redirects to subscription preview. The identity and Figure 3 title are visible, but the published Methods remain inaccessible. No version equivalence to the associated manuscript is claimed. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "inspection_scope": "Nature 518 pp. 502–506 publisher preview (DOI 10.1038/nature14183), abstract, figure titles and direct PDF endpoint"
     },
     {
@@ -192,6 +192,18 @@
       "findings": "Computed primer A pairing and the second strand from the actual retained A-top-ligated DNA. Reused the checked contact at that step and preserved the original distal block.",
       "deferred": [
         "Occupied OneTouch PCR sites and actual bead primer orders remain open."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "published_vor=A",
+      "documents": 1,
+      "deferred": [
+        "published_vor: still needed (download requested)"
       ]
     }
   ],

@@ -68,6 +68,18 @@
       ],
       "verification": "Publication excerpt, official GEO and exact SRA identity checked; research-note expansion passes. No native suite, schematic build or pairing model exists for this source-blocked entry.",
       "oligo_scraper": "Mandatory cache scraper found zero eligible files. No oligo absence claim made."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check unavailable sources for wave 4: Cell Stem Cell 2021 version of record and Supplemental Information.",
+      "locations": "NCBI idconv, Europe PMC search, PMC Cloud listing, one direct publisher request per host (no retries; no rate-limit markers touched).",
+      "findings": "idconv and Europe PMC: no PMC record. cell.com showPdf returned HTTP 403 on 2026-12-21. No user_* download on disk. Protocol has notes only (no tools module); stays blocked.",
+      "deferred": [
+        "Needed originals listed for user download in w4_needs_w4_02.txt."
+      ]
     }
   ],
   "linked_information": {

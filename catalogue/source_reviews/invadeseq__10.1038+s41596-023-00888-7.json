@@ -184,10 +184,10 @@
       "role": "linked_material",
       "locator": "10x CG000086 Rev J, cited in protocol JATS lines 760 and 872 and application supplement lines 669–692",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Exact cited Rev J guide has not been recovered; a later Rev K comparator is available.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x CG000086 standard 5-prime kit guide; Rev K has been read. Earlier: Exact cited Rev J guide has not been recovered; a later Rev K comparator is available.",
       "discovered_from": "paper"
     },
     {
@@ -215,10 +215,10 @@
       "role": "linked_material",
       "locator": "10x Next GEM Single Cell 5-prime v2 kit PN-1000263, named protocol JATS lines 154–166",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Version-matched v2 guide for the alternative branch has not been checked here.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x Next GEM 5-prime v2 standard kit. Earlier: Version-matched v2 guide for the alternative branch has not been checked here.",
       "discovered_from": "paper"
     },
     {
@@ -246,10 +246,10 @@
       "role": "linked_material",
       "locator": "10x Dual Index Kit TT Set A PN-1000215, named protocol JATS lines 158, 678 and 886",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Version-matched 10x index-member plate list and selected well have not been checked.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x Dual Index Kit TT Set A standard index plate. Earlier: Version-matched 10x index-member plate list and selected well have not been checked.",
       "discovered_from": "paper"
     }
   ],
@@ -337,6 +337,16 @@
       ],
       "scope": "Independent implementation review only; not a second original-source pass or accepted absence claim.",
       "verification": "Parent focused suite/page/scopedchemistry/sourceguard/schema pass, page pairing0problems; corrected implementation re-inspected."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tenx_revj=B; tenx_nextgem_v2=B; dual_index_tt_set_a=B",
+      "documents": 3,
+      "deferred": []
     }
   ]
 }

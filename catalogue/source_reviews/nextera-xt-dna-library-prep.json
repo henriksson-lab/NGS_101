@@ -66,7 +66,8 @@
       "id": "index_pooling",
       "role": "linked_material",
       "discovered_from": "guide",
-      "locator": "https://support-docs.illumina.com/SHARE/IndexAdaptersPooling/1000000041074_13_index-adapters-pooling.pdf (Illumina 1000000041074 v13; source fetch manifest records curl DNS failure, original read through publisher PDF)",
+      "locator": "https://support-docs.illumina.com/SHARE/IndexAdaptersPooling/1000000041074_13_index-adapters-pooling.pdf#page=24 (Illumina 1000000041074 v13; exact vendor PDF recovered through the UMass mirror)",
+      "local_original": "/husky/henriksson/NGS101_papers/sources/nextera-xt-dna-library-prep/1000000041074_13_index-adapters-pooling.pdf",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -246,6 +247,20 @@
         "ATM strands, initial extension geometry, selected native primers and run recipe."
       ],
       "verification": "4 focused checks, public build, zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "primary-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Source-supported XT-v2 reference boundaries, PCR and alkaline strand separation. Original 770-2015-015 remains prior evidence.",
+      "locations": "Illumina 15031942 v07 tagmentation, amplification, post-PCR cleanup, index reference and pp. 17–20 normalization; 1000000002694 v22 p. 3 Nextera Transposase Adapters and PCR primers plus XT N7xx/S5xx tables; 1000000041074 v13 pp. 21–22 XT-v2 multiplexing, exact PDF at publisher or at UMass.",
+      "findings": "Vendor reference infers the standard S5–ME and S7–ME transfer arms and the P5/i5/S5 and P7/i7/S7 PCR primer families. Representative N701 is encoded on the reciprocal strand. The indexed duplex carries both arms through post-PCR cleanup. Alkaline elution recovers single strands; the duplex alignment at readout is a reference for the two possible orientations and locates both genomic and candidate index contacts.",
+      "deferred": [
+        "Actual recovered polarity and instrument-dependent read settings, native ATM oligo inventory, and exact extent of initial fill-in."
+      ],
+      "oligo_scraper": "Reran whole local bundle; checked source families and N701 against vendor v22.",
+      "verification": "Nine focused checks, end and all four contact audits, exact PCR family assignment, local build and pairing lint."
     }
   ]
 }

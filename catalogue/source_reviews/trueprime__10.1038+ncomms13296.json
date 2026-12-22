@@ -202,8 +202,10 @@
     },
     {
       "claim": "Ion Torrent library preparation, adapters and read layout for the Supplementary Fig. 2 purified-DNA sequencing",
-      "disposition": "blocked",
-      "evidence": "Supplementary Fig. 2 legend names Ion Torrent only; no kit, adapter, barcode or read-length detail was found in the article or supplements read. No identified disclosure document exists yet, so this is an open question rather than an unavailable source; absence is not confirmed."
+      "disposition": "resolved",
+      "evidence": "Supplementary Fig. 2 legend names Ion Torrent only; no kit, adapter, barcode or read-length detail was found in the article or supplements read. No identified disclosure document exists yet, so this is an open question rather than an unavailable source; absence is not confirmed.",
+      "previous_disposition": "blocked",
+      "evidence_update": "2026-12-20: user decision \"assume standard\". The Supplementary Fig. 2 library is drawn as a standard non-barcoded Ion fragment library (Ion Plus Fragment Library Kit; MAN0006846 Rev B.0 workflow p. 5, end repair, ligation and nick repair pp. 13-14, A and P1 adapter duplexes p. 23), marked inferred. Fragmentation method, insert size, barcoding, optional amplification and read length remain open values. No study-specific disclosure is claimed; this is a scoped inference, not an absence acceptance."
     }
   ],
   "conclusion": "Two independent readers checked the original Picher methods, supplements, vendor/predecessor sources and SRA SRP085855 metadata. The original purified-DNA and single-cell branches remain distinct; later V2 lysis and predecessor random primers are not assigned to the study. ENA confirms TruePrime WGA runs but supplies no library-construction protocol. Exact downstream NEBNext kit and adapter identity remain unresolved, so no absence is accepted.",
@@ -304,6 +306,19 @@
       ],
       "oligo_scraper": "Ran mandatory bundle scraper, including the registered period vendor original. The Figure 3a assay and cell-identity PCR oligos were not assigned to production.",
       "verification": "Five native checks, direct private build, structured readout ahead of two retained reactions and zero pairing findings. Study-specific Ion Torrent library obligation and visible-sequence gate remain open."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of hold study_ion_library_prep under the 2026-12-20 user decision.",
+      "locations": "Published Supplementary Figure 2 legend (s1 text lines 211-216); Ion Plus bulletin MAN0006846 Rev B.0 pp. 4-5 (workflow), 13-14 (ligate adapters and nick repair: ligase, nick repair polymerase and dNTPs in one tube, 25 C then 72 C), 23 (non-barcoded A and P1 adapter sequences, lower strands with 5' T*T* phosphorothioates).",
+      "findings": "Graph now fragments the 6 h product (method open), end-repairs it to blunt 5'-phosphorylated ends, ligates the blunt non-barcoded A and P1 adapters (top strands join the fragment; lower strands leave nicks), and nick-translates to the A-fragment-P1 library. Ion reads start at the TCAG key ending the A adapter. study_ion_library_prep covered as modelled (inferred, user decision).",
+      "deferred": [
+        "Fragmentation method, barcode adapter, optional library amplification, chip/read length and any public Ion run remain unreported."
+      ],
+      "verification": "Selftest 7/7, page build, pairing lint 0, ends gate passes, require_publishable passes."
     }
   ]
 }

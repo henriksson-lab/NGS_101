@@ -96,7 +96,7 @@
         "locations": "Whole TAPS source-bundle oligo scraper first; direct Nature version-of-record https://www.nature.com/articles/s41587-019-0041-2 independently opened 2026-10-16 and redirected to inaccessible idp.nature.com/authorize; indexed publisher DOI/PubMed abstract and local original Springer MOESM1 oligo/methods lines 489-588 inspected as linked leads.",
         "finding": "Published article full text was not recovered. Publisher supplement directly supports its printed substrate/adapter oligos, but cannot establish every final article statement or agreement with the author preprint. No missing sequence or source-version claim can be accepted from an abstract or supplement alone."
       },
-      "reason": "Published full-text Nature article is not locally fetched. Direct Nature article web request redirects to an inaccessible identity-provider authorization page; PubMed provides abstract only. Published Springer supplementary PDFs and author bioRxiv preprint are available but cannot establish every final article claim."
+      "reason": "Published full-text Nature article is not locally fetched. Direct Nature article web request redirects to an inaccessible identity-provider authorization page; PubMed provides abstract only. Published Springer supplementary PDFs and author bioRxiv preprint are available but cannot establish every final article claim. 2026-12-20 triage: still needed (user download requested): Nature Biotechnology version of record not on disk; accepted manuscript (Oxford ORA) and published Springer supplements on disk (lower priority)."
     },
     {
       "id": "oxford_accepted_manuscript",
@@ -201,6 +201,28 @@
         "Typeset full Methods, KAPA Hyper Prep KK8504 procedural manual, study primer/index members, and whether an index was acquired. No public reads sampled during this limited pass."
       ],
       "verification": "1 native source transcription check, graph publication check, build and zero pairing violations. Closed-disclosure inspection finds sequencing before all six open molecular reactions and no open ancillary sections."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b01",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace candidate/unassigned primer prose with NEB-printed E7335 primers (standard vendor chemistry rule).",
+      "locations": "Published Supplementary Note 7 (MOESM1 txt lines 950-1058: reagents list and Library amplification step 1); NEB E7335 manual v8.0_6/24 Set 1 table (txt lines 160-290) in the TAPS source directory.",
+      "findings": "Supplementary Note 7 uses NEBNext Multiplex Oligos index primers (E7335S as example). The NEB manual prints the Universal PCR Primer and Index 1-12 primers; the model draws them inferred. The per-sample index member and index-read length are not reported by the study; the i7 window stays an N6 family slot.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "published_article=A",
+      "documents": 0,
+      "deferred": [
+        "published_article: still needed (user download)"
+      ]
     }
   ],
   "checkpoint_6280_acquisition_check": {

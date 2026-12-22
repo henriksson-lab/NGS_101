@@ -49,6 +49,16 @@
         "finding": "Positive selected-scope source facts verified;not full original/linked-material review."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_single_indexes",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rdip-seq__10.1186+s13072-015-0040-6/illumina_SingleIndexes.htm.txt",
+      "original": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Current Illumina Adapter Sequences web edition (standard vendor chemistry; exact 2015 revision not required per 2026-12-20 rule)",
+      "inspection_scope": "TruSeq Universal Adapter (line 166) and TruSeq Index Adapter 19 (line 248); used for the Table S4 IMR-90 RDIP member."
     }
   ],
   "linked_information": {
@@ -157,6 +167,24 @@
       ],
       "verification": "Sixteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. The native source geometry hold remains.",
       "oligo_scraper": "Twenty-four candidates in two cached source-bundle text files. No whole study adapter or exact new oligo is assigned."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "wave3_disabled_worker",
+      "sources": [
+        "PMC4647656 Results (TERRA R-loop dot blot) and Methods 'Directional RDIP-seq' (line 206)",
+        "Additional file 1 directional library steps 1–6 (lines 640–770)",
+        "Additional file 2 Table S4",
+        "Illumina TruSeq single-index reference (illumina_SingleIndexes.htm.txt)"
+      ],
+      "finding": "TruSeq indexed adapters are standard Illumina chemistry; Universal Adapter and Index Adapter 19 drawn as inferred from Illumina's reference. dA-tail drawn per main Methods (ATP discrepancy kept). Forward/reverse PCR primers unprinted: inferred outer P5/P7. New discrepancy declared: 'barcoded PCR primers' (main Methods) vs indexed adapters (Table S4). Hold unreviewed_geometry covered as modelled.",
+      "disposition": "publishable (require_publishable passes)",
+      "round": "see findings",
+      "scope": "see findings",
+      "locations": "PMC4647656 Results (TERRA R-loop dot blot) and Methods 'Directional RDIP-seq' (line 206); Additional file 1 directional library steps 1–6 (lines 640–770); Additional file 2 Table S4; Illumina TruSeq single-index reference (illumina_SingleIndexes.htm.txt)",
+      "findings": "TruSeq indexed adapters are standard Illumina chemistry; Universal Adapter and Index Adapter 19 drawn as inferred from Illumina's reference. dA-tail drawn per main Methods (ATP discrepancy kept). Forward/reverse PCR primers unprinted: inferred outer P5/P7. New discrepancy declared: 'barcoded PCR primers' (main Methods) vs indexed adapters (Table S4). Hold unreviewed_geometry covered as modelled.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "superseded_sources": [
@@ -169,5 +197,6 @@
   "local_validation": {
     "selftest_checks": 10,
     "result": "pass"
-  }
+  },
+  "blocking_condition": null
 }

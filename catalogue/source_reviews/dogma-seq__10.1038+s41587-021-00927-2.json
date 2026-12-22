@@ -111,8 +111,8 @@
       "role": "supplement",
       "locator": "PMC original NIHMS1767668-supplement-ASAP_DOGMA_protocols.pdf and -ASAP_DOGMA_supp_tables.xlsx in MANIFEST.tsv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC gated download; publisher originals appear parallel but copy equivalence unverified."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): publisher copies are on disk: MOESM1 is the ASAP/DOGMA protocol PDF and MOESM3 the supplementary tables workbook (published version first). Earlier: PMC gated download; publisher originals appear parallel but copy equivalence unverified."
     },
     {
       "id": "historical_10x_multiome",
@@ -146,8 +146,8 @@
       "role": "vendor",
       "locator": "BioLegend TotalSeq-A/B product oligo specifications linked by paper's reagent names",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Conjugate architecture has not been checked against original vendor specifications."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): BioLegend TotalSeq-A/B standard commercial ADT formats; barcodes are printed in MOESM3. Earlier: Conjugate architecture has not been checked against original vendor specifications."
     },
     {
       "id": "biolegend_totalseq_format_brochure",
@@ -269,7 +269,34 @@
       ],
       "oligo_scraper": "Bundle oligo scraper rerun. Archive run lengths come from the original SRA records.",
       "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Rewrite visible 'unassigned/not printed' commercial-primer prose to name the undisclosed component and owner.",
+      "locations": "tools/dogma_seq.py PCR geometries and PCR_PRIMER_EXCEPTIONS; CG000338 Rev A sections 4.1, 5.1, 6.1, 7.5 and Appendix p. 79 as already recorded (no new originals).",
+      "findings": "Pre-Amp Primers, cDNA Primers PN-2000089, Dual Index Kit TT Set A primers and SI-PCR Primer B / Sample Index N Set A: 10x prints part numbers and finished libraries, not oligo sequences; article does not report wells. Tag-library RPI-x Read 2/Index 1 sequencing primers not printed in DOGMA-seq sources.",
+      "deferred": [
+        "Consider declaring Illumina TruSeq small-RNA Read 2/Index sequencing primers as standard vendor chemistry for the TotalSeq-A tag library."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "pmc_supplement_copy=D; antibody_vendor=B",
+      "documents": 2,
+      "deferred": []
     }
   ],
-  "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot."
+  "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot.",
+  "terminal_span_followup": {
+    "date": "2026-12-20",
+    "scope": "Shared barcoded pool through independent RNA, ATAC and antibody-tag library finishing.",
+    "evidence": "CG000338 Rev A p.79 and original DOGMA-seq Methods and supplement. The open views carry gel-bead-derived sequence before the split and display each indexed terminal product. The library-specific primer limitations remain as modelled."
+  }
 }

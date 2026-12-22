@@ -39,18 +39,15 @@
         "locations": "PacBio 102-390-900 training lines 143-174; scraper on training",
         "finding": "Training shows a circular SMRTbell template and says index plates 96A-D are separately purchased; sequence identity is not provided there."
       },
-      "discovered_from": "checklist"
-    },
-    {
-      "id": "adapter_plate",
-      "role": "linked_material",
-      "locator": "PacBio SMRTbell adapter index plate 96A/B/C/D product documents",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Optional indexed adapter plate documents not fetched; kit checklist names them.",
-      "discovered_from": "checklist"
+      "discovered_from": "checklist",
+      "additional_passes": [
+        {
+          "reviewer": "smrtbell boundary follow-up",
+          "date": "2026-12-19",
+          "locations": "PacBio WGS training 102-390-900 Rev03 November 2025, printed p. 24, rendered SMRTbell adapter index structure and plate drawing.",
+          "finding": "The source ties the terminal schematic to 96A 102-009-200 and shows the same indexed adapter at both ends. The 10-base paired barcode and 5-base paired pad extend to the terminal 3′ T in order from the loop toward the insert. One pair near the loop is unlabeled. Revio/Vega adapter demultiplexing is downstream of primary sequencing."
+        }
+      ]
     },
     {
       "id": "plate_96a_insert",
@@ -79,6 +76,54 @@
         "locations": "Manufacturer technical overview 103-418-100 Rev01 p. 39 (web text lines 1109–1127), plate and SMRTbell adapter-index references.",
         "finding": "The vendor lists bc2002 as TGCATGTCATGAGTAT for the shared 96A kit and shows the same barcode at both terminal adapters. Evidence is scoped to the adapter core and does not transfer targeted-library chemistry."
       },
+      "pass_2": null,
+      "discovered_from": "plate_96a_insert"
+    },
+    {
+      "id": "plate_96a_fasta",
+      "role": "linked_material",
+      "discovered_from": "plate_96a_insert",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRTbell_adapter_indexes.fasta_.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "smrtbell boundary follow-up",
+        "date": "2026-12-19",
+        "locations": "Official SMRTbell_adapter_indexes.fasta ZIP, bc2002 record, interpreted together with current WGS training p. 24.",
+        "finding": "The 16-base record is TGCATGTCATGAGTAT. The 10+5+1 structure gives TGCATGTCAT barcode, GAGTA pad and 3′ T. The 15-base paired segment computes to TACTCATGACATGCA on the 5′ side. No current-source bases are assigned to the remaining hairpin body."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "plate_96a_loop_drawing",
+      "role": "vendor",
+      "discovered_from": "plate_96a_insert",
+      "locator": "https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "PacBio 101-742-600 Version 04 November 2021, validated MD5 103fb25bb9c771ca2ce36db059521457.",
+      "pass_1": {
+        "reviewer": "same-plate WGS stock follow-up",
+        "date": "2026-12-19",
+        "locations": "Rendered slide 14, exact 102-009-200 figure and its separate 5′–3′ sequence under the diagram.",
+        "finding": "The drawing prints the 27-base loop bracketed by a C/G pair on the left plate 3.0 branch. Together with the paired 10-base index, 5-base pad and terminal dT, this establishes the complete sequence for the same plate chemistry in WGS. The shown historical sequencing primer is a different preparation reference from the selected Revio SPRQ Standard stock."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "revio_sprq_stock_insert",
+      "role": "vendor",
+      "discovered_from": "checklist",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Revio-SPRQ-polymerase-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Verified PacBio Revio SPRQ insert 103-548-900 Rev02, MD5 b68d7a24c90b911b2229ae315bf4142b.",
+      "pass_1": {
+        "reviewer": "same-plate WGS stock follow-up",
+        "date": "2026-12-19",
+        "locations": "Rev09 WGS bundle in materials list, and Revio SPRQ insert p. 1 Configuration.",
+        "finding": "Rev09 identifies the Revio SPRQ bundle 103-520-100, whose reagent box 103-496-900 lists Standard primer 102-797-700. The insert names the stock and scope, and it leaves the exact sequence and footprint unassigned."
+      },
       "pass_2": null
     }
   ],
@@ -98,7 +143,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Original source bundle and oligo scraper checked in first pass; listed linked material and independent second pass remain pending. No missing-information claim is accepted.",
+  "conclusion": "The Rev09 human WGS example with plate 96A bc2002 has both source-supported physical hairpin junctions and a complete reconstructed adapter base order. Same-plate documentation supplies the loop; the independent current Revio SPRQ insert identifies Standard primer stock 102-797-700. The exact Standard primer bases, occupied contact and first copied base remain open. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "post-7560",
@@ -145,6 +190,48 @@
       ],
       "scope": "Positive shared commercial index evidence. No source-absence finding or public-read analysis.",
       "verification": "The standard build, all 101 common checks, direct visible-sequence gate, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "102-166-600 Rev09 Aug2026 §§5–8, especially indexed substitution §5.1 and Revio SPRQ steps 8.23–8.24; product 102-009-200 plate 96A insert, index layout and FASTA link; official SMRTbell_adapter_indexes.fasta entry bc2002.",
+      "oligo_scraper": "Ran the source bundle scraper. Read the official FASTA record directly after the registered ZIP was retrieved and validated.",
+      "findings": "The plate 96A FASTA confirms the pre-existing bc2002 core TGCATGTCATGAGTAT. The retained ligation, cleanup and loading views now share the closed two-hairpin geometry. The open readout distinguishes repeated polymerase passes from the adapter-excluded insert consensus.",
+      "deferred": [
+        "Complete 96A adapter body, index-to-hairpin register and Revio SPRQ loaded sequencing primer.",
+        "Topology-aware acceptance for this closed template once sequencing boundaries can be verified."
+      ],
+      "scope": "Rev09 indexed plate 96A preparation for Revio SPRQ. No assumption of exact physical hairpin ends.",
+      "verification": "Native source and topology suite, page build and pairing lint passed. The linear end audit still flags the unresolved readout."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-96a-followup",
+      "date": "2026-12-19",
+      "reviewer": "smrtbell boundary follow-up",
+      "documents": 3,
+      "locations": "Defining WGS 102-166-600 Rev09 §§3–5 and 8.23–8.24; WGS technical overview 102-390-900 Rev03 rendered p. 24; current plate-index FASTA bc2002 record.",
+      "scope": "Selected commercial SMRTbell prep kit 3.0 with a representative endogenous human genomic insert, optional 96A bc2002 indexing and Revio SPRQ. No import of a HiFi prep kit 96, Iso-Seq or a targeted recipe.",
+      "findings": "Verified complete local cap stem at both junctions from the current figure and exact FASTA. The circle carries both insert dA and hairpin dT bases at each joint. Added the Rev09 separate pre-repair cleanup and calculated final loading handoff from the existing post-binding Qubit split. The official same-kit human GIAB SPRQ deposit (https://downloads.pacbcloud.com/public/revio/2024Q4/WGS/GIAB_trio/) provides demultiplexed HiFi files for other barcode identifiers, with no matching acquired polymerase read. No sequencing records sampled.",
+      "oligo_scraper": "Ran the local full-bundle scraper and verified the FASTA and rendered manufacturer figure directly.",
+      "deferred": [
+        "Exact hairpin interior, sequencing primer and occupied register."
+      ],
+      "verification": "Native suite 108/108. Rendering, pairing, two source oligo checks, source review and Markdown checks pass. Both junctions pass the sequencing-ends gate. No computed primer contact is reported."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-96a-loop",
+      "reviewer": "same-plate WGS stock follow-up",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Original PacBio 101-742-600 Version 04 rendered p. 14, Revio SPRQ 103-548-900 Rev02 p. 1, and WGS Rev09 materials list. Previously verified bc2002 FASTA and WGS Rev03 page 24 supply terminal context.",
+      "scope": "Only the same 102-009-200 plate chemistry transfers to standard human WGS, with Revio SPRQ as the selected sequencing route.",
+      "verification": "Native suite 110/110 including complete reconstructed sequence and official Standard stock. Both endpoints pass the visible sequencing gate; no computed contact is reported. Source review, Markdown and pairing pass. The local oligo guard classifies the combined figure/FASTA stem as a reconstructed input. The native source check independently matches the bc2002 FASTA and the exact stock insert.",
+      "findings": "The complete 60-base bc2002 hairpin consists of the paired index/pad, the documented loop and adjoining C/G pair, and the 3′ dT. Both copies are carried through the open production route. The historical comparator primer sequence is not assigned to the Revio Standard primer stock.",
+      "deferred": [
+        "Exact Standard primer sequence and occupied contact, including the first copied base."
+      ]
     }
   ],
   "checkpoint_6300_renderer_check": {

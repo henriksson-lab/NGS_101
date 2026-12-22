@@ -20,11 +20,17 @@
     {
       "id": "kouzine_2013_methods_supplement",
       "role": "detailed_protocol",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf",
-      "source_version": "Associated Extended Experimental Procedures listed in original JATS",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867413005096-mmc2.pdf",
+      "source_version": "Published Cell 153:988–999 (2013) version of record with appended Supplemental Information, Extended Experimental Procedures (Elsevier mmc2, 33 pp.); supersedes the NIHMS472536 manuscript supplement link",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC Cloud lists three manuscript objects and omits the linked PDF. The publisher CDN candidate returned HTTP 403. The actual extended methods were not inspected, leaving procedural applicability and read investigation open."
+      "inspection_scope": "Experimental Procedures: Blocking of Unspecific DNA Breaks, Generation of Biotinylated DNA Breaks, Capture of Nuclease-Digested DNA Ends, Library Construction; Extended Experimental Procedures pp. S1–S3 (data processing, topoisomer generation).",
+      "pass_1": {
+        "reviewer": "w4_05",
+        "date": "2026-12-21",
+        "locations": "mmc2.pdf.txt lines 1369–1432 and 1665–1760",
+        "finding": "TdT/biotin-16-dUTP tailing, kilobaseBINDER capture, β-mercaptoethanol release and S1 tail removal match the DSB-seq §3.4 modification. Library construction gives only the S1 step and states Illumina library preparation; no adapter, primer or read-primer sequences are printed. Reads are 36 bp."
+      }
     },
     {
       "id": "main",
@@ -96,13 +102,25 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. Two native source holds preclude restoration.",
       "oligo_scraper": "Four candidates in two cached source texts; original printed forward and reverse primers were checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge the predecessor-supplement hold and the historical adapter hold for the selected HCT116 DSB library.",
+      "locations": "Kouzine et al. 2013 published Cell article and Extended Experimental Procedures (ars.els-cdn mmc2; mmc1 is Table S1 only); DSB-seq PMC4139894 §3.5 PCR primer text; Illumina Adapter Sequences #1000000002694 v22 p. 99 (Genomic DNA oligos, obsolete).",
+      "findings": "The predecessor's published procedures add no library oligos. The printed DSB-seq Fw is an internal 22-nt part of Illumina genomic PCR Primer 1.1 lacking P5, and Rv is the 5′ 23 nt of Primer 2.1; declared as a published discrepancy. The Illumina genomic forked adapter, PCR primers 1.1/2.1 and sequencing primer are drawn as inferred under the 2026-12-20 standard-vendor-chemistry rule.",
+      "deferred": [],
+      "oligo_scraper": "Bundle scraper hits limited to the §3.5 Fw/Rv primers; Kouzine supplement prints only qPCR primers for TFIIH transcripts (not library chemistry).",
+      "verification": "Native selftest 13/13, page build, pairing lint 0, protocol audit 0 findings, ends gate pass, PCR primer audit assigned, source-oligo guard clean."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Sourcepredecessor24/vendorguidesunread; common3.5declaredlocallyfromsamearticle."
+    "notes": "Predecessor 24 (Kouzine et al. 2013) published Experimental and Extended Experimental Procedures read 2026-12-21; common §3.5 declared locally; Illumina genomic oligos from Adapter Sequences v22 under the standard-vendor rule."
   },
   "missing_claims": [],
   "conclusion": "Sourcepositiveprivatepartial preparation only; selectedscope not a complete reaction/source/absenceaudit.",

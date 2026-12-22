@@ -211,6 +211,18 @@
       ],
       "verification": "8 native checks, private build, structured readout ahead of 5 open reactions, 2 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "round": "disabled-repair-2026-12-20",
+      "reviewer": "disabled-protocol-repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge native_ligation_occupancy and ion_acquisition holds",
+      "locations": "PMC4645595 Experimental Procedures lines 1266-1270 and Results line 1298 (ligation efficiency, read direction); previously read MAN0007220 Rev. B.0 ch. 3-4 and MAN0007273 primer-annealing chapter (review rows one_touch_reference_particle_recovery, ion_pgm_200_v2_sequencing_guide).",
+      "findings": "Occupancy is not reported by any source (aggregate >90% ligation only): covered as not applicable, kept as an open question. Ion templating/loading is standard vendor chemistry (2026-12-20 rule): covered as modelled at the load step, drawn inferred; vendor sequencing-primer sequence undisclosed and read length unreported remain open questions.",
+      "oligo_scraper": "Existing scraper review of the source directory retained; no new oligo claims.",
+      "deferred": [],
+      "verification": "Native suite 9 checks, page build, documented-page gate emulation, ends gate, pairing lint, PCR primer audit, source-oligo guard, protocol audit."
     }
   ],
   "linked_information": {
@@ -220,7 +232,7 @@
     "notes": "Actual routes known from standard source manifest or administrativePubMedlink only. No hypothetical supplemental/vendordisclosure invented; inaccessiblemain leaves detailedlinkedlist unreviewed."
   },
   "missing_claims": [],
-  "conclusion": "The defining original supports a private exact first-copy handoff. Full upstream and downstream geometry remains open.",
+  "conclusion": "Graph publishable after 2026-12-20 dispositions: occupancy is an open question with no source; Ion acquisition drawn as inferred standard vendor chemistry. Read length and Ion primer sequence remain open.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round37",
     "date": "2026-10-30",

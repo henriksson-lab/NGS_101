@@ -99,9 +99,34 @@
         "finding": "After paired trimming and FASTUniq, the script trims ten bases from the R1 3′ end and R2 5′ end. It does not specify native primer landing or original acquired coordinates."
       },
       "pass_2": null
+    },
+    {
+      "id": "m1a_map_version_of_record",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.molcel.2017.10.019",
+      "source_version": "Li et al., Mol. Cell 2017, 68, 993-1005.e9, published version of record",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published ESI section 10 states the library protocol is 'a modified version according to a previous report [9]' (this article). Only the PMC author manuscript NIHMS915125 is on disk; get_sources.py retrieved no publisher version and the Cell PDF route (pii S1097276517307943) returned an HTML page on 2026-12-21. Per the 2026-12-20 user rule an accepted manuscript does not substitute; the user must download the version of record.",
+      "inspection_scope": "Not inspected; author manuscript STAR Methods read separately (row m1a_map_author_manuscript).",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "w3_16_source_reader",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Preparative PCR primer hold (preparative_primers) and procedural predecessor status",
+      "locations": "Published ESI section 10 header line 568 and section 10f lines 733-760 (universal/index primer NEB entries); RT primer and 5' adaptor orders section 10c/10d; NEBNext E7335 family manual p. 5 universal primer and index-primer frame",
+      "findings": "The RT primer ACACGACGCTCTTCCGATCT equals the 3' 20 bases of the NEBNext universal primer and the 5' adaptor body AGATCGGAAGAGCACACGTCTG is complementary to the 3' 22 bases of the NEBNext index-primer Read 2 arm. Under the 2026-12-20 standard-vendor-chemistry rule the universal primer and the index-primer frame are drawn as inferred with the sample index kept as a six-base placeholder; the preparative_primers hold is discharged. ESI section 10 also states the library protocol is a modified version of reference 9 (m1A-MAP, Mol. Cell 2017); its version of record is not on disk.",
+      "oligo_scraper": "Not rerun beyond the earlier bundle run; the relevant ESI oligos were verified in the original text.",
+      "deferred": [
+        "m1A-MAP version of record https://doi.org/10.1016/j.molcel.2017.10.019 (unavailable; user download needed)."
+      ]
+    },
     {
       "round": "post-7620",
       "reviewer": "checkpoint_7620_source_reader",
@@ -347,7 +372,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Local visible-sequence preview and source inventory validated. Preparative NEB primer set and index specification remain unresolved; keep notes-only.",
+  "conclusion": "Preparative NEB primer hold discharged by the standard-vendor rule (inferred NEBNext universal primer and index frame; index unassigned). The graph is publishable and the page carries the completion marker, but the procedural predecessor m1A-MAP version of record (10.1016/j.molcel.2017.10.019) is unread and blocks publication until the user downloads it.",
   "implementation_review": {
     "reviewer": "coordinator_round36_critical_review",
     "date": "2026-10-30",

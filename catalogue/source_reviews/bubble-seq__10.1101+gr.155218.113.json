@@ -35,8 +35,8 @@
       "role": "supplement",
       "locator": "https://genome.cshlp.org/content/suppl/2013/08/20/gr.155218.113.DC1",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Web tool returned not accessible via this tool; original chemistry contents uninspected, HTTP status not established."
+      "relevance": "not_relevant",
+      "reason": "Publisher supplement index (wrapper) page; HTTP 403 'Access denied' on 2026-12-21 (w4_01). It is a listing, not a chemistry document: the PMC record declares no supplement (pmc-prop-has-supplement no), and the supplementary PDF it links (publisher_supplement_pdf, 41 pages, Supporting Analytical Methods) was read. The defining Methods (PMC3814878 lines 55, 229) route RI isolation, bubble trapping and cloning to the cited predecessor preparations and the genomic library to the Illumina supplier instructions, which are standard vendor chemistry under the 2026-12-20 rule."
     },
     {
       "id": "publisher_supplement_pdf",
@@ -73,7 +73,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Publication hold retained. The private model follows the native genomic origin-library preparations through separate readout lanes and uses the reviewed EcoRI/pGem7 local reference. The publisher supplement was inspected for analytical methods. Actual genomic NGS construction, including the applicable manufacturer guide and oligos, remains open. The adjacent cDNA preparation has separate scope.",
+  "conclusion": "The B1 origin library is modelled from replication intermediates through EcoRI digestion, agarose bubble trapping and EcoRI/pGem7 cloning (cited preparations) to an inferred standard Illumina Genomic DNA single-read library and the two deposited GA IIx lanes. No missing-information claim is made.",
   "bounded_checks": [
     {
       "round": "post-6840",
@@ -186,6 +186,16 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
       "verification": "6 native checks, direct private build, structured readout before 4 visible reactions, visible sequence, 1 graph finding and zero pairing, oligo or schema failures."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Reassess the unavailable supplement index; discharge supporting_methods; build the genomic NGS library route and restore the publishable page.",
+      "locations": "Published PMC3814878 lines 55 (pooled cloned DNA sequenced in parallel GA II lanes) and 229 (library preparation); PMC JATS supplement metadata; SRA SRR504313/SRX151595 XML (single-end GA IIx, restriction digest, genomic); attempted DC1 index (HTTP 403).",
+      "findings": "The DC1 index is a listing page and is recorded not_relevant with reason. Hold supporting_methods covered as not applicable: the genomic NGS library is the Illumina Genomic DNA single-read preparation (fragmentation, end repair, dA tailing, forked adapter, PCR primers 1.1/2.1, genomic Read 1 primer), drawn as inferred under the standard-vendor-chemistry rule. The two technical lanes are one library sequenced twice and are now one sequencing endpoint with two deposited layouts.",
+      "deferred": []
     }
   ],
   "checkpoint_3620": {

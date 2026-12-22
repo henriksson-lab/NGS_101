@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6169890.1/PMC6169890.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main Methods140\u2013172,selectedFig1C originalPDFp3 /tmp/crisprds22-fig1-actual.png;referenced2014identitywithinmain"
+      "inspection_scope": "Published main Methods140–172,selectedFig1C originalPDFp3 /tmp/crisprds22-fig1-actual.png;referenced2014identitywithinmain"
     },
     {
       "id": "source2",
@@ -25,6 +25,25 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Administrativecontentsonly;thirdoriginalcountsincap,notunderlyingfigure/data/codechemistryreview"
+    },
+    {
+      "id": "source4",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "Kennedy et al. 2014 Nat. Protoc. doi:10.1038/nprot.2014.170 (PMC4271547 author manuscript Table 3; publisher page https://www.nature.com/articles/nprot.2014.170 correction notice)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Table 3 MWS13/MWS20/MWS21/MWS51/MWS55 (author manuscript) and the publisher correction notice for MWS21 on the version-of-record page; the paywalled published body was not served (abstract/correction only)."
+    },
+    {
+      "id": "source5",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "Krimmel et al. 2016 PNAS doi:10.1073/pnas.1601311113 (PMC4889384)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Capture method delegate. PMC Cloud bucket has no object for PMC4889384; pmc.ncbi.nlm.nih.gov under host cool-down; Europe PMC fullTextXML HTTP 500 (no open full text); https://www.pnas.org/doi/pdf/10.1073/pnas.1601311113 HTTP 403 (2026-12-21).",
+      "inspection_scope": "Not inspected."
     }
   ],
   "bounded_checks": [
@@ -34,7 +53,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Capped selected originals including administrative identity; publishedSIcontrolsinspectedcomponentfacts; not absenceaudit",
-      "locations": "Published main Methods140\u2013172,selectedFig1C originalPDFp3 /tmp/crisprds22-fig1-actual.png;referenced2014identitywithinmain; SupplementalTablesS1crRNA+PAM/tableS2captureprobe inventories;resultstableunreviewed; Administrativecontentsonly;thirdoriginalcountsincap,notunderlyingfigure/data/codechemistryreview",
+      "locations": "Published main Methods140–172,selectedFig1C originalPDFp3 /tmp/crisprds22-fig1-actual.png;referenced2014identitywithinmain; SupplementalTablesS1crRNA+PAM/tableS2captureprobe inventories;resultstableunreviewed; Administrativecontentsonly;thirdoriginalcountsincap,notunderlyingfigure/data/codechemistryreview",
       "findings": "Positivewetpreparationboundary;source-localprivateincompletegraph. Physicalworkups/QC/remnants/sourcebranchesretained; no borrowed wholechemistryconstructor.",
       "deferred": [
         "Full molecular/end/read geometry and unreviewed actualsource sections",
@@ -57,6 +76,21 @@
       ],
       "verification": "Six native checks and the private build pass. Structured readout precedes five visible downstream reactions. Visible sequence passes and pairing lint reports zero. The full graph retains 49 source-inventory and geometry findings. Research-note computed expressions expand successfully.",
       "oligo_scraper": "Mandatory cache scraper returned 155 candidates across the full bundle. Only selected downstream source oligos were examined against the published Methods; no guide sequence used."
+    },
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge of the 'pending' hold for the PF4 one-capture duplex library.",
+      "locations": "Genome Research PMC6169890 Methods (A-tailing and ligation, PCR, capture and post-capture PCR, sequencing); Kennedy 2014 Table 3 and publisher MWS21 correction; Krimmel 2016 attempted.",
+      "findings": "Model corrected: MWS13 is the printed 21-nt AATGATACGGCGACCACCGAG (the earlier 22-nt P5 prefix was a repository error). Library now drawn with inferred TruSeq-type arms from the DS-adapter blockers MWS60/MSW61 and the corrected MWS21 (P7 + 6-nt index + MWS20); exact PCR2 geometry; conditions moved to condition inputs; two discrepancies declared (5'-dA wording vs 3' dT; MWS21 publisher correction).",
+      "deferred": [
+        "Krimmel 2016 capture delegate unavailable (see source5)",
+        "Prototype adapter orders and per-sample MWS21 index are unpublished study values"
+      ],
+      "verification": "Native selftest 8/8; page build; ends gate passes; flow screen clean; PCR primers assigned 2/2; source oligos 4 checked 0 failed; pairing lint 0. require_publishable still fails on 'pending'.",
+      "oligo_scraper": "Not re-run beyond prior 155-candidate review; printed primer/blocker strings verified against the Methods text."
     }
   ],
   "linked_information": {
@@ -65,13 +99,12 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Fullhistoricalsource-specificadapter/end/read geometry anddirectlycitedcomponentoriginals",
-    "Unreviewedsourcesectionsandactualsample/run/conditionalbranch assignments"
+    "Krimmel et al. 2016 PNAS (doi:10.1073/pnas.1601311113) capture Methods: unavailable by automated routes; needs interactive browser retrieval"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round22",
     "date": "2026-10-30",
     "scope": "Independent selected original/model critical review, not full source/linked-material absence audit",
-    "finding": "CRISPR publishedMethods140\u2013172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68\u201398 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316\u2013364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
+    "finding": "CRISPR publishedMethods140–172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68–98 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316–364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
   }
 }

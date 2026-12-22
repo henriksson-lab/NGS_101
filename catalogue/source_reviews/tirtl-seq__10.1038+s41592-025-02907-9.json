@@ -117,8 +117,9 @@
       "role": "supplement",
       "locator": "Howie et al. 2015 supplementary materials, Tables S1–S2, https://www.science.org/doi/suppl/10.1126/scitranslmed.aac5624",
       "availability": "unread",
-      "relevance": "relevant",
-      "discovered_from": "v_c_predecessor"
+      "relevance": "not_relevant",
+      "discovered_from": "v_c_predecessor",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): provenance only; TIRTL prints its own V mix and C primers in published MOESM3"
     },
     {
       "id": "archive_384_read_metadata",
@@ -194,7 +195,7 @@
       "discovered_from": "manual_96well",
       "locator": "TIRTL_seq_primers_v1.xls; named in original protocols.io 96-well manual v2 lines 124–135",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
@@ -202,7 +203,7 @@
         "finding": "The manual explicitly names/links this additional primer source; no local copy in TIRTL source bundle, so exact version or member comparison remains open."
       },
       "pass_2": null,
-      "reason": "Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): published MOESM3 prints the V mix, C, i5 and i7 primer sheets (published version first). Earlier: Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
     },
     {
       "id": "manual_ud_workbook",
@@ -210,7 +211,7 @@
       "discovered_from": "manual_96well",
       "locator": "TIRTL_reverse_UD_system.xlsx; named in original protocols.io 96-well manual v2 lines 124–135",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
@@ -218,14 +219,14 @@
         "finding": "The manual explicitly names/links this additional primer source; no local copy in TIRTL source bundle, so exact version or member comparison remains open."
       },
       "pass_2": null,
-      "reason": "Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): published MOESM3 prints the i5/i7 PCR II index primer sheets. Earlier: Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
     },
     {
       "id": "smartseq3xpress_index_predecessor",
       "role": "linked_material",
       "discovered_from": "manual_96well",
       "locator": "https://www.protocols.io/view/smart-seq3xpress-yxmvmk1yng3p/v1; named in original protocols.io 96-well manual v2 lines 124–135",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
@@ -234,7 +235,7 @@
         "finding": "The manual explicitly names/links this additional primer source; no local copy in TIRTL source bundle, so exact version or member comparison remains open."
       },
       "pass_2": null,
-      "reason": "Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
+      "reason": "Available unread (2026-12-20 triage): Smart-seq3xpress protocols.io PDF and its 384set_Nextera_BC_order.xls are on disk under smart-seq3xpress__10.1038+s41587-022-01311-4. Path: /husky/henriksson/NGS101_papers/sources/smart-seq3xpress__10.1038+s41587-022-01311-4/protocolsio_smart-seq3xpress-bwh4pb8w.pdf. Earlier: Named chemistry-relevant primer source not present in local source bundle and not independently obtained."
     }
   ],
   "linked_information": {
@@ -318,6 +319,30 @@
       "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
       "deferred": [
         "Exact automated run mask, original Howie V/C table comparison and manual-version attachments"
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b07_h3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Unresolved-primer prose queue: random hexamer and oligo(dT) RT primers; PCR-I pool primer states.",
+      "locations": "Published Methods PMC12791010 JATS lines 218-222; Supplementary Data 1 (MOESM3) sheets Vmix_PCRI_forward and C_PCRI_reverse; TIRTL-seq 96-well protocols.io Materials (lines 144-150, 389-401).",
+      "findings": "Methods give Thermo Random Hexamer Primer and Oligo(dT) without length; the 96-well protocols.io lists Thermo SO142 random hexamer and IDT custom Oligo(dT)18. RT primer input now carries d(N)6 and an inferred T18. RT program moved to a CONDITION input. PCR-I pools now carry verbatim representative members P7_TRAV01-1 and TIRTL_alpha_P5_ID01 (source-oligo guard passes; PCR audit assigned).",
+      "deferred": [
+        "Oligo(dT) length for the 384-well route is not stated in the publication; vendor difference (Thermo vs IDT) between versions noted, not treated as a published error."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "pairseq_v_c_tables=D; manual_primer_workbook=D; manual_ud_workbook=D; smartseq3xpress_index_predecessor=C",
+      "documents": 4,
+      "deferred": [
+        "smartseq3xpress_index_predecessor: available, unread (/husky/henriksson/NGS101_papers/sources/smart-seq3xpress__10.1038+s41587-022-01311-4/protocolsio_smart-seq3xpress-bwh4pb8w.pdf)"
       ]
     }
   ]

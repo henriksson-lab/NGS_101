@@ -242,6 +242,21 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-bs-seq-squires2012__10.1093+nar+gks144-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "5 native checks, private build, structured readout ahead of 6 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph hold 'open' (study adapter mix, kit revision, primer sites, bead workflow)",
+      "locations": "Squires et al. 2012 ANU published PDF p. 5025 Library preparation and SOLiD sequencing and read-mapping paragraph; SOLiD Whole Transcriptome Analysis Kit PN 4409491 Rev. F pp. 4, 9 (Figure 3), 25–27 and Appendix A primer sequences; SRA SRR088928 run XML",
+      "findings": "Kit used unmodified apart from omitted fragmentation. Under the 2026-12-20 standard-vendor-chemistry rule the Rev. F kit route and PN 4407421 bead route are drawn as inferred without an exact study-era revision. Adaptor Mix A inferred from single library, Rev. F single-library instruction and the paper's discarding of antisense-mapping reads. Rev. F prints only the two PCR primers, so adaptor oligo bases, the internal-adaptor interval and first-copy contacts remain placeholders (no absence claim). ePCR primer 2 drawn as the SOLiD P2 21-mer at the 5' end of the Rev. F 3' PCR primer (also SOLiD 4 Library Preparation Guide PN 4445673B Library PCR Primer 2). Hold covered as modelled.",
+      "oligo_scraper": "scrape_primers.py rerun on the source directory; hits are only the Rev. F 5' and 3' PCR primers, verified in Appendix A.",
+      "deferred": [
+        "Adaptor Mix A oligo bases and the internal-adaptor interval are not printed in the reviewed vendor guide; placeholders retained.",
+        "No raw reads sampled."
+      ],
+      "verification": "protocol.py test 6/6, protocol.py audit 0 graph findings, require_publishable passes, audit_sequencing_readouts --ends passes, lint_pairing 0, audit_pcr_primers assigned 3, selftest_source_oligos 0 failed, presentation flow 0 matches."
     }
   ],
   "checkpoint_12140_scoped_evidence": {

@@ -8,10 +8,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S1.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_2",
@@ -19,10 +19,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S2.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_3",
@@ -30,10 +30,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S3.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_4",
@@ -41,10 +41,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S4.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_5",
@@ -52,10 +52,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S5.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_6",
@@ -63,10 +63,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S6.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S6.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_7",
@@ -74,10 +74,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S7.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Figure_S7.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf (figures in published article mmc7)); published-version-first rule."
     },
     {
       "id": "source_8",
@@ -85,10 +85,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Procedures.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Procedures.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf); published-version-first rule."
     },
     {
       "id": "source_9",
@@ -96,10 +96,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S1.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc2.xlsx); published-version-first rule."
     },
     {
       "id": "source_10",
@@ -107,10 +107,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S2.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc3.xlsx); published-version-first rule."
     },
     {
       "id": "source_11",
@@ -118,10 +118,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S3.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc4.xlsx); published-version-first rule."
     },
     {
       "id": "source_12",
@@ -129,10 +129,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S4.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc5.xlsx); published-version-first rule."
     },
     {
       "id": "source_13",
@@ -140,10 +140,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S5.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Table_S5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript (NIHMS767511) copy. The published Cell version of this supplementary item was read instead (https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc6.xlsx); published-version-first rule."
     },
     {
       "id": "source_14",
@@ -155,7 +155,7 @@
       "pass_1": {
         "reviewer": "rna_round11_reader",
         "date": "2026-10-29",
-        "locations": "Provenance24; intro36\u201342; limits126\u2013132; Methods140\u2013150",
+        "locations": "Provenance24; intro36–42; limits126–132; Methods140–150",
         "finding": "RNA A-to-I chemical editing versus selected complementary cDNA/RNA-orientedG report; source S2/nascentRNA/neuron branches remain separate and named library/predecessor chemistry opaque."
       },
       "pass_2": null,
@@ -168,7 +168,7 @@
       "original": "https://doi.org/10.1016/bs.mie.2014.10.025",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Publisher typeset author personal copy; section 2.2, pp. 373\u2013377.",
+      "source_version": "Publisher typeset author personal copy; section 2.2, pp. 373–377.",
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-04",
@@ -194,6 +194,65 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Official independent fly S2 genomic DNA preparation, GSM2065948. The HiSeq 2000 archive SRR3177714 has a single fixed 51-base file field. The experiment title and instrument/Statistics fields were verified."
+    },
+    {
+      "id": "published_article_mmc7",
+      "role": "defining",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc7.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Cell 165, 742–753 (2016), published article plus Supplemental Information (publisher CDN mmc7)",
+      "inspection_scope": "Experimental Procedures (Molecular Biology, RNA-Editing Analysis, HITS-CLIP), Results on S2, nascent RNA and neuronal TRIBE, Supplemental Information statement."
+    },
+    {
+      "id": "published_si_mmc1",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Complete Supplemental Experimental Procedures: cloning, cell sorting, sorted-neuron library generation (Abruzzi 2015, T7 IVT, TruSeq), editing analysis, HITS-CLIP linkers/primers, structure analysis."
+    },
+    {
+      "id": "published_tables_mmc2_6",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc2.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Tables S1–S5 (mmc2–mmc6)",
+      "inspection_scope": "Sheet headers and contents: target genes, GO terms, read summary, negative-control sites, TRIBE sites. Data tables only; no library oligos."
+    },
+    {
+      "id": "khodor2011_nascent_rna",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gad.178962.111",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Cited by the published Methods for S2 nascent RNA extraction, and by GEO GSE78065 (SRX1592031 library construction protocol) for the nascent RNA library preparation. Not supplied in the moredocs6 batch (2026-12-22); PMC3243060 not in the PMC Cloud OA bucket; genesdev.cshlp.org PDF returned HTTP 403. Listed for user download."
+    },
+    {
+      "id": "pennington2013_rrna_depletion",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1221712110",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PNAS 110:7678–7683 (2013) published PDF and SI PDF, user browser downloads 2026-12-22 (user_pennington-et-al-2013-…pdf, user_pnas.201221712si.pdf)",
+      "inspection_scope": "Materials and Methods: Nascent-Seq (NUN nascent RNA isolation per Khodor 2011, ribosomal depletion with biotinylated oligos on MagneSphere beads, library construction summary, HiSeq 2000); SI PDF Figs. S1–S5 and Table S1–S3 captions.",
+      "pass_1": {
+        "reviewer": "md6_E",
+        "date": "2026-12-22",
+        "locations": "Published Methods, Nascent-Seq paragraph; SI PDF p. 3 table captions",
+        "finding": "Ribosomal RNA was depleted from 6 µg nascent RNA with 950 pmol of biotinylated rRNA oligos (Table S3) bound to 0.6 ml MagneSphere beads, hybridized in 2× SSC/10 mM EDTA (68 °C 10 min, 25 °C 15 min, ice 2 h); the supernatant and one wash are combined and precipitated. Nascent RNA isolation itself is delegated to Khodor 2011 (ref. 30). The SI PDF carries only the caption of Table S3 (primer sequences); the table is a separate SI file that is not on disk, so the depletion probe sequences remain unread."
+      }
+    },
+    {
+      "id": "pennington2013_table_s3",
+      "role": "linked_material",
+      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.1221712110",
+      "discovered_from": "pennington2013_rrna_depletion",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Pennington 2013 SI Table S3 (biotinylated rRNA-depletion oligos and qPCR primers) is a separate supplementary file; the supplied SI PDF prints only its caption. Not on disk; listed for user download.",
+      "inspection_scope": "Caption only (user_pnas.201221712si.pdf p. 3)."
     }
   ],
   "linked_information": {
@@ -213,7 +272,7 @@
       "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
     },
     {
-      "locator": "MainMethods142\u2013148cited Khodor2011/Pennington2013/Abruzzi2015 and historicalIlluminaTruSeq originals; no whole-recipe inheritance",
+      "locator": "MainMethods142–148cited Khodor2011/Pennington2013/Abruzzi2015 and historicalIlluminaTruSeq originals; no whole-recipe inheritance",
       "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
     }
   ],
@@ -228,11 +287,11 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Defining/chemistry originals first; no recursive chase. Identity-only/uncollected if original blocked.",
-      "locations": "Provenance24; intro36\u201342; limits126\u2013132; Methods140\u2013150",
+      "locations": "Provenance24; intro36–42; limits126–132; Methods140–150",
       "findings": "RNA A-to-I chemical editing versus selected complementary cDNA/RNA-orientedG report; source S2/nascentRNA/neuron branches remain separate and named library/predecessor chemistry opaque.",
       "deferred": [
         "https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Procedures.pdf",
-        "MainMethods142\u2013148cited Khodor2011/Pennington2013/Abruzzi2015 and historicalIlluminaTruSeq originals; no whole-recipe inheritance"
+        "MainMethods142–148cited Khodor2011/Pennington2013/Abruzzi2015 and historicalIlluminaTruSeq originals; no whole-recipe inheritance"
       ],
       "oligo_scraper": "Mandatory actual-bundle scan; selected original contexts inspected. Proximity/CAP large-file skips explicit; empty CeFra/TRIBE hits do not establish absence.",
       "verification": "18localbehaviorchecks pass across3chemistrymodels, sourceguard0checked0failed6unassembledinputs, chemistry46unresolved0contradictory. CeFra has no graph/tests and is not chemistry-collected."
@@ -243,7 +302,7 @@
       "date": "2026-12-04",
       "documents": 2,
       "scope": "Associated defining manuscript Methods144 and cited Abruzzi published chapter section 2.2, prepared Drosophila RNA downstream library only.",
-      "locations": "Defining sentence delegating sorted-neuron RNA library; Abruzzi pp. 373\u2013377",
+      "locations": "Defining sentence delegating sorted-neuron RNA library; Abruzzi pp. 373–377",
       "findings": "Promoter-bearing ds cDNA supplies one T7 IVT, with cRNA as the subsequent TruSeq v2 input. No graft to the separate S2 branch.",
       "oligo_scraper": "Ran on cached defining bundle; no hits. No sequence assignment or absence conclusion.",
       "deferred": [
@@ -264,6 +323,37 @@
       ],
       "oligo_scraper": "Ran the mandatory source bundle scraper. No original oligo was assigned from the archive or its metadata.",
       "verification": "Ten native checks, direct private build and structured readout, one graph finding and zero pairing findings. Verified fixed deposited read lengths. No visible molecular reaction or qualifying sequence asserted."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_15",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Unavailable-source triage: published versions of the gated NIHMS supplements and the cited nascent-RNA predecessors.",
+      "locations": "Published Cell article mmc7 Experimental Procedures; published SI mmc1 (complete); Tables S1–S5 mmc2–mmc6 sheet contents; PMC Cloud and publisher routes for Khodor 2011 and Pennington 2013.",
+      "findings": "The published Experimental Procedures state that S2 RNA-seq libraries use the standard Illumina TruSeq kit protocol (standard vendor chemistry), sorted-neuron libraries follow Abruzzi 2015 (T7 IVT cRNA into TruSeq, published SI), and nascent RNA is extracted per Khodor 2011 and rRNA-depleted per Pennington 2013 before two oligo(dT) depletions. The published SI and tables replace the gated NIHMS copies. Khodor 2011 and Pennington 2013 could not be retrieved.",
+      "deferred": [
+        "Khodor 2011 (10.1101/gad.178962.111) and Pennington 2013 (10.1073/pnas.1221712110) remain unread; the nascent RNA branch stays open.",
+        "The page still needs a modelled S2 mRNA TruSeq workflow (standard TruSeq RNA chemistry, inferred) with a visible sequence-bearing reaction and a final library with known ends."
+      ],
+      "oligo_scraper": "Published SI prints only HITS-CLIP linkers and primers (a separate CLIP assay, not the TRIBE RNA-seq library).",
+      "verification": "Source fetch via catalogue/extra_sources.tsv rows; get_sources validated the PDFs and workbooks. No model change."
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_E",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Read the user-supplied Pennington 2013 PNAS article and SI; re-check the remaining TRIBE blockers.",
+      "locations": "Pennington 2013 Methods Nascent-Seq; SI PDF captions; McMahon 2016 published Methods (mmc7) Molecular Biology paragraph; SRA SRX1592031 library construction protocol",
+      "findings": "Pennington supplies the rRNA depletion procedure (biotinylated oligo capture) but its probe Table S3 is a separate SI file not on disk. Pennington itself delegates nascent RNA isolation to Khodor 2011, and GEO states the S2 nascent libraries were prepared per Khodor 2011, so Khodor 2011 is needed for the nascent branch (extraction and library). S2 mRNA libraries used the standard TruSeq kit (vendor chemistry; edition not stated).",
+      "oligo_scraper": "Ran on the user Pennington PDF and SI PDF: no oligo sequences (Table S3 not included).",
+      "verification": "10 checks pass; publication graph still holds wt_s2_library_preparation; TRIBE S2 mRNA route not yet drawn.",
+      "deferred": [
+        "Khodor et al. 2011 Genes Dev 25:2502, doi:10.1101/gad.178962.111 (needed).",
+        "Pennington 2013 PNAS SI Table S3 file (rRNA depletion oligos).",
+        "Draw the S2 mRNA TRIBE route (Cu-induced RBP–ADARcd editing, TruSeq poly(A)/cDNA/adapter/PCR, SE51 HiSeq 2000) once the nascent branch sources are read."
+      ]
     }
   ],
   "unlinked_page_adjudication": {
@@ -275,7 +365,7 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/tribe__10.1016+j.cell.2016.03.007/j.cell.2016.03.007_PMC5027142.xml.txt",
         "version": "Associated accepted manuscript, not final VOR; no whole-version equivalence established",
-        "sections": "Identity1\u201324; limits126\u2013132; Methods140\u2013150",
+        "sections": "Identity1–24; limits126–132; Methods140–150",
         "scope": "Actual selected method branches and named historical preparation interfaces; no comparator workflow inherited."
       }
     ],

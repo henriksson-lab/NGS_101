@@ -1049,6 +1049,38 @@
         "Historical native assay allocation and sourced library kit remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: native TruSeq adapter identity, library PCR primers, index and primer landing wording.",
+      "locations": "Published SI Fig. S1c (MOESM254 p.3, TruSeq adapter ligation); Orsi 2015 PMC4410783 Basic Protocol 3 oligos lines 812-832 ('TruSeq Universal Adapter', 'TruSeq Indexed Adapter', P5/P7 PCR primers); lib/illumina.py (Illumina Adapter Sequences TruSeq LT strands)",
+      "findings": "Native ligation now uses standard TruSeq Universal + LT Indexed Adapter strands (inferred, 2026-12-20 standard-chemistry rule; identical to the strands the authors' 2015 Orsi protocol prints under these names). Y-ligated product drawn with both forks; PCR uses inferred P5/P7 enrichment primers (Orsi 2015 sequences) with StrandPCRGeometry P7 contact and a P5-on-copy detail view. Readout: TruSeq R1/I1/R2 on the linear library; index read declared unassigned (not reported). 6-base LT index stays a family placeholder (per-sample member not reported).",
+      "documents": 2,
+      "deferred": [
+        "Published 2014 Online Methods (subscription preview only)",
+        "Henikoff 2011 detailed SI (403 gate)"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "henikoff_2011_supplement=A; published_online_methods=A; native_2013_suppfig1=A; native_2013_suppfig2=A; native_2013_suppfig3=A; native_2013_suppfig4=A; native_2013_suppfig5=A; native_2013_suppfig6=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "henikoff_2011_supplement: download needed (PNAS 2011 SI (library-preparation predecessor); PMC/PNAS gated)",
+        "published_online_methods: download needed (Nature Methods VOR Online Methods; author manuscript omits it)",
+        "native_2013_suppfig1: download needed (PLoS Genet Figure S1 (CC BY), freely downloadable from journals.plos.org; PMC route gated)",
+        "native_2013_suppfig2: download needed (PLoS Genet Figure S2 (CC BY), freely downloadable from journals.plos.org; PMC route gated)",
+        "native_2013_suppfig3: download needed (PLoS Genet Figure S3 (CC BY), freely downloadable from journals.plos.org; PMC route gated)",
+        "native_2013_suppfig4: download needed (PLoS Genet Figure S4 (CC BY), freely downloadable from journals.plos.org; PMC route gated)",
+        "native_2013_suppfig5: download needed (PLoS Genet Figure S5 (CC BY), freely downloadable from journals.plos.org; PMC route gated)",
+        "native_2013_suppfig6: download needed (PLoS Genet Figure S6 (CC BY), freely downloadable from journals.plos.org; PMC route gated)"
+      ]
     }
   ],
   "reb1_sample_run_review": {

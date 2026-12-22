@@ -450,6 +450,18 @@
         "Y adapter orders and native PCR initiation, RPIX member and acquisition, run-wide generalization and preparation differences in the selected deposit.",
         "No raw reads analyzed."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "RIC-seq 2020 Illumina Y adapter, index-primer contact and ligation condition labels (queue row kind=prose).",
+      "locations": "Cai 2020 Methods, paired-end library construction (Y-shaped adaptors, PE1.0, index primers); published Supplementary Table 9 (MOESM12 xlsx); Cao 2021 Nature Protocols Table 1 PEI adapter (supporting only); Illumina Adapter Sequences #1000000002694 (TruSeq Read 1/Read 2 arms via lib/illumina.py).",
+      "findings": "Y adapter drawn as an inferred TruSeq-style adapter: the printed PE1.0 and index-primer 3′ arms match the full TruSeq Read 1 and Read 2 adapter sequences. The authors' 2021 PEI adapter (same Read 1 strand, 20-nt truncated Read 2-side strand) is consistent but later and uncited. The PCR now has a checked index-primer strand contact on the surviving first strand. Ligation amount and conditions moved into CONDITION inputs.",
+      "deferred": [
+        "Exact 2020 adapter orders are not printed by Cai et al.; selected index member and index-read length are not reported."
+      ]
     }
   ],
   "checkpoint_6900_copy_templates": {

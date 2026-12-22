@@ -197,6 +197,43 @@
         "locations": "Publisher MOESM1 PDF, visually inspected all pages 1–7 at 75 dpi",
         "finding": "Nature Portfolio reporting summary: statistics, software, dataset accession, study design, antibodies and analysis metadata. No molecular oligo table or detailed reaction recipe on any page."
       }
+    },
+    {
+      "id": "janssens_2021_icell8_delegate",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41588-021-00941-9",
+      "discovered_from": "published_article",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original Nature Genetics 2021 Methods, Single-cell CUT&Tag, the 350v ICELL8 paragraph through initial 58/72 °C extension and 15 amplification cycles, and DNA sequencing and data processing.",
+      "finding": "The delegated microwell sequence supplies SDS release, Triton neutralization, separate i5 and i7 dispenses, KAPA HiFi PCR and initial extension. The ancestor’s distinct standard paired HiSeq 2500 acquisition supplies no exact MulTI-Tag primer or index cycle recipe. MulTI-Tag reports its own stock orders and bead recovery."
+    },
+    {
+      "id": "gse179756_gsm5432861_native_h1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5432861&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original H1 H3K27me3 MM_Hs_MPM2246K27 SOFT extract, processing, instrument and accession fields; SRX11384896/SRR15074854 ENA file report.",
+      "finding": "GEO sample accession matches the selected native three-mark H1 ICELL8 context. The archived run is paired HiSeq 2500, 50 bases per spot and two archived FASTQs, with no submitted index reads listed. The linked custom preprocessing annotations are distinguished from physically acquired cycles."
+    },
+    {
+      "id": "original_multitag_mapping_code",
+      "role": "other",
+      "locator": "https://github.com/mpmeers/MeersEtAl_MulTI-Tag/tree/2d4c7e15be8fa0059534af5c4b3a877777972f4a",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original GEO-linked author repository, pinned 2d4c7e15be8fa0059534af5c4b3a877777972f4a, Steps 1–3 and README; original separate Zenodo 6636675 v1.0.0 ZIP inventory and three figure Rmd members.",
+      "finding": "Step 1 aligns the two already prepared FASTQ mates. Step 3 specifies modified QNAMEs containing primer i7, primer i5, reverse-complement adapter i7 and adapter i5. This establishes annotation order, not custom read or index cycles. The separate Zenodo notebooks begin with processed fragments and figures."
+    },
+    {
+      "id": "abcam_conjugation_manual_historical",
+      "role": "vendor",
+      "locator": "Abcam Oligonucleotide Conjugation Kit instructions named in Meers et al. Conjugates for MulTI-Tag.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "published_article",
+      "reason": "vendor-undisclosed component (2026-12-20 triage): proprietary commercial Abcam antibody-oligo conjugation chemistry; the conjugation linker is vendor-undisclosed and the drawn oligo sequences come from the study. Earlier: Historical candidate manufacturer guide identities include ab218260 and ab188289, whose names and 100 µg scale overlap. Exact original selected part and revision were not identified; review local source/Reagents specificity before assigning kit chemistry."
     }
   ],
   "linked_information": {
@@ -216,12 +253,12 @@
   },
   "missing_claims": [
     {
-      "claim": "MulTI-Tag adapter and primer bases are not published",
+      "claim": "Exact sequence acquisition primers and index cycles remain open.",
       "disposition": "blocked",
-      "evidence": "Published Supplementary Table 1 gives sequences, but representative choices and predecessor inheritance require second-reader review."
+      "evidence": "Published Supplementary Table 1 specifies adapter and PCR-primer orders, confirming both ends for a compatible selected library. The article, archive metadata and linked code establish paired genomic read lengths and barcode annotations without specifying the full sequencer recipe."
     }
   ],
-  "conclusion": "Published Supplementary Table 1 gives sequences, but representative choices and predecessor inheritance require second-reader review.",
+  "conclusion": "Published Supplementary Table 1 and the cited microwell workflow support both indexed PCR termini on a representative H3K27me3 duplex. Both termini carry from PCR to open readout. Barcode annotations in the original code remain separate from actual index acquisition. Exact sequencing primer use and historical Abcam kit revision remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-13",
@@ -283,6 +320,31 @@
         "Sequence-read landing and barcode acquisition remain out of scope"
       ],
       "oligo_scraper": "Bundle scrape ran (53 collapsed hits in six representations). Relevant printed oligo components verified via published Supplementary Table 1 identity and local fixture."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-multitag-reciprocal-PCR",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected endogenous human H1 H3K27me3 component of single-cell three-mark ICELL8 preparation.",
+      "locations": "Meers published Methods and Figure 1a, Supplementary Table 1 sheets with P5_i5_1, P7_i7_13, sci_Ad1.1 and sci_Ad2.1; Janssens original ICELL8 Single-cell CUT&Tag and DNA sequencing Methods. Associated GEO/ENA run metadata and pinned author code inspected for sequencing context.",
+      "oligo_scraper": "Ran the stored bundle scraper and read the checksum-identified published workbook rows and Methods. The exact workbook bytes are reproducibly shared by the Springer, PMC Cloud and historical media-2 URL variants.",
+      "findings": "The 21- and 27-base PCR 3′ footprints bind opposite strands of the represented completed target/well-adapter precursor. Reciprocal primer copying produces the two known terminal platform sequences and all four identifiable barcode intervals. The selected duplex also carries both fixed bridges and both mosaic ends. It is carried forward through both cleanup steps into open readout. Move sequencing below production and remove speculative index-acquisition rows. The reported sequencing data are two 25-base genomic mates; the native custom priming site is still unassigned.",
+      "deferred": [
+        "Actual instrument primer contacts and index cycle allocation. GEO-linked preprocessing describes QNAME barcode annotations; the indexed FASTQs or native run recipe are not listed.",
+        "Abcam exact historical conjugation kit/revision and native precursor gap/occupancy distributions."
+      ],
+      "verification": "Native oligo and daughter regressions, local page build, pairing lint, source schema and output-end gate."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "abcam_conjugation_manual_historical=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

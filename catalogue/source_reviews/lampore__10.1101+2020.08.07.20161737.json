@@ -21,8 +21,8 @@
       "role": "linked_material",
       "locator": "https://doi.org/10.1101/2020.09.18.20195370",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Preprint of the published JCM paper (PMC8315953, read); excluded as superseded per published-version-first. Open copies exist (medRxiv early/2020/09/25; White Rose eprints 198941/198945) but are not chemistry authority over JCM.",
+      "relevance": "not_relevant",
+      "reason": "Superseded preprint of the published JCM article (PMC8315953), which is on disk and read; under published-version-first the preprint is not chemistry authority. Identity and supersession checked 2026-12-21.",
       "discovered_from": "preprint"
     },
     {
@@ -51,7 +51,25 @@
       "locator": "Oxford Nanopore LamPORE protocol 1 July 2020 version 1 revision 4",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Period-specific original vendor protocol named at JCM Methods line 220 not in local bundle; current online vendor document is not proof of 2020 revision."
+      "reason": "Oxford Nanopore LamPORE kit protocol named at JCM Methods line 220 is not in the local bundle (ONT community documents need a login; no fetcher route). Under the 2026-12-20 rule any authoritative LamPORE protocol version would do unless revisions differ in drawn chemistry; none is on disk. FIP-barcode and rapid-adapter bases are ONT-proprietary and are kept as labelled open components."
+    },
+    {
+      "id": "rabe_cepko_2020",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/lampore__10.1101+2020.08.07.20161737/PMC7533677_PMC7533677.xml",
+      "availability": "available",
+      "relevance": "relevant",
+      "discovered_from": "preprint",
+      "note": "Ref. 10 (AS1 ORF1a LAMP primer set); preprint cites medRxiv 10.1101/2020.04.23.20076877, published as PNAS 117:24450 (PMC7533677, CC BY). Fetched 2026-12-21 via pmccloud; not yet read."
+    },
+    {
+      "id": "zhang_2020_biotechniques",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.2144/btn-2020-0078",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "preprint",
+      "reason": "Ref. 14 (E1, N2 and ACTB LAMP primer sets). Only the bioRxiv preprint 10.1101/2020.06.03.132894 is on disk; the published BioTechniques version is not in PMC/Europe PMC and the doi: fetcher found no open full text. Needed under published-version-first."
     }
   ],
   "linked_information": {
@@ -156,6 +174,34 @@
       ],
       "verification": "Source review schema and catalogue disabled status checked. The existing public assembly excludes the LamPORE directory. No protocol execution, page rebuild or archive reads.",
       "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The rapid-barcode flanks printed by ONT for SQK-RBK004 (GCTTGGGTGTTTAACC–barcode–MuA end, CHTD_500 rev AV section 14, class a, printed with ONT's note that these are not the full sequences) replace the transposase attachment tag role, drawn inferred (disabled page). Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_08",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Wave-4 triage of unavailable entries and of the visible-sequence and ends gates.",
+      "locations": "Preprint v3 Methods 1 and Results i (primer provenance: NEB, refs 10 and 14; FIP barcodes per refs 6, 7); reference list; MANIFEST.tsv; Europe PMC lookups for refs 10, 14 and LAMP-Seq.",
+      "findings": "The LAMP primer sequences that could give the open workflow known bases are delegated to ref. 10 (Rabe & Cepko, now fetched as PMC7533677) and ref. 14 (Zhang et al., published BioTechniques version unavailable). The ONT LamPORE protocol remains unavailable. The final rapid-adapter library also fails the known-ends gate (3′ end is an unknown LAMP fragment, motor adapter undisclosed). Protocol stays disabled.",
+      "deferred": [
+        "doi:10.2144/btn-2020-0078 (user download)",
+        "ONT LamPORE protocol (any version; user download with ONT community login)",
+        "Read PMC7533677 AS1 primer set",
+        "FIP barcode design refs 6 (LAMP-Seq, published PMC8678193) and 7 (Yamagishi 2017 Sci Rep)",
+        "Rapid-adapter library known-ends gate"
+      ],
+      "verification": "No model change."
     }
   ]
 }

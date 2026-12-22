@@ -274,6 +274,29 @@
       "deferred": [
         "Actual sealed motor-adapter junction and native RNA002 stock details remain unresolved."
       ]
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "reenable_nanoc_reader",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge the rna002_native_contacts source hold under the 2026-12-20 standard-vendor-chemistry rule.",
+      "locations": "Published Nano-C Methods PMC10497529 line 245 (SQK-RNA002 with minor modifications: 15-min ligations, 50 °C 30-min RT plus SUPERaseIn, 24 µL beads); recorded ONT DRS_9080 v2 revR pp. 6–8.",
+      "findings": "The study modifications change timing, inhibitor and bead volume only, not adapter chemistry. SQK-RNA002 is standard Oxford Nanopore chemistry: the RTA poly(A) contact is drawn as an inferred vendor reference with the kit named and no exact study-era guide revision is queued. The vendor does not disclose RMX adapter strands; the RMX ligation stays an explicit unavailable-geometry state. Item covered as modelled on kit_second_ligation. Page reordered (workflow, then graph-driven readout), private title wording removed, condition text removed from the visible sequencing limitation, complete marker added.",
+      "deferred": [],
+      "verification": "27 native checks pass; wrapper-free build and audit (0 graph findings, 0 pairing findings); ends gate passes; flow screen 0 rows; source-oligo guard 0 failed.",
+      "oligo_scraper": "Re-ran the cached bundle scan; no RMX sequence in the bundle, consistent with the vendor not disclosing it (not an absence claim about the study)."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The RTA free ends are relabelled: RTA A 3′ overhang = RMX ligation contact (Smith et al. 2019, class d) and RTA B 5′ tail = probable tether site (class d). Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "linked_information": {
@@ -289,7 +312,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositive privatepartialDNAcontactselection/nativeRNAreadout model; notcompletechemistry/source orabsenceaudit.",
+  "conclusion": "Direct-RNA readout hold discharged 2026-12-20 under the standard-vendor-chemistry rule: RTA drawn as inferred vendor reference, undisclosed RMX kept as unavailable geometry. Graph publishable; page carries the complete marker. No missing-information claim.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",

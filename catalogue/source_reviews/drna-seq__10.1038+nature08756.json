@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "coordinator_round28",
         "date": "2026-10-30",
-        "locations": "PublishedHTMLidentity/abstract633,subscriptionpreview647,supplementidentity1388\u20131397",
+        "locations": "PublishedHTMLidentity/abstract633,subscriptionpreview647,supplementidentity1388–1397",
         "finding": "Fullarticle/Methodsnotreceived;publishedpreviewonly."
       },
       "pass_2": null,
@@ -28,7 +28,7 @@
       "pass_1": {
         "reviewer": "coordinator_round28",
         "date": "2026-10-30",
-        "locations": "Oligoroles113\u2013114,centralTEXand454library237\u2013282,companionSolexa287\u2013296",
+        "locations": "Oligoroles113–114,centralTEXand454library237–282,companionSolexa287–296",
         "finding": "Positivecentralpublishedpreparation,notjustcomponentinventory."
       },
       "pass_2": null
@@ -73,9 +73,9 @@
       "reviewer": "coordinator_round28",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "Publishedmainidentity/abstractsubscriptionpreview;SI206Methods113/237\u2013282/287\u2013296 andSI208actualTable2p6. Exactoriginalselectionrecordedbeforeopens; nootheroriginals. Sourceinvestigationclosedwithin cap before modeling/corrections.",
-      "locations": "Main633/647/1388\u20131397;SI206113\u2013114/237\u2013282/287\u2013296;SI208Table2originalp6",
-      "findings": "PositivecoreTEXmock\u2192organic/precipitation\u2192TAPboth\u2192organic/precipitation\u2192polyA\u2192RNA5adapter\u2192oligodTMMLV\u2192barcodedPCR454pair; companionfragmentedSolexa routeexcluded. Fullmainunavailable, historicalvendorwholeoligosunassembled.",
+      "scope": "Publishedmainidentity/abstractsubscriptionpreview;SI206Methods113/237–282/287–296 andSI208actualTable2p6. Exactoriginalselectionrecordedbeforeopens; nootheroriginals. Sourceinvestigationclosedwithin cap before modeling/corrections.",
+      "locations": "Main633/647/1388–1397;SI206113–114/237–282/287–296;SI208Table2originalp6",
+      "findings": "PositivecoreTEXmock→organic/precipitation→TAPboth→organic/precipitation→polyA→RNA5adapter→oligodTMMLV→barcodedPCR454pair; companionfragmentedSolexa routeexcluded. Fullmainunavailable, historicalvendorwholeoligosunassembled.",
       "oligo_scraper": "Mandatory600hits/3sourcefiles; source-specific analyticalTable17/RACErolesnotguessedassequencingoligos. Table2ACTA/AGGToriginalrenderverified.",
       "deferred": [
         "Publishedfullmain/Methods",
@@ -90,13 +90,27 @@
       "date": "2026-12-10",
       "documents": 2,
       "scope": "Published primary-transcript readout identity and static exclusion",
-      "locations": "Nature version of record bibliographic header and abstract, volume 464 pages 250\u2013255; published record indexed at PubMed PMID 20164839. Historical full-main access hold retained.",
-      "findings": "Recorded the differential 5\u2032 RNA signal as evidence for inferred transcription start sites. It is distinct from ordinary expression abundance or a full-length transcript measurement. Verified the disabled catalogue entry is absent from the local assembled index and page tree.",
+      "locations": "Nature version of record bibliographic header and abstract, volume 464 pages 250–255; published record indexed at PubMed PMID 20164839. Historical full-main access hold retained.",
+      "findings": "Recorded the differential 5′ RNA signal as evidence for inferred transcription start sites. It is distinct from ordinary expression abundance or a full-length transcript measurement. Verified the disabled catalogue entry is absent from the local assembled index and page tree.",
       "deferred": [
         "Full main article review and exact acquisition remain outside this pass. No raw-data or workflow claim made and no information judged absent."
       ],
       "verification": "Source-review schema, catalogue status, and static index and page-tree exclusion checked. No protocol execution or rendering.",
       "oligo_scraper": "No Methods or sequence sources inspected in this scope."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check retrieval of the sources marked unavailable before wave-4 re-enabling.",
+      "locations": "Published Nature 2010 article and Methods (doi:10.1038/nature08756)",
+      "findings": "Europe PMC: PMID 20164839, no PMCID; nature.com PDF URL returns the subscription preview HTML. Supplements MOESM202–214 are on disk but the main Methods remain unread; listed for user download. No page builder exists yet.",
+      "deferred": [
+        "Published Nature 2010 article and Methods (doi:10.1038/nature08756) remains needed and unread."
+      ],
+      "oligo_scraper": "Not rerun; no new source obtained.",
+      "verification": "No model change; protocol remains disabled."
     }
   ],
   "linked_information": {
@@ -110,7 +124,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round28",
     "date": "2026-10-30",
-    "scope": "ExactpublishedSI206Methods237\u2013282/287\u2013296 andactualSI208Table2p6render; twoalready-selectedoriginals, combinedtotalstill3. Mainfullbodyunavailable.",
-    "finding": "EqualRNAallocations,TEXmockpairedarms\u2192organic/ethanol\u2192TAPBOTH\u2192repeatworkup\u2192polyA\u2192RNA5adapter\u2192oligodTMMLV\u2192PCRbarcodesconsistent. OriginalMLminusACTA/MLplusAGGTand5linkercaptionverified;Roche454FLXsourceplatform,nofixedIlluminaindexmask. CompanionfragmentedSolexarouteexcluded. Retainedclassesqualified,wholevendoroligos/endsunassembled. No criticalselectedscopeissue,notfullsource/reaction/absenceaudit."
+    "scope": "ExactpublishedSI206Methods237–282/287–296 andactualSI208Table2p6render; twoalready-selectedoriginals, combinedtotalstill3. Mainfullbodyunavailable.",
+    "finding": "EqualRNAallocations,TEXmockpairedarms→organic/ethanol→TAPBOTH→repeatworkup→polyA→RNA5adapter→oligodTMMLV→PCRbarcodesconsistent. OriginalMLminusACTA/MLplusAGGTand5linkercaptionverified;Roche454FLXsourceplatform,nofixedIlluminaindexmask. CompanionfragmentedSolexarouteexcluded. Retainedclassesqualified,wholevendoroligos/endsunassembled. No criticalselectedscopeissue,notfullsource/reaction/absenceaudit."
   }
 }

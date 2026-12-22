@@ -3,6 +3,34 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "revio_sprq_loading_control_103585900",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-Revio-system-ICS-v13.3-and-SPRQ-chemistry-training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio 103-585-900 Rev01 (December 2024), Revio SPRQ technical overview",
+      "pass_1": {
+        "reviewer": "bounded_pacbio_revio_read_output",
+        "date": "2026-12-20",
+        "locations": "Slides 35–37, sequencing control dilution and final load; compared Rev09 Kinnex sections 7.23–7.24.",
+        "finding": "The Revio SPRQ workflow mixes separately diluted sequencing control PN 103-508-800 with the retained sample at calculated final dilution. Rev09 points to the same SMRT Link v13.3+ calculator for its SPRQ library. This source applies to plate preparation and does not specify the Kinnex primer or cap molecules."
+      }
+    },
+    {
+      "id": "pacbio_file_formats_13_1_revio",
+      "role": "other",
+      "locator": "https://pacbiofileformats.readthedocs.io/en/13.1/Primer.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official PacBioFileFormats 13.1.0, Primer",
+      "pass_1": {
+        "reviewer": "bounded_pacbio_revio_read_output",
+        "date": "2026-12-20",
+        "locations": "SMRTbell and ZMW read definitions; BAM section.",
+        "finding": "The Revio output is on-instrument HiFi insert consensus. The format description distinguishes that output from the complete polymerase read across both caps. This supports the scope of the historical public HiFi file without assigning native cap sequences."
+      }
+    },
+    {
       "id": "kit_guide",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/pacbio-kinnex-full-length-rna/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-length-RNA-kit.pdf.txt",
@@ -19,7 +47,15 @@
         "date": "2026-10-16",
         "locations": "PacBio 103-238-700 Rev09 PDF pp. 16–17, extracted lines 1160–1205 and subsequent array/nuclease sections",
         "finding": "PCR-amplified cDNA segments are combined with Kinnex enzyme/ligase and one of four barcoded terminal adapters; full adapter oligo bases are not printed here."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "Printed Rev09 August 2026, pp. 21–22, steps 7.12–7.24.",
+          "finding": "The binding reaction is taken directly to cleanup. The cleared supernatant is discarded after bead retention. The selected Revio SPRQ branch adds 25 µL of Loading Buffer immediately without ethanol, then transfers the magnet-cleared eluate into a fresh tube and discards the spent beads. The method assigns no base-level register for the primer."
+        }
+      ]
     },
     {
       "id": "tech_overview",
@@ -39,7 +75,15 @@
         "locations": "Official 103-343-700 PDF web pp. 18–20 and 27, lines 779–915 and 1159–1185",
         "finding": "Eight directional inserts form ordered arrays; terminal adapter pairs carry the same selected barcode. Page 27 prints bcM0001 ACAGTC, bcM0002 ATGACG, bcM0003 CACGTG, bcM0004 CATCGC. These barcode values are source-known despite full adapter sequences remaining undisclosed in inspected sections."
       },
-      "discovered_from": "kit_guide"
+      "discovered_from": "kit_guide",
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "PacBio 103-343-700 Rev02 December 2025, visually checked pp. 20–21 and read pp. 26, 28.",
+          "finding": "Both cap barcodes are shown between loop and array contact. The bound complex is drawn on the distal Q hairpin loop beyond the barcode; exact position, direction and order are open. Page 26 specifies Kinnex library type for the adapter-finding algorithm, and p. 28 distinguishes default Molecule consensus from Strand mode."
+        }
+      ]
     },
     {
       "id": "smrt_link_fasta",
@@ -413,6 +457,184 @@
         "locations": "Entire historical README; entire64line R script; own full-bundle scraper before independent original inspection.",
         "finding": "Independent full README and64line R script read confirms research array/data/software scope and downstream count-matrix analysis; not a commercial Kinnex oligo ordering declaration."
       }
+    },
+    {
+      "id": "full_length_training_rev02",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-library-preparation-using-Kinnex-full-length-RNA-kit-training.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "kinnex_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "Printed document 103-344-700 Rev02 December 2025, pp. 17, 26–28, original text and figure graphics.",
+        "finding": "Page 17 depicts poly(A)/poly(T) recognition and the added C interval at the template-switch boundary. Pages 26–27 establish distinct A/forward and Q/reverse caps, disjoint index cores from contact sequences, and matching barcode selections. Page 28 places the complex at Q."
+      },
+      "pass_2": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original 103-344-700 Rev02 full-length RNA kit training, p. 26 graphic and pp. 27–28 terminal-cap and primed-complex drawings.",
+        "finding": "The original rendered formation panel labels pre-ligation duplexes A/B′ through H/Q′ and draws the left and right protrusions on opposite rails. The end letters and their relative rail geometry can be retained without exact bases, overhang lengths or chemically assigned polarity. The primed complex is drawn on the reverse Q-side cap."
+      }
+    },
+    {
+      "id": "kinnex_amplicon_note_rev01",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-note-Concatenating-amplicons-using-Kinnex-kits.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "kinnex_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "Printed document 102-326-636 Rev01 19 May 2025, Figure 3 Example 2 and Sequencing and analysis. Original PDF text.",
+        "finding": "Figure 3 provides ordered IsoSeqX bc01 and REV for the compatible Express 2.0 cDNA PCR. Its Sequencing and analysis section specifies a single polymerase-binding side and the required Kinnex primer 103-179-000 for the same Kinnex kit and ABC chemistry. Scope excludes custom or other kit amplicon designs."
+      }
+    },
+    {
+      "id": "concatenation_insert_rev02",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Kinnex-concatenation-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original PacBio product 103-071-800, insert 103-293-300 Rev02, p. 1 component table.",
+        "finding": "Assigns exact cap-pair stocks 103-109-600, 103-109-700, 103-109-800, and 103-109-900 in bc01 through bc04 order, Kinnex enzyme 103-110-400, ligase 103-110-500, and original DNA repair mix 103-110-000. The Rev09 full-length guide lists the same parts."
+      }
+    },
+    {
+      "id": "concatenation_2_0_insert_rev01",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Kinnex-concatenation-kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original PacBio product 103-836-400, insert 103-872-500 Rev01, p. 1 description and component table.",
+        "finding": "Official compatibility includes the 8-fold bundle 103-072-000. Lists the unchanged four premixed cap stock identifiers, enzyme and ligase. The separately numbered repair mix is now 103-837-500. No cross-version transfer of the repair reaction or collateral component chemistry was made."
+      }
+    },
+    {
+      "id": "kinnex_8_fold_training_rev01",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Technical-overview-%E2%80%93-Kinnex-library-preparation-using-Kinnex-8-fold-prep-kit-103-916-000.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original 103-916-000 Rev01 (October 2026), pp. 15, 24, 28–31: bundle table, rendered eight-PCR figure, array formation and repair.",
+        "finding": "The eight-fold bundle uses concatenation kit 2.0. The figure corroborates the internal B/B′ through H/H′ array identities. The changed repair mix is used at 37 °C for 15 min and 45 °C for 15 min; original Rev09 instead specifies 45 °C for 30 min. Cap arm sequences and the specific primer contact are not assigned by these pages."
+      }
+    },
+    {
+      "id": "revio_sprq_consumables",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/products-and-services/consumables/hifi-sequencing-kits/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "kit_guide",
+      "pass_1": {
+        "reviewer": "library-ends-kinnex-sprq",
+        "date": "2026-12-19",
+        "locations": "Official Revio system section, Revio SPRQ polymerase kit PN 103-520-100 product-details and product-insert link.",
+        "finding": "Package 103-520-100 contains a component kit 103-496-900 and separate SMRTbell cleanup beads 102-158-300. This confirms why the component insert prints a different part number from the orderable package in the Kinnex checklist."
+      }
+    },
+    {
+      "id": "revio_sprq_component_insert_103548900_rev02",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Revio-SPRQ-polymerase-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "revio_sprq_consumables",
+      "pass_1": {
+        "reviewer": "library-ends-kinnex-sprq",
+        "date": "2026-12-19",
+        "locations": "Printed component insert 103-548-900 Rev02 p. 1, Product PN 103-496-900, component table rows 1–6, 11.",
+        "finding": "Compares exact separate slots for Kinnex primer 103-179-000 and Standard 102-797-700. Supplies annealing buffer 102-797-600, polymerase buffer 102-797-800, SPRQ sequencing polymerase 103-512-800 and Loading Buffer 103-485-400 for the selected Rev09 named kit. No oligo ordering sequences are printed in the component table."
+      }
+    },
+    {
+      "id": "revio_original_component_insert_102747500_rev07",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Revio-polymerase-kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "pacbio-102-747-500-rev07-revio-polymerase-insert.pdf",
+      "source_version": "Official PacBio Revio polymerase product 102-739-100, printed kit insert 102-747-500 Rev07, 1 page, 156889 bytes, MD5 19f1773dab002a48d9221b1b53fc90bf.",
+      "inspection_scope": "Printed p. 1 configuration rows 2–3 and 6, layout and revision footer. The older original Revio box lists Kinnex primer 103-179-000 and Standard primer 102-797-700 in distinct slots. Its polymerase is 102-797-300. The insert confirms the shared Kinnex primer identifier, with Q contact and cap sequences open."
+    },
+    {
+      "id": "uhrr2024_sprq_ccs_report",
+      "role": "linked_material",
+      "locator": "https://downloads.pacbcloud.com/public/dataset/Kinnex-full-length-RNA/DATA-RevioSPRQ-UHRR2024/SL-UHRR2024-RevioSPRQ-CCS.pdf",
+      "discovered_from": "public_dataset_readme",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Candidate matched run search for ordinary endogenous human reference RNA.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original CCS report p. 1 header; https://downloads.pacbcloud.com/public/dataset/Kinnex-full-length-RNA/DATA-RevioSPRQ-UHRR2024/ released file inventory; parent README Methods and File Description.",
+        "finding": "Movie m84039_241003_193617_s2 identifies the October 2024 Revio SPRQ run. This companion inventory begins with segmented BAM and supplies no raw polymerase or pre-segmentation HiFi acquisitions. The separate official SPRQ launch release below lists the same movie's on-instrument HiFi BAM. The run predates the selected Rev09 August 2026 procedure. No reads loaded."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "uhrr2024_sprq_launch_readme",
+      "role": "linked_material",
+      "locator": "https://downloads.pacbcloud.com/public/revio/2024Q4/RNA/UHRR_kinnex_full_length/README.txt",
+      "cached_file": "UHRR_kinnex_full_length_2024Q4_README.txt",
+      "source_version": "PacBio official 2024Q4 Revio SPRQ UHRR Kinnex full-length release README, MD5 a95d2160339c1820d334eb0ccf47cc88.",
+      "discovered_from": "public_dataset_readme",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "README Overview and Methods fields.",
+        "finding": "The alternate release explicitly names Agilent UHRR total RNA 740000, the Kinnex full-length library prep procedure, one 24-hour Revio SPRQ movie and on-instrument HiFi base calling. This README describes the historical launch dataset, whose preparation guide revision is unspecified."
+      }
+    },
+    {
+      "id": "uhrr2024_sprq_launch_inventory",
+      "role": "linked_material",
+      "locator": "https://downloads.pacbcloud.com/public/revio/2024Q4/RNA/UHRR_kinnex_full_length/Revio_SPRQ_UHRR/",
+      "cached_file": "Revio_SPRQ_UHRR.html",
+      "source_version": "PacBio official 2024Q4 UHRR Revio SPRQ directory listing, MD5 a3df3601d4943cc876fe53a55cc8c10b.",
+      "discovered_from": "uhrr2024_sprq_launch_readme",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Run subdirectory inventory, cross-matched to the movie in the existing CCS report.",
+        "finding": "Lists m84039_241003_193617_s2.hifi_reads.bam (68.6G) and PBI for the same movie identified by the original Kinnex CCS report. The README calls this on-instrument HiFi output, upstream of the separately released segmented reads. The directory includes no polymerase-sequence file or stock/primer register metadata. Files for this historical run cannot assign exact cap bases, the occupied Q register or the Rev09 preparation. No reads or PBI accessed."
+      }
+    },
+    {
+      "id": "smrt_link_v25_3_run_and_segmentation",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/SMRT-Link-v25.3-user-guide.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/pacbio-kinnex-full-length-rna/pacbio-103-720-100-v02-smrt-link-v25.3.pdf",
+      "source_version": "PacBio SMRT Link v25.3 for Revio and Vega, PN 103-720-100 Version 02 September 2025; 148 pp. MD5 061572c725a37ef5375a0dd4ffded17d.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Positive software-version reference for the modelled Revio Kinnex library type and the two levels of commercial full-length RNA demultiplexing.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and printed pp. 21, 66, 84 and 148.",
+        "finding": "Revio Kinnex Library Type uses two adapter-calling sequences, for different loops on the two ends of the duplex. The guide directs terminal-barcode demultiplexing before segmentation and post-segmentation demultiplexing for Iso-Seq v2 barcoded cDNA primers. Library hardware and software role do not disclose the physical cap seams, Q primer stock sequence or exact primer footprint."
+      }
     }
   ],
   "linked_information": {
@@ -475,7 +697,7 @@
       "evidence": "Positive research physical oligos and published analysis references are now distinguished. No specific unavailable component-disclosure document or universal source absence has been established. Resolved means withdrawal of the unsupported absence framing, not recovery/validation of all commercial bases."
     }
   ],
-  "conclusion": "Nineteen source groups have located independent original checks, including exact historical code and positive research designs. Direct external readout references/documentation linked by historical sources still need bounded original scope checks; earlier reviewed status overstated completion and is withdrawn. No accepted missing-information claim. Physical commercial model questions remain separate from this concrete source backlog.",
+  "conclusion": "Nineteen source groups have located independent original checks, including exact historical code and positive research designs. Direct external readout references/documentation linked by historical sources still need bounded original scope checks; earlier reviewed status overstated completion and is withdrawn. No accepted missing-information claim. The selected Rev09 Revio SPRQ branch carries the same bound complex through cleanup, plate preparation and instrument loading. The v25.3 software guide substantiates two adapter calls and distinct uses for the terminal and cDNA barcodes. Both physical cap seams and the exact Q register remain open.",
   "prior_missing_claims": [
     {
       "claim": "Complete Kinnex orientation-PCR primer constructs, physical segmentation junctions, terminal-adapter arms/end geometry and sequencing-primer binding site",
@@ -485,9 +707,9 @@
   ],
   "open_model_questions": [
     "Complete commercial Kinnex orientation-PCR primer oligos and their physical binding geometry",
-    "Commercial segmentation junctions and terminal-adapter strands/ends",
-    "Loaded sequencing-primer identity/site; no blunt end assumed",
-    "Physical IsoSeq input oligos must not be inferred from reverse-complemented/polyT-excluded trimming references"
+    "Commercial segmentation junctions and sequences and polarity of the terminal-adapter strands and seams",
+    "Kinnex 103-179-000 primer bases, exact footprint on the Q-side cap and first copied base",
+    "RT-primer and TSO 2.0 ordering and footprint on the first-strand synthesis, and precise positions of the cDNA PCR contacts"
   ],
   "pending_link_checks": [
     {
@@ -516,6 +738,33 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-kinnex-revio-control",
+      "reviewer": "bounded_pacbio_revio_read_output",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected Rev09 endogenous full-length cDNA array, Revio SPRQ plate and public insert-consensus designation.",
+      "locations": "Rev09 pp. 21–22, §§7.23–7.24; PacBio 103-585-900 Rev01 pp. 35–37; PacBioFileFormats 13.1.0, Primer and BAM guidance.",
+      "findings": "The retained Kinnex complex enters the same plate mixture as the separately diluted 103-508-800 sequencing control. Rev09 specifies the 130–160 pM loading recommendation. The visible acquisition text distinguishes the polymerase circuit from the historical HiFi insert consensus and subsequent segmentation.",
+      "deferred": [
+        "Exact A- and Q-side junctions and occupied 103-179-000 primer register. The identified original stock and format documentation do not establish these bases. No reads were sampled."
+      ],
+      "verification": "Native and scratch renderer checks, unchanged expected hairpin junction hold."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-revio-sprq",
+      "reviewer": "library-ends-kinnex-sprq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Commercial Rev09 endogenous RNA example, selected Revio SPRQ stock. Earlier checked full-length training and public RNA release inventory reused for boundary scope.",
+      "locations": "Full-length RNA checklist 103-238-700 Rev09 August 2026 p. 3 and §7.1–7.24, official Revio SPRQ consumables package listing, printed component insert 103-548-900 Rev02 p. 1. Cross-references prior read original full-length training 103-344-700 Rev02 pp. 26–28 and original public release README file-type inventory.",
+      "oligo_scraper": "Reran original bundle scraper. Exact literature and vendor part-number searches found stock and topology records. No retrieved relevant original supplied a complete ordered cap pair or a sequence for the selected 103-179-000 primer.",
+      "findings": "Shows the scoped Revio SPRQ branch and exact ABC stock identities, retains Q-bound primer/polymerase through bead recovery and plate preparation, and uses that final product for the open readout. The shared terminal index code appears in the readout without assigning its exact strand coordinates. Vendor release inventory begins downstream of array segmentation; the published run scope gives no exact raw Rev09 acquisition.",
+      "deferred": [
+        "Both hairpin body sequences and junctions, exact 103-179-000 primer bases, occupied Q register and first copied base remain unassigned. No newly required original was access-blocked. No deposited reads were sampled."
+      ],
+      "verification": "23 native checks, scoped render, source-review schema, duplex lint, visible reaction outputs and closed-boundary regression. Revalidated the exact component insert in the protocol cache (MD5 b68d7a24c90b911b2229ae315bf4142b)."
+    },
     {
       "round": "post-7420",
       "reviewer": "checkpoint_7420_source_reader",
@@ -629,6 +878,112 @@
         "Exact primer ordering, poly(A) extent, physical ligating overhangs, and a matched Rev09 acquisition remain unassigned."
       ],
       "verification": "7 focused checks, public build and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "kinnex_boundary_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Commercial full-length RNA kit retained topology, pre-library cDNA and acquisition.",
+      "locations": "PacBio checklist 103-238-700 Rev09 August 2026 named stock IDs, §2–7. PacBio 103-344-700 Rev02 December 2025 pp. 17, 26–28. PacBio 102-326-636 Rev01 19 May 2025, Fig. 3 Example 2 and Sequencing and analysis.",
+      "oligo_scraper": "Cached-source bundle scraped before reading. Read the original vendor figures and mirrored official analysis references already identified in the checklist. No public sequence reads sampled.",
+      "findings": "Moved the readout below the workflow and retained one closed eight-insert duplex with a forward A-side and reverse Q-side cap. Put the repeated index regions between the loops and their adjacent A/Q contacts. The training graphic locates the annealed and bound complex on Q. The technical note corroborates one binding side and gives exact bc01 forward and REV for the upstream Iso-Seq amplification. The model uses the ordered reverse PCR oligo to derive the strand opposite it, resolving the conflict with applying the trimming-reference prose to the completed molecule. RT diagrams retain the source-depicted poly(A)/poly(T) contact and template-switch C interval; their lengths are illustrative.",
+      "deferred": [
+        "Both cap junction sequences, their physical end chemistry, and the precise occupied 103-179-000 contact remain open. No registered commercial oligo order source was found for these details in this bounded pass. Both consulted vendor PDFs were accessible.",
+        "Retain the commercial orientation-PCR stock exceptions. The complete oligos, dU coordinates and exact ligating sequences remain open. Existing linked-source checks are tracked separately."
+      ],
+      "verification": "11 native checks, page build, pairing lint, PCR primer audit and source review validation. Focused sequencing-boundary audit still flags both unresolved hairpin junction sequences."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-kit-component-followup",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected full-length cDNA array, kit-specific primer side and technical boundary between legacy and later stock bundles",
+      "locations": "PacBio concatenation inserts 103-293-300 Rev02 and 103-872-500 Rev01; PacBio 103-916-000 Rev01 October 2026, pp. 15, 24, 28–31. Rechecked against previously read Full-length RNA training p. 26 and Rev09 named stocks.",
+      "oligo_scraper": "Reran source-bundle oligo scraper before using manufacturer component tables and figure locations. No full unidentified kit ordering was inferred from recognition motifs.",
+      "findings": "All four paired cap stocks, array enzyme and ligase retain identical part numbers across the studied versions. The repair mix identity and procedure differ and the local selected route retains Rev09. The graphical PCR and ligation views now follow each named boundary from A/B′ through H/Q′ and the displayed complementary B/B′ rails. The open retained route adds specific Q-side primer annealing and polymerase association.",
+      "deferred": [
+        "Exact hairpin arm sequences, ligated seams, overhang lengths and chemical polarity remain open. No identified original for these bases was inaccessible.",
+        "Kinnex 103-179-000 bases, exact sequencing primer footprint and first copied base remain open. No data reads sampled."
+      ],
+      "verification": "Native tests, scoped page build, pairing lint, visible sequence output checks, PCR-primer audit and source review schema pass. The sequencing boundary audit continues to flag both unresolved cap junction sequences."
+    },
+    {
+      "round": "2026-12-20-kinnex-revio-sprq-plate-and-demultiplex",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Commercial Rev09 endogenous mammalian full-length RNA through the Revio SPRQ plate and the first software readout handoffs.",
+      "locations": "103-238-700 Rev09 p. 22 §§7.23–7.24; PacBio 103-585-900 Rev01 pp. 35–37 Revio SPRQ plate preparation and loading; PacBio 103-720-100 v02 September 2025 SMRT Link v25.3 cover and pp. 21, 66, 84, 148.",
+      "findings": "Shows the same Q-bound complex going from prepared library to Revio SPRQ plate and instrument. The library type uses two adapter-call sequences. The terminal index groups intact array consensus reads, whereas Iso-Seq sample demultiplexing uses the cDNA barcodes after segmentation. These software descriptions do not specify physical seams or an exact base-level register. Targeted named-stock searches surfaced contextual kit records, with no identifiable gated commercial component original.",
+      "oligo_scraper": "Reran the source-bundle scraper. No promoted base-level cap or Q primer assignment.",
+      "deferred": [
+        "Exact sealed A and Q cap seams, ordered 103-179-000 and occupied binding register, first copied base and matched Rev09 native polymerase reads. No raw reads sampled."
+      ],
+      "verification": "Native suite, scratch pairing and output sequence, readout order, physical end hold, source schema and primer audits."
+    },
+    {
+      "round": "2026-12-20-kinnex-b93-q-contact-and-eluate",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Commercial Rev09 generic endogenous full-length cDNA array on Revio SPRQ only.",
+      "locations": "PacBio 103-238-700 Rev09, printed pp. 21–22 steps 7.12–7.24; PacBio 103-344-700 Rev02 December 2025, pp. 27–28 cap and sequencing-complex diagrams.",
+      "oligo_scraper": "Reran the source-bundle oligo tool. Named stock searches produced no new commercial order or uniquely identified public disclosure for either seam or the Q footprint.",
+      "findings": "The Q-side placement remains relative to the barcode and a schematic loop. The open workflow now preserves the same Q-bound molecule across separate capture and eluate transfer. The route uses the selected SPRQ elution volume before separate quantification of its retained material.",
+      "deferred": [
+        "Exact A and Q cap seams, primer 103-179-000 bases, occupied Q register, and first copied base. No verified new blocked original URL or matched physical-cap dataset surfaced. No reads were sampled."
+      ],
+      "verification": "Native source and topology checks, scratch pairing/order/sequence, preserved closed-junction hold, source-review schema and PCR checks."
+    },
+    {
+      "round": "2026-12-20-kinnex-b97-pre-abc-array-quantification",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Generic endogenous full-length RNA Rev09 array through Kinnex primer annealing and Revio SPRQ loading.",
+      "locations": "Defining PacBio 103-238-700 Rev09 pp. 20–22, §§6.2.13–6.2.16 and 7.1, 7.23–7.24; selected Revio SPRQ box insert 103-548-900 Rev02 p. 1; newly archived original Revio box insert 102-747-500 Rev07 p. 1, distinct primer slots and polymerase stock.",
+      "oligo_scraper": "Reran on the protocol bundle and the original Revio component insert. The latter confirms the shared primer stock part number.",
+      "findings": "Before primer annealing the defining Rev09 checklist measures a separately diluted 1 µL sample of the closed-array eluate. It normalizes 25 µL of retained array stock when needed. The diagram now carries the same closed array past these steps to Q-side annealing. The original Revio insert lists the same Kinnex primer as the selected SPRQ insert. The older polymerase is separately identified, and the assembly sequences and exact physical primer register remain open.",
+      "deferred": [
+        "Exact A and Q cap seams, ordered 103-179-000, occupied register and first copied base. No raw read sampling or new verified access-blocked original."
+      ],
+      "verification": "External source revalidation and focused native/visible route, pairing, source review, PCR and unresolved cap gate checks."
     }
-  ]
+  ],
+  "checkpoint_b83_kinnex_segmentation_and_loading": {
+    "scope": "Commercial Rev09 generic mammalian full-length RNA, exact SPRQ plate transfer and computational array selection.",
+    "locations": "PacBio 103-585-900 Rev01 pp. 35–37, including steps 5–6; PacBio SMRT Link Kinnex full-length RNA troubleshooting guide 103-552-100 Version 01 November 2024, printed pp. 1–3, https://pacbio.cn/wp-content/uploads/SMRT-Link-Kinnex-full-length-RNA-troubleshooting-guide.pdf; original Revio polymerase SDS 102-887-800 Rev02 §1.1 at https://www.pacb.com/wp-content/uploads/SDS-Revio-polymerase-kit.pdf.",
+    "findings": "The SPRQ training defines a 26 µL sample, control and loading buffer mixture and separately transfers 23 µL to the plate. The diagram shows the retained Q-bound complex on the plate and leaves the remaining dilution fate open. The troubleshooting guide documents downstream skera segmentation and an 85–90% typical full-array fraction among HiFi reads. That range is a vendor example, not a measured Rev09 outcome. The SDS records the 103-179-000 stock even in the original Revio kit, with no sequence or register.",
+    "oligo_scraper": "Reran the source-bundle oligo tool. Neither physical cap seam nor the occupied Q contact was assigned.",
+    "verification": "The exact public troubleshooting PDF is 10 pages, 2117012 bytes and MD5 799c2c7b4534602b53a0cbb7b4e0982a. No raw reads examined or new verified access-blocked original identified."
+  },
+  "checkpoint_b104_pooled_pcr_quantification": {
+    "scope": "Native full-length RNA Rev09 array input, with later manufacturer 16-fold training only for primer-stock corroboration.",
+    "documents": 2,
+    "locations": "Defining PacBio 103-238-700 Rev09 p. 16, §§4.2.15–4.2.16 and 5.1.1. Manufacturer Kinnex 16-fold technical overview, https://www.pacb.com/wp-content/uploads/Technical-overview-%E2%80%93-Kinnex-library-preparation-using-Kinnex-16-fold-prep-kit-103-916-200.pdf, pp. 7, 15 and 39; cover prints October 2026 Rev01 and 103-916-000 while the resource list identifies the 16-fold title as 103-916-200.",
+    "findings": "Rev09 measures a separate 1:10 sample dilution of the cleaned eight-product PCR pool before selecting 5 µg of retained DNA in 39 µL for array formation. The visible route now shows both pool cleanup and mass selection, and the measured concentration controls the latter in the graph. The manufacturer's 16-fold comparator uses the later 2.0 concatenation stock and names the same Kinnex primer 103-179-000 for annealing. Its schematic of distinct A and Q structures does not specify the occupied register or cap sequences of the selected Rev09 full-length RNA library.",
+    "oligo_scraper": "Reran on the complete native source bundle. No new oligo assignment.",
+    "outstanding": "Both physical cap seams, ordered 103-179-000 and occupied Q-side register remain open. No raw read sampling or new verified access-blocked original."
+  },
+  "checkpoint_sequencing_ends_sprq_followup": {
+    "scope": "Selected catalogue full-length endogenous RNA library with Rev09 Revio SPRQ; UHRR2024 treated separately as instrument-matched historical metadata.",
+    "findings": "Open library labels distinguish A cap and Q cap through annealing and binding. Exact Q footprint and both sealed cap seams remain unresolved. Run design records Kinnex adapter finding and molecule consensus separately from the physical polymerase binding and the subsequent cDNA segmentation. The alternate public 2024Q4 launch inventory and README establish that pre-segmentation HiFi consensus exists for the same historical movie as the segmented release, without assigning a Rev09 preparation or preserving its physical cap sequences.",
+    "verification": "Native tests, visible end and contact audits, pairing and local source transcription/schema checks."
+  },
+  "checkpoint_2026_12_20_standard_hairpin": {
+    "date": "2026-12-20",
+    "rule": "AGENTS.md standard vendor chemistry (user decision 2026-12-20): classic hairpin allowed unless the kit adapter is known to differ in a way that changes the drawing.",
+    "sources_checked": [
+      "Technical overview, Kinnex kits for single-cell RNA, full-length RNA and 16S rRNA sequencing, p. 94: selecting 'Overhang-SMRTbell Prep Kit 3.0' instead of 'SMRTbell Kinnex Prep kit' as SMRTbell Adapter Design gives >95% missing adapter rate.",
+      "Technical overview, Kinnex library preparation using Kinnex full-length RNA kit training, p. 87: same note.",
+      "Kinnex_barcoded_adapter_indexes.fasta: only the six-base bcM0001-bcM0004 indexes.",
+      "Revio SPRQ polymerase kit insert 103-548-900 Rev02 and 102-747-500 Rev07: separate Kinnex sequencing primer 103-179-000; no bases.",
+      "SMRT Link v13.1 and v25.3 guides, MAS-ISO-seq supplement and mas8_primers.fasta: segmentation adapters only; no cap bases."
+    ],
+    "disposition": "Not repaired. Vendor documents show the Kinnex caps are a distinct adapter design and do not disclose their bases, so the classic hairpin is not drawn. Cap bodies stay placeholders; the ends gate still reports unresolved hairpin junction sequence. Postponed as tricky.",
+    "open": "A-side and Q-side cap oligo bases, both seams, Kinnex primer 103-179-000 bases and occupied Q-loop contact.",
+    "resolving_evidence": "A PacBio disclosure of the Kinnex cap oligos, or adapter-containing subread/ZMW reads from a Kinnex library (after the cited-method review)."
+  }
 }

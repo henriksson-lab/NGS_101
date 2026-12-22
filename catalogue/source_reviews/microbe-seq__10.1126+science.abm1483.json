@@ -24,11 +24,15 @@
     {
       "id": "published_supplement",
       "role": "supplement",
-      "locator": "Zheng et al., Science 2022 supplementary materials, Table S8; https://www.science.org/doi/suppl/10.1126/science.abm1483/suppl_file/science.abm1483_sm.pdf",
-      "availability": "unavailable",
+      "locator": "Zheng et al., Science 2022 supplementary materials: science.abm1483_sm.pdf (Figs. S1–S13) and science.abm1483_tables_s1_to_s8.zip (Tables S1–S8); https://www.science.org/doi/suppl/10.1126/science.abm1483/",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Prior direct publisher retrieval returned HTTP 403. The current lab mirror contains the defining article alone.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "seq_ends_20261220",
+        "date": "2026-12-20",
+        "locations": "Tables S1–S8 XLSX text, Table S8 (all 485 rows); SM PDF text header and figure captions",
+        "finding": "Table S8 prints the RNS primer, the acrydite/photocleavable hydrogel DNA primer, P5PE1 (four 3′ phosphorothioates), the custom Read 1 primer and 96 barcode-1 / 384 barcode-2 oligos identical to preprint Table S6. The Nextera i7 primer and selected index are not printed. The SM PDF holds figures only."
+      },
       "pass_2": null
     },
     {
@@ -57,7 +61,7 @@
       "locator": "Klein et al., Cell 2015, DOI:10.1016/j.cell.2015.04.044",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "The published Bead synthesis section cites reference 44 for the adapted method.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/indrop-v1__10.1016+j.cell.2015.04.044/. Klein 2015 article and mmc supplements on disk in the inDrop v1 directory; needs reading. Earlier: The published Bead synthesis section cites reference 44 for the adapted method.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -68,7 +72,7 @@
       "locator": "Zilionis et al., Nature Protocols 2017, DOI:10.1038/nprot.2016.154",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "The published Bead synthesis section cites reference 74 for the adapted method.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/indrop-v2__10.1038+nprot.2016.154/nprot.2016.154.pdf. Zilionis 2017 publisher PDF and supplements on disk in indrop-v2 directory; needs reading. Earlier: The published Bead synthesis section cites reference 74 for the adapted method.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -135,8 +139,8 @@
       "role": "linked_material",
       "locator": "Illumina Nextera kit/adaptor vendor guide; exact kit variant to identify",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Preprint refers to Nextera by name but full vendor manual and exact variant not checked.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Nextera tagmentation adapters Earlier: Preprint refers to Nextera by name but full vendor manual and exact variant not checked.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "preprint"
@@ -200,6 +204,29 @@
       ],
       "scope": "Capped deferred-followup pass; defining original still unobtainable by any legitimate route tried, so status remains deferred_no_original. No missing-information claim accepted.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problem duplexes; chemistry 9 steps, 0 established/0 conditional/11 unresolved/0 contradictory; source guard 0 checked, 0 failed, 3 inputs without exact states; build_docs rebuilt 01_microbe-seq.html + notes.html; audit_protocol_sources --check passes (in_progress 1)"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Nextera i7 primer prose only (queue row prose).",
+      "locations": "Published Science Methods (source_pdf_1c29fef2fbc25eb3129e.pdf.txt lines 1335-1375, indexing PCR and Illumina sequencing); supplement Tables S1-S8 xlsx text grep for i7/N7 (no hits).",
+      "findings": "Methods name '2 uL Nextera i7 primer (Illumina)' and an 8-base index-1 read without printing the primer or the per-sample N7xx index. Model already used inferred standard Nextera N7xx (P7-i7-S7) primer with exact PCR geometry; visible PCR statement and notes now say the primer is drawn as the standard Nextera N7xx index primer and that the study does not report which N7xx index each sample used.",
+      "documents": 2,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "klein_2015=C; zilionis_2017=C; nextera=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "klein_2015: read /husky/henriksson/NGS101_papers/sources/indrop-v1__10.1016+j.cell.2015.04.044/",
+        "zilionis_2017: read /husky/henriksson/NGS101_papers/sources/indrop-v2__10.1038+nprot.2016.154/nprot.2016.154.pdf"
+      ]
     }
   ]
 }

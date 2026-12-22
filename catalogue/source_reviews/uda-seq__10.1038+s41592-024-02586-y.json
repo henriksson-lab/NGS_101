@@ -262,8 +262,8 @@
       "role": "linked_material",
       "locator": "10x Chromium Controller and kit named in Methods lines 371–383",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Version-specific commercial bead/adapter documentation not independently checked.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard 10x Chromium kit chemistry; exact revision not required. Earlier: Version-specific commercial bead/adapter documentation not independently checked.",
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null
@@ -352,7 +352,34 @@
         "Native tagmentation gap and opposite end, the relation of Partial P5 to the printed P5 order, and MGI conversion and read-site evidence"
       ],
       "verification": "RNA transfer-arm and local PCR-contact assertions, visible single graph workflow and sequence gate, native build, duplex lint and scoped source-oligo guard."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Visible primer-site limitation wording for well-index and cDNA PCRs",
+      "locations": "10x CG000338 Multiome user guide Rev F text (scrica-seq bundle): no TSO or Tn5 adapter sequence printed; UDA-seq Table 7 primer list as modelled",
+      "findings": "Rewrote PCR geometry and DetailView text to name what 10x does not print (ATAC Tn5 adapter, Multiome TSO, gel-bead RNA oligo) rather than generic unassigned.",
+      "deferred": [
+        "Opposite ATAC end could be drawn with standard Nextera Read 2N (inferred) and full well-PCR geometry modelled; not done in this bounded pass."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "chromium_vendor=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
-  "checkpoint_5180_scope": "Read the exact 26 August 2024 v1 study manual originals in the native scopes shown. The separate RNA manual is a comparator for the depicted Multiome workflow."
+  "checkpoint_5180_scope": "Read the exact 26 August 2024 v1 study manual originals in the native scopes shown. The separate RNA manual is a comparator for the depicted Multiome workflow.",
+  "terminal_span_followup": {
+    "date": "2026-12-20",
+    "scope": "Multiome RNA and ATAC handoffs through final PCR.",
+    "evidence": "Published Methods and Supplementary Table 7, together with the already reviewed CG000338 Rev B bead interval. The RNA well-indexed end and retained ATAC bead interval remain visible through pooling. The Bio-Tso/ISPCR-derived end is carried into capture. Both final PCR products display the terminal windows before size selection."
+  }
 }

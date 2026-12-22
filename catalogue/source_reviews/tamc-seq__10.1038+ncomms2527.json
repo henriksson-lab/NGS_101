@@ -44,6 +44,37 @@
         "original_1"
       ],
       "inspection_scope": "Both full adapter strands and PCR primer orders in document 1000000002694 v22, scoped against protocol 11257047 Rev. A."
+    },
+    {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/tamc-seq__10.1038+ncomms2527/source_pdf_0e04c0be5fe418697218.pdf.txt",
+      "original": "https://www.nature.com/articles/ncomms2527.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Communications 4:1517, published 26 Feb 2013",
+      "pass_1": {
+        "reviewer": "w3_07_dna",
+        "date": "2026-12-20",
+        "locations": "Methods: labelling, click and pulldown, library generation, sequencing (text lines 1655-1745)",
+        "finding": "Agrees with the NIHMS manuscript Methods used earlier; Illumina Genomic DNA adapter mix, standard ChIP-Seq protocol, 18 cycles, HiScan SE51."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ref26_hmeseal",
+      "role": "linked_material",
+      "locator": "Song et al. 2011 Nat Biotechnol 29:68, doi:10.1038/nbt.1732; reviewed in catalogue/source_reviews/hmc-seal__10.1038+nbt.1732.json",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "version_of_record",
+      "pass_1": {
+        "reviewer": "w3_07_dna",
+        "date": "2026-12-20",
+        "locations": "hmc-seal review rows read_1, read_2, final_online_methods; main text line 86",
+        "finding": "Delegated click/pulldown predecessor uses a monomeric avidin column; TAmC Supplementary Methods specify their own disulfide biotin, C1 beads and DTT release, which govern."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -184,6 +215,18 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tamc-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "17 native checks, private build, structured readout ahead of 7 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "w3_07_dna",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Graph hold pending: study-specific C1 revision and Illumina library contacts.",
+      "locations": "Version of record Nature Communications 4:1517 publisher PDF (fetched 2026-12-20 via pdf: extra source; Methods lines 1655-1745 of the text twin); Supplementary Methods S14; Illumina Genomic DNA oligo sheet 1000000002694 v22; delegated reference 26 (Song et al. 2011 hMe-Seal) through the hmc-seal source review.",
+      "findings": "VoR matches the manuscript Methods. Standard Illumina Genomic DNA adapter/PCR/sequencing primers and the C1 vendor bind/wash are drawn inferred under the 2026-12-20 standard vendor chemistry rule; exact PCR geometry computed. Reference 26 uses monomeric avidin; explicit TAmC C1/DTT steps govern. Hold covered as modelled.",
+      "deferred": [],
+      "verification": "Native selftest 17/17, protocol audit 0 findings, lint_pairing 0, PCR primer audit assigned, source-oligo guard clean, ends gate passes, require_publishable passes, page carries data-protocol-complete.",
+      "oligo_scraper": "No printed study oligos."
     }
   ]
 }

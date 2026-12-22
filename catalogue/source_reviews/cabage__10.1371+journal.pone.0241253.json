@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/cabage__10.1371+journal.pone.0241253/journal.pone.0241253_PMC8031414.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Methods198\u2013226; overview81\u201390; introduction73\u201377"
+      "inspection_scope": "Methods198–226; overview81–90; introduction73–77"
     },
     {
       "id": "referee",
@@ -33,6 +33,89 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Follow-up pass: complete S1 Table sheet guide rows and gBlock entry; exact genomic cut mapping and modifications remain unresolved."
+    },
+    {
+      "id": "s1_wash_figure",
+      "role": "supplement",
+      "locator": "https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0241253.s001&type=supplementary",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "Both TIFF frames, caption and axes of panels A–B. Original MD5 440fa5de4390336591ee2b2502f9a5e7.",
+      "finding": "Same-sample tandem 4,044 bp target comparison, 9,000 reads per plotted condition. Panel A reports read-length distributions and panel B reports mapping quality. Terminal geometry and accession assignment stay open."
+    },
+    {
+      "id": "author_repository",
+      "role": "linked_material",
+      "locator": "https://github.com/adw222/CaBagE-manuscript/tree/daea5339e6c0291461c683c8ca9ca616865a5022",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "CaBagE-Protocol.md lines 94–116 and 128–140; README.md Data processing.",
+      "finding": "The SOP names AMX and distinguishes preparing the eluate loading mixture from applying it to the primed flow cell. README gives MinKNOW v19.05.0 with Guppy flip-flop followed by alignment. Adapter retention in the deposited reads remains unverified."
+    },
+    {
+      "id": "healthy_donor_ena",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA687491&result=read_run&fields=run_accession,experiment_accession,sample_accession,experiment_title,library_name,library_strategy,library_layout,instrument_model,fastq_ftp,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "Official ENA project run accessions and titles, library layout, platform and file-report columns.",
+      "finding": "SRR13294979 and SRR13294978 are C9orf72 replicates 1 and 2, both single-read MinION. The other rows are multiplex replicates. The report lists archive FASTQs, with no submitted FASTQ locations. No raw read sequences analyzed."
+    },
+    {
+      "id": "neb_m6630_study_era",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20200927015409id_/https://international.neb.com/protocols/2015/01/16/protocol-for-use-with-nebnext-ffpe-dna-repair-mix-m6630-and-other-user-supplied-library-construction-reagents",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "NEB M6630 Other User-supplied Library Construction Reagents page captured 2020-09-27, HTML MD5 76bef2e282362eec5574dfaec86c91cd.",
+      "cached_file": "neb_m6630_2020.html",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Head, sections 4.1 and 4.2 (converted text lines 512–591).",
+        "finding": "Study-era procedure confirms the repair-to-AMPure-cleanup handoff before the user-supplied library stage. The pinned CaBagE author protocol changes the bead and ethanol conditions. NEB does not specify native AMX."
+      }
+    },
+    {
+      "id": "gilpatrick_2020_ncats",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7145730/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Cas9 Cleavage and Library Prep and Sequencing (PMC7145730 JATS lines 110–116).",
+        "finding": "The comparator uses SQK-LSK109 and gives adapter ligation, bead cleanup, Long Fragment Buffer washes and eluate loading supplies. CaBagE cites adapted downstream priming and states local choices. This does not assign a physical AMX order or a biological-library-specific archived trimming configuration."
+      }
+    },
+    {
+      "id": "gilpatrick_ncats_detailed_protocol",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.17504/protocols.io.68ihhue",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "gilpatrick_2020_ncats",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5/protocolsio_cas9-enrichment-for-nanoporesequencing-68ihhue.pdf. protocols.io 68ihhue already on disk in the nCATS protocol directory; needs reading. Earlier: Directly linked detail for downstream priming, deferred at this pass’s source cap."
+    },
+    {
+      "id": "ends_gate_s1_spacer_ends",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cabage__10.1371+journal.pone.0241253/journal.pone.0241253_supp_pone.0241253.s004.xlsx.txt",
+      "source_version": "PLOS ONE S1 Table",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "C9 forward and reverse spacer rows, with GRCh38 strand coordinates.",
+        "finding": "Spacers and strands printed. With SpCas9 cutting 3 bp from the NGG PAM, representative retained ends are CGANGG and CCNTTG (inferred). AMX bodies remain undisclosed and sit in the strand 5' label."
+      }
     }
   ],
   "bounded_checks": [
@@ -41,7 +124,7 @@
       "reviewer": "bounded-source-pass",
       "date": "2026-10-28",
       "scope": "Published native-DNA CaBagE workflow; source identity and experimental scope, not a complete missing-information review.",
-      "locations": "Article JATS text 73\u201390,198\u2013226; published referee comparison and author response to reviewer1.",
+      "locations": "Article JATS text 73–90,198–226; published referee comparison and author response to reviewer1.",
       "findings": "PAM-in Cas9 protection; ExoI/III/lambda background digestion before heat release; dA-tail and LSK109 adapter ligation; SFB washes. Background is degraded, not physically discarded before cleanup. nCATS inheritance is downstream-only.",
       "documents": 3,
       "deferred": [
@@ -59,7 +142,7 @@
       "reviewer": "native-model-followup",
       "date": "2026-10-28",
       "scope": "Native genomic branch molecular model; no absence determination",
-      "locations": "Article overview81\u201394 and Methods198\u2013226; S1 Table complete sheet guide rows/gBlock entry",
+      "locations": "Article overview81–94 and Methods198–226; S1 Table complete sheet guide rows/gBlock entry",
       "documents": 2,
       "findings": "C9 guide transcription verified; local qualitative Cas9-protected duplex; background debris consumed at cleanup; LSK109 adapter geometry unavailable; SFB retained.",
       "deferred": [
@@ -93,7 +176,7 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Published nativeDNA molecular presentation; not quantitative protection or whole occupied geometry certification.",
-      "locations": "PMC8031414Methods198\u2013226; S1Tables004 C9spacer/GRCh38position/strand rows; mandatory scraper.",
+      "locations": "PMC8031414Methods198–226; S1Tables004 C9spacer/GRCh38position/strand rows; mandatory scraper.",
       "findings": "Nine visible steps, sourceRNP/PAM-in strategy, protected duplex/background/exonuclease classes, protein release as annotation rather than DNA, computed3A-end geometry and native historicalkit/loading boundaries. Source guide positions kept distinct from computed cuts.",
       "deferred": [
         "Native genomic/guide-scaffold pairing and quantitative survival/occupied cut footprints",
@@ -101,17 +184,77 @@
         "Optional future separate997bp sourcegBlock branch, not a native-sequence substitution"
       ],
       "verification": "12 focused checks pass; page builds; pairing0; source guard no failures."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "cabage-minion-library-handoff",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Healthy-donor C9orf72 library handoff, published wash comparison and archive identity. No patient data or raw files sampled.",
+      "locations": "PLOS S1 Figure panels A–B; cited public repository at daea533 including protocol finishing and README basecalling; ENA PRJNA687491 run report. Followed source topology/route from previously inspected Methods and Fig. 3.",
+      "findings": "The recovered supplementary figure compares short and long wash buffers. Author SOP specifies AMX and a separate flow-cell loading handoff. ENA identifies two matching C9orf72 replicate runs, but leaves adapter retention and study-specific stocks unresolved.",
+      "deferred": [
+        "Verify study-era upstream FFPE repair and delegated nCATS flow-cell details and resolve AMX occupancy/retention before a matched technical read check."
+      ],
+      "verification": "Validated original archive identity, source review, native tests, direct open workflow order/pairing and expected sequencing-end hold."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected healthy-donor endogenous human C9orf72 library, repair recovery, post-ligation routing and the cited downstream precedent.",
+      "locations": "Wallace/PLOS Methods Samples, Adapter ligation and Nanopore sequencing; exact NEB M6630 2020 capture sections 4.1–4.2; Gilpatrick 2020 Cas9 Cleavage and Library Prep and Sequencing.",
+      "findings": "The repair eluate reaches the endogenous target-protection reaction. The ligated molecule passes through the author-described IDTE dilution before bead recovery and the published SFB washes. nCATS supplies component context with distinct workup and no native AMX stock assignment. No native reads were sampled.",
+      "deferred": [
+        "Directly linked detailed nCATS priming protocol (public PDF is cached in the nCATS bundle).",
+        "Native historical AMX stock, terminal geometry and before-deposit clipping."
+      ],
+      "verification": "Native graph and 15 checks passed; the rendered library remains held for unsupported ends."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the unassigned SQK-LSK109 adapter placeholder with inferred AMX arm (2026-12-20 standard-chemistry rule)",
+      "locations": "ONT Dorado 2.1.0 SQK-LSK109 custom-primer example (front/rear motifs); SRR13294979 first 10,000 reads of the ENA FASTQ, stored at $CHEM_DATA/reads/cabage_SRR13294979",
+      "findings": "Arm ACTTCGTTCAGTTACGTATTGC lies between the vendor LSK109 front motif's adapter dT and rear motif's insert dA. 95/10,000 study reads begin with the arm + TTGCT + genomic DNA (archive largely adapter-trimmed). Ligation geometry changed from unavailable to known cohesive 3' dT, inferred.",
+      "deferred": [
+        "ONT motor protein and leader (undisclosed proprietary)"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "gilpatrick_ncats_detailed_protocol=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "gilpatrick_ncats_detailed_protocol: read /husky/henriksson/NGS101_papers/sources/nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5/protocolsio_cas9-enrichment-for-nanoporesequencing-68ihhue.pdf"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The AATGT bases are drawn unpaired because the partner strand beyond the arm is not published. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Main article cites nCATS downstream preparation, Negative Enrichment and FFPE Repair Mix protocol; source identity/revision review deferred. No absence determination."
+    "notes": "Read the exact study-era NEB M6630 page and the cited nCATS paper for their component scope. The linked detailed nCATS priming protocol, exact historical SQK-LSK109 stocks and selected archive clipping remain open."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Published S1 Figure: pone.0241253.s001.tif"
-  ],
-  "conclusion": "Eligible for a source-qualified public page of the selected preparation with explicit stock/fate scope and unresolved molecular geometry. Representation published_instance does not establish sequence-exact study molecules, assay performance or full source audit. No absence claim accepted.",
+  "pending_sources": [],
+  "conclusion": "The open route follows the library onto the primed MinION flow cell. The public C9orf72 runs establish the native single-read layout at archive level. The ordered AMX strands, ligated junctions and physical read boundaries remain open.",
   "pass_1": null,
   "pass_2": null
 }

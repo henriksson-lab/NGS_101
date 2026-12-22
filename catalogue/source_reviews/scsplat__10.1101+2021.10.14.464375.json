@@ -329,7 +329,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of physical library allocation and published acquisition scope.",
-      "locations": "Defining published s41598-022-09798-2 Methods, pp. 8\u20139, bulk indexing, final pool QC and sequencing.",
+      "locations": "Defining published s41598-022-09798-2 Methods, pp. 8–9, bulk indexing, final pool QC and sequencing.",
       "findings": "Liver batch 1 used HiSeq X. NovaSeq K562 batch 1 shares a lane with independently constructed snmC-seq2 libraries. Preserve the explicit lane pool and PE150 acquisition without assigning index-read uses for the unverified cycle mask.",
       "deferred": [
         "Exact sequencing primer landing, lane index cycle mask and companion pool member allocations."
@@ -348,6 +348,30 @@
       "deferred": [
         "Selected native inserts, 6-base splint occupancy, and the complete library primer/index scheme remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "primary-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "K562 batch 1, NovaSeq PE150. Concrete compatible E7780 family inferred only for scSPLAT.",
+      "locations": "Raine 2022 Methods JATS lines 131–135, same-paper Supplementary Table S1 ss1a/ss1b and representative SSO_H_1, and NEB E7780 v3.0_6/24 pp. 11–12.",
+      "findings": "The vendor P7-side primer lands on the 20-base ligated ss1b. Its daughter provides a unique 26-base copied SSO_H landing for the forward primer. Reciprocal copying yields P5/P7 and the two read contacts. Both 0.8× bead selections and the final scSPLAT pool retain the indexed class. The separate snmC-seq2 library contribution remains independent.",
+      "deferred": [
+        "Actual NEBNext kit and primer members, index read mask and exact locus/priming outcomes."
+      ],
+      "oligo_scraper": "Scanned defining and published supplement bundle, then verified the original modified orders and E7780 v3.0 primer tables.",
+      "verification": "Six native tests, boundary and 2/2 contact audits, assigned PCR, visible route checks and pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Scientific Reports 2022 Methods, scWGBS library preparation and sequencing (PMC8986790 JATS line 131).",
+      "scope": "Index-PCR primer identity text on the public page.",
+      "findings": "The Methods name only 'NEBNext dual index primers' with KAPA HiFi; no catalogue number, index members or index-read cycles are printed. The model keeps the inferred E7780 family as standard vendor chemistry; page text now names the omitted facts.",
+      "deferred": []
     }
   ]
 }

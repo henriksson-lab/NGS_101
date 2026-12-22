@@ -3,6 +3,34 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "dcs109_2021_sds_inventory",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://assets.ctfassets.net/obrbum38fjyj/ueQhdgC5OYGXNw5aDb3pX/b0592439fe1f72c51a64b924920f0418/SDS_-_SQK-DCS109.pdf",
+      "source_version": "Oxford Nanopore SQK-DCS109 Safety Data Sheet, 13 May 2021. Manufacturer text indexed, current binary returns HTTP 404.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "PDF cover and indexed §3 composition, PDF p. 3.",
+        "finding": "The original SDS inventory lists separate supplied Strand Switching Primer, VN Primer, PR2 Primer and Adapter Mix. Its inventory describes package volumes and leaves the sequences and modifications open. Exact SDS binary retrieval is unnecessary for resolving this stock-order gap."
+      }
+    },
+    {
+      "id": "first_seq_2026_dcs109_rev_c_comparison",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13435471.1/PMC13435471.1.pdf",
+      "source_version": "Begik et al., Genome Biology 27:245 (2026), DOI 10.1186/s13059-026-04115-w. Published PDF MD5 0ba81adc8cdd323b688df73232f06e4e, archived as first_seq_2026_PMC13435471.1.pdf.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 22–23, Nanopore direct cDNA library preparation and FIRST-seq library preparation.",
+        "finding": "The benign endogenous yeast comparison names separate DCB_9091_v109_revC_04Feb2019 and EXP-NBD104. It corroborates PR2 as a kit-family second-strand primer and assigns AMX after native barcoding for its own MinION route. Its distinct FIRST-seq orders do not identify Rev L stock. The depicted Rev L post-load hold comes from the original ONT manual p. 6. No raw records were sampled."
+      }
+    },
+    {
       "id": "chem_doc",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/oxford-nanopore-direct-cdna-sequencing/chemistry-technical-document.html.txt",
@@ -30,6 +58,20 @@
       ]
     },
     {
+      "id": "historical_dcs109_workflow_artwork",
+      "role": "linked_material",
+      "locator": "https://nanoporetech.com/api/assets/f/196663/d2a606a80c/2019_01_07_sqk_dcs109_workflow_v1-g4jzdb0pmrgkmvabouvye-3047d6747c69bf20de37e9c76169d02c.svg",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "chem_doc",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Named vendor SQK-DCS109 workflow v1 graphic, ligation of sequencing adapters and loading panels",
+        "finding": "The original SVG depicts motor-bearing arms at both ends of a cDNA duplex. In the figure the first cDNA with the T tract enters from its VNP-side cap, and the complementary strand with the A tract enters from the opposite cap. The figure establishes two physical entry orientations and leaves full adapter boundaries and the native PR2 order open."
+      }
+    },
+    {
       "id": "original_kit_protocol",
       "role": "linked_material",
       "locator": "https://content.protocols.io/files/c2egbafcf.pdf; DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, Oxford Nanopore vendor PDF via protocols.io mirror",
@@ -47,15 +89,16 @@
         "locations": "Printed ONT DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, pp. 4–6",
         "finding": "Original PromethION path samples one microlitre of strand-switched cDNA for assessment before the remaining duplex proceeds to end preparation. One microlitre of final library is separately sampled for Qubit before retained material is committed to sequencing."
       },
-      "discovered_from": "chem_doc"
+      "discovered_from": "chem_doc",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/oxford-nanopore-direct-cdna-sequencing/c2egbafcf.pdf"
     },
     {
       "id": "successor_v14_protocol",
       "role": "vendor",
       "locator": "Oxford Nanopore Ligation sequencing V14 - Direct cDNA sequencing (SQK-LSK114) DCS_9187_v114_revK_24Feb2026, https://nanoporetech.com/document/ligation-sequencing-v14-direct-cdna-sequencing; local successor_ligation-sequencing-v14-direct-cdna-sequencing.html(.txt)",
       "availability": "read",
-      "relevance": "not_relevant",
-      "reason": "Successor kit protocol; never mentions SQK-DCS109, so it is not authority for DCS109 reagents or sequences.",
+      "relevance": "relevant",
+      "reason": "Successor reagent order used for a candidate local PR2 pairing only. Its full printed order and 5′ modification belong to V14. Independent same-kit Bernard recognition plus the native Rev L second-strand step supply the comparison.",
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-17",
@@ -67,7 +110,32 @@
         "date": "2026-12-06",
         "locations": "Cached original ONT DCS_9187_v114_revK_24Feb2026, Overview and Equipment and consumables",
         "finding": "The exact successor page describes user-provided VN/SSP/PR2 and separate second-strand synthesis for SQK-LSK114. This successor does not establish historical SQK-DCS109 stock identity."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "Cached ONT DCS_9187_v114_revK_24Feb2026 lines 247–275 and 386–393; Rev L p. 3; Bernard author preprocessing notebook §4.",
+          "finding": "The printed 22-base successor PR2 matches the prefix of the 23-base same-kit Bernard SSP-associated handle. Its complement pairs the terminal 22 first-strand bases in the DCS109 regional model. The illustrated register is conditional, with no transfer of the successor 5′ phosphate into the native PR2 input."
+        }
+      ]
+    },
+    {
+      "id": "ont_2019_pychopper_ssp_vnp_recognition",
+      "role": "linked_material",
+      "discovered_from": "Targeted search for historical DCS109 oligo evidence",
+      "locator": "https://raw.githubusercontent.com/nanoporetech/pychopper/b72e7b013f2421dccab8ee556722b5ae317fb37b/pychopper/primer_data/cDNA_SSP_VNP.fas",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Oxford Nanopore Technologies Pychopper commit b72e7b013f2421dccab8ee556722b5ae317fb37b, 17 September 2019. FASTA 69 bytes, MD5 e3cdd58551efc1d71af3b045df15b148, stored as ont_pychopper_b72e7b0_cDNA_SSP_VNP.fas. Pinned README 8,823 bytes, MD5 4490c2556470cd4beaa984618a5e8030, stored as ont_pychopper_b72e7b0_README.md.",
+      "reason": "Primary historical vendor record for read classification and trimming regions. Its recognition strings do not assign complete, modified packaged primers or sequencing adapter ends.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Exact FASTA both records and same commit README Background and default PCS109/DCS109 primer examples, https://raw.githubusercontent.com/nanoporetech/pychopper/b72e7b013f2421dccab8ee556722b5ae317fb37b/README.md",
+        "finding": "The 26-base SSP recognition window is identical to Bernard's custom motif and the VNP entry covers the complete 22-base handle plus nine T. The README calls these default PCS109/DCS109 read-classification inputs. The result corroborates the local historical recognition regions. It does not disclose the Rev L PR2 stock, the SSP RNA/DNA chemistry, a full VNP sequence or exact motor termini."
+      },
+      "pass_2": null
     },
     {
       "id": "begik_dcs109_vnp",
@@ -99,6 +167,77 @@
         "finding": "Printed VNP and SSP sequences occur after the transition to the R10 workflow, so this record cannot establish kit assignments to the depicted unbarcoded DCS109 route."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7546_v4_2022",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7546.pdf?hash=EAA5E34C2B8E69F7C6C60E52A935C4A0&rev=20a490890ea84bd5b3d856ffb237ba8d",
+      "inspection_scope": "Version 4.0_9/22, Applications p. 1 and revision log p. 3. E7546 is the end-repair module catalogued by the Rev L vendor protocol. The component spec establishes 5′ phosphorylation and 3′ dA-tailing on repaired DNA. ONT supplies the actual reaction timings. The NEB adapter and ligase branches are outside the selected historical kit."
+    },
+    {
+      "id": "bernard_2023_benign_ssp_comparison",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.nature.com/articles/s41467-023-36915-0.pdf",
+      "inspection_scope": "Nature Communications version of record Fig. 1 and Table 1, Methods Direct-cDNA library preparation and Data acquisition pp. 7–8, Data availability p. 8. Uses named SQK-DCS109 on endogenous C. elegans RNA. Standard supplied-SSP runs are distinct from modified or missing SSP. R9.4 MinION and Guppy 2.3.7 with trim_strategy 0. Exact kit edition and ordered oligos remain unassigned. This comparison does not establish historical PromethION adapter or primer bases."
+    },
+    {
+      "id": "bernard_2023_supplement_run_map",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41467-023-36915-0/MediaObjects/41467_2023_36915_MOESM1_ESM.pdf",
+      "reason": "Verified original publisher PDF, MD5 b84a3b10ffb82dad3b7c5e98af37c028. Table 2 reports pass/fail statistics; Table 3 supplies the run crosswalk.",
+      "discovered_from": "bernard_2023_benign_ssp_comparison",
+      "inspection_scope": "Original Bernard Supplementary Information Fig. 8, p. 11; Tables 2–3, pp. 14–15. Standard SSP_1 on SAMN27178168 is SRR18584063 for genomic alignment and SRR18688508 for transcriptomic alignment. Tables distinguish all SSP, SL1 and NP preparations."
+    },
+    {
+      "id": "bernard_publication_ssp_notebook",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/FlorianBrnrd/elegans-trans-splicing/053459e186b7229a786088fa7552613a5e7ab2b8/notebooks/pre-processing.ipynb",
+      "discovered_from": "bernard_2023_benign_ssp_comparison",
+      "inspection_scope": "Published author repository at 2023-03-03 commit 053459e186b7229a786088fa7552613a5e7ab2b8, pre-processing §4.a–c. Code was read without execution. It searches TTTCTGTTGGTGCTGATATTGCTGGG in transcript-oriented soft clips. Supplementary Fig. 8 confirms use in supplied-SSP samples. Inference is limited to the regional sequence and illustrative GGG/C contact."
+    },
+    {
+      "id": "bernard_publication_vnp_notebook",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/FlorianBrnrd/elegans-trans-splicing/053459e186b7229a786088fa7552613a5e7ab2b8/notebooks/SupFig3_notebook.ipynb",
+      "discovered_from": "bernard_2023_benign_ssp_comparison",
+      "inspection_scope": "Original publication-day notebook, panel a search_polyA_sequence. The standard SSP run comparison looks for 10 A bases followed by GAAGATAGAGCGACAGGC in transcript-oriented 3′ clips. The 18 latter bases are the reverse complement of the Begik VNP handle suffix next to poly(T). This supports local identity only."
+    },
+    {
+      "id": "restrander_dcs109_c828514_recognition",
+      "role": "other",
+      "locator": "Restrander author configuration config/DCS109.json at commit c82851414b3c9471b44a5dcbc1ff1133db22936c (2024-05-22), https://raw.githubusercontent.com/mritchielab/restrander/c82851414b3c9471b44a5dcbc1ff1133db22936c/config/DCS109.json; cached restrander-DCS109-c82851414b3c.json; 624 bytes, MD5 b9370a2f0903dff483938c644e381431.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Pinned configuration description and pipeline primer fields; commit history for this path; compared to September 2019 ONT Pychopper recognition FASTA.",
+        "finding": "The exact DCS109 classification configuration records the 26-base SSP and 31-base VNP recognition targets, matching Pychopper. Its description says the targets are shared with PCB109. This is a read-recognition comparison. The config has no PR2 order, modification, motor sequence or native terminal assignment."
+      }
+    },
+    {
+      "id": "chtd_rev_av_section15_adapters",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/oxford-nanopore-direct-cdna-sequencing/chemistry-technical-document.html.txt",
+      "source_version": "CHTD_500 v1 revAV, last updated 24 July 2026",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Section 15 Adapter sequences, lines 2065-2120; direct cDNA kit section.",
+        "finding": "Prints LA, NA, RA, RTP, SSPII, CRTA, cPRM and RBA oligos for current kits. No DCS109 Adapter Mix, VNP or PR2 order. Because DCS109 is not listed, current-kit LA/NA/RA were not applied to this kit. Sequencing-ends gate repaired by drawing each pore-entry strand from the ligation seam (adapter dT plus VNP or PR2 handle) to the end-prep 3' dA, with the adapter body in the 5' label."
+      }
     }
   ],
   "linked_information": {
@@ -114,17 +253,63 @@
       "date": "2026-10-16",
       "locations": "Official CHTD_500 Rev AV 24 July 2026 local HTML historical kits lines 1040–1074 and common adapter/reagent table lines 2074–2130",
       "finding": "All accessible source rows listed above read independently. Remaining relevant linked documents are unavailable and keep exact undisclosed claims blocked."
+    },
+    "round_2026_12_19_bernard": {
+      "reviewer": "library-ends-dcs109-bernard",
+      "date": "2026-12-19",
+      "locations": "Original publisher supplementary Tables 2 and 3 and publication-day author notebook sources.",
+      "finding": "The original supplement is accessible and its run crosswalk is checked. The public author analysis supports the local SSP and VNP read motifs in a matched native MinION condition. Exact historical PromethION stock equivalence and ordered oligo chemistry remain independent questions."
     }
   },
   "missing_claims": [
     {
       "claim": "Packaged Rev L VNP sequence equivalence, SSP and PR2 sequences, and exact DCS109 adapter/motor bases",
-      "evidence": "Rev L identifies the components. Begik et al. print a DCS109-derived VNP in a separate adaptation; package equivalence is inferred. The exact remaining oligo and adapter identities remain open.",
+      "evidence": "Rev L identifies the components. Begik et al. print a DCS109-derived VNP in a separate adaptation; package equivalence is inferred. The exact remaining oligo and adapter identities remain open. Bernard’s publication-day read motifs support local sequences, while leaving the exact Rev L ordering, chemical modifications, and complete physical termini unresolved.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "The original Rev L vendor procedure is recovered and the visible workflow shows the VNP region with an inferred Rev L assignment. The remaining exact packaged-oligo and motor-adapter claims are open.",
+  "conclusion": "The archived Rev L manual and vendor SQK-DCS109 artwork support the retained duplex and both motor-entry orientations. VNP-side first-strand entry is antisense to the input RNA, and PR2-side second-strand entry is sense. The regional DCS109 MinION comparator and pinned Restrander configuration corroborate the conditional SSP and VNP recognition windows. The complete historical PR2 and SSP stock chemistry, motor-adapter arms, and exact outer bases remain unassigned. No raw read sequences were sampled. No new required access-blocked original was identified.",
   "bounded_checks": [
+    {
+      "round": "b92-dcs109-rev-l-ssp-timing",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Historical unbarcoded PromethION Rev L route for unmodified poly(A) RNA.",
+      "locations": "Original Rev L PDF pp. 1–3, archived 2019 ONT Pychopper recognition FASTA at b72e7b0, and separately published V14 primer table.",
+      "oligo_scraper": "Reran on the external bundle, then checked the source identity and primer scope against the defining manual, pinned FASTA and successor table.",
+      "findings": "Rev L p. 2 mixes SSP with the primed RNA before adding RT. Initial copying and switching then share the 90-minute incubation. The graph shows the same SSP present during initial copying and copied at switching. The period Pychopper targets corroborate internal recognition intervals, while the V14 table supports the conditional PR2 overlap without establishing the Rev L stock.",
+      "deferred": [
+        "Exact supplied Rev L SSP and PR2 orders and modifications, the installed adapter arms, and first and last called coordinates remain open. No new required access-blocked original was found. No reads were acquired or analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-20-dcs109-period-primer-recognition",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Historical unbarcoded Rev L PromethION kit for benign eukaryotic poly(A) RNA. Separate native MinION comparison limited to the SSP motif.",
+      "locations": "Exact defining PDF DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, pp. 2–3 and 5–6; official ONT Pychopper period repository commit b72e7b013f2421dccab8ee556722b5ae317fb37b primer FASTA and README; prior Bernard original publication-day SSP notebook §4.",
+      "oligo_scraper": "Reran on the protocol bundle, then verified the historical FASTA and same-revision README scope directly at the pinned revision.",
+      "findings": "Contemporaneous recognition targets independently support the entire regional SSP motif and the VNP handle plus nine T. The inferred PR2 contact remains supported by overlap and the V14 order. The Rev L procedure p. 6 adds two 500 µL inlet flushes of the same priming mix before loading the separately prepared cDNA, now represented explicitly.",
+      "deferred": [
+        "Complete Rev L SSP, VNP and PR2 stock orders and end modifications, and both installed motor adapters and first/last retained basecalling coordinates. No access-blocked exact historical order document identified; no raw reads examined."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-bernard-ssp",
+      "reviewer": "library-ends-dcs109-bernard",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Commercial Rev L PromethION native endogenous RNA route, with a separate comparison to native C. elegans MinION libraries using supplied SQK-DCS109 SSP.",
+      "locations": "Archived ONT Rev L pp. 1–7; Bernard published supplement pp. 11, 14–15; publication-day article-linked analysis repository preprocessing §4 and original Supplementary Fig. 3 notebook panel a. The previously reviewed article establishes the comparison’s MinION chemistry and supplied-SSP scope.",
+      "oligo_scraper": "Reran original bundle scraper. Verified exact motif sequences directly in the original code cells against the published experimental scope, without executing the notebooks. Positive regional inference preserves uncertainty for historical packaged oligo chemistry and complete ends.",
+      "findings": "Corrected the supplement table number; Table 3 gives matched run accessions and Table 2 gives pass/fail summaries. Added region-level conditional SSP sequence through copying, the native cDNA duplex and loaded output, and a visible separation of first cDNA copying from switching. The notebook-supported VNP suffix corroborates the local shared interval.",
+      "deferred": [
+        "The precise MinION library-prep revision and physical lot remain unidentified. No read sequences were sampled. Exact Rev L SSP modifications, PR2 order/footprint, complete adapter and the opposite native end remain open."
+      ],
+      "verification": "All 7 native checks including the two archived notebook motif transcriptions, scoped render, duplex lint, source review schema and visible production sequence outputs pass. The physical 5′ and 3′ boundary gate is still open. Source-bundle revalidation reports zero changes."
+    },
     {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
@@ -183,6 +368,45 @@
       "deferred": [
         "The exact Rev L PDF route was inaccessible on this pass. Packaging equivalence of the adapted VNP and complete motor-adapter geometry remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Historical unbarcoded RNA-input Rev L, one supported motor-facing ligation joint and benign study comparison.",
+      "locations": "Verified Oxford Nanopore’s printed Rev L PromethION manual pp. 1–7 from its public protocols.io mirror. NEB E7546 version 4.0 Applications and revision history. Bernard et al. 2023 Nat Commun published Methods, Fig. 1, Table 1 and data availability.",
+      "oligo_scraper": "Required kit bundle run. Hits from current-kit common adapters and the separate V14 successor were excluded from the historical stock assignment. The low-scoring Bernard hit reproduces a depicted read clip rather than a packaged oligo order. Prior directly checked Begik VNP remains conditional.",
+      "findings": "Recovered and cached the exact original Rev L PDF after earlier inaccessible reports. Kept the same conditional VNP region through first-strand synthesis, PR2-directed second-strand synthesis, repaired phosphorylated/dA-tailed duplex, adapter ligation, cleanup and loading. The local adapter T pairs with the opposite newly added A on the retained duplex. The readout shows the same VNP-bearing strand, including the native local joint. Native SSP, PR2 and distal motor/end assembly remain unresolved.",
+      "deferred": [
+        "Resolve exact packaged VNP, SSP, PR2, motor-bearing adapter and opposite terminal assembly. No additional component disclosure is identified as a retrievable original.",
+        "For a separate comparison round, inspect Bernard Supplementary Table 2 and complete relevant MinION procedural scope before checking trimming or sampling a matched supplied-SSP run."
+      ]
+    },
+    {
+      "round": "2026-12-20-dcs109-rev-l-recognition-and-orientation",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Commercial unbarcoded DCS109 Rev L, generic endogenous RNA. Separate adapter-classification target scope only.",
+      "locations": "DCS_9090_v109_revL_14Aug2019 pp. 2–5; published Restrander Results implementation and author DCS109 configuration at c82851414b3c9471b44a5dcbc1ff1133db22936c, description and primer fields.",
+      "findings": "Both pinned classification targets equal the period vendor recognition windows. The native first strand originates from VNP and copies the RNA; the complementary second strand starts at PR2. This establishes strand orientation through the unchanged dT-adapter ligation and loading. There is no positive PR2 supplied-stock or motor base assignment in this pass.",
+      "oligo_scraper": "Reran on the historical-kit source bundle, then verified the Restrander primer fields exactly against the period vendor FASTA.",
+      "deferred": [
+        "Historical Rev L PR2 stock and modifications, full SSP modification chemistry, motor-adapter arms and exact physical/base-called boundaries. No new exact relevant gated original identified."
+      ],
+      "verification": "Exact pinned JSON bytes and external manifest validated. Native selftest, scratch pairing and readout order, source schema and expected sequencing-end hold."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-DCS109). Shown as the Adapter Mix stock state (duplex with dT end); the ligated strands keep the adapter in their 5′ labels because the readout end check requires matching duplex ends. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "open_model_questions": [
@@ -193,5 +417,15 @@
     }
   ],
   "checkpoint_5160_scope": "Modeled both actual independent QC allocations, including the formerly unassigned remainder of the loading split. Native chemistry remains PCR-free and motor-based.",
-  "checkpoint_5340_scope": "Complete the second scoped comparison to the exact successor as a separate kit. Preserve historical DCS109 oligo and lot limits."
+  "checkpoint_5340_scope": "Complete the second scoped comparison to the exact successor as a separate kit. Preserve historical DCS109 oligo and lot limits.",
+  "checkpoint_sequencing_ends_dcs109_pr2": {
+    "scope": "Commercial Rev L unbarcoded endogenous poly(A) RNA. The same-kit C. elegans MinION study is a regional comparator.",
+    "evidence": "Rechecked Rev L commercial protocol, Bernard endogenous result Fig. 1/Table 1 and previously pinned SSP recognition, and exact V14 direct-cDNA primer table. The DCS109 motif is consistent with the V14 PR2 contact only; the graph carries the same first strand through a depicted candidate annealing intermediate and one extension, with its historically unresolved modification.",
+    "outstanding": "Exact supplied Rev L PR2 identity, SSP chemistry, and complete motor and opposite marginal bases. MinION procedural revision/deposit matching remains unresolved. No raw read sequence was examined. No additional necessary original was found to be access-blocked."
+  },
+  "checkpoint_historical_dcs109_dual_entry": {
+    "scope": "Commercial Rev L analytical unbarcoded eukaryotic poly(A) RNA. Compare only the separate Bernard native supplied-SSP C. elegans MinION libraries for orientation.",
+    "evidence": "Directly checked the exact publicly linked vendor SVG (HTTP 200, image/svg+xml, 56,704 bytes, MD5 35101679d490a3fa2771c071ab00f778), the Rev L historical PDF and the NEB E7546 v4.0 manual. The historical vendor artwork depicts opposed motor-bearing arms. The graph connects both modelled dT/dA joints to the loaded duplex. The conditional complementary strand starts at PR2 and extends through the adjacent first-strand SSP-derived base.",
+    "outstanding": "The precise native PR2/SSP orders, complete motor and partner arms, and exact base-calling intervals remain open. No suitable exact historical kit-stock disclosure was located and no verified missing original URL was identified. No raw read data were acquired or analyzed."
+  }
 }

@@ -47,6 +47,51 @@
         "finding": "The delegated original provides transposome assembly context, but RAG-seq specifies its own T7-Tn5B duplex and hybrid library context. Updated the native graph’s source note to separate known assembly provenance from open loaded composition and hybrid geometry."
       },
       "pass_2": null
+    },
+    {
+      "id": "gu_dash_2016",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1186/s13059-016-0904-5",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4778327.1/",
+      "source_version": "Gu et al. Genome Biol 2016 17:41, PMC4778327 (PMC Cloud JATS, PDF, Additional file 1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "selected_0",
+      "inspection_scope": "Methods: in vitro preparation of the CRISPR/Cas9 complex, sgRNA template design and T7 transcription, RNP assembly and digestion, Cas9 removal; Additional file 1 guide list.",
+      "pass_1": {
+        "reviewer": "disabled-repair-rag-seq",
+        "date": "2026-12-20",
+        "locations": "PMC4778327 JATS lines 193-205; Additional file 1",
+        "finding": "Delegated DASH original (RAG-seq reference 23). Supplies general sgRNA template architecture (T7 start, 20-nt spacer, optimized scaffold GTTTAAGAGCTATGCTG...) and RNP/digestion method. RAG-seq line 224 states its own ratio, buffer, digestion, thermolabile Proteinase K and bead step; scaffold used by RAG-seq is not stated, so whole guide sequences remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "loi_scdash_2021",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.7717/peerj.10717",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7812930.1/",
+      "source_version": "Loi et al. PeerJ 2021 9:e10717, PMC7812930 (PMC Cloud JATS, PDF, supplements s001-s008)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "selected_0",
+      "inspection_scope": "Methods: in silico sgRNA design, in vitro sgRNA synthesis, in vitro Cas9 digestion; Supplemental protocol (s002) sgRNA template, IVT, RNP, digestion, Cas9 removal, PCR enrichment.",
+      "pass_1": {
+        "reviewer": "disabled-repair-rag-seq",
+        "date": "2026-12-20",
+        "locations": "PMC7812930 JATS lines 63-77; supplement s002",
+        "finding": "Delegated single-cell DASH original (RAG-seq reference 25). Template scaffold GTTTTAGAGCTAGA... differs from Gu 2016. RAG-seq differs in placing DASH before IVT without post-DASH PCR enrichment; RAG-seq's own Methods fully specify the reaction modelled. Guide scaffold remains an open reagent detail off the retained route."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "dash_applications_17_24",
+      "role": "linked_material",
+      "locator": "RAG-seq references 17 (Xu et al. Nat Commun 2023 14:5130, smRandom-seq) and 24 (Hardigan et al. Nucleic Acids Res 2019 47:e84)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "selected_0",
+      "reason": "Cited alongside the DASH method originals as applications; RAG-seq line 224 itself gives the complete DASH reaction used, and the two method originals (Gu 2016, Loi 2021) were read for the delegated sgRNA/RNP procedure."
     }
   ],
   "bounded_checks": [
@@ -119,6 +164,23 @@
         "Exact RAG-seq3.0 Tn5 hybrid geometry and upstream delegated methods, read and index cycle acquisition, full Read 2 entry, precise insert and adapter boundaries, and sample-index member. Published data availability lists CRA018566 and HRA008391. No reads were sampled."
       ],
       "verification": "14 native checks, direct private build, 55 graph findings, visible fixed sequence and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-repair",
+      "reviewer": "disabled-repair-rag-seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Source-inventory check of every graph input and step of the selected RAG-seq3.0 route against the published Methods; delegated DASH originals read at depth one.",
+      "locations": "PMC11658833 Methods lines 196, 210, 216, 220, 224, 228, 232; Supplementary Tables S2/S3; PMC4778327 Methods 193-205; PMC7812930 Methods 63-77 and supplement s002.",
+      "findings": "All 55 previously uncovered inputs/steps verified against the stated Methods lines and declared as reviewed scope with locations. require_publishable passes. Sequencing plan now carries the TruSeq Read 1 reference contact; Read 2 declared as an unplaced paired read.",
+      "deferred": [
+        "Whole sgRNA scaffold used by RAG-seq (two delegated originals differ)",
+        "NSR pool members",
+        "Occupied RNA/cDNA hybrid tagmentation junctions and adapter tract",
+        "Selected index member, Read 2 entry primer and run cycles"
+      ],
+      "oligo_scraper": "Bundle rescanned (263 hits incl. new delegated originals); delegated hits are DASH sgRNA templates and mitochondrial guides, not RAG-seq oligos. RAG-seq Table S2 orders re-verified by the self-test.",
+      "verification": "protocol.py test 14/14 PASS; protocol.py audit 0 findings; lint_pairing 0; audit_pcr_primers assigned 2; selftest_source_oligos 4/0 failed; ends gate passes; presentation flow 0 rows."
     }
   ],
   "linked_information": {
@@ -128,12 +190,12 @@
     "notes": "Named predecessors/vendor originals ordinary unread; no claimed absence or inaccessible disclosure document inferred."
   },
   "missing_claims": [],
-  "conclusion": "Positive source-qualified bounded curation, not complete chemistry or accepted absence audit.",
+  "conclusion": "Selected RAG-seq3.0 single-cell route: every graph input/step verified against the published Methods and Tables S2/S3, delegated Tn5 (Picelli 2014) and DASH (Gu 2016, Loi 2021) originals read. Graph publishable with stated open items (guide scaffold, NSR members, hybrid junctions, index member, Read 2 entry, run cycles). Not a two-pass or absence review.",
   "independent_implementation_recheck": {
     "reviewer": "independent_dna_reader_round35",
     "date": "2026-10-30",
-    "scope": "SamepublishedPMC11658833Methods198/214\u2013240 andsameoriginalSupplementaryTableS2+Table3workbooks. ActualS2richtextunderline andwholemodifiedoligocells inspected viaZIP/XML;3combinedoriginals only.",
-    "findings": "Verified selectedRAG3.0ratherthan1/2/Smart3comparator: sourceNSRprecedingN+underlinedsixprimingpositions(12\u201317),notUMI; actualT7/ME5P/transposomeloadedstockaliquot,rtretainedNSR/oligodT,dNTP/BstQ5extension\u2192customP5/T7PCR\u2192actual50ulDASH/Cas9stock\u2192retainedAMPurebeadsDNAIVT\u219211ulRNA/secondRT\u219210of20ul/finalPCR. Exactwhole sourceoligos agree; scaffolds/occupiedtransferproducts/readlandingremainunassembled. No criticaldefect found.",
+    "scope": "SamepublishedPMC11658833Methods198/214–240 andsameoriginalSupplementaryTableS2+Table3workbooks. ActualS2richtextunderline andwholemodifiedoligocells inspected viaZIP/XML;3combinedoriginals only.",
+    "findings": "Verified selectedRAG3.0ratherthan1/2/Smart3comparator: sourceNSRprecedingN+underlinedsixprimingpositions(12–17),notUMI; actualT7/ME5P/transposomeloadedstockaliquot,rtretainedNSR/oligodT,dNTP/BstQ5extension→customP5/T7PCR→actual50ulDASH/Cas9stock→retainedAMPurebeadsDNAIVT→11ulRNA/secondRT→10of20ul/finalPCR. Exactwhole sourceoligos agree; scaffolds/occupiedtransferproducts/readlandingremainunassembled. No criticaldefect found.",
     "verification": "14focusedchecks independently rerunPASS; no extraoriginals/fullchemistry/sourceabsenceaudit."
   }
 }

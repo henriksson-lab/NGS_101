@@ -93,6 +93,53 @@
         "finding": "The named T50 kit shows adapter transfer at opposite fragment ends, a staggered duplex, and gap filling before amplification. The CAP-seq workbook supplies the adapter identities. The Illumina indexing workflow is outside the CAP-seq route."
       },
       "pass_2": null
+    },
+    {
+      "id": "du2025_droplet_merging",
+      "role": "linked_material",
+      "discovered_from": "protocol_v1",
+      "original": "https://doi.org/10.1021/acs.analchem.5c05488",
+      "locator": "acs.analchem.5c05488_PMC12676518.xml.txt, lines 575-592",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap-seq-read-evidence",
+        "date": "2026-12-19",
+        "locations": "Methods, 16S rRNA gene sequencing with CAP-seq workflow",
+        "finding": "Prints the barcode-bead primer CTACACGACGCTCTTCCGATCT-N7-ACAG-N7-GTCA-N7 with a 16S target and a 15-cycle Phusion program; says MDA mix without naming a primer."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "li2022_pecs",
+      "role": "linked_material",
+      "discovered_from": "protocol_v1",
+      "original": "https://doi.org/10.1002/advs.202203652",
+      "locator": "advs.202203652_PMC9731718.xml.txt and supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap-seq-read-evidence",
+        "date": "2026-12-19",
+        "locations": "Full text and Supporting Information, searched for MDA, phi29, primer and hexamer",
+        "finding": "Capsule fabrication and permeability; no MDA reagent or primer is described."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ont_chtd",
+      "role": "vendor",
+      "original": "https://nanoporetech.com/document/chemistry-technical-document",
+      "locator": "oxford-nanopore-native-barcoding-v14/chemistry-technical-document.html.txt (CHTD_500_v1_revAV_24July2026)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "cap-seq-read-evidence",
+        "date": "2026-12-19",
+        "locations": "Adapter sequences; native barcode flanks and NB01-NB24",
+        "finding": "Native Adapter top strand CCTGTACTTCGTTCAGTTACGTATTGCT and flanks AAGGTTAA/CAGCACCT match the read ends; 119 of 4,612 sampled CRR2207647 adapter ends retain NB15/NB16/NB17."
+      },
+      "pass_2": null
     }
   ],
   "historical_review": "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y/ref/biorxiv-v3-review.json",
@@ -108,26 +155,38 @@
   },
   "pending_linked_targets": [
     {
-      "locator": "https://doi.org/10.1021/acs.analchem.5c05488",
-      "scope": "Review the operative synchronized droplet-merging sections delegated by protocol v1 step 44."
-    },
-    {
       "locator": "https://doi.org/10.1038/s41598-021-90255-x",
       "scope": "Review the barcode-bead fabrication sections cited by the journal; establish scope for the custom PercentBio beads."
     },
     {
       "locator": "https://bio.vazyme.com/companyfile/2170.html",
       "scope": "Compare the manufacturer reagent packaging to the study-specific MDA recipe. The generic random-primer recommendation does not assign a study primer."
-    },
-    {
-      "locator": "https://nanoporetech.com/products/prepare/dna-library-preparation",
-      "scope": "Identify the applicable historical amplicon preparation instructions and the roles of the two named V14 kits."
-    },
-    {
-      "locator": "https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA047574",
-      "scope": "Assign the relevant run after the cited-method review. No reads sampled."
     }
   ],
   "missing_claims": [],
-  "conclusion": "The journal Methods, cited protocol v1 and workbook establish the route and oligo intervals shown. The named T50 kit supports an inferred staggered N7/N5 duplex. The first extension and bead-primer footprint support an inferred filled duplex and N7-complement contact in the selected route. MDA initiation, the mixture concentration basis and exact Nanopore end preparation remain unresolved."
+  "conclusion": "The journal Methods, Extended Data Fig. 1, cited protocol v1 and workbook establish the route and the cell-barcode end. Extended Data Fig. 1 states gap filling and Tn5 displacement before linear barcoding; base-level ends follow the T50 diagram. Deposited reads show that the bulk PCR reverse primer carried P5 and a per-library i5 index upstream of the published 14 bases; the model uses an inferred N5xx-format primer and shows the discrepancy. No source names the MDA primer (Methods, protocol v1, Li 2022 Adv Sci, Du 2025 Anal Chem); random hexamers are assumed by maintainer decision and do not block publication. The Nanopore end follows the ONT Chemistry Technical Document CHTD_500 v1 rev AV; which native barcode and i5 each library used is not published and is not needed to describe the method. Du 2025 Anal Chem independently prints the same bead-primer architecture (handle, 7N ACAG 7N GTCA 7N) with a 15-cycle Phusion program.",
+  "bounded_checks": [
+    {
+      "round": "2026-12-19-cap-seq-reverse-primer",
+      "reviewer": "cap-seq-read-evidence",
+      "date": "2026-12-19",
+      "scope": "Re-read the journal CAP-seq procedure, Extended Data Fig. 1 (rendered PDF page 18), Supplementary Table 1, protocol v1 steps 37-58 and the RK20239 library structure. Sampled deposited read ends to test the published bulk PCR primers.",
+      "locations": "s41592-026-03360-y.pdf.txt lines 95-126 and 3096-3201; rendered page 18; 41592_2026_3360_MOESM4_ESM.xlsx.txt Primers_&_sequences lines 1-13; protocolsio_cap-seq-yxmvm8rp6g3p_v1.pdf.txt steps 37-58; RK20239.pdf.txt section 6 lines 123-126",
+      "findings": "Extended Data Fig. 1 states step 5 'Gap filling and Tn5 displacement' before step 6 'Linear amplification (barcoding), 15 cycles'; the Methods 72 C 5 min hold precedes cycling. Both the workbook and the figure give the bulk PCR reverse primer only as TCGTCGGCAGCGTC. Reads show P5 + an 8-base library-specific index + TCGTCGGCAGCGTC at that end (the N5xx library structure printed in RK20239 section 6) and no extension beyond the 22-base forward handle. The model uses an inferred N5xx-format reverse primer and shows the discrepancy on the page. P5-P5 products (28.7%) are consistent with amplification of N5-N5 fragments by the reverse primer alone.",
+      "documents": 4,
+      "deferred": [
+        "https://nanoporetech.com/products/prepare/dna-library-preparation (native-barcode end assembly; not needed for the bulk PCR interval)"
+      ],
+      "read_evidence": {
+        "accessions": [
+          "CRR2207647 (CRA031243, FMT-1 Before FMT run 1)",
+          "CRR2205494 (CRA031187, five-pool replicate 1)"
+        ],
+        "basecalls": "Deposited FASTQ headers: dna_r10.4.1_e8.2_400bps_sup@v4.3.0; CRR2205494 has median Q 8.7, CRR2207647 median Q 18.3",
+        "subset": "First 100,000 reads of each run; end classes on the first 5,000 reads (reads >= 600 bases kept: 4,418 and 3,964); flank contexts on the first 3,000-6,000 reads",
+        "method": "Python regex fuzzy search in the outward-oriented first and last 250 bases: forward handle CTACACGACGCTCTTCCGATCT (<=3 edits), GAGATCTACAC[ACGT]{8}TCGTCGGCAGCGTC (<=4 edits), P5 (<=3 edits), full TruSeq Read 1 ACACTCTTTCCCTACACGACGCTCTTCCGATCT (<=2 edits)",
+        "result": "CRR2207647: handle+P5 43.8%, P5+P5 28.7%, P5 only 14.9%, handle only 6.6%, handle+handle 4.8%, neither 1.2%. Index between P5 and the N5 handle: CTAAGCCT (3,070 of 3,244 P5 ends); CRR2205494: TAGATCGC. The Nanopore adapter ...CCTGTACTTCGTTCAGTTACGTATTGCT abuts the forward handle or P5 directly; native-barcode sequence is not retained in these deposited reads. Full TruSeq Read 1 upstream of the forward handle: 0 of 1,761 handle ends."
+      }
+    }
+  ]
 }

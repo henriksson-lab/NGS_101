@@ -73,8 +73,8 @@
       "role": "linked_material",
       "locator": "scg_adapters_Microwell-seq.fa",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Self-authored scg adapter FASTA is not an original source and is deliberately not used for evidence.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): scg self-authored FASTA, never a source Earlier: Self-authored scg adapter FASTA is not an original source and is deliberately not used for evidence.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -83,9 +83,9 @@
       "id": "tn5_vendor",
       "role": "linked_material",
       "locator": "Vazyme TruePrep DNA Library Prep Kit V2 for Illumina user manual (kit named in Cell 2018 STAR Methods line 2730; catalogue number not printed there)",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Kit identity now established by the STAR Methods ('customized transposase that carries two identical insertion sequences'); vendor manual not on disk, so insertion-sequence bases remain unread.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/hires__10.1126+science.adg3797/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf. Vazyme TruePrep V2 manual already on disk in hires directory; needs reading. Earlier: Kit identity now established by the STAR Methods ('customized transposase that carries two identical insertion sequences'); vendor manual not on disk, so insertion-sequence bases remain unread.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -279,6 +279,30 @@
       "findings": "Added the reported Bioanalyzer sizing operation on the separate aliquot of the recovered indexed stock. Exact run cycles and contribution of other internal-fragment classes remain unassigned.",
       "deferred": [
         "Exact run cycles and contribution of other internal-fragment classes remain unassigned."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose pass: post-PCR cleanup discard wording.",
+      "locations": "Han et al. 2018 Cell STAR Methods, Transposase fragmentation and selective PCR (j.cell.2018.02.001.pdf.txt lines 2728-2736).",
+      "findings": "The Methods state the AMPure cleanup eliminates primer dimers and large fragments, and that non-3'-end fragments with the two identical insertion sequences form self-loops that impede primer binding. The discard note now says this and that removal of the unamplified internal fragments is not quantified.",
+      "deferred": [
+        "Opposing N7xx contact on the Tn5 s7-ME end and gap fill (not modelled; candidate for exact PCR geometry)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "scg_fasta=D; tn5_vendor=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "tn5_vendor: read /husky/henriksson/NGS101_papers/sources/hires__10.1126+science.adg3797/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf"
       ]
     }
   ]

@@ -65,8 +65,8 @@
       "role": "linked_material",
       "locator": "Clontech SMART MMLV reverse transcriptase kit used in Methods",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historical kit guide not cached; does not establish whether random hexamers were generic or kit-supplied.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Clontech SMART MMLV reverse transcriptase kit. Earlier: Historical kit guide not cached; does not establish whether random hexamers were generic or kit-supplied.",
       "pass_2": null,
       "discovered_from": "article"
     }
@@ -141,13 +141,23 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining Lake et al. PMC5951394, Methods scTHS-seq validation and data processing, JATS lines 173\u2013179.",
+      "locations": "Defining Lake et al. PMC5951394, Methods scTHS-seq validation and data processing, JATS lines 173–179.",
       "findings": "Show the selected HiSeq 50/8/32 plan, whose index reads jointly drive identifier extraction and demultiplexing. Preserve the MiSeq 50/32/32 validation acquisition as a distinct run.",
       "deferred": [
         "Read-through beyond the nominal barcode in the MiSeq validation Index 1 remains unresolved."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Public build, graph self-test and rendered table comparison"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "smart_kit=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

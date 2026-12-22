@@ -91,24 +91,24 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/5.11.4245; PMC342746",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "MARIO ref. 63 supports removal of terminal RNA linkers; original linked method not yet inspected."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Background mechanism citation (T7 gene 6 exonuclease RNase H activity) for MARIO's own linker-removal step; no procedural inheritance; PMC Cloud returned no file (2026-12-20). Earlier: MARIO ref. 63 supports removal of terminal RNA linkers; original linked method not yet inspected."
     },
     {
       "id": "phosphorothioate_original",
       "role": "predecessor",
       "locator": "https://doi.org/10.1101/gr.3.5.285",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "MARIO ref. 64 supports protection of complementary DNA during exonuclease treatment; original linked method not yet inspected."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Background mechanism citation (phosphorothioate protection against exonuclease); MARIO prints its own primers and step; no procedural inheritance. Earlier: MARIO ref. 64 supports protection of complementary DNA during exonuclease treatment; original linked method not yet inspected."
     },
     {
       "id": "mariotools_publication",
       "role": "linked_material",
       "locator": "https://mariotools.ucsd.edu/legacy/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article Methods links MARIO tools; portal read and identifies v0.3 as publication version, but linked legacy documentation fetch failed. Code/sample-barcode settings not inspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Analysis software portal; not library chemistry. Earlier: Article Methods links MARIO tools; portal read and identifies v0.3 as publication version, but linked legacy documentation fetch failed. Code/sample-barcode settings not inspected.",
       "discovered_from": "mario_jats"
     }
   ],
@@ -242,6 +242,26 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper before checking the source oligo list.",
       "verification": "Native self-test, schematic rebuild, duplex lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Pilot and final PE PCR, library qPCR primer labels on the published page.",
+      "locations": "Nguyen et al. 2016 PMC4931010 JATS lines 187, 209 and 255-259 (Final PCR amplification; oligo list).",
+      "findings": "Final PCR uses PE 1.0/2.0 (printed); pilot PCRs drawn with the same primers (inferred; no others named). No polymerase named. qPCR kit not named; P5/P7 KAPA pair shown as standard vendor chemistry, inferred. Survivor-population geometry text rewritten to state what DSN leaves and what the Methods do not characterise.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "t7_rnaseh_original=D; phosphorothioate_original=D; mariotools_publication=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

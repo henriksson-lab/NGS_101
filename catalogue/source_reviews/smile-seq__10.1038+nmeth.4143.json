@@ -1,129 +1,163 @@
 {
-  "dir": "smile-seq__10.1038+nmeth.4143",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM206_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; originalPDF Fig5 p5 rendered/inspected"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM207_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos"
-    },
-    {
-      "id": "source3",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM208_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry"
-    },
-    {
-      "id": "blocked1",
-      "role": "defining",
-      "locator": "https://doi.org/10.1038/nmeth.4143",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "journal article; no open full text found (publisher page only)"
-    },
-    {
-      "id": "companion_protocol",
-      "role": "detailed_protocol",
-      "locator": "https://protocolexchange.researchsquare.com/article/nprot-5373/v1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Protocol Exchange v1, published January 17, 2017, DOI 10.1038/protex.2016.089. Steps 3.5–4.3 confirm proteinase K release, PCR on outlet eluate, MinElute and sequencing-pool contribution. Original-study Table 6 assignment remains open."
-    },
-    {
-      "id": "max_sra_run_layout",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2443995,2443994&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": [
-        "blocked1"
-      ],
-      "inspection_scope": "Official SRP073361 experiment packages SRX1706846 and SRX1706847, both single-end HiSeq 2000. Reported run Statistics describe archived read lengths. Defined assay archive is named in the Nature accession list, while full Methods remain gated."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-17",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Capped published-first original reading;associated manuscript explicit,actual source blockers unresolved,private source-local graphs only",
-      "locations": "Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; originalPDF Fig5 p5 rendered/inspected; Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos; Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry",
-      "findings": "Real selected preparation/component scopes distinguish methods;unknown polymers/geometry/source versions and fractions remain explicit.",
-      "deferred": [
-        "Defining published main Methods: surface preparation, full DNA bait/primer polymer, recovery/release and library operations/readout",
-        "Complete Cy5 attachment site, duplex ends and antibody/surface immobilization chemistry; these are questions,not invented missing-disclosure documents",
-        "Other SI figures/tables/code and source-linked molecular predecessors remain unreviewed; no full source or absence audit"
-      ],
-      "verification": "Combined21 local checks (7 SMiLE/14 SEQRS),two private builds,schema/pairing0problems pass. Sourceguard0eligible/0failed/0exempt27unassembled inputs (not sequence validation);chemistry0established74unresolved0contradictory. Independent selected-source review/recheck closed;not absence audit.",
-      "oligo_scraper": "Mandatory bundle scraper run;selected source pointers/modifications verified,ORFs not treated as libraryoligos,zero hits/files not absence evidence."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch13",
-      "reviewer": "publication_followup_reader",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Bounded private-model provenance/physical-operation fixes and retained publication source hold",
-      "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3–9 setup; Fig5acaption59–64 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
-      "findings": "Defining publishedmainMethods unread. InspectedSI only supports microfluidicantibody/TF/Cy5dsDNAcapture/trap/wash andfluorescentheterodimerreadout. Actualrelease/recovery/PCR/DNA-libraryfinish/acquisition unresolved, notprovided bysourcecomponentnames. Current libraryboundary cannotestablishsequencingreadyDNA. Requiredlinked-original/fullgeometryitem cannotbeexcluded. Required broad item stays uncovered. Physical-only operation semantics and literalcaptureinventory; unreadlibraryboundaryuncovered",
-      "deferred": [
-        "unassembled"
-      ],
-      "oligo_scraper": "Mandatory cached-bundle scraper completed in the closed preflight. Actual SMILEFig5 and LINNAEUSTable1p41 images inspected; no new full library or absence claim.",
-      "verification": "8focusedchecksPASS/privatebuildPASS; combinedguard3exact0failed0exempt2unassembledexternalinputs; producedretainedbeadoligowholebodyalsoexplicitlyunassembled. Combinedchemistry18unresolved0contradictory; pairing0. Notfullchemistry/sourcevalidation."
-    },
-    {
-      "round": "15620",
-      "reviewer": "smile-source-and-render-audit",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Representative analytical eukaryotic TF-binding library and companion post-selection sequencing workflow.",
-      "locations": "Published MOESM206 Supplementary Figure 5A and Table 6 (PDF pp. 10–11); exact author Protocol Exchange v1, DOI 10.1038/protex.2016.089, steps 1.2, 3.5–4.3 and 5.1.",
-      "oligo_scraper": "Ran the mandatory source-bundle scraper. Fixed R30_B1 components and Cy5 primer independently checked against the original Table 6 by the native suite.",
-      "findings": "Step 1.2 places Cy5 on the 5′ end of the companion labelling primer, allowing a scoped depiction of the labelled bait through the recovered fraction. The representative PCR copy retains the two flanking barcode regions and has no copied dye. Step 5.1 supports demultiplexing and trimming to the 30-base binding interval. The visible readout distinguishes this processed interval from original-study acquired cycles.",
-      "deferred": [
-        "Defining main Methods, native GA2seq primer orders and occupied contacts, original library-to-run identity, raw read direction, acquisition and index implementation. The publisher and institutional routes did not yield an accessible defining Methods copy during this pass. No raw reads analyzed."
-      ],
-      "verification": "10 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 3 remaining graph findings and 0 pairing findings."
-    },
-    {
-      "round": "16660",
-      "reviewer": "checkpoint-16660-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected ordinary analytical library and readout.",
-      "locations": "Published Table 6 and Figure 5A in MOESM206; companion Protocol Exchange steps 3.5–5.1; combined official SRP073361 MAX experiment XML SRX1706846 and SRX1706847.",
-      "findings": "Scoped native HiSeq 2000 single-end stored read lengths to the two MAX archive records. The processed 30-base analyte is separate from bait barcodes. Reused the retained protected fraction to begin the open route and covered both named GA2 supplies.",
-      "deferred": [
-        "Defining main Methods, native GA2 orders and occupied contacts, original bait-to-MAX assignment, raw direction and acquisition index remain open.",
-        "No raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-smile-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
-      "verification": "10 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Direct pending originals/questions listed;no recursive source chase or accepted absence."
+ "dir": "smile-seq__10.1038+nmeth.4143",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM206_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; originalPDF Fig5 p5 rendered/inspected"
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM207_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos"
+  },
+  {
+   "id": "source3",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM208_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry"
+  },
+  {
+   "id": "blocked1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/smile-seq__10.1038+nmeth.4143/user_smile_nmeth.4143.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Fig. 1 legend; Online Methods: SMiLE-seq procedure (sample preparation, chip setup, SMiLE, library amplification and sequencing, data analysis), device fabrication and operation, protein cloning, target DNA library preparation, SMiLE-seq, detailed protocol, read treatment and HMM quality control (.txt lines 110–150, 1568–1900).",
+   "original": "https://www.nature.com/articles/nmeth.4143.pdf",
+   "source_version": "Version of record, Nature Methods 14, 316–322 (2017); publisher PDF downloaded interactively by the user 2026-12-21 (MANIFEST user_ row, md5 1f0cb83278dcbc47d990aa469b8bf928)",
+   "pass_1": {
+    "reviewer": "moredocs5_reader",
+    "date": "2026-12-21",
+    "locations": ".txt lines 110–150, 1568–1900",
+    "finding": "Bait: single-stranded Table 6 library oligos made double-stranded by Klenow exo– extension of the /5Cy5/CAAGCAGAAGACGGCATACG primer, MinElute, 1:10 dilution plus poly-dIdC. Surface: BSA–biotin, neutravidin, anti-GFP antibody (Abcam ab6658). Proteinase K/TE release to Outlet 2. KAPA HiFi PCR with GA2seq FW/RV (sequences not printed; text points to Supplementary Table 6, which lists only bait parts and the Cy5 primer), 17 cycles, MinElute, 2–4% spike-in on HiSeq/NextSeq 500 lanes with standard Illumina libraries; reads demultiplexed by reciprocal 7-bp barcodes and trimmed to 30 bp. Internal conflicts: PCR extension 60 s vs 90 s; elution timing 40/30 min vs 30/~20 min."
+   }
+  },
+  {
+   "id": "companion_protocol",
+   "role": "detailed_protocol",
+   "locator": "https://protocolexchange.researchsquare.com/article/nprot-5373/v1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Protocol Exchange v1, published January 17, 2017, DOI 10.1038/protex.2016.089. Steps 3.5–4.3 confirm proteinase K release, PCR on outlet eluate, MinElute and sequencing-pool contribution. Original-study Table 6 assignment remains open. Read in an earlier round (2026-12-20). A 2026-12-21 automated refetch returned HTML (manual row in MANIFEST); not re-read this round."
+  },
+  {
+   "id": "max_sra_run_layout",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2443995,2443994&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "blocked1"
+   ],
+   "inspection_scope": "Official SRP073361 experiment packages SRX1706846 and SRX1706847, both single-end HiSeq 2000. Reported run Statistics describe archived read lengths. Defined assay archive is named in the Nature accession list, while full Methods remain gated."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-17",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Capped published-first original reading;associated manuscript explicit,actual source blockers unresolved,private source-local graphs only",
+   "locations": "Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; originalPDF Fig5 p5 rendered/inspected; Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos; Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry",
+   "findings": "Real selected preparation/component scopes distinguish methods;unknown polymers/geometry/source versions and fractions remain explicit.",
+   "deferred": [
     "Defining published main Methods: surface preparation, full DNA bait/primer polymer, recovery/release and library operations/readout",
     "Complete Cy5 attachment site, duplex ends and antibody/surface immobilization chemistry; these are questions,not invented missing-disclosure documents",
     "Other SI figures/tables/code and source-linked molecular predecessors remain unreviewed; no full source or absence audit"
-  ]
+   ],
+   "verification": "Combined21 local checks (7 SMiLE/14 SEQRS),two private builds,schema/pairing0problems pass. Sourceguard0eligible/0failed/0exempt27unassembled inputs (not sequence validation);chemistry0established74unresolved0contradictory. Independent selected-source review/recheck closed;not absence audit.",
+   "oligo_scraper": "Mandatory bundle scraper run;selected source pointers/modifications verified,ORFs not treated as libraryoligos,zero hits/files not absence evidence."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch13",
+   "reviewer": "publication_followup_reader",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Bounded private-model provenance/physical-operation fixes and retained publication source hold",
+   "locations": "nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf(.txt): Fig1caption3–9 setup; Fig5acaption59–64 andactualp5render/tmp/smile17-fig5.png fourphysicalstages. Other workbookheaders not reopened/unnecessarily counted.",
+   "findings": "Defining publishedmainMethods unread. InspectedSI only supports microfluidicantibody/TF/Cy5dsDNAcapture/trap/wash andfluorescentheterodimerreadout. Actualrelease/recovery/PCR/DNA-libraryfinish/acquisition unresolved, notprovided bysourcecomponentnames. Current libraryboundary cannotestablishsequencingreadyDNA. Requiredlinked-original/fullgeometryitem cannotbeexcluded. Required broad item stays uncovered. Physical-only operation semantics and literalcaptureinventory; unreadlibraryboundaryuncovered",
+   "deferred": [
+    "unassembled"
+   ],
+   "oligo_scraper": "Mandatory cached-bundle scraper completed in the closed preflight. Actual SMILEFig5 and LINNAEUSTable1p41 images inspected; no new full library or absence claim.",
+   "verification": "8focusedchecksPASS/privatebuildPASS; combinedguard3exact0failed0exempt2unassembledexternalinputs; producedretainedbeadoligowholebodyalsoexplicitlyunassembled. Combinedchemistry18unresolved0contradictory; pairing0. Notfullchemistry/sourcevalidation."
+  },
+  {
+   "round": "15620",
+   "reviewer": "smile-source-and-render-audit",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Representative analytical eukaryotic TF-binding library and companion post-selection sequencing workflow.",
+   "locations": "Published MOESM206 Supplementary Figure 5A and Table 6 (PDF pp. 10–11); exact author Protocol Exchange v1, DOI 10.1038/protex.2016.089, steps 1.2, 3.5–4.3 and 5.1.",
+   "oligo_scraper": "Ran the mandatory source-bundle scraper. Fixed R30_B1 components and Cy5 primer independently checked against the original Table 6 by the native suite.",
+   "findings": "Step 1.2 places Cy5 on the 5′ end of the companion labelling primer, allowing a scoped depiction of the labelled bait through the recovered fraction. The representative PCR copy retains the two flanking barcode regions and has no copied dye. Step 5.1 supports demultiplexing and trimming to the 30-base binding interval. The visible readout distinguishes this processed interval from original-study acquired cycles.",
+   "deferred": [
+    "Defining main Methods, native GA2seq primer orders and occupied contacts, original library-to-run identity, raw read direction, acquisition and index implementation. The publisher and institutional routes did not yield an accessible defining Methods copy during this pass. No raw reads analyzed."
+   ],
+   "verification": "10 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 3 remaining graph findings and 0 pairing findings."
+  },
+  {
+   "round": "16660",
+   "reviewer": "checkpoint-16660-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected ordinary analytical library and readout.",
+   "locations": "Published Table 6 and Figure 5A in MOESM206; companion Protocol Exchange steps 3.5–5.1; combined official SRP073361 MAX experiment XML SRX1706846 and SRX1706847.",
+   "findings": "Scoped native HiSeq 2000 single-end stored read lengths to the two MAX archive records. The processed 30-base analyte is separate from bait barcodes. Reused the retained protected fraction to begin the open route and covered both named GA2 supplies.",
+   "deferred": [
+    "Defining main Methods, native GA2 orders and occupied contacts, original bait-to-MAX assignment, raw direction and acquisition index remain open.",
+    "No raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-smile-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+   "verification": "10 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled-protocol-repair",
+   "date": "2026-12-20",
+   "documents": 2,
+   "scope": "Discharge 'unassembled' hold",
+   "locations": "https://www.nature.com/articles/nmeth.4143 and .pdf (subscription HTML, no Methods); Europe PMC DOI search (not in PMC).",
+   "findings": "Defining Nature Methods main/Online Methods remain unavailable; the hold stays.",
+   "deferred": [
+    "Defining Nature Methods Online Methods (needs interactive institutional browser download)."
+   ],
+   "verification": "require_publishable() still fails on the hold; no graph change."
+  },
+  {
+   "round": "2026-12-21-user-docs-moredocs5",
+   "reviewer": "moredocs5_reader",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Read the user-supplied version-of-record article and supplement; discharge the unassembled hold",
+   "locations": "user_smile_nmeth.4143.pdf.txt lines 110–150, 1568–1900; MOESM206 Supplementary Table 6 (user copy md5-identical to Springer copy); MOESM209 zip listing (PWM files only)",
+   "findings": "Published Methods supply Klenow Cy5-primer bait synthesis, BSA–biotin/neutravidin/anti-GFP surface, Proteinase K release, KAPA HiFi GA2seq PCR and spike-in sequencing. GA2seq orders not printed anywhere reviewed. Cited refs 17, 18, 43, 44 are device fabrication/valve references outside library chemistry. Conflicts: PCR extension 60 vs 90 s; elution timing.",
+   "deferred": [],
+   "oligo_scraper": "scrape_primers.py rerun on the source directory: only the Cy5 primer in the main article; Table 6 bait parts in MOESM206.",
+   "verification": "protocol.py test 11/11; protocol audit 0 findings; pairing lint 0; ends gate pass; PCR primer audit assigned_in_geometry; source-oligo guard 0 failed; presentation flow 0 matches."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Direct pending originals/questions listed;no recursive source chase or accepted absence."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "open_questions": [
+  "GA2seq FW/RV primer orders are not printed in the article, Supplementary Table 6 or the companion protocol; drawn as inferred Illumina PCR Primer 1.1 and the 20-nt Adaptor RV contact. Matching raw reads (SRP073361) were not sampled; a read-start check could confirm the P5/Read 1 side.",
+  "Klenow exo– may add a non-templated 3′ A to the Cy5 strand; not modelled.",
+  "Exact instrument cycles and which published PCR extension/elution timings the sequenced runs used."
+ ],
+ "conclusion": "Hold 'unassembled' discharged 2026-12-21 after reading the version-of-record Online Methods (user-supplied publisher PDF). Bait synthesis, capture surface, release, PCR and spike-in sequencing are modelled from the published Methods and Table 6; GA2seq primers and Read 1 primer are inferred standard Illumina genomic chemistry. Two internal published-condition conflicts declared as SourceDiscrepancy. No absence claim; single reader, so status stays in_progress."
 }

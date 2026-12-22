@@ -165,21 +165,21 @@
       "role": "linked_material",
       "locator": "Illumina Nextera XT Index Kit FC-131-1001",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Version-specific PCR/index kit documentation named in Methods not yet checked.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard Illumina Nextera XT index PCR chemistry. Earlier: Version-specific PCR/index kit documentation named in Methods not yet checked.",
       "discovered_from": "published"
     },
     {
       "id": "tn5_predecessor",
       "role": "linked_material",
       "locator": "Published article refs [27–28] for Tn5 assembly",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Cited predecessor transposome assembly source not checked.",
+      "reason": "Available, unread (2026-12-20 triage): Refs 27-28 are Picelli 2014 (sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.pdf) and Amini 2014 (sources/10x-chromium-single-cell-atac/ng.3119_PMC4409979.xml + MOESM1-3); both on disk. Earlier: Cited predecessor transposome assembly source not checked.",
       "discovered_from": "published"
     }
   ],
@@ -238,6 +238,18 @@
       ],
       "scope": "Bounded molecular material routing across conversion and library amplification.",
       "verification": "3 local checks, build and pairing passed; source guards retained existing local Table S3 coverage"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "nextera_xt_kit=B; tn5_predecessor=C",
+      "documents": 1,
+      "deferred": [
+        "tn5_predecessor: available, still to read (Refs 27-28 are Picelli 2014 (sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.pdf) and Amini 2014 (sources/10x-chromium-sin)"
+      ]
     }
   ]
 }

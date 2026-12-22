@@ -143,6 +143,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "pp. 11–12, full index primer tables, and p. 14, revision history. The current guide supports an inferred shared contact; the revision history lists updated adapter and primer information after the paper. This edition cannot identify the study-era version or the indices used."
+    },
+    {
+      "id": "neb_e7335_manual_current",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Current NEB E7335/E7500/E7710/E7730 manual on disk (standard vendor chemistry; exact period revision not required, 2026-12-20 rule)",
+      "inspection_scope": "Set 1 index primer table (extracted lines 156–200): Index primers are P7 + 6-nt index + GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T; used for the inferred E7335 index primer drawn on the page."
     }
   ],
   "bounded_checks": [
@@ -258,6 +267,19 @@
       ],
       "verification": "Twenty-one native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
       "oligo_scraper": "Defining bundle and vendor scan returned 26 candidates across three source files. Native oligo orders checked against original Table S1."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Hold native_library_geometry: genomic extension enzyme, Ad2 degenerate member, E7335L/E7600S kit and index, PCR and sequencing contacts",
+      "locations": "Published PMC8643665 Methods lines 115–121; Supplementary Table S1 (published SI PDF); NEB E7335/E7500/E7710/E7730 manual and E7600 manual on disk (Universal/Index primer pages).",
+      "findings": "Genomic extension uses KAPA HiFi (line 117). Ad2T = revcomp(TruSeq Read 1) and the Extension Primer = TruSeq Read 2 primer bases 2–34 (computed), so the NEBNext Universal and Index primers and standard Illumina Read 1/Read 2/Index 1 primers apply; drawn as inferred under the 2026-12-20 standard vendor rule with E7335 as representative and E7600 as a PCR detail view. The Ad2 N5 splint is a degenerate pool, not incorporated into the sequenced strand; no member assignment is needed. Hold covered as modelled at the PCR step. Not reported: i7 member per sample and index cycles (declared unassigned).",
+      "deferred": [
+        "i7 member per sample and index cycles not reported."
+      ],
+      "oligo_scraper": "scrape_primers.py run 2026-12-21: 26 hits; Table S1 adapters and Extension Primer plus NEB E7335/E7600 primer tables; no study index assignment."
     }
   ],
   "linked_information": {

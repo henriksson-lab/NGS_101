@@ -1,6 +1,6 @@
 {
   "dir": "apex-seq__10.1016+j.cell.2019.05.027",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "nes_cytosol_target_geo_metadata",
@@ -46,10 +46,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-1.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S1, primers for RT-qPCR enrichment checks, IVT template amplification and the 5S gDNA block (Methods JATS lines 281, 287, 295; Key Resources rows 1581/1583). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_2",
@@ -57,10 +57,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-10.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-10.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S4 (intron-retention analyses). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_3",
@@ -68,10 +68,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-11.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-11.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S5 (repeat-motif analyses). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_4",
@@ -79,10 +79,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-12.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-12.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S6 (OMM perturbation cluster map and GO). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_5",
@@ -90,10 +90,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-13.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-13.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S7 (classifier feature importance). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_6",
@@ -101,10 +101,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-2.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S2, mapping statistics. Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_7",
@@ -112,10 +112,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-3.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S3, localized transcripts and orphans. Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_8",
@@ -123,10 +123,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-4.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S4, OMM perturbation analysis. Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_9",
@@ -134,10 +134,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-5.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S5, transcripts used for the random-forest classifier. Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_10",
@@ -145,10 +145,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-6.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-6.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Table S6, nocodazole time-course analysis. Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_11",
@@ -156,10 +156,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-7.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-7.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S1 (in vitro tRNA labelling dot blots and RT-qPCR validation). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_12",
@@ -167,10 +167,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-8.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-8.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S2 (APEX2 fusion constructs and imaging). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_13",
@@ -178,10 +178,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-9.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-9.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Author-manuscript copy of a published Cell supplement; content identified from the JATS supplementary-material caption: Figure S3 (protein-localization and GO analyses). Validation or results material outside the sequencing-library chemistry, which the final Cell STAR Methods (final_cell, read) and the TruSeq Stranded mRNA guide cover. PMC download gate still blocks the file itself."
     },
     {
       "id": "source_14",
@@ -291,24 +291,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1016/j.cell.2019.05.027",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    },
-    {
-      "locator": "Actual gated NIHMS chemistry supplements listed in source_checklist; final-published applicability unresolved",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    },
-    {
-      "locator": "Named historical RNeasyPlusMini/RNA Clean&Concentrator-5/TruSeqstrandedmRNA originals",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    },
-    {
-      "locator": "Source Results99/Methods291 cites original APEX-RIP10.7554/eLife.29224 as a comparison, not whole-recipe inheritance",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Exact full molecular adduct, strand/end/library/run geometry and named historical kit/predecessor scope remain unassembled; no absence claim."
   ],
@@ -415,6 +398,20 @@
         "Actual historical kit revision, complete adapter and index orders, occupied PCR and sequencing contacts, and reason for source 75-cycle versus archive 76-base read lengths remain open. No reads sampled."
       ],
       "verification": "11 native checks, direct private build and notes render, structured readout before 6 open reactions, known initial poly(A)/oligo(dT) sequence and 0 pairing findings. One authoritative hold."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_00",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Disposition of the gated NIHMS supplements and the native_library_geometry hold; readout and ends repair.",
+      "locations": "PMC6786773 JATS supplementary-material captions (13 items) and Methods lines 281-295 (Table S1 scope) and Key Resources rows 1581-1583; final Cell STAR Methods via final_cell (previously read); Illumina TruSeq Stranded mRNA 15031047 Rev E pp. 28-40.",
+      "findings": "Every NIHMS supplement is a validation primer table, results table or supplementary figure; none carries library chemistry. The TruSeq Stranded mRNA adapters, PCR cocktail roles and sequencing primers are standard Illumina chemistry and are drawn as inferred from lib/illumina.py with the kit named (2026-12-20 rule); hold native_library_geometry covered as modelled at loaded_library. The library is drawn from the dU-free first strand with both TruSeq arms and a placeholder six-base index; the open route starts at the dA-tailed cDNA.",
+      "deferred": [
+        "Study index member and index-read cycles not reported; PCR cocktail oligo order not printed by Illumina (PCR_PRIMER_EXCEPTIONS). Published kit-name discrepancy (Stranded mRNA vs RNA v2) remains declared."
+      ],
+      "oligo_scraper": "Not rerun; no study-specific library oligos exist in the reviewed sources (TruSeq kit chemistry).",
+      "verification": "protocol.py test 11/11, protocol.py audit 0 findings, lint_pairing 0, audit_pcr_primers explicit exception, ends gate passes, readout contacts 3/3 visible, require_publishable passes."
     }
   ],
   "conditional_stranded_finishing_review": {

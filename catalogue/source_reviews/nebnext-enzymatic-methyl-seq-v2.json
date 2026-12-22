@@ -7,8 +7,8 @@
       "role": "defining",
       "locator": "NEB E8015 manual v2.0 June 2025, cited by current protocol note",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "No E8015 original in local bundle.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB standard kit; page models the current July 2026 original. Earlier: The specific older revision remains unverified. The current page explicitly models the July 2026 original and preserves the earlier revision as a historical follow-up.",
       "pass_1": null,
       "pass_2": null
     },
@@ -173,6 +173,43 @@
       ],
       "oligo_scraper": "Ran on the full local defining bundle and checked the selected originals.",
       "verification": "Native source and topology checks, scoped chemistry audit, graph/sequence/pairing and assembled readout."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "E8015 v2.0_7/26 0.1–10 ng route, formamide denaturation and LV UDI indexed finish.",
+      "locations": "E8015 v2.0_7/26 overview with two trimming motifs, §§1.8–1.11; LV UDI v2.0_6/26 overview and §3 Table 3.1; Illumina 15057455 v08 pp. 8–9, dual-index flow-cell layout.",
+      "oligo_scraper": "Mandatory bundle scraper used; both trimming motifs and directly named LV UDI finish verified in the printed original.",
+      "findings": "The named LV UDI PCR and related TruSeq trimming intervals support inferred standard P5/P7 termini after conversion. The full Read 1 footprint and 32-base Read 2 contact enter the same retained converted sample insert carried through bead cleanup and QC allocation. The manual catalogue-number discrepancy remains visible.",
+      "deferred": [
+        "Full ordered primers, first-cycle contacts and any intervening linking bases. Actual indexing well and acquisition. Earlier manual revision remains outside this selected July 2026 diagram."
+      ],
+      "verification": "18 native tests, local build, boundary and visible contact audits, source-specific PCR exception, and pairing lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the unassigned EM adaptor opposite strand and move ligation conditions out of visible input names.",
+      "locations": "E8015 v2.0_7/26 'Compatibility and Adaptors' (Adaptor Read 1/Read 2 trim sequences; 'NEBNext libraries resemble TruSeq libraries'), §1.3 ligation; LV UDI v2.0_6/26 §3 (index tables only; no primer orders). Mandatory scraper rerun on bundle.",
+      "findings": "Under the 2026-12-20 standard-chemistry rule the EM adaptor is drawn INFERRED as a TruSeq-type duplex end: 5′ strand GATCGGAAGAGCACACGTCTGAACTCCAGTCA (Read 1 trim minus the dA-tail base) and 3′-dT strand ACACTCTTTCCCTACACGACGCTCTTCCGATCT (reverse complement of the Read 2 trim), paired through the standard 12-base stem. The 'possible bases' role tokens between the index windows and the TruSeq-type arms were removed (standard dual-index structure, inferred). Ligation 20 °C/15 min moved to a CONDITION input. NEB does not print the E7165AVIAL oligos, the loop/fork joining the arms, their cytosine modification state, or the full LV UDI primer orders.",
+      "deferred": [
+        "Full LV UDI primer orders (not printed by NEB); PCR stays a source-specific exception.",
+        "Native EM adaptor loop/fork and cytosine modification state (not printed by NEB)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "manual_cited=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted.",

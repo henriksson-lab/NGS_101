@@ -154,6 +154,18 @@
       "deferred": [
         "Exact historical oligo kit selection and actual sequencing mask"
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose placeholders on the published page: first-PCR primer set and polymerase, second-round P5/P7 primers.",
+      "locations": "Jin et al. 2015 PMC4697938 Methods, DNase I digestion and Pico-Seq library preparation (JATS line 121); Illumina Adapter Sequences 1000000002694 v22 pp. 100-101 (obsolete Multiplexing Sample Prep Oligo-Only Kit).",
+      "findings": "First PCR now includes the kit's InPE 2.0 (inferred) with checked contacts at the 3' end of both ligated strands; InPE 1.0 and the six-base index primer family remain the other inputs. Second PCR now uses exact geometry with standard Illumina P5/P7 (inferred), replacing the unavailable geometry. Labels now state the undisclosed items precisely (per-cell index, polymerase).",
+      "deferred": [
+        "Per-cell i7 index sequences, PCR polymerase, second-round oligo lengths and sequencing cycle counts (not printed in Jin et al. 2015)."
+      ]
     }
   ],
   "checkpoint_13740_readout": {

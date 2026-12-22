@@ -244,6 +244,21 @@
       ],
       "verification": "11 native checks passed, direct private build, structured readout ahead of 4 open reactions, 2 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran. No unsupported exact native oligo was added."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "scope": "Holds native_linker_geometry and solexa_run_assignment",
+      "locations": "Crawford 2006b Genome Res PMC1356136 Methods (Preparation of DNase I-treated DNA; Massively parallel signature sequencing); Boyle 2008 Cell p. 320 Experimental Procedures; Supplemental Figure S11 legend; GEO GSM252783 text record and data table head.",
+      "findings": "Crawford 2006b supports in-gel T4 blunting, blunt MmeI linker ligation and the NN 2-base overhang linker; with S11 this supports the drawn inferred geometry. GSM252783 delegates nuclei preparation/DNase digestion to Crawford 2006a, 2004 and 2006b. Crawford 2004 (PMC327130; abstract-level only so far) and 2006a (PMC2698431) are not in the PMC OA bucket and the PMC host is in fetcher cool-down, so native_linker_geometry stays held. solexa_run_assignment covered as not applicable: GSM252783 reports 20-base tag counts and no record gives the cycle count (stated read limitation).",
+      "documents": 3,
+      "deferred": [
+        "Crawford 2004 PNAS (PMC327130) full Methods",
+        "Crawford 2006a Nat Methods (PMC2698431) Methods"
+      ],
+      "verification": "11 native checks pass; protocol audit 1 graph finding (native_linker_geometry); ends gate passes; page reordered with workflow before readout; marker conditional on publishability.",
+      "oligo_scraper": "Printed linker and primer orders unchanged; selftest transcription checks pass."
     }
   ],
   "checkpoint_3420": {
@@ -287,5 +302,9 @@
     "assessment": "Reconfirmed this publisher supplement identity and its limited evidence for trimmed end class. The unresolved graph obligations are now specific native linker sealing/associated workup and the exact native Solexa acquisition cycles.",
     "open": "No promotion. Both exact obligations remain, and visible sequence passes.",
     "verification": "Fresh private suite and render with duplex lint. Source checklist and graph gate checks repeated."
-  }
+  },
+  "pending_sources": [
+    "Crawford et al. 2004 PNAS, PMC327130: nuclei preparation and DNase digestion Methods (GEO-delegated)",
+    "Crawford et al. 2006a Nature Methods, PMC2698431: Methods scope for nuclei/DNase digestion (GEO-delegated)"
+  ]
 }

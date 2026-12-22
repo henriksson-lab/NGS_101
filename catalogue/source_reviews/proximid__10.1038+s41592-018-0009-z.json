@@ -15,11 +15,10 @@
       "id": "source2",
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41592-018-0009-z",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published finalNatureidentity/abstract read; fullMethods blockedbysubscriptionpreview.",
-      "cached_original": "s41592-018-0009-z.html",
-      "reason": "ActualfinalarticleHTML is subscriptionpreview; fullMethods unavailable throughthis response. Identity/abstractscope stillread/countedasoriginal."
+      "inspection_scope": "Same published article as published_hubrecht. The nature.com HTML is a subscription preview; the complete typeset version of record (Methods p. 8) was read from the Hubrecht-hosted publisher PDF, cached 2026-12-21 as source_pdf_76822819afb96a65aaa6.pdf.",
+      "cached_original": "s41592-018-0009-z.html"
     },
     {
       "id": "source3",
@@ -38,7 +37,8 @@
       "relevance": "relevant",
       "inspection_scope": "Published DOI and complete Methods, PDF pp. 8–9, Cell preparation, CEL-Seq library preparation and Data Availability; refs. 20 and 38.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "cached_original": "source_pdf_76822819afb96a65aaa6.pdf"
     },
     {
       "id": "muraro_2016",
@@ -178,6 +178,18 @@
       ],
       "verification": "3 native checks passed, readout before 6 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_11",
+      "date": "2026-12-21",
+      "scope": "stale unavailable mark, publication hold and library geometry",
+      "locations": "Published ProximID PDF p. 8 (Cell preparation; CEL-Seq library preparation) and refs 20/38; Muraro STAR Methods p. e2 (SORT-seq and CEL-Seq2 paragraph, Data Analysis); CEL-Seq2 Additional file 4 reagents, RT primers lines 51-146 and PCR; GSE89379 family SOFT processing records; Illumina #1000000002694 v00 p. 18 and v22 Small RNA Sequencing Primer.",
+      "findings": "The defining VOR is now cached and read. GSE89379 orders Read 1 as 8-base barcode then 4-base UMI then poly(T). Capture-primer T7/RA5 handle drawn as inferred from the CEL-Seq2 primer family, with the 6-base full-RA5 extension left open. RP1/RPIX and Small RNA sequencing primers drawn as inferred standard TruSeq Small RNA chemistry; staged PCR copies reproduce the declared library. pending_library_sources covered as modelled.",
+      "documents": 5,
+      "deferred": [
+        "Exact plate primer order and leader bases; RPIX index member and index acquisition; TRIzol bone-marrow CEL-Seq route (Grun 2015) not modelled. No reads sampled."
+      ]
     }
   ],
   "pass_1": null,
@@ -194,5 +206,6 @@
     "scope": "SamepublishedNaturefinalpreview,SI1Fig1–8captions andSI2reportingsummaryp1samples/blinding;3originalcombinedscope.",
     "findings": "Independentlyconfirmedfinalsubscriptionpreview andsourceSIroles, mouthpipettingdoublets/tripletspositivecomponent only. Analysis/FISHcaptions andreportingsummary do not establish central dissociation/cellassignment/libraryrecipe. Uncollected/no-graphdisposition remainsjustified; actualSI3largesizecap retained as unreviewedrole, notabsence/accessproof. No inheritedCEL-seqrecipe or fakeabsenceclaim.",
     "verification": "Source/modelboundaryreview closed; no chemistrygraph/suite fabricated."
-  }
+  },
+  "conclusion": "Published VOR, Muraro STAR Methods and CEL-Seq2 Additional file 4 support the intestinal plate route. The page draws the plate primer handle and TruSeq Small RNA ends as inferred; the index member stays unassigned."
 }

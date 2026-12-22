@@ -24,7 +24,7 @@
       "locator": "https://genome.cshlp.org/content/suppl/2012/10/04/gr.143008.112.DC1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Standard declared fetch returned403. Actual attachment identities unresolved; EuropePMC archive lists JPG/GIF figure files, no chemistry supplement was inspected from that archive.",
+      "reason": "genome.cshlp.org DC1: Cloudflare challenge (HTTP 403 \"Just a moment\") on the publisher route, 2026-12-21; no challenge bypass attempted. The Europe PMC supplementaryFiles zip contains only article figure JPG/GIF files (checked 2026-12-21); PMC metadata reports has-supplement no. User download requested.",
       "pass_1": null,
       "pass_2": null
     },
@@ -92,6 +92,14 @@
       "relevance": "relevant",
       "source_version": "Exact official archive SRX186031.",
       "inspection_scope": "GSM1001125 bulk IMR90, single-end Illumina HiSeq 2000, Statistics/Read fields for SRR567398–SRR567410. Six fixed 95-base runs and seven fixed 105-base runs."
+    },
+    {
+      "id": "miranda_2010",
+      "role": "predecessor",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1002/0471142727.mb2117s89",
+      "reason": "Kelly et al. Methods: nuclei \"were isolated as previously described (Miranda et al. 2010)\". Wiley Current Protocols unit 21.17 full procedure was not returned by the doi: fetch row; no PMC copy. User download requested."
     }
   ],
   "linked_information": {
@@ -297,6 +305,20 @@
       ],
       "verification": "Ten native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Three precisely scoped source holds remain.",
       "oligo_scraper": "No candidates in the defining cached texts. The selected archive check does not imply any source oligo order or confirmed absence."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 recheck of unavailable entries.",
+      "locations": "Europe PMC supplementary zip listing; PMC XML Methods (NOMe-seq, nuclei isolation) and pmc-prop flags.",
+      "findings": "Publisher supplement and the delegated Miranda 2010 nuclear-isolation protocol remain unread; protocol stays held.",
+      "deferred": [
+        "Supplemental Material https://genome.cshlp.org/content/suppl/2012/10/04/gr.143008.112.DC1 (user download).",
+        "Miranda et al. 2010 https://doi.org/10.1002/0471142727.mb2117s89 (user download)."
+      ],
+      "verification": "No model change."
     }
   ],
   "local_validation": {

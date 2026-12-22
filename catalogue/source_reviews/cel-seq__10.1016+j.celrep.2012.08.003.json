@@ -140,9 +140,9 @@
       "role": "vendor",
       "locator": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev D, May 2012, legacy manufacturer URL",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "truseq_small_rna_v02",
-      "reason": "The exact legacy Rev D URL is printed in DTU thesis 83692989 p. 105, §3.11. The manufacturer URL and archive index were inaccessible in this retrieval pass. Rev C and v02 do not establish study revision or ordered oligos.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina TruSeq Small RNA standard adapters and primers; Rev C, v02 and the Illumina sequence page are on disk. Earlier: The exact legacy Rev D URL is printed in DTU thesis 83692989 p. 105, §3.11. The manufacturer URL and archive index were inaccessible in this retrieval pass. Rev C and v02 do not establish study revision or ordered oligos.",
       "original": "https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf",
       "additional_passes": [
         {
@@ -211,6 +211,20 @@
   ],
   "conclusion": "The original 2012 article has two independent reads and establishes reaction order, but its linked detailed supplement remains unavailable. Exact original oligo and sequencing-primer absence cannot be accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Original CEL-Seq mmc4 protocol, pp. 6–8, RA3/RTP and RP1/RPIX steps; Illumina TruSeq Small RNA Rev C stock inventory and index list; Illumina adapter sequence table v22 RNA PCR Primer and Index Primers. Original mmc5 Sequencing read lengths retained from existing independent review.",
+      "scope": "Infer the compatible RP1/RPIX library ends for the original 2012 CEL-Seq, using contemporary stock identity and published vendor sequences.",
+      "oligo_scraper": "Ran local source bundle scraper. Verified the full reference RP1 and RPI stanzas directly in the vendor text.",
+      "findings": "The explicitly delegated Illumina stock family supports the candidate RP1 and RPI constant arms. The actual RTP-derived cDNA supplies the RP1 contact, and its daughter supplies the RPI contact. Reciprocal extension retains the source eight-base cell barcode and V anchor and carries both index-PCR ends. The readout shows the compatible cell-barcode and 3′ tag directions and the optional index contact. Vendor six-base family used as reference, not a selected stock or acquisition assertion.",
+      "deferred": [
+        "May 2012 Illumina TruSeq Small RNA Sample Prep Guide 15004197 Rev D, https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf. The legacy direct URL still fails in web access. Actual study kit revision, original adapter end modifications, selected RPIX and loading settings remain open."
+      ],
+      "verification": "Native and vendor-transcription tests, pair lint, PCR primer audit and sequencing end/contact audit."
+    },
     {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
@@ -438,6 +452,16 @@
         "Study kit revision and historical Rev D guide access; preactivation and distal RA3 modification; exact historical RP1 and selected RPIX order, index extent and cycle acquisition.",
         "No raw reads analyzed."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "truseq_small_rna_rev_d=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

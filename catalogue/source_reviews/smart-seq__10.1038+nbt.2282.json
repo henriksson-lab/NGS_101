@@ -44,9 +44,9 @@
       "id": "clontech_manual",
       "role": "linked_material",
       "locator": "Clontech SMARTer Ultra Low RNA Kit for Illumina Sequencing User Manual PT5163-1 (120213), cited by PMC3467340 Methods",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original vendor PDF is not in local source bundle; web text mirror exposes component names but figure/complete sequence disclosure has not been verified from original PDF.",
+      "reason": "Available unread (2026-12-20 triage): Clontech PT5163-1 manual PDF is on disk in this bundle. Path: /husky/henriksson/NGS101_papers/sources/smart-seq__10.1038+nbt.2282/PT5163-1.pdf. Earlier: Original vendor PDF is not in local source bundle; web text mirror exposes component names but figure/complete sequence disclosure has not been verified from original PDF.",
       "discovered_from": "paper",
       "pass_2": {
         "reviewer": "audit_a_h",
@@ -88,6 +88,20 @@
   ],
   "conclusion": "Second pass found a linked contemporaneous kit manual; no missing claim accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original SMART-seq Tn5 branch, selected 1 ng UHR sample s_7_HCT21007; no PE branch or later SMART-seq chemistry.",
+      "locations": "PMC3467340 JATS Methods line 117; published Supplementary Table 1 opening caption and HCT21007 row; Epicentre original Illumina-compatible Lit307, rendered Fig. 1 with oligos p. 2, transposon/read boundary and barcode region pp. 3–4, initial extension and barcode kit pp. 7–8. Locally validated source_pdf_e4d8cd11a3afee8c8274.pdf via the manifest's USPTO exhibit URL.",
+      "oligo_scraper": "Ran the source bundle scraper (81 hits in seven files); confirmed historical candidate primer orders and geometry directly against rendered Fig. 1 and Lit307 text.",
+      "findings": "The study specifies the modified Epicentre tagmentation branch and nine standard PCR cycles. Lit307 shows unlike transferred arms, initial extension, and the four primer contributions. The vendor sequences support both PCR-installed cluster tails from the unbarcoded reference. An optional single barcode changes an internal interval with the same outer tails. The selected sample is a 50-base single-end GAIIx run. No raw read sampling performed.",
+      "deferred": [
+        "Selected kit lot, actual Adaptor 2 member or barcode presence, loaded primer and acquired index cycle settings; full occupancy of the staggered native termini."
+      ],
+      "verification": "Focused native transcriptions, candidate read boundary, pairing, PCR primer assignment and open two-end readout audits."
+    },
     {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
@@ -227,6 +241,30 @@
         "Historical study reagent and native occupancy remain unassigned."
       ],
       "verification": "Protocol suite, preview and pairing checks passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose row: TSO terminus, preamplification and Nextera PCR primers, sample barcode wording.",
+      "locations": "PMC3467340 Methods (CDS primer, SMARTer II A, IS PCR, Nextera route); published Supplementary Figure 1 and Supplementary Table 1 row s_7_HCT21007-UHR-1ng; Clontech PT5163-1 Boxes 1-2; Epicentre Lit307 primer and adaptor orders (as already modelled).",
+      "findings": "Clontech PT5163-1 prints SMARTer II A as AAGCAGTGGTATCAACGCAGAGTACXXXXX with X defined as undisclosed proprietary bases; the study prints no TSO sequence, so only that 3-prime end stays a placeholder, now labelled as Clontech-undisclosed. Preamplification PCR now uses exact symmetric inferred IS PCR primer sites; Nextera PCR uses exact inferred Adaptor 1/Adaptor 2 sites on the filled fragment. Supplementary Table 1 lists the sample by lane with no barcode or index read; wording updated.",
+      "deferred": [
+        "Clontech SMARTer II A 3-prime bases: vendor-undisclosed, no original can supply them."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "clontech_manual=C",
+      "documents": 1,
+      "deferred": [
+        "clontech_manual: available, unread (/husky/henriksson/NGS101_papers/sources/smart-seq__10.1038+nbt.2282/PT5163-1.pdf)"
+      ]
     }
   ]
 }

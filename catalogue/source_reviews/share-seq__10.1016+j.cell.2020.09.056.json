@@ -85,7 +85,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Defining JATS maps supplement 1 to Figure S1, whose panel A is the relevant RNA and ATAC library architecture. Supplements 2–5 are separate results figures. The PMC asset and attempted Cell CDN figure route did not expose the actual Figure S1 in this pass. The STAR Methods and separately reviewed Cell Table S1 remain available."
+      "reason": "Defining JATS maps supplement 1 to Figure S1, whose panel A is the relevant RNA and ATAC library architecture. Supplements 2–5 are separate results figures. The PMC asset and attempted Cell CDN figure route did not expose the actual Figure S1 in this pass. The STAR Methods and separately reviewed Cell Table S1 remain available. 2026-12-20 triage: still needed (user download requested): Figure S1A (scATAC/scRNA library structure) not on disk; need Cell published supplemental figure or NIHMS supplement-1."
     },
     {
       "id": "pmc_supp_tables",
@@ -95,7 +95,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC gated; may include additional index or barcode data, check in pass 2."
+      "reason": "PMC gated; may include additional index or barcode data, check in pass 2. 2026-12-20 triage: Publisher Table S1 (1-s2.0-S0092867420312538-mmc1.xlsx, mirrored by scg_lib_structs as a publisher original) is on disk; NIHMS supplement-6 to -10 are likely Tables S1-S5; verify."
     },
     {
       "id": "preprint_supp_caption",
@@ -245,6 +245,19 @@
         "Actual Figure S1 attachment and selected-run library loading pool composition."
       ],
       "verification": "Focused suite, preview and pairing passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pmc_supp_methods=A; pmc_supp_tables=C",
+      "documents": 0,
+      "deferred": [
+        "pmc_supp_methods: still needed (user download)",
+        "pmc_supp_tables: available, unread"
+      ]
     }
   ],
   "checkpoint_3480": {

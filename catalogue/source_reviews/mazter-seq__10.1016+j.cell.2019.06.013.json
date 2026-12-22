@@ -93,11 +93,11 @@
     }
   ],
   "open_questions": [
-    "Study-specific barcode assignments, sequencing contacts and exact run geometry. The selected no-IP PCR precursor and primer-bounded product are reconstructed from the publisher workbook.",
+    "Study-specific barcode/index assignments and instrument cycle recipe. The selected no-IP PCR product carries inferred standard TruSeq Read 1, Read 2 and Index 1 contacts.",
     "RNA end chemistry, optional IP/calibration branches and independent linked-source review.",
     "Printed synthetic calibration lengths88nt(Results) versus103nt(IVT Methods); no selection made; TableS7 comparison deferred."
   ],
-  "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. Publication remains blocked on native sequencing geometry and remaining procedural sources.",
+  "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. The standard TruSeq sequencing primers are drawn as inferred on that duplex (2026-12-20 rule); run cycles, Index 1 acquisition and sample index assignment remain open.",
   "bounded_checks": [
     {
       "round": "post-7300",
@@ -254,6 +254,21 @@
       ],
       "verification": "8 native checks, private build, structured readout ahead of 5 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "round": "disabled-release-2026-12-20",
+      "reviewer": "disabled_release_reader",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "sequencing_geometry source item: study sequencing entry and acquisition",
+      "locations": "Published Cell STAR Methods, Library preparation (text lines 3369–3376); mmc7 workbook, all sheets and rows (67 extracted lines) including Library Preparation rows 2–6",
+      "findings": "Library PCR F is the standard TruSeq universal P5/Read 1 primer order and Library PCR R the standard TruSeq indexed P7/Read 2 primer order carrying an 8-base internal index interval. Libraries were sequenced on an Illumina NextSeq 500. Under the 2026-12-20 standard-vendor-chemistry rule the standard Illumina Read 1, Read 2 and Index 1 sequencing primers are drawn as inferred; all three pair across their full lengths on the modelled PCR duplex. The whole workbook contains no sample-to-index or 3ILL barcode assignment table (observation in one pass only; no absence claim).",
+      "oligo_scraper": "Bundle scraped; PCR F/R orders verified in the workbook text and against lib/illumina canonical sequences.",
+      "disposition": "sequencing_geometry covered as modelled on submitted_library. Instrument cycles (not published; archive stores 42+42), Index 1 acquisition and the sample assignment of the PCR R index remain declared open on the SequencingPlan (Index 1 as an unassigned role).",
+      "deferred": [
+        "Sample-specific index/barcode assignment (not in the workbook)",
+        "Safra 2017 / Schwartz 2013 optional IP originals (outside the graph)"
+      ]
     }
   ],
   "superseded_sources": [
@@ -273,7 +288,7 @@
     "findings": "Added omitted source thermal operation: RNA+3iLL heat/snap-cool before MAZTER ligation; first pre-FTO heating distinct from second pre-MazF heating in m6A-REF. Explicit unreviewed adapter-end state replaces an unsupported not-reported placeholder.",
     "verification": "Local suites6/7pass; both private pages rebuilt without finished marker."
   },
-  "blocking_condition": "The publisher workbook is verified and the five library orders are modeled. The active sequencing_geometry source gate remains because the study-native sequencing primer contacts, mate cycle allocation and separate index acquisition are unresolved.",
+  "blocking_condition": "None for the graph source gate (2026-12-20): sequencing_geometry is covered by the standard-vendor-chemistry rule with cycles, Index 1 acquisition and sample index assignment declared open. Missing-information claims are still not accepted (single pass).",
   "checkpoint_5960_publication_check": {
     "scope": "Garcia-Campos et al. institutional version of record STAR Methods e3–e4 and validated Elsevier mmc7 workbook, TableS6 rows 2–6.",
     "finding": "The recovered TableS6 workbook supplies all five library oligo orders cited as Table S7 in the Methods. Exact native sequencer primer contacts, physical read-cycle allocation and separate index acquisition remain open.",

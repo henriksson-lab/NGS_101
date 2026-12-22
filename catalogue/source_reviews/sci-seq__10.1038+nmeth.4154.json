@@ -79,11 +79,11 @@
       "id": "pmc_supp",
       "role": "supplement",
       "locator": "PMC NIHMS956855 original protocol and supplementary information",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC route manifest marks both PDFs manual; Springer MOESM252 does not prove their content is duplicate.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC5908213: /husky/henriksson/NGS101_papers/sources/sci-seq__10.1038+nmeth.4154/NIHMS956855-supplement-PROTOCOL.pdf and NIHMS956855-supplement-SUPPLEMENTARY_INFORMATION.pdf (+ .txt). Earlier: PMC route manifest marks both PDFs manual; Springer MOESM252 does not prove their content is duplicate.",
       "discovered_from": "paper"
     },
     {
@@ -154,6 +154,30 @@
         "Individual study well member assignments and full historical kit review"
       ],
       "verification": "3 local tests, page build and pairing, 2 source oligos, geometry object and footprints, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Previously checked reported Bioanalyzer quantification and NextSeq 500 library loading state.",
+      "findings": "The open workflow carries the sourced four-index product through library workup and the documented 0.8 pM loading concentration. The final sequenced template is separate from the analytical sample.",
+      "deferred": [
+        "Sample-specific index members; the visible diagram retains the published dark index intervals."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "pmc_supp=C",
+      "documents": 1,
+      "deferred": [
+        "pmc_supp: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC5908213: /husky/henriksson/NGS101_papers/sources/sci-seq__10.1038+nmeth.4154/NIHMS956855-supplement)"
+      ]
     }
   ],
   "checkpoint_5000_scope": "The graph retains the four barcode features while tracing the transfer and two analytical measurements through the acquisition handoff. The study guide edition and original missing PMC duplicate remain open. The representative amplicon relation verifies both primer tails, the retained template interval, and all four structured identifier projections. The PCR-installed index placeholders use IUPAC N on both the primer and product; their distinct feature identities and widths are unchanged.",

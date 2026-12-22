@@ -131,6 +131,18 @@
         "Versioned pSP618 vector and exact guide-associated GEM product boundaries."
       ],
       "verification": "Graph construction, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "plasmid=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "plasmid: download needed (GenBank MW852482 / Addgene pSP618 sequence record (free via NCBI nuccore))"
+      ]
     }
   ]
 }

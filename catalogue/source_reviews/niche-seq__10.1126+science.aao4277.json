@@ -31,7 +31,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7234837/bin/EMS86422-supplement-Supplementary_Tables.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual linked workbook unavailable via standard routes; its chemistry role remains unreviewed, not asserted irrelevant or a primer table.",
+      "reason": "BioStudies S-EPMC7234837 lists EMS86422-supplement-Supplementary_Tables.xlsx (fetch rows added), but www.ebi.ac.uk redirects to ftp.ebi.ac.uk, which refused connections on 2026-12-21 (curl error 7). Retry tools/get_sources.py.",
       "pass_1": null,
       "pass_2": null,
       "relevance_note": "Conservatively retained as potentially relevant until inspected; actual chemistry role unresolved, no confirmed absence or fabricated primer-table scope."
@@ -90,20 +90,25 @@
     {
       "id": "paul2015_ref8",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1016/j.cell.2015.11.013",
-      "availability": "unread",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415014932-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "supplementary_methods",
-      "reason": "Exact cited MARS-seq local methods and applicability remain deferred in the capped pass."
+      "pass_1": {
+        "reviewer": "w4_10",
+        "date": "2026-12-21",
+        "locations": "Published Cell 163 Supplemental Information, Single-cell sorting and MARS-Seq library preparation",
+        "finding": "Library preparation \"as previously described (Jaitin et al., 2014)\"; ligation of P5/P7 adapters, RT and PCR are summarised without sequences. Delegates to ref. 7, already reviewed."
+      }
     },
     {
       "id": "keren_shaul2017_ref31",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.cell.2017.05.018",
-      "availability": "unread",
+      "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "supplementary_methods",
-      "reason": "Exact cited MARS-seq local methods and applicability remain deferred in the capped pass."
+      "reason": "Cited for MARS-seq library preparation in the NICHE-seq Supplementary Methods. STAR Methods are in the main Cell article; not in PMC/Europe PMC; Cell PDF route: Cloudflare challenge (HTTP 403 \"Just a moment\") on the publisher route, 2026-12-21; no challenge bypass attempted. User download requested."
     }
   ],
   "bounded_checks": [
@@ -221,6 +226,20 @@
       ],
       "verification": "11 native checks passed, direct private build and audit with 1 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 6 open reactions. Research note renders.",
       "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Wave-4 recheck of unavailable and unread entries.",
+      "locations": "NICHE-seq Supplementary Methods p. 4-5 (MARS-seq, refs. 7, 8, 31); Paul 2015 Cell mmc1 pp. 1-2; Europe PMC search for 10.1016/j.cell.2017.05.018; BioStudies S-EPMC7234837 file list.",
+      "findings": "Ref. 8 adds no chemistry beyond Jaitin 2014. Ref. 31 and the study workbook remain unread, so the delegated library-finishing chemistry is still open and the protocol stays held.",
+      "deferred": [
+        "Keren-Shaul et al. 2017 https://doi.org/10.1016/j.cell.2017.05.018 (user download).",
+        "Supplementary Tables xlsx via BioStudies (retry when ftp.ebi.ac.uk responds)."
+      ],
+      "verification": "No model change."
     }
   ],
   "linked_information": {

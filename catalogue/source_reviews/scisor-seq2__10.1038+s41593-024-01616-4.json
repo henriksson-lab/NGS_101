@@ -79,8 +79,8 @@
       "role": "vendor",
       "locator": "PacBio SMRTbell Express Template Prep Kit 2.0 manual, product 100–938-900, paper line 224",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original study-applicable native cDNA procedure for PN 100-938-900 remains unavailable. The verified product insert and large-insert gDNA training have narrower scopes.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard PacBio SMRTbell Express Template Prep Kit 2.0 chemistry. Earlier: Original study-applicable native cDNA procedure for PN 100-938-900 remains unavailable. The verified product insert and large-insert gDNA training have narrower scopes.",
       "pass_2": null
     },
     {
@@ -88,8 +88,8 @@
       "role": "vendor",
       "locator": "ONT SQK-LSK110 ACDE_9110_v110_revC_10Nov2020 cited in published PMC11156538, line 228",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact publication-cited revision not verified in the cache or located in the bounded lookup. Later manuals cannot establish this historical handoff.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard ONT SQK-LSK110 ligation chemistry; exact revC not required. Earlier: Exact publication-cited revision not verified in the cache or located in the bounded lookup. Later manuals cannot establish this historical handoff.",
       "pass_2": null
     },
     {
@@ -233,6 +233,40 @@
       "deferred": [
         "The opposing footprint and actual probe or bead occupancy during amplification remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 0,
+      "locations": "lib/pacbio.py standard SMRTbell hairpin; lib/nanopore_library.py ONT CHTD_500 LA top strand; Dorado LSK109-era front template recorded in pore-c model.",
+      "findings": "Replaced the PacBio hairpin placeholder with the standard SMRTbell overhang hairpin body plus 3' dT (inferred) and the ONT adapter-context placeholder with the conserved ONT ligation-adapter arm plus dT (inferred); the AMX-F leader/motor remains a precisely labelled ONT-undisclosed placeholder.",
+      "deferred": [
+        "AMX-F leader and motor protein (ONT proprietary)",
+        "ONT cDNA end geometry pending ACDE_9110_v110_revC procedure revision"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "pacbio_kit=B; ont_kit=B",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The SQK-LSK110 AMX-F adapter is drawn with the CCTGT start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. Correction: the earlier drawing used the R9 AATG start for LSK110. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. The AMX-F fuel-fix change is also undisclosed.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open.",

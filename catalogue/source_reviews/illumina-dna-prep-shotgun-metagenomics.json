@@ -66,8 +66,8 @@
       "role": "linked_material",
       "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/adapter-sequences.htm",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Manifest manual; exact linked vendor page not cached.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard Illumina adapter sequence reference (Nextera/IDT for Illumina); any authoritative revision suffices. Earlier: Manifest manual; exact linked vendor page not cached.",
       "discovered_from": "guide"
     }
   ],
@@ -149,6 +149,16 @@
       ],
       "verification": "2 checks, 4 source oligos, built page and pairing lint",
       "oligo_scraper": "12 hits across three files"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "adapter_reference=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

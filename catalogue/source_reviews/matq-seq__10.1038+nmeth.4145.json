@@ -269,23 +269,12 @@
       }
     },
     {
-      "id": "vendor_kit",
-      "role": "linked_material",
-      "locator": "Illumina TruSeq adapter and PCR-primer official sequence guide; selected adapter/index variant not identified by defining Online Methods",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The defining article names the TruSeq family but no adapter/index variant or SKU. Family-level vendor sequences cannot establish the loaded member.",
-      "pass_1": null,
-      "pass_2": null,
-      "discovered_from": "paper"
-    },
-    {
       "id": "author_preprint_supplement0",
       "role": "linked_material",
       "locator": "Zong and Sheng MATQ-seq author protocol preprint DOI 10.1038/protex.2016.088, PDF p. 3 \"supplement0.docx\" attachment; source URL not resolved",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The author protocol explicitly links this attachment, but a stable download URL and its contents have not been located; it may contain chemistry or adapter information.",
+      "reason": "The author protocol explicitly links this attachment, but a stable download URL and its contents have not been located; it may contain chemistry or adapter information. Still needed (2026-12-20 triage): supplement0.docx attachment of the MATQ-seq Protocol Exchange (10.1038/protex.2016.088); may hold oligo/adapter details; no stable URL.",
       "discovered_from": "author_protocol_preprint",
       "pass_1": {
         "reviewer": "shape_cirseq",
@@ -357,7 +346,7 @@
       "evidence": "The original Online Methods name TruSeq adapters and a TruSeq PCR primer but do not give selected adapter/index member or ordered bases. The contemporary Illumina v00 guide lists distinct HT dual-index and LT single-index families; no source selects between them. The detailed protocol and preprint stop before final library prep, and the preprint-linked supplement0.docx remains unavailable. No confirmed-absent claim is made."
     }
   ],
-  "conclusion": "Original defining article establishes TruSeq adapter family, end repair, dA tailing, T4 Quick Ligase, KAPA PCR and 2×75 NextSeq run. Its 2×75 statement conflicts with Supplementary Fig. 21’s 85×2 caption, disclosed on the page. Contemporary Illumina guide cannot select HT versus LT or exact adapter/index member; the preprint-linked supplement remains unavailable, so the missing claim is blocked.",
+  "conclusion": "The original article establishes its TruSeq ligation, PCR, quantification and pooling route and names a 2×75 NextSeq run. The period Illumina adapter guide supports shared HT/LT fixed ends and inferred read contacts. The specific kit variant, index sizes, ordered primers and index acquisition remain open, as does the relationship between the 2×75 run and Supplementary Figure 21’s 85×2 caption. The short author protocol lists supplement0.docx with unresolved attachment URL.",
   "bounded_checks": [
     {
       "round": "post-7440",
@@ -451,6 +440,34 @@
       "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
       "deferred": [
         "Author preprint supplement0.docx still unavailable at the tested routes; exact TruSeq variant and sample index remain open"
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "matq-terminal-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Sheng et al. 2017 author-uploaded defining facsimile, browser lines 1369–1404 and 1475–1485; Illumina Adapter Sequences #1000000002694 v00, October 2015, pp. 15–17 (HT/LT tables at cross-protocol cached original proximid__/illumina_1000000002694_v00.pdf.txt lines 1300–1469); Zong and Sheng 2017 Protocol Exchange preprint, ResearchSquare nprot-5393/v1 author PDF pp. 2–3.",
+      "oligo_scraper": "Ran the source bundle scraper with --known-only and the unrestricted scraper on MOESM227 and the cached 2015 vendor table (46 oligo-like hits in two originals). Verified shared adapter arms in the vendor LT/HT rows.",
+      "findings": "The article names TruSeq and neither HT nor LT. The period tables share the initial 25 P5 bases, the whole Read 1 arm, the barcode-side P7 complement and the opposite read-site arm. The modeled fork, both dA/dT seals, and checked shared P7 and reciprocal P5 copying windows preserve those common regions through PCR, post-PCR cleanup, quantification and pooling. The readout shows inferred common contacts and preserves unknown variant-dependent intervals, loaded sequencing-primer orders, index acquisition and the 2×75 vs 85×2 source discrepancy.",
+      "deferred": [
+        "Historical TruSeq variant and sample-index assignments, exact full primer orders and study index acquisition.",
+        "Identity of run represented by Supplementary Figure 21’s 85×2 comparison.",
+        "Exact original URL and content of supplement0.docx advertised on p. 3 of the short author preprint, which ends before the TruSeq library preparation."
+      ],
+      "scope": "Capped repair of the source-backed fixed intervals in the standard pooled MATQ library. No claim of variant selection, publication-wide absence or alternative DSN endpoint.",
+      "verification": "Native 17/17 passed, diagram builds, both inferred read contacts visible, end audit passes, both amplification and terminal PCR audits assigned, source-review schema passes and pairing lint reports zero errors."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "author_preprint_supplement0=A",
+      "documents": 1,
+      "deferred": [
+        "author_preprint_supplement0: paper still needed, not obtainable automatically"
       ]
     }
   ]

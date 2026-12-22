@@ -1,6 +1,6 @@
 {
   "dir": "repair-seq-neuronal-synthesis__10.1126+science.abb9032",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "main",
@@ -51,6 +51,16 @@
       "relevance": "relevant",
       "source_version": "Reid et al., published Science Supplementary Materials, doi:10.1126/science.abb9032, April 2021",
       "inspection_scope": "Published Supplementary Materials title page and Repair-Seq Materials and Methods section pp. 4–5; existing author protocol provenance. Recover the published supplement through the Science download redirect and record pooled paired-end NextSeq 500 sequencing with dual-indexed libraries. Restrict changes to the native repair-synthesis acquisition endpoint.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "published_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1126/science.abb9032",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Science version of record is not on disk; only the PMC author manuscript is, which does not substitute for the published version (user decision 2026-12-20). science.org is not reachable by the fetchers.",
       "pass_1": null,
       "pass_2": null
     }
@@ -104,7 +114,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
-      "locations": "Author-posted neuronal Repair-Seq companion protocol, materials and steps 45\u201356; previously read published supplement comparison in checkpoint 4760.",
+      "locations": "Author-posted neuronal Repair-Seq companion protocol, materials and steps 45–56; previously read published supplement comparison in checkpoint 4760.",
       "findings": "The named Swift Accel-NGS 2S example pools recovered adapter-prepared libraries before the later bead enrichment and places production PCR on the washed bead-associated material. Existing published supplement evidence supports both template reads on NextSeq 500. Encode the two reads on the acquired library graph while leaving cycles and index acquisition open.",
       "deferred": [
         "Study-confirmed Swift manual revision and exact primer contacts, conflicting bead input volumes, read and index cycle masks."
@@ -125,6 +135,20 @@
       ],
       "verification": "11 native checks, structured four-step private view and zero pairing findings. Native visible sequence correctly remains below threshold. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Unavailable-entry triage",
+      "locations": "MANIFEST.tsv; PMC Cloud listing (licence TDM, no supplements); Science supplement route (HTTP 403).",
+      "findings": "The NIHMS Mat & Meth supplement is gated (PMC TDM, not in the Cloud bucket). The published Science supplement abb9032_reid_sm.pdf is recorded as read in an earlier pass, but no copy is in the source directory (MANIFEST row is a manual HTTP 403), so it cannot be re-checked. The published article itself is not on disk.",
+      "documents": 0,
+      "deferred": [
+        "Published Science article doi:10.1126/science.abb9032 — unavailable.",
+        "Published supplement https://www.science.org/doi/suppl/10.1126/science.abb9032/suppl_file/abb9032_reid_sm.pdf — save a copy to the source directory."
+      ],
+      "verification": "Review JSON only; model unchanged this round."
     }
   ],
   "linked_information": {

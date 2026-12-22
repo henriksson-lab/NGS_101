@@ -26,8 +26,8 @@
       "role": "supplement",
       "locator": "NIHMS362480-supplement-01.xlsx; MANIFEST.tsv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historical PMC instance endpoint gated. Publisher mmc1/mmc2 originals are now available as distinct checklist entries; mapping/equivalence to this NIHMS filename has not been asserted.",
+      "relevance": "not_relevant",
+      "reason": "Historical PMC instance endpoint gated. Publisher mmc1/mmc2 originals are now available as distinct checklist entries; mapping/equivalence to this NIHMS filename has not been asserted. The reviewed publisher supplements supply the published scope for this bounded pass. Their historical author-manuscript packaging is distinct.",
       "pass_2": null
     },
     {
@@ -35,8 +35,8 @@
       "role": "supplement",
       "locator": "NIHMS362480-supplement-02.doc; MANIFEST.tsv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historical PMC instance endpoint gated. Publisher mmc1/mmc2 originals are now available as distinct checklist entries; mapping/equivalence to this NIHMS filename has not been asserted.",
+      "relevance": "not_relevant",
+      "reason": "Historical PMC instance endpoint gated. Publisher mmc1/mmc2 originals are now available as distinct checklist entries; mapping/equivalence to this NIHMS filename has not been asserted. The reviewed publisher supplements supply the published scope for this bounded pass. Their historical author-manuscript packaging is distinct.",
       "pass_2": null
     },
     {
@@ -69,10 +69,39 @@
       "availability": "read",
       "relevance": "relevant",
       "bounded_scope": "Inspected the full three-sheet workbook schema and shared strings in the DOI-matched publisher ZIP in memory. All GC skewed regions and Promoters with positive GC skew report genomic coordinates; Gene Ontology classifications reports enrichment metadata. No procedural role found for the library prep in this workbook. Independent relevance check remains open."
+    },
+    {
+      "id": "original_barcode_archives",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRA048940",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining SRA048940 NT2 DRIP-seq public archive; SRR393964 GAIIx and SRR393965 HiSeq 2000",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "Original SRA XML experiment aliases, construction note and spot descriptors; ENA gzip FASTQ first 4,096 reads of each run.",
+        "finding": "Both runs disclose CACAGT. SRR393964 also contains the ATGGCT RNase H-control barcode. Barcode phasing and 58-base read-through support the legacy PE arm and first nine P7-complement bases."
+      }
+    },
+    {
+      "id": "legacy_inline_y_reference",
+      "role": "other",
+      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1556784/download-documents?artifactId=xknmPkCgk78Hnak49M9MZ1YtUC04ZuVRjsGf-IWc_D63fhL9f1hhhmA#page=4",
+      "original": "https://doi.org/10.1002/0471142727.mb0711s101",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wong, Jin and Moqtaderi (2013), Current Protocols in Molecular Biology, Unit 7.11, published comparator",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "Table 7.11.1 full BA1/BA2 and PCR oligos, p. 7.11.4; commentary on the post-barcode T, p. 7.11.9.",
+        "finding": "The published inline-barcode Y-adapter architecture explains the observed barcode orientation and exact legacy PE arm. The comparator supports a molecular inference only; Ginno et al. do not cite or assign this exact protocol."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "source-review-i-r",
       "date": "2026-10-15",
@@ -85,10 +114,10 @@
     {
       "claim": "Illumina barcoded adapter sequence and junction",
       "disposition": "blocked",
-      "evidence": "The source-owned2012 model leaves the physical adapter and junction unassigned. Publisher originals are available but only bounded sections have been inspected, and the cited MeDIP predecessor remains unchecked; no absence conclusion is accepted."
+      "evidence": "The 2012 paper, publisher supplements and MeDIP precedent were reviewed in prior bounded passes. Archive read support and a published legacy PE comparator resolve a conditional library. The source leaves the actual ordered adapter, post-capture RNA treatment and precise DNA end processing open."
     }
   ],
-  "conclusion": "Publisher mmc1/mmc2 originals are available with bounded caption/workbook-header checks; historical PMC route failures do not establish supplement unavailability. Full supplementary chemistry scope, the MeDIP predecessor and unresolved RNA/library details remain open. No missing claim accepted.",
+  "conclusion": "The sequencing-boundary review reconstructs a read-supported candidate P5/P7 library for the NT2 DRIP barcode. Exact study stock order and chemistry remain open. No required publisher original was access-blocked during this pass; later publications are comparators.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -173,6 +202,21 @@
       "deferred": [
         "The MeDIP array endpoint supplies no DRIP sequencing-preparation adapter or terminal geometry."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Defining DRIP library production, matched original archive and one sequenced-architecture comparator.",
+      "locations": "PMC3319272 JATS line 113; SRA048940 public run descriptors and bounded ENA FASTQ subsets SRR393964 and SRR393965; Wong, Jin and Moqtaderi 2013 Table 7.11.1 and post-barcode T commentary.",
+      "findings": "CACAGT is the observed DRIP inline barcode. SRR393965 contains 89 exact dimer-like reads that show its reverse complement, the full legacy PE read-through and first nine P7-complement bases. The candidate Y adapter and both PCR contacts reproduce this architecture and support P5/P7 ends. The publisher originals remain readable; historical manuscript-format routes are distinct.",
+      "deferred": [
+        "Exact 2012 oligo orders and modifications, end-prep/PCR stocks and cycles, RNA fate, any independent index acquisition.",
+        "No specific adapter family inheritance from Wong et al. is claimed."
+      ],
+      "verification": "Native selftest, page build, sequencing boundary and primer-contact audits, PCR assignment, presentation flow, source review and duplex pairing.",
+      "oligo_scraper": "Ran the original source bundle scraper. Sequence evidence follows archived reads and the published comparator, rather than scraper matches."
     }
   ]
 }

@@ -17,7 +17,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original PMC5924695 JATS Online Methods lines 103\u2013127",
+        "locations": "Original PMC5924695 JATS Online Methods lines 103–127",
         "finding": "300-bp shear, end repair/A tail, uracil stem-loop oSQT1288, exo/USER/PNK, circle ligation, linear DNA digestion, Cas9 cut, second hairpin ligation, USER/PCR and 150-bp PE read order."
       }
     },
@@ -36,7 +36,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Springer MOESM84 PDF text lines 60\u201390, 275\u2013305",
+        "locations": "Original Springer MOESM84 PDF text lines 60–90, 275–305",
         "finding": "Supplementary Protocol prints modified oSQT1288 and step 21 named E7601A hairpin with ACACTCTTTCCTACACGACG (64-nt total)."
       }
     },
@@ -55,7 +55,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original PMC Cloud supplement-3 DOCX text lines 30\u201336, 145\u2013172",
+        "locations": "Original PMC Cloud supplement-3 DOCX text lines 30–36, 145–172",
         "finding": "Independent hosted copy of protocol prints same oSQT1288 and 64-nt step-21 E7601A sequence with missing C versus later NEB manual."
       }
     },
@@ -154,7 +154,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Springer MOESM78 PDF Supplementary Fig.1 opening legend lines 1\u20137",
+        "locations": "Springer MOESM78 PDF Supplementary Fig.1 opening legend lines 1–7",
         "finding": "Detailed linear stem-loop schematic supports first hairpin ligation and exonuclease/USER steps; no new oligo bases in inspected legend."
       }
     },
@@ -174,7 +174,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "PMC supplement-1 DOC opening lines 1\u201310",
+        "locations": "PMC supplement-1 DOC opening lines 1–10",
         "finding": "Supplementary Information Titles submission inventory, no protocol sequences."
       }
     },
@@ -232,8 +232,8 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "PMC supplement-5 PDF text lines 1\u201320",
-        "finding": "Optimization Note explicitly says uracil stem-loop ligated after end repair/A-tail, exonuclease selects dual ligations, USER/PNK releases 4-bp overhangs, T4 ligase circularizes; gives optimized 400 U ligase at 2.5 ng/\u00b5l."
+        "locations": "PMC supplement-5 PDF text lines 1–20",
+        "finding": "Optimization Note explicitly says uracil stem-loop ligated after end repair/A-tail, exonuclease selects dual ligations, USER/PNK releases 4-bp overhangs, T4 ligase circularizes; gives optimized 400 U ligase at 2.5 ng/µl."
       }
     },
     {
@@ -346,12 +346,12 @@
         "reviewer": "root",
         "date": "2026-10-16",
         "locations": "Manual page 3 adapter/primer table and revision history",
-        "finding": "The named kit manual prints E7601A as 65 bases with the additional C, including 5\u2032 phosphate, internal dU and terminal phosphorothioate; it lists index-primer families but cannot identify which pair was used for these libraries. Current manual revision does not establish historical lot contents."
+        "finding": "The named kit manual prints E7601A as 65 bases with the additional C, including 5′ phosphate, internal dU and terminal phosphorothioate; it lists index-primer families but cannot identify which pair was used for these libraries. Current manual revision does not establish historical lot contents."
       },
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Official NEB E7600 Dual Index Primers Set 1 manual PDF, Adaptor Overview p.3 lines 55\u201376 and revision history p.14 lines 443\u2013461; primer Appendix pp.11\u201312 lines 283\u2013414",
+        "locations": "Official NEB E7600 Dual Index Primers Set 1 manual PDF, Adaptor Overview p.3 lines 55–76 and revision history p.14 lines 443–461; primer Appendix pp.11–12 lines 283–414",
         "finding": "Current manual prints E7601A as 65 nt with ACACTCTTTCCCTACACGACG, U-containing hairpin opened by USER and i5/i7 primer families. Revision history says NEB corrected adapter sequence in Nov 2017; this later manual cannot prove which physical lot/sequence Tsai used earlier in 2017."
       }
     },
@@ -385,7 +385,7 @@
     "pass_2": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "Original PMC5924695 JATS Online Methods lines 103\u2013127; Original Springer MOESM84 PDF text lines 60\u201390, 275\u2013305; Original PMC Cloud supplement-3 DOCX text lines 30\u201336, 145\u2013172; Official NEB E7600 Dual Index Primers Set 1 manual PDF, Adaptor Overview p.3 lines 55\u201376 and revision history p.14 lines 443\u2013461; primer Appendix pp.11\u201312 lines 283\u2013414",
+      "locations": "Original PMC5924695 JATS Online Methods lines 103–127; Original Springer MOESM84 PDF text lines 60–90, 275–305; Original PMC Cloud supplement-3 DOCX text lines 30–36, 145–172; Official NEB E7600 Dual Index Primers Set 1 manual PDF, Adaptor Overview p.3 lines 55–76 and revision history p.14 lines 443–461; primer Appendix pp.11–12 lines 283–414",
       "finding": "Read defining original, both detailed protocol copies, named NEB manual and individually listed supplements to the specified extent. Published 64/65-nt discrepancy remains historically unresolved because NEB revised its sequence after the paper; exact study kit lot and index pair are unknown."
     }
   },
@@ -398,7 +398,7 @@
     {
       "claim": "The selected i5 and i7 index pair can be reconstructed",
       "disposition": "blocked",
-      "evidence": "The protocol names a dual-index primer kit but no particular pair; NEB prints a family. Historic kit version and experiment metadata have not been fully audited."
+      "evidence": "The protocol names a dual-index primer kit but no particular pair; NEB prints a family. Historic kit version and experiment metadata have not been fully audited. 2026-12-20: the page draws the canonical NEBNext Set 1 i5/i7 architectures as inferred vendor components (standard vendor chemistry rule) with placeholder indexes; the selected pair and index read lengths stay unassigned and are not claimed absent."
     }
   ],
   "conclusion": "Two located independent passes on the available original, protocol and individually checked supplements. NEB revision history shows its adapter sequence was corrected in November 2017; the physical lot used for the earlier study and chosen i5/i7 pair remain unverified, so missing claims stay blocked.",
@@ -426,10 +426,10 @@
       "reviewer": "chromium_migration",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "Published PMC5924695 JATS Methods115\u2013116; published SpringerMOESM84 SupplementaryProtocol pp1\u20136, modifiedadapter lines60\u201365 and285\u2013292, processingsteps1\u201326 includingUSERbeforePCR and0.7\u00d7finalcleanup.",
+      "locations": "Published PMC5924695 JATS Methods115–116; published SpringerMOESM84 SupplementaryProtocol pp1–6, modifiedadapter lines60–65 and285–292, processingsteps1–26 includingUSERbeforePCR and0.7×finalcleanup.",
       "scope": "Capped local source-owned graph migration; no complete chemical validation or accepted publication-absence claim.",
       "oligo_scraper": "Ran mandatory local source-bundle scraper; relevant modified adapter hits verified in actual published originals, not drawn upstream material.",
-      "findings": "Removed batch_ngs.truseq_library and fake8ntscar/6ntcutsite payloads. Native graph has duplexcircularization (two closed complementarystrand displays), separate un-opened and USER-opened states before bothcircleformation andPCR; actual USER-opened DNA is PCRtemplate. Bothmodifiedadapter references include5primephosphate, internaldU and terminalC*T. Model now uses directsource64ntE7601Areference while retaining public65ntlatervendor discrepancy and historicalphysicalidentityunknown. Source-nameddualindexends have no inventedprimerbases/indexlengths; acquisition is explicit150PE with indexesunassigned. Addedphysicalunresolveduncutcircles and0.7\u00d7postPCRcleanup.",
+      "findings": "Removed batch_ngs.truseq_library and fake8ntscar/6ntcutsite payloads. Native graph has duplexcircularization (two closed complementarystrand displays), separate un-opened and USER-opened states before bothcircleformation andPCR; actual USER-opened DNA is PCRtemplate. Bothmodifiedadapter references include5primephosphate, internaldU and terminalC*T. Model now uses directsource64ntE7601Areference while retaining public65ntlatervendor discrepancy and historicalphysicalidentityunknown. Source-nameddualindexends have no inventedprimerbases/indexlengths; acquisition is explicit150PE with indexesunassigned. Addedphysicalunresolveduncutcircles and0.7×postPCRcleanup.",
       "deferred": [
         "LaterNEBmanual not reread; existing64/65nt discrepancy history retained. Historicalkitlot/indexmembers/primergeometry/readindexcycles, intermediateSPRIcleanups and optimization/alternativearms remain deferred."
       ],
@@ -461,6 +461,20 @@
       ],
       "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from the archive or its metadata.",
       "verification": "Two existing native checks passed, direct private readout build and zero pairing findings. Verified the absence of a publishable sequence-bearing reaction in the selected readout."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Publication repair of the CIRCLE-seq schematic: source-backed sequence states and final library ends.",
+      "locations": "Springer Supplementary Protocol MOESM84 PDF text lines 36-66 (reagents, NEBNext Dual Index Primers Set 1), 270-310 (steps 20-26: A-tailing, E7601A ligation, USER, i5/i7 PCR, AMPure); PMC5924695 JATS Methods line 116 (150-bp paired-end MiSeq).",
+      "findings": "Final library drawn with canonical NEBNext Set 1 i5/i7 architectures (inferred, standard vendor chemistry rule) and placeholder indexes; printed 64-nt E7601A kept for ligation/USER views with a reported 3' T cohesive end; PCR uses exact kit-qualified geometry on the USER-opened template. 64/65-nt discrepancy remains declared and visible.",
+      "deferred": [
+        "Selected i5/i7 pair, index read lengths and the archived control field allocation remain unassigned; no reads sampled."
+      ],
+      "oligo_scraper": "Existing scraper hits (oSQT1288, E7601A) re-verified at the cited lines; no new oligos.",
+      "verification": "Selftest 2/2, page checks clean, ends gate passes, pairing lint 0, PCR primer audit assigned, source oligo guard 2/0."
     }
   ]
 }

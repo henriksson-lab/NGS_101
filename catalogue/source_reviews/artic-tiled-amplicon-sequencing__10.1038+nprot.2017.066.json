@@ -66,9 +66,9 @@
       "role": "linked_material",
       "locator": "KAPA Hyper Prep original guide, cat. 07962363001",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
-      "reason": "Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 1154 and 1527-1530); guide not retrieved locally, so its adapter, index and library-primer content is unchecked.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): KAPA Hyper Prep standard Illumina ligation kit. Earlier: Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 1154 and 1527-1530); guide not retrieved locally, so its adapter, index and library-primer content is unchecked.",
       "previous_state": "unavailable: Named in paper XML lines 221,459; guide unavailable locally.",
       "discovered_from_published": "published_article"
     },
@@ -77,9 +77,9 @@
       "role": "linked_material",
       "locator": "SureSelectXT2 indexing adapters guide, cat. G9622A",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
-      "reason": "Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 988-991, 1155 and 1528-1529); guide not retrieved locally, so its adapter, index and library-primer content is unchecked.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Agilent SureSelectXT2 standard Illumina indexing adapters. Earlier: Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 988-991, 1155 and 1528-1529); guide not retrieved locally, so its adapter, index and library-primer content is unchecked.",
       "previous_state": "unavailable: Named in paper XML lines 223,461; guide unavailable locally.",
       "discovered_from_published": "published_article"
     },
@@ -88,9 +88,9 @@
       "role": "linked_material",
       "locator": "ONT native barcoding and ligation kit protocols EXP-NBD002/SQK-LSK208 (2D, used in development) and EXP-NBD103/SQK-LSK108 (1D, listed in Materials)",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
-      "reason": "Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 979-981 and 1148-1150; the author manuscript instead names SQK-NSK007/SQK-LSK208). Version-matched ONT protocols not retrieved locally.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT native barcoding/ligation standard kits; ONT adapter internals are vendor-undisclosed and barcodes are published by ONT. Earlier: Named in the published article (quick-multiplex-zika-sequencing.pdf.txt lines 979-981 and 1148-1150; the author manuscript instead names SQK-NSK007/SQK-LSK208). Version-matched ONT protocols not retrieved locally.",
       "previous_locator": "ONT SQK-NSK007/SQK-LSK208 original kit instructions",
       "previous_state": "unavailable: Named in paper XML line 149; guide unavailable locally.",
       "discovered_from_published": "published_article"
@@ -100,9 +100,9 @@
       "role": "linked_material",
       "locator": "ARTIC protocol site cited by manuscript",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
-      "reason": "Manual/unavailable locally; chemistry-relevant versioned primer scheme not checked."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): the ZikaAsian and ChikAsiaECSA primer schemes are printed in full in the published article Tables 1-2, which the notes already use. Earlier: Manual/unavailable locally; chemistry-relevant versioned primer scheme not checked."
     }
   ],
   "linked_information": {
@@ -177,6 +177,16 @@
       ],
       "verification": "Source review schema, catalogue documented status and the existing assembled directory checked statically. No protocol execution, page rebuild or archive reads.",
       "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "kapa_guide=B; agilent_guide=B; ont_guide=B; artic_site=D",
+      "documents": 4,
+      "deferred": []
     }
   ]
 }

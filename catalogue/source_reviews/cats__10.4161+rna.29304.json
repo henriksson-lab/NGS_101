@@ -227,6 +227,20 @@
         "Exact per-read and per-index cycles require study run metadata. A bounded title, author, DOI and C39R/R10 search found no matching public deposit. No reads were sampled."
       ],
       "verification": "Ten native checks, direct build, visible sequence and pairing pass. The only graph publication issue remains miseq_cycle_allocation."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "retained-r10-visible-end-continuity",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected endogenous R10 poly(A)-enriched U2OS RNA only. The independently prepared C39R contribution is used only to identify the loading pool. No read sequences analyzed.",
+      "locations": "Published PMC4179956 JATS Results lines 94 and 106, native-library local changes and composition of the R10 pool; Methods lines 162, 166 and 170; Supplementary Figures S4 option 1 and S5A; retained graph loading endpoint.",
+      "oligo_scraper": "Reran the source bundle scraper. Published PCR primer orders and custom Read 1 primer checked in Methods and the original supplement.",
+      "findings": "The complete retained route already contained gel extraction, dilution, alkaline separation, pooling and loading. Its open subset ended at gel extraction and omitted the source-supported sequencing endpoint. The open view now follows the retained strand to loading, before the graph-driven readout with the same two known representative ends. The 10% C39R contribution is a separately prepared library; the exact mixing stage remains open.",
+      "deferred": [
+        "Exact per-read and per-index cycle allocation and the native switching-junction population. No matched run accessed."
+      ],
+      "verification": "Native test covers the exact visible-end mismatch regression. Scratch page verifies final graph endpoint, readout order, contact visibility, paired strands and retained-library gate."
     }
   ],
   "linked_information": {

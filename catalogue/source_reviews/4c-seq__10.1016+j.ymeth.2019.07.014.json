@@ -164,6 +164,26 @@
       "deferred": [
         "The native first inverse-PCR non-reading order and occupied locus contacts remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_A",
+      "date": "2026-12-20",
+      "scope": "Visible unassigned primer-register and index text on the published page",
+      "documents": 1,
+      "locations": "Krijger et al. Methods 2020, Table 1 caption, Section 3.4, Section 5.2 step 4, Section 6",
+      "findings": "Table 1 caption names the TruSeq Read 1 and TruSeq index sequencing-primer hybridization sites on the second-round primers; the model now declares the standard TruSeq Read 1 and Index 1 primers (inferred standard vendor parts) located by sequence on the final library. Section 6 gives 50/75-base single reads and does not state index cycles. Viewpoint arms and spacer are per-viewpoint designs; inverse-PCR steps carry a source-scoped primer exception.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose placeholder removal: primer registers and index cycles",
+      "locations": "Krijger Methods 2020 Table 1 caption and Section 6 (extracted text)",
+      "findings": "Table 1 caption names TruSeq Read 1 and TruSeq index sequencing-primer sites on the second-round primers; page now draws standard Illumina Read 1 and Index 1 primers on them (inferred, vendor part). Section 6 gives no index cycle count; physical index is six bases. Viewpoint arms and spacer are per-viewpoint design, stated as such.",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

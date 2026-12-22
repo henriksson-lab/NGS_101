@@ -98,6 +98,23 @@
         "finding": "The printed reporter PCR primer pair is assigned to the first PCR, followed by physical AMPure recovery and transfer into E7335L indexing PCR. The corrected Supplementary Materials do not resolve the reported forward-primer mismatch or assign the indexing primer member."
       },
       "pass_2": null
+    },
+    {
+      "id": "pe400_1001_period",
+      "role": "other",
+      "locator": "https://doi.org/10.1186/1471-2164-11-641",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Contemporaneous exact stock documentation: Genomic DNA preparation and Library Construction, and Adapter and Primer Sequences. Only the printed PE-400-1001 fork oligos and dA contact inform the inference. The sample-specific chemistry is outside scope."
+    },
+    {
+      "id": "e7335_period_manual",
+      "role": "vendor",
+      "locator": "https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original NEB manual, printed version 2.0 2/13 pp. 7–9, universal and six-base index primer family orders and terminal phosphorothioate bond. Only the PCR primer portions are assigned, as the study explicitly used E7335L in its second PCR. Indexed text permits original-content inspection. Ordinary direct requests to the mirror's view, read and individual page paths returned HTTP 202 with an empty body on December 19.",
+      "local_cache_status": "Generic validated retrieval returned HTTP 202 without a document. The original full text is readable through its indexed view. Store the exact original for offline transcription checks under download request 197."
     }
   ],
   "bounded_checks": [
@@ -200,6 +217,21 @@
       ],
       "scope": "RNA branch precursor only; no public reads or accepted absence finding.",
       "verification": "Protocol build and 19 selftests; three direct precursor assertions; zero pairing issues; notes build and source-review schema check."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "starr_boundary_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original Drosophila OSC endogenous reporter and input sequencing chemistry only.",
+      "locations": "Corrected 6 February 2013 SOM pp. 5–8 and 11. Contemporary 10.1186/1471-2164-11-641 Genomic DNA preparation and Library Construction and Adapter and Primer Sequences. Original NEB E7335S/L version 2.0 February 2013 pp. 7–9 through text mirror. Original deposited SRX187076 and SRX187078 archival metadata only.",
+      "oligo_scraper": "Ran the defining source bundle before checking the two archived kit authorities and exact SOM p. 6/8 primer orders. Source supplement validation oligos remain outside the modeled pooled reporter library.",
+      "findings": "The exact PE-400-1001 stock comparator prints the two fork strands and dA-tail ligation. The inferred two product interfaces preserve the relevant A/T pairs into the cloning product. The historic E7335S/L universal forward and indexed reverse primer family bind internal clone-derived arms in the selected RNA/input first-PCR daughters and yield both final P5/P7 boundaries. The inferred retained dA supplies the reverse PCR terminal T contact. The input first PCR is gel-purified with QIAquick, and reporter post-index cleanup retains 0.8X beads, concentration and KAPA qPCR plus DNA1000 sizing allocation. The two paired 36-base readouts are shown after their routes. The published forward-primer/splice disagreement is retained.",
+      "deferred": [
+        "Find and review version-matched historical E6000L instructions when identified. The known stock comparator supports the inferred A/T contact, not a historically exact E6000L reagent formulation.",
+        "Sample-specific index member, original index acquisition and exact forward splice contact. ENA records match SRR569904/SRR569906 and paired archive-derived FASTQs; no submitted files are listed. No raw reads were sampled with the preparation revision still open."
+      ],
+      "verification": "25 native checks, local build, zero graph or pairing findings, all visible output sequences, five assigned PCRs, visible computed mates for both terminals and passing boundary audit. Presentation flow identifies the two separately modelled independent workflows. Local source-oligo guard cannot yet match four instances of the two E7335L primer orders while the reviewed period original is absent from the local cache."
     }
   ],
   "linked_information": {
@@ -212,7 +244,7 @@
     "Full linked-source and independent source review"
   ],
   "missing_claims": [],
-  "conclusion": "Source cassette equality and short readout context verified. Partial intended input-DNA PCR geometry/product now computed with unknown interior intervals and inferred placements. Published reporter forward terminatesT whereas the402..468 source splice candidate terminatesA; exact reporter-RNA geometry remains unresolved and source discrepancy is visible. Scoped public preparation reviewed; independent full review unfinished; no accepted absence claim.",
+  "conclusion": "The input and RNA reporter PCR daughters both carry the original clone-derived handles. Period E7335L primer orders and the same-stock PE-400-1001 junction support both inferred final P5/P7 boundaries. The corrected SOM source transcript forward-primer mismatch remains open, alongside exact historical E6000L revision and experimental i7 member. No absence claim accepted.",
   "publication_review_2026_10_30": {
     "scope": "Bounded public-page review, not an independent full chemistry or absence audit.",
     "originals": [
@@ -236,6 +268,7 @@
   "reporter_workup_review": {
     "original": "Corrected published supplementary methods, 1232542.arnold.sm.revision1.pdf (2013-02-06)",
     "inspected": "Printed p. 7 Transfection of plasmid libraries and RNA isolation from cells; pp. 7–8 Experimental isolation of STARR-seq transcripts. Bundle scraper run and supplement text checked.",
-    "result": "Typed OSC delivery, expression, total RNA extraction and post-DNase RNA cleanup on the OSC reporter branch. Transcript and splice boundaries remain unresolved."
+    "result": "Typed OSC delivery, expression, total RNA extraction and post-DNase RNA cleanup on the OSC reporter branch. Transcript and splice boundaries remain unresolved.",
+    "unresolved_primer_pass_2026_12_20": "Replaced the unassigned reporter-RNA placeholder with the inferred RNA transcript of the already source-matched DSCP tail (right arm, GG, shared reverse site, RT-site continuation; author GenBank record plus corrected SOM p. 8 RT primer). The RT primer is annealed at its complementary site. Splice, transcript 5′ end and poly(A) 3′ end remain unassigned. No new originals read."
   }
 }

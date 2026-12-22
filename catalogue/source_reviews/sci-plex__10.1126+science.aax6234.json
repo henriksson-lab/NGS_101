@@ -1,6 +1,6 @@
 {
   "dir": "sci-plex__10.1126+science.aax6234",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "srivatsan2019",
@@ -264,10 +264,17 @@
     {
       "id": "science_supp",
       "role": "supplement",
-      "locator": "Science aax6234 supplementary Materials and Methods, Figs S1-S32, Tables S1-S8",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7289078/NIHMS1595611-supplement-Supplemental_Materials.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "JATS lines 133-165 identify supplement; full Science methods package is not in local bundle."
+      "reason": "Exact publisher Science DC1, 59 pages and DOI 10.1126/science.aax6234 on cover, via official BioStudies S-EPMC7289078. Manifest MD5 75f7628bdfdc31cb17e240b3b33ebc10.",
+      "discovered_from": "srivatsan2019",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Published pp. 3–5 Cell harvest, nuclei isolation and sample hashing, and Preparation of sci-RNA-seq2 libraries; p. 7 Assigning sample labels from hash reads; p. 11 original rendered Fig. S1B and p. 12 S1I; printed ref. 25",
+        "finding": "Native preparation explicitly delegates the indexed oligo-dT and P5/P7 families to ref. 25. Fig. S1B places the RT-side Read 1 handle, UMI, RT barcode and dT. Custom TDE1, Zymo stop, SPRI recovery, initial PCR extension, final pool cleanup and 18/52/10/10 cycle acquisition are all described locally. S1I varies sorting for a distinct assay comparison."
+      }
     },
     {
       "id": "sci_rna3",
@@ -345,10 +352,44 @@
         "locations": "Hash parse, lines 48–56.",
         "finding": "Uses Read 2 bases 1–10 as a candidate hash and filters for AAAA at bases 12–15. This is classification, not a physical library step."
       }
+    },
+    {
+      "id": "cao_two_level_supplement",
+      "role": "supplement",
+      "discovered_from": "science_supp",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5894354/NIHMS956226-supplement-supplement_1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact printed ref. 25 supplementary NIHMS956226 asset, BioStudies verified and scoped to the cited RT and PCR families.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Cao 2017 exact Science Supplementary Materials pp. 37–39, two-level indexing RT, tagmentation and PCR",
+        "finding": "The original prints the RT handle, UMI8, barcode10 and dT30VN order plus complete fixed P5 and P7 flanks. Native sci-Plex differs in custom TDE1, cleanup and native PCR thermal program. Library geometry uses only the cited oligo families."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "beckman_standard_ampure",
+      "role": "vendor",
+      "discovered_from": "science_supp",
+      "locator": "https://www.beckman.com/reagents/genomic/cleanup-and-size-selection/pcr/ampure-xp-protocol",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Beckman AMPure XP standard bead cleanup; no molecular content. Earlier: sci-Plex Supplementary Materials pp. 4–5 explicitly delegate standard AMPure XP handling before index PCR. Current official locus identified; the historical revision and local low-volume elution compatibility need follow-up after the three-original cap. The study supplies the bead volume, elution and destination."
+    },
+    {
+      "id": "lysis_buffer_predecessor_24",
+      "role": "predecessor",
+      "discovered_from": "science_supp",
+      "locator": "https://doi.org/10.1126/science.aab1601",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Available unread (2026-12-20 triage): Cusanovich 2015 is on disk under doi_10.1126+science.aab1601. Path: /husky/henriksson/NGS101_papers/sources/doi_10.1126+science.aab1601/. Earlier: Defining supplement attaches ref. 24 to the named lysis buffer and gives the complete local recipe. Confirm applicability of the cited preparation section beyond the cap. No inherited genome-accessibility chemistry is used for this RNA library."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
@@ -362,14 +403,8 @@
       "finding": "Author hash order forms checked independently. JATS links Science DC1 and sci-RNA-seq3 inheritance; original supplement, predecessor and code are not locally inspectable, so these links remain open."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "Complete sci-Plex library chemistry beyond the published hash oligos is not yet verified",
-      "disposition": "blocked",
-      "evidence": "Author order forms resolve the hash-family bases; inherited transcriptome indexing and Science supplementary methods require source checks."
-    }
-  ],
-  "conclusion": "Author order forms resolve the hash-family bases; inherited transcriptome indexing and Science supplementary methods require source checks.",
+  "missing_claims": [],
+  "conclusion": "The exact Science DC1 and cited Cao two-level original support native ordered family flanks, both independently modeled productive library classes and the full reported 18/10/10/52 sequencing acquisition. The inferred transcript S7 cut and the intact hash carry their distinct S7 arms through the same terminal PCR and physical recovery. Selected index members, exact TDE1 assembly, and two upstream handling references remain open. No absence assertion is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -444,11 +479,38 @@
         "Physical study RT primer and index oligos/contacts, mask and actual cycle totals; defining supplement remains open."
       ],
       "verification": "4 focused checks, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-native-sciplex",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Original sci-Plex Science DC1 pp. 3–5, 7, rendered Fig. S1B and S1I. Exact cited Cao 2017 supplement pp. 37–39. Author IDT plate 1 order row A1.",
+      "scope": "Endogenous mammalian species-mixing pilot. Two-level RT and PCR indexes, intact hash and S7-tagged transcript examples, native shared acquisition. No raw reads sampled.",
+      "findings": "The recovered native and predecessor originals support distinct productive acquisition of the S7 arm, explicit reciprocal PCR contacts and carry-through of P5/P7 on both retained classes. The selected hash identity requires the illustrative N anchor to contribute its final base. Native read lengths and index reads are source-declared.",
+      "deferred": [
+        "Ref. 24 lysis-buffer preparation and historical standard Beckman AMPure XP handling. Exact custom TDE1 strand mixture and deployed RT and PCR index members are not assigned.",
+        "Read sampling remains deferred until the relevant linked procedures are reviewed."
+      ],
+      "oligo_scraper": "Mandatory source-bundle scan identifies the defining hash scaffold and three cited Cao order rows. The original source pages and author plate 1 confirm the literal bases and Figure S1B structure.",
+      "verification": "18 native checks pass. Both represented library endings pass the focused ends audit. The 4 computed sequencing contacts are visible. Open workflow production, PCR assignment, duplex pairing and focused source review pass."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "beckman_standard_ampure=B; lysis_buffer_predecessor_24=C",
+      "documents": 2,
+      "deferred": [
+        "lysis_buffer_predecessor_24: available, unread (/husky/henriksson/NGS101_papers/sources/doi_10.1126+science.aab1601/)"
+      ]
     }
   ],
   "checkpoint_6100_decision_check": {
     "source_scope": "Defining PMC7289078 Results and Fig. 1A–B, human cultured-cell pilot readout.",
     "assessment": "Confirmed fluorescence evidence for nuclear labeling and second-well sorting have different scopes. Retained the source-supported selected second-well input without inventing a cycle, concentration or pass/fail decision from the microscopy.",
-    "open": "Defining supplementary pilot acquisition/finishing details remain open."
+    "open": "Native finishing and sequencing are resolved by the recovered defining supplement. Historical AMPure handling and lysis predecessor remain for a follow-up source pass."
   }
 }

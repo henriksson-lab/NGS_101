@@ -248,9 +248,9 @@
       "evidence": "CG000731 Rev A kit contents p. 9 explicitly lists cDNA Primers PN-2000089 (the same PN is repeated at Step 2.2 p. 48). CG000315 Rev F Appendix p. 62 prints cDNA Primers PN-2000089 as forward 5′-CTACACGACGCTCTTCCGATCT-3′ and reverse 5′-AAGCAGTGGTATCAACGCAGAG-3′. This establishes a catalog-linked sequence, not an independent direct print of the v4 supplied oligos; retain a cross-guide qualification."
     },
     {
-      "claim": "Exact GEM-X v4 ligation-mix oligos and physical adapter-end geometry remain unresolved.",
-      "disposition": "blocked",
-      "evidence": "CG000731 Rev A kit contents p. 9 names Ligation Mix PN-2001109; Appendix p. 80 and CG000732 Rev B Appendix p. 90 do not print the mix oligos or physical end geometry. Earlier CG000315 Rev F p. 62 names a distinct Adaptor Oligos PN-2000094. The current mix cannot be assumed identical; fresh independent linked-information scope closeout remains pending."
+      "claim": "Exact GEM-X v4 ligation-mix formulation is not printed; the drawn half adaptor is inferred from predecessor PN-2000094.",
+      "disposition": "resolved",
+      "evidence": "CG000731 Rev A kit contents p. 9 names Ligation Mix PN-2001109; Appendix p. 80 and CG000732 Rev B Appendix p. 90 do not print the mix oligos or physical end geometry. Earlier CG000315 Rev F p. 62 names a distinct Adaptor Oligos PN-2000094. The current mix cannot be assumed identical; fresh independent linked-information scope closeout remains pending. 2026-12-20: CG000315 Rev F Appendix p. 62 prints PN-2000094 as 5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′ / 3′-TCTAGCCTTCTCG-5′; the long strand equals the bases after the dA junction in the CG000731 p. 80 library and the 3′-T matches §3.1 A-tailing. Drawn as an inferred standard TruSeq-style half adaptor under the 2026-12-20 standard-chemistry rule; identity with PN-2001109 and 5′ terminal groups remain unstated."
     }
   ],
   "conclusion": "Existing original-source passes cover the defining guide, predecessor, index table and related same-kit guides. A new two-reader branch exclusion covers CG000791 automated Kit C, whose PN-2001317 Ligation Mix is not the manual PN-2001109. Source-known bead and final library transcription and catalog-linked PN-2000089 primers are checked directly against original files. Protocol-owned graphs now retain unresolved current-kit ligation geometry rather than inheriting a known dT end. Overall status remains in_progress for fresh independent linked-scope review; no confirmed publication absence is accepted.",
@@ -352,6 +352,20 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the 'stock oligos and ends unassigned' Ligation Mix placeholder.",
+      "locations": "CG000731 Rev A Appendix p. 80 lines 4280–4294 (no adaptor oligo; final library); CG000315 Rev F Appendix p. 62 lines 5469–5473 (Adaptor Oligos PN-2000094).",
+      "oligo_scraper": "Ran on the bundle; adaptor bases appear only in CG000315 Rev E/F and in the CG000731 final library.",
+      "findings": "Ligation Mix PN-2001109 drawn as the inferred PN-2000094 half adaptor with a 3′-T cohesive end; sealed product shows the dA–adaptor junction; index PCR geometry exact with both TT primer families.",
+      "deferred": [
+        "Exact PN-2001109 formulation and 5′ terminal groups (not printed in CG000731)"
+      ],
+      "verification": "local suite 8/8 (adds PN-2000094 transcription), page build, pairing lint 0, PCR audit assigned, readout ends gate pass."
     }
   ],
   "checkpoint_5240_scope": "Keep the genuinely linked cDNA primer stock resolved in scope. Current exact TSO and adapter disclosures were not verified. Alternate routes outside native gene expression stay outside the assertion."

@@ -29,9 +29,80 @@
       "relevance": "relevant",
       "source_version": "Tin et al. 2014, PLoS ONE published article.",
       "inspection_scope": "Figure 1, Addition of guanosine 5′-triphosphates, and Genomic shotgun library preparation/Second strand synthesis. Establishes riboguanosine chemistry and 15 µM P2 in the predecessor’s own route."
+    },
+    {
+      "id": "peterson_2012_ddrad",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1371/journal.pone.0037135",
+      "source_version": "Peterson et al. 2012 PLoS ONE 7:e37135 (PMC3365034)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected. hyRAD Methods: 'The probe precursors were prepared using a double-digestion RAD protocol [8, 23], with further modifications.'",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "mastretta_yanes_2015_rad",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1111/1755-0998.12291",
+      "source_version": "Mastretta-Yanes et al. 2015 Mol Ecol Resour 15:28-41",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected; cited with [8] for the probe-precursor ddRAD protocol.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "meyer_kircher_2010",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/pdb.prot5448",
+      "source_version": "Meyer & Kircher 2010 Cold Spring Harb Protoc pdb.prot5448",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected; hyRAD shotgun libraries incorporate its adapter design.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "mason_2011_capture",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gr.120196.111",
+      "source_version": "Mason et al. 2011 Genome Res 21:1695-1704 (PMC3202286)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected; hyRAD capture and enrichment 'are based on previously published protocols [13, 25]'.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "openwetware_hyb_seq_prep_553025",
+      "role": "predecessor",
+      "locator": "http://openwetware.org/index.php?title=Hyb_Seq_Prep&oldid=553025",
+      "source_version": "OpenWetWare 'Hyb Seq Prep', revision oldid=553025 (2015)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected; cited with [13] for the capture and enrichment steps.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "w3_16_source_reader",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Hold 'scope' (other RAD and capture procedural predecessors) and 'source_literals'",
+      "locations": "Published hyRAD Methods (PMC4801390 XML), probe-precursor, shotgun-library and capture paragraphs; reference list entries 8, 13, 23, 24, 25",
+      "findings": "The Methods delegate the probe precursor to refs 8 and 23, the shotgun adapter design to ref 24 and the capture/enrichment to refs 13 and 25, all 'with modifications'. Only the Tin 2014 shotgun predecessor (ref 15) has been read. The five delegated originals are recorded as unread; both holds stay open and the protocol stays disabled.",
+      "deferred": [
+        "Peterson 2012 10.1371/journal.pone.0037135",
+        "Mastretta-Yanes 2015 10.1111/1755-0998.12291",
+        "Meyer & Kircher 2010 10.1101/pdb.prot5448",
+        "Mason 2011 10.1101/gr.120196.111",
+        "OpenWetWare Hyb Seq Prep oldid=553025"
+      ]
+    },
     {
       "round": "2026-10-30-ngs-expansion-39",
       "reviewer": "dna_owner_round39",
@@ -71,7 +142,7 @@
     "notes": "PublishedcitedRAD/degradedDNApredecessors/vendorBioNick instructions ordinaryunread; no inheritedrecipe.; Actualupdatedprotocol https://github.com/chiasto/hyRAD is explicitlyupdated, currentversionunread/notassumed2016equivalent.; ExacttailGTPsugar/P2concentrationinterpretation/ILLPCR1occupiedlanding andwholeheterogeneousproductsunassembled, notacceptedabsence."
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositiveboundedprivatepartial, notcompletechemistry/source/absenceaudit.",
+  "conclusion": "Five delegated procedural predecessors (refs 8, 13, 23, 24, 25) remain unread; holds source_literals and scope stay open. Placeholder outputs and the candidate-read ends gate also remain.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round39",
     "date": "2026-10-30",

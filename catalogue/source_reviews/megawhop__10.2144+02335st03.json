@@ -18,7 +18,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Original BioTechniques November 2002 article on publisher PDF viewer.",
-      "inspection_scope": "Printed pp. 1033\u20131034: PCR, Figure 1 and Non-Mutagenic PCR Library of GFP. Original prints flanking primers and names both reporter inputs. Exact empirical plasmid and recovered construct maps are unresolved."
+      "inspection_scope": "Printed pp. 1033–1034: PCR, Figure 1 and Non-Mutagenic PCR Library of GFP. Original prints flanking primers and names both reporter inputs. Exact empirical plasmid and recovered construct maps are unresolved."
     },
     {
       "id": "ptd_tac_predecessor",
@@ -35,7 +35,7 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Construction of the gfp expression plasmids and Results, Figure 1. Supports the GFP+ allele lineage and its relation to the GFPuv coding template. The illustrated expression vectors differ from MEGAWHOP pTGFP+; their surrounding sequence is outside the inherited component.",
-      "source_version": "Published Eur. J. Biochem. 267:1565\u20131570, March 2000, publisher HTML."
+      "source_version": "Published Eur. J. Biochem. 267:1565–1570, March 2000, publisher HTML."
     },
     {
       "id": "gfpuv_coding_predecessor",
@@ -87,6 +87,18 @@
       ],
       "verification": "Static checks confirm disabled catalogue status, construct output type and no sequencing terminal. Research-note expansion and source-review schema validation pass. The round did not rebuild or execute construction.",
       "oligo_scraper": "Only Results and fluorescence and sequence-check outcomes inspected. No new procedural methods or oligo evidence inspected."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "finding": "Hold reporter_map not discharged. get_sources 2026-12-20: the defining article (https://doi.org/10.2144/02335st03; https://www.tandfonline.com/doi/pdf/10.2144/02335st03) returned HTTP 403 and no open full text; it is not on disk, so it could not be re-read for this pass. The cited pTD-tac predecessor (reference 6, PMID 8953733, PMC168288) is open in PMC but unread; the GFPuv coding predecessor (https://doi.org/10.1038/nbt0396-315) is unread. The graph also lacks a constructed-DNA terminal. This is plasmid-construction chemistry, not standard vendor chemistry, so the 2026-12-20 rule does not apply.",
+      "open": "Needed: defining article PDF (doi:10.2144/02335st03, browser download), PMC168288 (pmccloud row), and maps for pTGFP+ and its non-fluorescent derivative; then a constructed-DNA endpoint.",
+      "scope": "2026-12-20-disabled-wave3",
+      "locations": "see findings",
+      "findings": "Hold reporter_map not discharged. get_sources 2026-12-20: the defining article (https://doi.org/10.2144/02335st03; https://www.tandfonline.com/doi/pdf/10.2144/02335st03) returned HTTP 403 and no open full text; it is not on disk, so it could not be re-read for this pass. The cited pTD-tac predecessor (reference 6, PMID 8953733, PMC168288) is open in PMC but unread; the GFPuv coding predecessor (https://doi.org/10.1038/nbt0396-315) is unread. The graph also lacks a constructed-DNA terminal. This is plasmid-construction chemistry, not standard vendor chemistry, so the 2026-12-20 rule does not apply.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "missing_claims": [],

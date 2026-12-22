@@ -213,6 +213,18 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 10/10 pass; page builds; pairing 0 problems; chemistry 0 established/1 conditional/6 unresolved/0 contradictory; source guard 2 exact checked (FWD, REV), 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: replace visible 'unassigned/not printed' wording for the index-PCR primers with the standard-chemistry basis; move reaction conditions out of visible labels.",
+      "locations": "Illumina 15044223 B guide Index PCR (text 388-524) and Dual Indexing Principle (1238-1294); lib/nextera.py (Illumina Adapter Sequences 1000000002694 v22 Nextera XT N7xx/S5xx structure)",
+      "findings": "No sequence change. Under the 2026-12-20 standard-vendor-chemistry rule, the complete N7xx/S5xx index-PCR primers are the standard Nextera XT strands (P7/P5 - index - S7/S5) from Illumina Adapter Sequences, marked inferred for the named FC-131-1001/-1002 kit; the guide prints the index values only. Visible labels rewritten accordingly; reaction volumes, primer concentrations, bead ratios and thermal programs moved into CONDITION inputs (pcr1/cleanup1/pcr2/cleanup2_conditions). The guide selects no sample index pair, so the index segments remain family placeholders (N701-N712/S501-S508).",
+      "documents": 2,
+      "deferred": [
+        "Klindworth supp_gks808 Tables archives and SILVA primer-evaluation archive (unchanged from 2026-10-17)"
+      ]
     }
   ]
 }

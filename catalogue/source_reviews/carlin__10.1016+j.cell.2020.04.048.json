@@ -123,6 +123,18 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The graph retains two findings and the readout-only page lacks a qualifying visible reaction. Research-note expansion passes.",
       "oligo_scraper": "109 candidates in two cache files. Reviewed sample and analytical acquisition sections only; no new oligo assignment."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check unavailable sources for wave 4: Cell version of record and published Table S1; GESTALT predecessor (Science 2016).",
+      "locations": "NCBI idconv, Europe PMC search, PMC Cloud listing, one direct publisher request per host (no retries; no rate-limit markers touched).",
+      "findings": "idconv: PMC7529102 is the accepted manuscript only (not a substitute for the version of record). PMC Cloud bucket PMC7529102.1 holds only json/txt/xml, no supplements. cell.com showPdf returned HTTP 403 on 2026-12-21. GESTALT 10.1126/science.aaf7907 is PMC4967023 (accepted manuscript). Hold actual_source_table stays; graph also reports that its sequencing output is not typed as a library (to fix once the sources are read).",
+      "deferred": [
+        "Needed originals listed for user download in w4_needs_w4_02.txt."
+      ]
     }
   ],
   "linked_information": {

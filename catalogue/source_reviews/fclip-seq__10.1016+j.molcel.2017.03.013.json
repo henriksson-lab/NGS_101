@@ -5,13 +5,20 @@
     {
       "id": "published_main",
       "role": "defining",
-      "locator": "https://www.cell.com/article/S1097276517302034/pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/fclip-seq__10.1016+j.molcel.2017.03.013/PIIS1097276517302034.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actualofficial2017mainPDFstandardextra-sourceattemptHTTP403; definingMethods/chemistrybodyunread. DirectScienceDirect2017pagealso403.",
-      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped. Checkpoint 12500: exact study Mendeley DOI 10.17632/74kw2kwjz6.5 (11 April 2017) describes original autoradiography and directs reproducibility to STAR Methods; it supplies no alternate copy of the procedure. ScienceDirect exposed only the article preview. Checkpoint 12680: the independent IBS Center for RNA Research publication directory identifies the defining Molecular Cell item and provides a publication link, with no alternate Methods file listed there.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "STAR Methods: DROSHA fCLIP-seq crosslinking/IP/RNA purification; library preparation and sequencing; sequence processing and alignment; Figure 1A.",
+      "reason": "Recovered through institutional browser access; supersedes earlier HTTP 403 notes.",
+      "pass_1": {
+        "reviewer": "recovered-sources-round-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "PIIS1097276517302034.pdf.txt lines 1985-2012 and 2034-2042; Table S5 mmc6 rows 1-7.",
+        "finding": "0.1% formaldehyde 10 min, DROSHA IP, urea/Proteinase K elution, phenol; DNaseI, alkaline phosphatase, PNK with phenol after each; 10% urea-PAGE 25-160 nt; 3' adapter by T4 Rnl2tr KQ; PAGE; 5' adapter by T4 Rnl1; SSIII RT with RT primer; Phusion PCR with Table S5 5' and 3' PCR primers; 6% acrylamide gel; HiSeq 2500. Cutadapt -O 5 -g TACAGTCCGACGATC -A TGGAATTCTCGGGTGCCAAGG, PEAR -n 50, duplicates collapsed on 5' and 3' 4-nt random sequences. Matches GSM2459873 and Table S5; no new oligo. No read cycles, loaded primers or index-to-sample assignment."
+      },
+      "pass_2": null,
+      "original": "https://www.cell.com/article/S1097276517302034/pdf",
+      "source_version": "Molecular Cell 66, 258-269, 20 April 2017, version of record; user browser download 2026-12-20"
     },
     {
       "id": "geo_sample",
@@ -81,6 +88,20 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-20-recovered-sources",
+      "reviewer": "recovered_sources_first_pass",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Recovered version-of-record article plus Table S5 and GSM2459873 SOFT.",
+      "locations": "PIIS1097276517302034.pdf.txt lines 1985-2012, 2034-2042; mmc6 Table S5 rows 1-7.",
+      "findings": "Methods confirm the modelled order of steps. New: the 4-nt random windows of both adapters are used to collapse PCR duplicates (now typed UMI features in the model); trimming strings equal the GEO record. Read cycles, loaded primers and index assignment remain unstated. The later Methods 152 paper (ymeth.2018.06.004) is still unread.",
+      "deferred": [
+        "Methods 152 pp. 3-11 (unavailable); independent second pass on the defining Methods; actual index in HEK293T library; read cycle mask."
+      ],
+      "oligo_scraper": "scrape_primers over the source dir: Table S5 rows 3-7 only; all match the model.",
+      "verification": "9 native checks, protocol audit 0 findings."
+    },
     {
       "round": "15280",
       "reviewer": "checkpoint_15280_rna_reader",
@@ -317,6 +338,17 @@
       ],
       "verification": "9 native checks, private build, 5 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Page publication marker and documented-page checks; no new source reading",
+      "locations": "Existing graph source item defining_methods (STAR Methods and Table S5, covered as modelled)",
+      "findings": "The graph was already publishable. render_page now calls require_publishable, carries data-protocol-complete and data-check-reaction-output-sequence, and places the readout after the workflow in the sequencing-run section.",
+      "deferred": [],
+      "verification": "protocol.py test 9/9; protocol.py audit clean; ends gate passes; presentation flow audit 0 rows; lint_pairing 0; audit_pcr_primers assigned 1; selftest_source_oligos 5 checked 0 failed."
     }
   ],
   "linked_information": {

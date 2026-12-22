@@ -71,9 +71,9 @@
       "id": "selby2012",
       "role": "predecessor",
       "locator": "https://doi.org/10.1021/bi201536w",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "The discoverable subsection characterizes Drosophila photolyases. It does not settle the identity or preparation of the catalyst described with E. coli in XR-seq. PMC returned a browser challenge, and publisher and Europe PMC routes did not open.",
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/xr-seq__10.1101+gad.261271.115/PMC3302575_PMC3302575.xml; Selby and Sancar 2012 author manuscript JATS (PMC3302575) fetched 2026-12-20 via pmccloud; read for photolyase identity/preparation. Earlier: The discoverable subsection characterizes Drosophila photolyases. It does not settle the identity or preparation of the catalyst described with E. coli in XR-seq. PMC returned a browser challenge, and publisher and Europe PMC routes did not open.",
       "source_version": "Biochemistry 2012 DOI and PMC3302575 association verified.",
       "inspection_scope": "PubMed identity and the discoverable Results subsection Analysis of Drosophila Photolyase/CRY Family Chromophores, compared to the defining XR-seq Methods line 184. Relevant full Materials and Methods still inaccessible."
     }
@@ -171,6 +171,30 @@
       "findings": "Confirmed separate splinted 5′ and 3′ contacts and sealed strand already present in native readout. Source-modified adapter ends remain separate from unknown genomic sites. Native excision oligomer sequence and heterogeneous end occupancy remain unassigned.",
       "deferred": [
         "Native excision oligomer sequence and heterogeneous end occupancy remain unassigned."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b00_agent",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "RPIn index member and loaded sequencing primers",
+      "locations": "Published Methods, library preparation and sequencing paragraphs; Table 5 oligos (re-read via model transcription)",
+      "findings": "RP1, RPIn and both adapters are printed and already drawn; the RPIn index member per library, index-read cycles and loaded sequencing primers are not reported. Visible text now states these omissions instead of 'unassigned'.",
+      "deferred": [
+        "GEO GSE67941 sample records not checked for per-library index members."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "selby2012=C",
+      "documents": 0,
+      "deferred": [
+        "selby2012: available, unread"
       ]
     }
   ],

@@ -1,128 +1,183 @@
 {
-  "dir": "capzyme-seq__10.1016+j.molcel.2018.03.014",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "defining",
-      "role": "defining",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Associated NIHMS952835 manuscript, 5′ adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only.",
-      "pass_1": {
-        "reviewer": "bounded-precursor-source-check-5580",
-        "date": "2026-12-06",
-        "locations": "Associated PMC5935523 Methods, endogenous small-RNA result, cDNA amplification and High-throughput sequencing",
-        "finding": "The endogenous cellular analysis is distinct from the promoter-library experiment. The paper names custom s1115 and NextSeq at study scope, with no sample-matched run allocation in the inspected methods."
-      }
-    },
-    {
-      "id": "companion",
-      "role": "detailed_protocol",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384699/",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published 2020 companion Key Resources Table i107 and Figure 3 treatment assignment. Selected adaptor ordering only."
-    },
-    {
-      "id": "original_table_s1_native_scope",
-      "role": "supplement",
-      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-3.xlsx; NIHMS952835-supplement-3.xlsx",
-      "source_version": "Official linked Table S1 workbook for DOI 10.1016/j.molcel.2018.03.014",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "defining",
-      "pass_1": {
-        "reviewer": "checkpoint-15920-first-reading",
-        "date": "2026-12-10",
-        "locations": "Sheet1 rows 3–10 and original B3 rich-text index",
-        "finding": "Verified i107, s128A, RP1, RPI1 and s1115 for downstream analytical library preparation. RPI1 CGTGAT is bold as printed."
-      },
-      "pass_2": null,
-      "reason": "The preserved official BioStudies mirror returns the exact previously inaccessible original Table S1 workbook."
-    },
-    {
-      "id": "srx3503642",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3503642&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "defining",
-      "inspection_scope": "Endogenous E. coli small RNA replicate 1, SRR6410526, NextSeq 550 single-end; one populated field mean 79.74 SD 0.48, second field empty."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Exact original Table S1 read in the EBI archive. Published final Methods, historical kit instructions and native occupancy remain open."
+ "dir": "capzyme-seq__10.1016+j.molcel.2018.03.014",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "defining",
+   "role": "defining",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Associated NIHMS952835 manuscript, 5′ adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only.",
+   "pass_1": {
+    "reviewer": "bounded-precursor-source-check-5580",
+    "date": "2026-12-06",
+    "locations": "Associated PMC5935523 Methods, endogenous small-RNA result, cDNA amplification and High-throughput sequencing",
+    "finding": "The endogenous cellular analysis is distinct from the promoter-library experiment. The paper names custom s1115 and NextSeq at study scope, with no sample-matched run allocation in the inspected methods."
+   }
   },
-  "missing_claims": [],
-  "bounded_checks": [
-    {
-      "round": "post-3120",
-      "reviewer": "checkpoint_3120_source_reader",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Selected in vitro i107 joining reaction and conditional s1115 contact at the amplified read start.",
-      "locations": "Associated study PMC5935523 JATS lines 239–261 and 282–286, and published STAR Protocols 100002 PDF Key Resources p. 6 and cDNA amplification pp. 13–14.",
-      "findings": "The original names s1115 and gives the barcode/tag start. Its companion prints RP1 and s1115, allowing a full computed contact across RP1 and copied i107, with treatment barcode read first. Study-specific acquisition can be anchored to the reference, with whole amplicon open.",
-      "deferred": [
-        "Exact published original Table S1 and Methods, occupied s128A and complete amplicon, run cycles and separate index acquisition."
-      ],
-      "oligo_scraper": "Cached defining bundle scraped. The cited companion PDF supplied exact RP1 and s1115 rows.",
-      "verification": "2 checks, explicit full primer landing with correct first barcode, private visible reaction sequence and no completion marker, duplex lint, review validation and diff check."
-    },
-    {
-      "round": "post-5300",
-      "reviewer": "bounded-source-review-5300",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Defining paper Data and Software Availability and natural small-RNA result; exact Table S1 publisher attachment lookup",
-      "findings": "The original names BioProject PRJNA411835 at study scope and describes native cellular small-RNA measurements separately from promoter-library experiments. Exact Table S1 attachment still did not open. This pass records only native measurement provenance.",
-      "deferred": [
-        "Retrieve the original Table S1 and match a native cellular sample before attempting any acquisition assignment."
-      ],
-      "verification": "Source-record check only; selected native experiment lacks a scoped private preview",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "15920",
-      "reviewer": "checkpoint-15920-first-reading",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Selected downstream analytical capture of processed RNA ends; upstream promoter design outside scope",
-      "locations": "Associated PMC5935523 STAR Methods text lines 239–265 and read processing 282–286; original Table S1 NIHMS952835-supplement-3.xlsx Sheet1 rows 3–10, including rich-text bold RPI1 index bases",
-      "findings": "Original Table S1 resolves the exact orders of i107, s128A, RP1, RPI1 and s1115. The conditional RP1 copy reaches the published s128A interval and supplies the complementary 21-base RPI1 contact. The retained amplicon gives the s1115-compatible positions 1–4 for treatment, 5–15 for molecule and 16 for transcript start. The separate RPI1 sample-index example is retained without claiming its acquisition. Three open reactions now follow the selected RNA end into the read-bearing DNA.",
-      "deferred": [
-        "Native s128A occupancy, exact Micellula revision and template/primer occupancy, actual study index member and read cycles, selected acquisition and other procedural originals. No public raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/capzyme-seq__10.1016+j.molcel.2018.03.014-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
-      "verification": "4 native checks including all five original oligo orders; private build; structured readout ahead of 3 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
-    },
-    {
-      "round": "16340",
-      "reviewer": "round16340_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Distinguish endogenous small-RNA deposit from the existing in vitro reference",
-      "locations": "Associated PMC5935523 Methods, first-strand synthesis in vivo, acquisition and sample serial numbers (lines 253–274), and Data Availability 351. Official PRJNA411835 run table and exact SRX3503642 archive.",
-      "findings": "Named and verified the independent endogenous-small-RNA replicate 1. Its SRR6410526 has one populated single-end NextSeq 550 field averaging 79.74 bases with SD 0.48 and an empty field. The conditional i107 reference retains its own inline treatment, UMI and RNA-start assignment.",
-      "deferred": [
-        "Keep disabled. The endogenous comparison does not supply in vitro acquisition cycles, index assignments, native s128A or PCR contacts, or the historical Micellula revision. No raw reads sampled."
-      ],
-      "verification": "4 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
-      "oligo_scraper": "Mandatory scraper ran; no new native assay oligo or inferred workflow assigned."
-    }
-  ],
-  "downstream_library_endpoint_review": {
-    "locations": "Associated defining manuscript PMC5935523 JATS lines 239–261 and 283–286 (bundle scraped); primary published companion STAR Protocols 100002 printed p. 6 Key Resources and p. 13 cDNA Amplification and Recovery.",
-    "finding": "Added pooled treatment RNA, PAGE recovery, s128A/SuperScript III reverse transcription, RNase H, cDNA PAGE, indexed emulsion PCR and DNA workup, with a specific pooled NextSeq endpoint and source-derived Read 1 roles.",
-    "gate": "The uncovered remaining_library persists because exact defining Table S1, native s128A/PCR contacts, Micellula revision and study index acquisition remain open. Companion generic RT primer is not equated with defining s128A."
+  {
+   "id": "companion",
+   "role": "detailed_protocol",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384699/",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published 2020 companion Key Resources Table i107 and Figure 3 treatment assignment. Selected adaptor ordering only."
   },
-  "checkpoint_3580": {
-    "source": "Published PMC5935523 STAR Methods CapZyme-Seq (downstream sequencing); checked companion protocol Key Resources Table s1115, i107 and RP1.",
-    "finding": "The companion-supported conditional Read 1 footprint is declared directly in the acquisition graph. Original Table S1, native PCR and Micellula version remain open.",
-    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  {
+   "id": "original_table_s1_native_scope",
+   "role": "supplement",
+   "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-3.xlsx; NIHMS952835-supplement-3.xlsx",
+   "source_version": "Official linked Table S1 workbook for DOI 10.1016/j.molcel.2018.03.014",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "defining",
+   "pass_1": {
+    "reviewer": "checkpoint-15920-first-reading",
+    "date": "2026-12-10",
+    "locations": "Sheet1 rows 3–10 and original B3 rich-text index",
+    "finding": "Verified i107, s128A, RP1, RPI1 and s1115 for downstream analytical library preparation. RPI1 CGTGAT is bold as printed."
+   },
+   "pass_2": null,
+   "reason": "The preserved official BioStudies mirror returns the exact previously inaccessible original Table S1 workbook."
   },
-  "checkpoint_5580_scope": "Endogenous cellular small-RNA analytical readout only. The official Table S1 workbook remains unavailable and the existing private preview models another branch. No scoped model or accessions inferred."
+  {
+   "id": "srx3503642",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3503642&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "defining",
+   "inspection_scope": "Endogenous E. coli small RNA replicate 1, SRR6410526, NextSeq 550 single-end; one populated field mean 79.74 SD 0.48, second field empty."
+  },
+  {
+   "id": "nihms952835_supplement_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/capzyme-seq__10.1016+j.molcel.2018.03.014/NIHMS952835-supplement-1.pdf.txt",
+   "original": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-1.pdf",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Figures S1-S6 and legends (promoter-sequence and secondary-structure analyses); no library reagent or oligo.",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "All six figure legends (text lines 1-100).",
+    "finding": "Analytical figures only; Figure S6 is an RNA 5'-structure control related to STAR Methods."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "nihms952835_supplement_2_bench_protocol",
+   "role": "detailed_protocol",
+   "locator": "/husky/henriksson/NGS101_papers/sources/capzyme-seq__10.1016+j.molcel.2018.03.014/NIHMS952835-supplement-2.pdf.txt",
+   "original": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-2.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Sections 1-5: enzymatic treatments, gel isolation, 5' adaptor ligation, first-strand cDNA synthesis, cDNA amplification (ePCR, Micellula isolation).",
+    "finding": "Consistent with STAR Methods: pooled i105-i108 ligations, SuperScript III RT and RNase H, 20-cycle Phusion ePCR with Primer 1/Primer 2, Micellula kit for emulsion DNA isolation. No primer sequences printed."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "mol_cell_version_of_record",
+   "role": "defining",
+   "locator": "https://linkinghub.elsevier.com/retrieve/pii/S109727651830217X",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "reason": "Automated download refused (cell.com HTTP 403) on 2026-12-20; no interactive browser in this session. The accepted author manuscript PMC5935523 and its supplements were used.",
+   "pass_1": null,
+   "pass_2": null
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Exact original Table S1 read in the EBI archive. Published final Methods, historical kit instructions and native occupancy remain open."
+ },
+ "missing_claims": [],
+ "bounded_checks": [
+  {
+   "round": "post-3120",
+   "reviewer": "checkpoint_3120_source_reader",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Selected in vitro i107 joining reaction and conditional s1115 contact at the amplified read start.",
+   "locations": "Associated study PMC5935523 JATS lines 239–261 and 282–286, and published STAR Protocols 100002 PDF Key Resources p. 6 and cDNA amplification pp. 13–14.",
+   "findings": "The original names s1115 and gives the barcode/tag start. Its companion prints RP1 and s1115, allowing a full computed contact across RP1 and copied i107, with treatment barcode read first. Study-specific acquisition can be anchored to the reference, with whole amplicon open.",
+   "deferred": [
+    "Exact published original Table S1 and Methods, occupied s128A and complete amplicon, run cycles and separate index acquisition."
+   ],
+   "oligo_scraper": "Cached defining bundle scraped. The cited companion PDF supplied exact RP1 and s1115 rows.",
+   "verification": "2 checks, explicit full primer landing with correct first barcode, private visible reaction sequence and no completion marker, duplex lint, review validation and diff check."
+  },
+  {
+   "round": "post-5300",
+   "reviewer": "bounded-source-review-5300",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Defining paper Data and Software Availability and natural small-RNA result; exact Table S1 publisher attachment lookup",
+   "findings": "The original names BioProject PRJNA411835 at study scope and describes native cellular small-RNA measurements separately from promoter-library experiments. Exact Table S1 attachment still did not open. This pass records only native measurement provenance.",
+   "deferred": [
+    "Retrieve the original Table S1 and match a native cellular sample before attempting any acquisition assignment."
+   ],
+   "verification": "Source-record check only; selected native experiment lacks a scoped private preview",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "15920",
+   "reviewer": "checkpoint-15920-first-reading",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Selected downstream analytical capture of processed RNA ends; upstream promoter design outside scope",
+   "locations": "Associated PMC5935523 STAR Methods text lines 239–265 and read processing 282–286; original Table S1 NIHMS952835-supplement-3.xlsx Sheet1 rows 3–10, including rich-text bold RPI1 index bases",
+   "findings": "Original Table S1 resolves the exact orders of i107, s128A, RP1, RPI1 and s1115. The conditional RP1 copy reaches the published s128A interval and supplies the complementary 21-base RPI1 contact. The retained amplicon gives the s1115-compatible positions 1–4 for treatment, 5–15 for molecule and 16 for transcript start. The separate RPI1 sample-index example is retained without claiming its acquisition. Three open reactions now follow the selected RNA end into the read-bearing DNA.",
+   "deferred": [
+    "Native s128A occupancy, exact Micellula revision and template/primer occupancy, actual study index member and read cycles, selected acquisition and other procedural originals. No public raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/capzyme-seq__10.1016+j.molcel.2018.03.014-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+   "verification": "4 native checks including all five original oligo orders; private build; structured readout ahead of 3 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+  },
+  {
+   "round": "16340",
+   "reviewer": "round16340_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Distinguish endogenous small-RNA deposit from the existing in vitro reference",
+   "locations": "Associated PMC5935523 Methods, first-strand synthesis in vivo, acquisition and sample serial numbers (lines 253–274), and Data Availability 351. Official PRJNA411835 run table and exact SRX3503642 archive.",
+   "findings": "Named and verified the independent endogenous-small-RNA replicate 1. Its SRR6410526 has one populated single-end NextSeq 550 field averaging 79.74 bases with SD 0.48 and an empty field. The conditional i107 reference retains its own inline treatment, UMI and RNA-start assignment.",
+   "deferred": [
+    "Keep disabled. The endogenous comparison does not supply in vitro acquisition cycles, index assignments, native s128A or PCR contacts, or the historical Micellula revision. No raw reads sampled."
+   ],
+   "verification": "4 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
+   "oligo_scraper": "Mandatory scraper ran; no new native assay oligo or inferred workflow assigned."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of the remaining_library graph hold for the i107 in vitro reference page.",
+   "locations": "NIHMS952835 supplements 1 and 2 from EBI BioStudies; PMC5935523 STAR Methods lines 209 and 257 and key resources line 781 (Micellula, Chimerx 3600-02).",
+   "findings": "Bench protocol confirms the modelled ligation, RT and ePCR route. Micellula only handles the emulsion and DNA purification. s128A/RP1/RPI1 contacts stay labelled inferences; per-sample index open. Hold covered; graph publishable; marker added.",
+   "deferred": [
+    "Native s128A and PCR occupancy, per-sample RPI index, NextSeq cycles; Mol Cell version of record for manual retrieval (HTTP 403 to automated fetch). No reads sampled."
+   ],
+   "verification": "6 native checks, page build, documented-page checks replicated, ends gate, pairing lint 0, PCR primers assigned, source-oligo guard 0 failed, protocol audit 0 graph findings.",
+   "oligo_scraper": "Re-ran on the source directory; the two new supplements contain no oligo hits."
+  }
+ ],
+ "downstream_library_endpoint_review": {
+  "locations": "Associated defining manuscript PMC5935523 JATS lines 239–261 and 283–286 (bundle scraped); primary published companion STAR Protocols 100002 printed p. 6 Key Resources and p. 13 cDNA Amplification and Recovery.",
+  "finding": "Added pooled treatment RNA, PAGE recovery, s128A/SuperScript III reverse transcription, RNase H, cDNA PAGE, indexed emulsion PCR and DNA workup, with a specific pooled NextSeq endpoint and source-derived Read 1 roles.",
+  "gate": "The uncovered remaining_library persists because exact defining Table S1, native s128A/PCR contacts, Micellula revision and study index acquisition remain open. Companion generic RT primer is not equated with defining s128A."
+ },
+ "checkpoint_3580": {
+  "source": "Published PMC5935523 STAR Methods CapZyme-Seq (downstream sequencing); checked companion protocol Key Resources Table s1115, i107 and RP1.",
+  "finding": "The companion-supported conditional Read 1 footprint is declared directly in the acquisition graph. Original Table S1, native PCR and Micellula version remain open.",
+  "scope": "Private selected analytical workflow. No sequencing reads sampled."
+ },
+ "checkpoint_5580_scope": "Endogenous cellular small-RNA analytical readout only. The official Table S1 workbook remains unavailable and the existing private preview models another branch. No scoped model or accessions inferred."
 }

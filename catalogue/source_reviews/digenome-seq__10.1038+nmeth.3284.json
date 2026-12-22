@@ -5,12 +5,18 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "doi:10.1038/nmeth.3284",
-      "availability": "unavailable",
+      "locator": "https://cast.cau.edu.cn/Upload/PDFs/digenome-seq_%20genome-wide%20profiling%20of%20crisPr-cas9%20-20150327.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "digenome-accession-scope",
+        "date": "2026-12-20",
+        "locations": "Figure 3 overview and PDF p. 8 Online Methods, Targeted deep sequencing and Whole-genome and digenome sequencing.",
+        "finding": "The original places SRX743626 under targeted deep sequencing. The following separate WGS paragraph specifies shearing, blunt polishing, adapter ligation and HiSeq X Ten at Macrogen. Its clipping flags give computational motifs."
+      },
       "pass_2": null,
-      "reason": "Defining 2015 Nature Methods article full text not in source bundle; PMC4772022 is a later multiplex Digenome-seq study, not defining article."
+      "reason": "Identical issue, pagination, title, author list and DOI on the publicly served university PDF. The published full text is archived in the source bundle.",
+      "source_version": "2015 Nature Methods version of record pp. 237–243 plus Online Methods, 8 PDF pages, MD5 d7c40a3acaecab6add537de33564e986."
     },
     {
       "id": "defining_supp",
@@ -21,13 +27,13 @@
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Original Springer supplement lines 1\u2013110 and 5877 Table 4 primer heading; scraper run",
+        "locations": "Original Springer supplement lines 1–110 and 5877 Table 4 primer heading; scraper run",
         "finding": "Supplement contains figures and validation primer tables; no authority to infer exact WGS adapter kit from it alone."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original 2015 Springer MOESM426 PDF text opening lines 1\u2013110 and Table 4 heading near 5877; local scraper",
+        "locations": "Original 2015 Springer MOESM426 PDF text opening lines 1–110 and Table 4 heading near 5877; local scraper",
         "finding": "Original supplement contains figures/validation and primer-related table heading; inspected locations do not prove full original WGS adapter identities absent."
       }
     },
@@ -41,7 +47,7 @@
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
         "locations": "Title/DOI opening and Methods line 136; scraper run",
-        "finding": "This is 2016 multiplex successor doi:10.1101/gr.199588.115; Methods names TruSeq DNA library prep for its 400\u2013500 bp WGS library, not proof of original Digenome recipe."
+        "finding": "This is 2016 multiplex successor doi:10.1101/gr.199588.115; Methods names TruSeq DNA library prep for its 400–500 bp WGS library, not proof of original Digenome recipe."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
@@ -70,6 +76,16 @@
         "finding": "This later generic manual is only a possible kit comparison; original 2015 paper has not established this specific variant."
       },
       "discovered_from": "later_multiplex"
+    },
+    {
+      "id": "srx743626_validation_amplicons",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX743626?download=false",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Original experiment XML DESIGN library strategy, selection, layout, SPOT_DECODE and PLATFORM. Cross-checked the official SRP049277 read_run file report https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP049277&result=read_run&fields=run_accession,experiment_accession,library_strategy,library_layout,instrument_model&format=tsv",
+      "finding": "The cited accession describes genomic PCR amplicons, paired-end acquisition and MiSeq. The three ENA run rows in SRP049277 all assign this same validation experiment. They do not represent the WGS library shown here."
     }
   ],
   "linked_information": {
@@ -88,7 +104,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Defining paper unavailable and linked vendor applicability uncertain; all original missing claims blocked.",
+  "conclusion": "The original 2015 article is recovered. Its cited accession resolves the separate MiSeq validation library only. Under the 2026-12-20 standard-vendor-chemistry decision, the production diagram now completes the ligated human WGS library with inferred TruSeq dA tailing and single-index Y adapters, giving P5 and P7 termini. The study kit member, index bases and acquisition remain open.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -98,7 +114,9 @@
       "scope": "Bounded repair of visible human whole-genome sequencing library preparation.",
       "locations": "Defining 2015 published Online Methods, Illumina Isaac clipping documentation, and Illumina TruSeq adapter reference.",
       "findings": "Shows the documented blunt polishing and separate ligation with inferred common TruSeq adapter windows. The clipping motifs by themselves do not establish the installed adapter.",
-      "deferred": ["Exact kit member, indexes, adapter ligation geometry, and PCR primer assignment."],
+      "deferred": [
+        "Exact kit member, indexes, adapter ligation geometry, and PCR primer assignment."
+      ],
       "verification": "Normal page build, graph validation, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -123,10 +141,10 @@
       "reviewer": "chromium_migration",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "Defining2015MOESM426 original identity/contents/figurelegends and SupplementaryNote1 instrument scope;2016companionPMC4772022 Discussion114 and Methods132\u2013136.",
+      "locations": "Defining2015MOESM426 original identity/contents/figurelegends and SupplementaryNote1 instrument scope;2016companionPMC4772022 Discussion114 and Methods132–136.",
       "oligo_scraper": "Mandatory localbundle scraper run; activeoriginal passages verified.",
       "scope": "Capped source-owned moleculargraph migration; no completeprotocol review oracceptedpublicationabsenceclaim.",
-      "findings": "Removed sharedTruSeq/da_tailed and unusedworkflow. Source-limited4step nativegraph explicitlyqualifies2016companion RNase/DNeasy,Covaris400\u2013500,TruSeqfamily and noPCRbeforeWGS; these do not establish2015kitidentity. Unsupportedseparateendrepair/sizeselect/dA/TA-sourcechoices nowoneMAGICfinishingboundary. Independentfragmentclasses separateScene rows. Finaladapter/indexends andacquiredmask unassigned; no6ntsingleindex or canonicaladapters supplied.",
+      "findings": "Removed sharedTruSeq/da_tailed and unusedworkflow. Source-limited4step nativegraph explicitlyqualifies2016companion RNase/DNeasy,Covaris400–500,TruSeqfamily and noPCRbeforeWGS; these do not establish2015kitidentity. Unsupportedseparateendrepair/sizeselect/dA/TA-sourcechoices nowoneMAGICfinishingboundary. Independentfragmentclasses separateScene rows. Finaladapter/indexends andacquiredmask unassigned; no6ntsingleindex or canonicaladapters supplied.",
       "deferred": [
         "Defining2015mainMethods notinspected; historicalkit/endprep/indexformat/member/width andacquiredcycles deferred. Previouslyreadvendor2017/2025docs notusedasstudydefaults;2021method notfollowed."
       ],
@@ -145,6 +163,46 @@
         "Declared native molecular-proof, historical reagent/version and read-acquisition limits remain as recorded in the preceding migration check."
       ],
       "verification": "Code/state/fate/source-flag review completed; parent owns focused runtime verification. Review schema checked."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "digenome-accession-scope",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "2015 version of record p. 8, ENA SRX743626 experiment XML and SRP049277 run report.",
+      "scope": "Analytical human WGS library stages and identity of the cited archive; no reads sampled.",
+      "findings": "Verified that the archive cited by the paper contains three paired MiSeq genomic amplicon runs. No exact WGS accession or physical terminal bases can be inherited from those records. The open workflow now reaches HiSeq submission before the structured payload readout.",
+      "deferred": [
+        "Identify a directly matched 2015 HiSeq X Ten human digenome run or Macrogen study-specific adapter/primer record. Both production termini remain open."
+      ],
+      "verification": "Archive files and manifest identity, source-scope regression, native graph, open render and expected sequencing-end hold checked."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "standard-illumina-inference",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Human WGS library finishing and readout; standard-vendor-chemistry inference under the 2026-12-20 user decision. No reads sampled.",
+      "locations": "2015 version of record p. 8 Online Methods, Whole-genome and digenome sequencing; PMC4772022 Discussion line 114 and Methods line 136; Illumina 1000000002694 v22 TruSeq Single Indexes (universal and index adapter orders); Illumina 1000000039279-00 Adenylate 3′ Ends.",
+      "oligo_scraper": "Not rerun; no new study source. Adapter orders verified in the local Illumina 1000000002694 v22 text.",
+      "findings": "Replaced the unavailable ligation boundary with an inferred TruSeq route: dA tailing of the blunt polished insert and ligation of the TruSeq universal and single-index adapters with source-known dT/dA cohesive geometry. Each ligated strand runs P5 to P7 complement, so the sequencing-ends gate passes without a PCR step, consistent with the 2016 no-PCR statement. TruSeq Read 1, Index 1 and Read 2 sites are computed with acquisition unspecified.",
+      "deferred": [
+        "Study kit member (LT single index versus HT dual index), index bases, any post-ligation PCR or cleanup in the 2015 preparation, and acquired cycles. A matched HiSeq X Ten run or Macrogen work order would resolve them."
+      ],
+      "verification": "Native selftest (3), page build, pairing lint, PCR primer audit, sequencing-ends gate (passes), readout contact audit, source-oligo guard and flow presentation audit (no findings)."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose row: study adapter member and index.",
+      "locations": "nmeth.3284 version of record Online Methods lines 1281-1295; PMC4772022 JATS line 136; ENA SRP049277 run table.",
+      "oligo_scraper": "Not re-run; no oligo tables in these documents.",
+      "findings": "Neither paper names the TruSeq adapter index, width, i5 or read lengths; ENA project holds only MiSeq amplicons. Visible text now states this precisely; inferred TruSeq LT layout kept.",
+      "deferred": [
+        "Nature Protocols 2021 (s41596-020-00453-6) main text unavailable (manual); later protocol, not the 2015 study preparation."
+      ]
     }
   ]
 }

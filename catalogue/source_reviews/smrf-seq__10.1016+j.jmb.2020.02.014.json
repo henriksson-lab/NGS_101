@@ -155,6 +155,24 @@
         "published_table_s2_fus"
       ],
       "inspection_scope": "The exact UCSC sequence contains both Table S2 FUS ends and the selected chr16:31,201,413–31,201,419 window. The locus strand and footprint illustration are assigned separately."
+    },
+    {
+      "id": "published_jmb_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.jmb.2020.02.014",
+      "source_version": "Malig et al., J Mol Biol 432 (2020), version of record",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Not on disk. The PMC copy is the author manuscript, which does not substitute for the paywalled version of record (user decision 2026-12-20). Automated Elsevier routes are blocked or challenge-prone; requires a user/institutional download. Listed in the wave-4 download list."
+    },
+    {
+      "id": "published_jmb_supplements",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0022283620301649-mmc1.pdf (mmc1-mmc12)",
+      "source_version": "Published JMB supplementary files 1-12 (mmc13 = Table S2 is on disk and read)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published counterparts of the gated NIHMS1568681 supplements 1-12 are not on disk; only mmc13 was fetched. Requires user download."
     }
   ],
   "linked_information": {
@@ -282,6 +300,19 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-smrf-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "17 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of unavailable sources",
+      "locations": "MANIFEST.tsv (13 NIHMS manual rows, mmc13 only Elsevier file); PMC Cloud PMC7669280 already fetched (XML only)",
+      "findings": "NIHMS supplements remain PMC-gated; their published counterparts and the JMB version of record are needed and not on disk. pending_vendor (PacBio template prep, Zymo bisulfite kits) would be standard vendor chemistry under the 2026-12-20 rule, but the protocol stays disabled for the missing published sources.",
+      "deferred": [
+        "https://doi.org/10.1016/j.jmb.2020.02.014",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S0022283620301649-mmc1.pdf ... mmc12"
+      ]
     }
   ],
   "unlinked_page_adjudication": {

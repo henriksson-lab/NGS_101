@@ -57,6 +57,25 @@
       "relevance": "relevant",
       "source_version": "Publisher-typeset Advance Online Publication, DOI 10.1038/nm.3519",
       "inspection_scope": "Browser-indexed PDF Online Methods, 1438–1446, 1499–1529 and 1556–1557. Compared plasma library construction, capture, pooled recovery and acquisition against associated manuscript. Automated download and rendered screenshot unavailable."
+    },
+    {
+      "id": "sra_srp040228_c1_plasma",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR1197524",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SRA SRP040228 / SRX497505 '100% cfDNA from healthy subject C1', PRJNA241385, released 2014-04-06",
+      "inspection_scope": "Experiment design text (matches published Methods) and first 200,000 read pairs of SRR1197524 (HiSeq 2000, 2x101, no index read). Read subset kept at $CHEM_DATA/read_checks/capp-seq__10.1038+nm.3519/ with MANIFEST.tsv.",
+      "role_detail": "public_reads"
+    },
+    {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/nm.3519.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Newman et al., Nature Medicine 20:548–554 (2014), version of record incl. Online Methods; institutional publisher access 2026-12-20 (md5 044a39672aceefceab636bab97d9a8fd)",
+      "inspection_scope": "Online Methods: cell-free DNA purification, NGS library construction, library design, hybrid selection and NGS (nm.3519.pdf.txt 1911–1962); data deposit SRP040228 (1765, 1962). Compared with PMC4016134 AM Methods 132–146: same reagents, amounts, cycle ranges and acquisition; VoR adds the deposit accession. Now the model authority; AM kept as consistency note."
     }
   ],
   "bounded_checks": [
@@ -117,6 +136,20 @@
       ],
       "verification": "8 native checks, private build and updated note render, 8 open reactions after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and exact relevant primary evidence compared."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-discharge",
+      "reviewer": "hold-discharge-capp",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge of the 'pending' graph hold (historical kit, backbone orders, native contacts, index acquisition, matched plasma run).",
+      "locations": "Version-of-record Online Methods (nm.3519.pdf.txt 1911–1962); published SI (MOESM16) A3 1707–1735 and A4 1739–1745; SRA SRX497505 design description; SRR1197524 read subset. PMC4016134 AM Methods 136–146 used as consistency check only.",
+      "findings": "Version-of-record sources name indexed Illumina TruSeq adapters and Illumina backbone oligonucleotides only; no study-modified adapter chemistry. Under the 2026-12-20 standard-chemistry rule the model now draws the TruSeq single-index Y-adapter, its forked ligation product, the 22-nt P5/P7 backbone primers on both PCRs and the TruSeq Read 1/Read 2 sites as inferred. Bounded read check of matched plasma run SRR1197524: 158 Read 1 reads contain the first 20 bases of AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC; 17 of 19 full read-throughs with six following bases read ACTTGA, followed by ATCTCGTATGCCGTCTTCTGCTTG (P7 interval). Read 2 read-throughs continue AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT then AGATCTCGGTGGTCGCCGTATCATT (P5-side universal adapter). The observed motif supports the single-index TruSeq structure and the sequenced intervals; it does not assign other libraries' indices. Hold covered as 'excluded' with the remaining study values (first-cycle contacts on the fork, per-library index, index-read program) shown as explicit page limits.",
+      "deferred": [
+        "Per-library index identities beyond the C1 run, the index-read program and first-cycle precapture contacts remain unassigned study values."
+      ],
+      "verification": "require_publishable passes; protocol.py test 9/9 (incl. VoR text fixtures); protocol.py audit 0 graph/0 pairing findings; audit_pcr_primers 5 assigned; ends gate passes; lint_pairing 0; source-oligo guard 0 failed; presentation score 0, 0 split flows.",
+      "oligo_scraper": "Ran scrape_primers.py on the source bundle: 20 hits in 2 files, all diagnostic breakpoint/qPCR primers (SI A3/B); no library oligo sequences in the sources."
     }
   ],
   "linked_information": {
@@ -126,9 +159,9 @@
   "missing_claims": [],
   "pending_sources": [
     "Issue-version reconciliation beyond the selected published advance-online Methods checked.",
-    "Full historical kit/adapter/probe/end/read geometry and sample assignments",
     "Other originals/sections explicitly outside this capped pass",
-    "Exact4–6postcapturePCRcount is caller-selected documented range,not sample assignment;default4referencebranch explicitly scoped."
+    "Exact4–6postcapturePCRcount is caller-selected documented range,not sample assignment;default4referencebranch explicitly scoped.",
+    "Per-library index identities (beyond C1 ACTTGA), index-read program and first-cycle precapture contacts: unassigned study values, shown as page limits."
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round21",

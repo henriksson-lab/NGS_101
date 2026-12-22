@@ -1,294 +1,550 @@
 {
-  "dir": "ovation-rna-seq-v2__10.1093+nar+gkr547",
-  "status": "blocked",
-  "source_checklist": [
+ "dir": "ovation-rna-seq-v2__10.1093+nar+gkr547",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "paper",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ovation-rna-seq-v2__10.1093+nar+gkr547/nar_gkr547_PMC3185437.xml.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "audit_s_z",
+    "date": "2026-10-16",
+    "locations": "JATS Introduction line 26, Methods cDNA synthesis 54–56, library prep 58–62, references 8/9 at 224–234; bundle scraper",
+    "finding": "Random-hexamer/poly-T chimeric priming, RNase H SPIA and displacement are described; amplified cDNA entered a separately purchased NEB platform-specific bar-coded adapter library kit. Exact kit/oligos not named. The scraper found no source oligo bases."
+   },
+   "pass_2": {
+    "reviewer": "audit_m3_astar",
+    "date": "2026-10-16",
+    "locations": "Original PMC3185437 JATS cDNA synthesis lines 54–56, library preparation lines 58–64, cited predecessor refs 8–9; full source-bundle oligo scraper run before read (0 hits).",
+    "finding": "Independent original read: Ovation path uses random-hexamer/poly-T chimeric first-strand primers, RNA-templated second strand, RNase H-driven SPIA primer extension and displacement. The resulting cDNA is separately blunt-end repaired, dA-tailed for Illumina, ligated to platform-specific bar-coded adapters from unspecified NEB kits, then amplified 15 cycles. No exact SPIA or NEB kit primer/index bases are printed in these sections."
+   },
+   "additional_passes": [
     {
-      "id": "paper",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ovation-rna-seq-v2__10.1093+nar+gkr547/nar_gkr547_PMC3185437.xml.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "audit_s_z",
-        "date": "2026-10-16",
-        "locations": "JATS Introduction line 26, Methods cDNA synthesis 54–56, library prep 58–62, references 8/9 at 224–234; bundle scraper",
-        "finding": "Random-hexamer/poly-T chimeric priming, RNase H SPIA and displacement are described; amplified cDNA entered a separately purchased NEB platform-specific bar-coded adapter library kit. Exact kit/oligos not named. The scraper found no source oligo bases."
-      },
-      "pass_2": {
-        "reviewer": "audit_m3_astar",
-        "date": "2026-10-16",
-        "locations": "Original PMC3185437 JATS cDNA synthesis lines 54–56, library preparation lines 58–64, cited predecessor refs 8–9; full source-bundle oligo scraper run before read (0 hits).",
-        "finding": "Independent original read: Ovation path uses random-hexamer/poly-T chimeric first-strand primers, RNA-templated second strand, RNase H-driven SPIA primer extension and displacement. The resulting cDNA is separately blunt-end repaired, dA-tailed for Illumina, ligated to platform-specific bar-coded adapters from unspecified NEB kits, then amplified 15 cycles. No exact SPIA or NEB kit primer/index bases are printed in these sections."
-      },
-      "additional_passes": [
-        {
-          "reviewer": "bounded-precursor-source-check-5340",
-          "date": "2026-12-06",
-          "locations": "Published PMC3185437, cDNA synthesis and Library preparation for cDNA, lines 52–62",
-          "finding": "The historical paper names the Ovation family without a revision. Double-stranded amplified cDNA goes into a separate source-selected DNA library preparation. The study distinguishes three physical shearing inputs."
-        }
-      ]
-    },
-    {
-      "id": "paper_pdf",
-      "role": "other",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ovation-rna-seq-v2__10.1093+nar+gkr547/nar_gkr547_PMC3185437.pdf.txt",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "reason": "Same article as paper JATS, not an independent protocol version.",
-      "pass_1": {
-        "reviewer": "audit_s_z",
-        "date": "2026-10-16",
-        "locations": "PDF duplicate of defining JATS, methods/library headings and sequence search",
-        "finding": "No separate source-version sequence table in available publisher PDF; JATS has clearer line locators."
-      },
-      "pass_2": {
-        "reviewer": "audit_m3_astar",
-        "date": "2026-10-16",
-        "locations": "Original PMC3185437 article PDF extracted text lines 217–235 (cDNA/SPIA) and 236–267 (cDNA library preparation), compared to JATS lines 56 and 60 after source-bundle scraper.",
-        "finding": "This is the same Tariq et al. article as the JATS, not an independent method. It confirms the chemistry order and unspecified NEB adapter source; no separate oligo table or kit member appears in those sections."
-      }
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3185437.1/supp_gkr547_Sup_Mat_Transcriptome_analysis_R2_SPI_clean.docx",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Exact PMC Cloud response is a legacy OLE2 Word document despite the served .docx suffix. Manifest-validated copy and text conversion inspected.",
-      "pass_1": {
-        "reviewer": "bounded-precursor-source-check-5340",
-        "date": "2026-12-06",
-        "locations": "Manifest-matched PMC3185437 supplementary OLE2 document, Supplementary Figure 1 and accompanying figure inventory",
-        "finding": "Original supplement is available and reports comparisons of sequencing/mapping outcomes. The parts inspected do not establish native primer names, exact reagent stock or a new chemical handoff."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "tecan_v2_guide",
-      "role": "vendor",
-      "locator": "https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true&context=bWFzdGVyfHJvb3R8OTU1NzIxfGFwcGxpY2F0aW9uL3BkZnxhRFZsTDJnMFlpODRPREE0TXpVek16WTJNRFEyTDFWelpYSmZSM1ZwWkdWZlgwOTJZWFJwYjI1ZlVrNUJMVk5sY1Y5VGVYTjBaVzFmVmpKZk56RXdNaTV3WkdZfDJhNjBkZWM0Y2JhMGEyOTY4ODMyZDJkMjQzMzE2YTkyOGMxODk4NTI2NGRiMDA0MzhmZTg5ZjIwM2ZmN2FiMTk",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Publisher PDF served with a document context. Positive reference review only.",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-05",
-        "locations": "§§ IV.D–F printed pp. 12–14: ds cDNA purification, SPIA and final purification",
-        "finding": "Dry beads convey cDNA into SPIA mix. Amplified cDNA is transferred after magnetic clearing; no study-specific revision or final cleanup choice is assigned."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5340",
-        "date": "2026-12-06",
-        "locations": "Tecan original Ovation RNA-Seq V2 7102 guide, introduction and Appendix, pp. 5, 21 and 26 of PDF",
-        "finding": "The V2 original describes amplified double-stranded cDNA as an outgoing product for subsequent library construction and offers different post-SPIA purification choices. This provides a family reference without assigning the earlier paper format."
-      },
-      "source_version": "M01206 v9; manufacturer guide, exact 2011 applicability unverified"
-    },
-    {
-      "id": "kurn_spia",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.1373/clinchem.2005.053694",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Exact cited original read for native RNA amplification and output class.",
-      "pass_1": {
-        "reviewer": "checkpoint 5500 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
-        "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "dafforn_spia",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.2144/04375PF01",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Exact cited original read for native RNA amplification and output class.",
-      "pass_1": {
-        "reviewer": "checkpoint 5500 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
-        "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "neb_library",
-      "role": "vendor",
-      "locator": "Unspecified New England Biolabs platform-specific bar-coded library kit named in Tariq et al. Methods line 60",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Paper does not identify exact kit version, adapter/index member or manual; a matching historical guide has not been located.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "quail_illumina_reference",
-      "role": "detailed_protocol",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated Quail et al. protocol article used as a conditional comparator",
-      "pass_1": {
-        "reviewer": "post_1580_reader",
-        "date": "2026-12-04",
-        "locations": "A-tailing and adapter ligation, lines 951–955",
-        "finding": "Supports the conditional adapter reference. Does not identify the kit code or stock used in the Ovation study."
-      },
-      "pass_2": null
+     "reviewer": "bounded-precursor-source-check-5340",
+     "date": "2026-12-06",
+     "locations": "Published PMC3185437, cDNA synthesis and Library preparation for cDNA, lines 52–62",
+     "finding": "The historical paper names the Ovation family without a revision. Double-stranded amplified cDNA goes into a separate source-selected DNA library preparation. The study distinguishes three physical shearing inputs."
     }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "audit_s_z",
-      "date": "2026-10-16",
-      "locations": "Original article JATS Methods and references 8–9; source manifest and scoped Tecan guide route",
-      "finding": "Read original article and enumerated its vendor guide, supplementary DOCX, SPIA predecessors and unspecified NEB downstream kit. Relevant linked sources unavailable, so original-sequence absence cannot be confirmed."
-    },
-    "pass_2": {
-      "reviewer": "audit_m3_astar",
-      "date": "2026-10-16",
-      "locations": "Original JATS lines 56,60 and refs 8–9 followed to checklist; same-article PDF lines 217–267 checked; PMC supplementary DOCX, Tecan V2 guide, Kurn and Dafforn SPIA predecessors, and historical NEB adapter kit remain unavailable in listed source routes.",
-      "finding": "All linked-source leads in checklist considered. The duplicate PDF adds no independent chemistry; unavailable relevant original supplement/vendor/predecessor sources block exact-primer and adapter absence claims."
-    }
+   ]
   },
-  "missing_claims": [
+  {
+   "id": "paper_pdf",
+   "role": "other",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ovation-rna-seq-v2__10.1093+nar+gkr547/nar_gkr547_PMC3185437.pdf.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Same article as paper JATS, not an independent protocol version.",
+   "pass_1": {
+    "reviewer": "audit_s_z",
+    "date": "2026-10-16",
+    "locations": "PDF duplicate of defining JATS, methods/library headings and sequence search",
+    "finding": "No separate source-version sequence table in available publisher PDF; JATS has clearer line locators."
+   },
+   "pass_2": {
+    "reviewer": "audit_m3_astar",
+    "date": "2026-10-16",
+    "locations": "Original PMC3185437 article PDF extracted text lines 217–235 (cDNA/SPIA) and 236–267 (cDNA library preparation), compared to JATS lines 56 and 60 after source-bundle scraper.",
+    "finding": "This is the same Tariq et al. article as the JATS, not an independent method. It confirms the chemistry order and unspecified NEB adapter source; no separate oligo table or kit member appears in those sections."
+   }
+  },
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3185437.1/supp_gkr547_Sup_Mat_Transcriptome_analysis_R2_SPI_clean.docx",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Exact PMC Cloud response is a legacy OLE2 Word document despite the served .docx suffix. Manifest-validated copy and text conversion inspected.",
+   "pass_1": {
+    "reviewer": "bounded-precursor-source-check-5340",
+    "date": "2026-12-06",
+    "locations": "Manifest-matched PMC3185437 supplementary OLE2 document, Supplementary Figure 1 and accompanying figure inventory",
+    "finding": "Original supplement is available and reports comparisons of sequencing/mapping outcomes. The parts inspected do not establish native primer names, exact reagent stock or a new chemical handoff."
+   },
+   "pass_2": {
+    "reviewer": "root",
+    "date": "2026-12-20",
+    "locations": "Original Supplementary Table 4 local lines 137–149 and Table 5 aggregate line. Compare Results Fig. 4A and line 138.",
+    "finding": "The matched shearing comparison splits mouse testis cDNA derived from 50 ng total RNA. The 100-ng amount belongs to the general library-preparation Methods. The three shearing branch rows do not identify the NEB reagent stock or instrument program."
+   }
+  },
+  {
+   "id": "tecan_v2_guide",
+   "role": "vendor",
+   "locator": "https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true&context=bWFzdGVyfHJvb3R8OTU1NzIxfGFwcGxpY2F0aW9uL3BkZnxhRFZsTDJnMFlpODRPREE0TXpVek16WTJNRFEyTDFWelpYSmZSM1ZwWkdWZlgwOTJZWFJwYjI1ZlVrNUJMVk5sY1Y5VGVYTjBaVzFmVmpKZk56RXdNaTV3WkdZfDJhNjBkZWM0Y2JhMGEyOTY4ODMyZDJkMjQzMzE2YTkyOGMxODk4NTI2NGRiMDA0MzhmZTg5ZjIwM2ZmN2FiMTk",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Publisher PDF served with a document context. Positive reference review only.",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-05",
+    "locations": "§§ IV.D–F printed pp. 12–14: ds cDNA purification, SPIA and final purification",
+    "finding": "Dry beads convey cDNA into SPIA mix. Amplified cDNA is transferred after magnetic clearing; no study-specific revision or final cleanup choice is assigned."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5340",
+    "date": "2026-12-06",
+    "locations": "Tecan original Ovation RNA-Seq V2 7102 guide, introduction and Appendix, pp. 5, 21 and 26 of PDF",
+    "finding": "The V2 original describes amplified double-stranded cDNA as an outgoing product for subsequent library construction and offers different post-SPIA purification choices. This provides a family reference without assigning the earlier paper format."
+   },
+   "source_version": "M01206 v9; manufacturer guide, exact 2011 applicability unverified"
+  },
+  {
+   "id": "kurn_spia",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1373/clinchem.2005.053694",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Exact cited original read for native RNA amplification and output class.",
+   "pass_1": {
+    "reviewer": "checkpoint 5500 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+    "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "dafforn_spia",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.2144/04375PF01",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Exact cited original read for native RNA amplification and output class.",
+   "pass_1": {
+    "reviewer": "checkpoint 5500 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+    "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "quail_illumina_reference",
+   "role": "detailed_protocol",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated Quail et al. protocol article used as a conditional comparator",
+   "pass_1": {
+    "reviewer": "post_1580_reader",
+    "date": "2026-12-04",
+    "locations": "A-tailing and adapter ligation, lines 951–955",
+    "finding": "Supports the conditional adapter reference. Does not identify the kit code or stock used in the Ovation study."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "nugen_7100_guide",
+   "role": "vendor",
+   "locator": "https://www.bmlabosis.com/uploads/69e725e1fdb54315a796668ec264efc3.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "M01139 v2, ©2009, 7100-08",
+   "discovered_from": "paper",
+   "reason": "Contemporaneous original for the commercial product named in the defining article; study kit SKU and lot remain open.",
+   "pass_1": {
+    "reviewer": "curation",
+    "date": "2026-12-20",
+    "locations": "Cover, § I.B and Fig. 1, §§ IV.F–K, Appendix and back-cover revision",
+    "finding": "Manual shows chimeric first-strand priming, RNA-derived second-strand initiation, antisense SPIA daughters, RNAClean/SPIA bead handoff, magnetic recovery, random-primer hybridization and complementary second-strand extension. § IV.K leaves alternative final purification methods. Manifest MD5 b027eb5033be74752a675a9c7e102caf."
+   },
+   "pass_2": null,
+   "additional_passes": [
     {
-      "claim": "Chimeric SPIA primer bases and exact NEB adapter/index oligos are absent from accessible sources",
-      "disposition": "blocked",
-      "evidence": "Relevant source files and independent second pass remain outstanding."
+     "reviewer": "curation",
+     "date": "2026-12-20",
+     "locations": "§ IV.K printed p. 20 and Appendix F p. 31",
+     "finding": "The original guide places final amplified-cDNA purification before library construction. Appendix F names compatible RS-100-0801 day-two reagents and PE-102-1003 paired-end oligos. The named compatible options do not assign Tariq’s NEB reagent set or barcoded adapter stock."
     }
-  ],
-  "conclusion": "The defining study and the available V2 guide support the source-qualified physical graph. The exact study-era Ovation revision, final cleanup choice and NEB adapter/primer stocks remain unresolved. No exact-oligo absence claim is accepted.",
-  "bounded_checks": [
-    {
-      "round": "2026-12-03-publication-gate",
-      "reviewer": "curation",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Bounded repair of visible first-strand priming for the mouse RNA route.",
-      "locations": "Defining Tariq Methods, Ovation RNA-Seq V2 manual M01206 Appendix VI.A, and cited Kurn 2005 primary method.",
-      "findings": "Shows the regional poly(dT) pairing interval on the poly(A) RNA branch and clarifies the role of the second-strand enzyme. Exact primer and tract lengths remain unassigned.",
-      "deferred": [
-        "Historical kit revision, ordered primers, library adapters, PCR and read geometry."
-      ],
-      "verification": "Normal page build, local self-check, pairing lint, and visible-sequence gate passed."
-    },
-    {
-      "round": "2026-10-17-breadth-first-14",
-      "reviewer": "root",
-      "date": "2026-10-17",
-      "documents": 2,
-      "locations": "Published NAR PMC3185437 JATS Introduction line26 (Ovation summary), Methods cDNA synthesis line56, Library preparation line60, Sequencing line64, Results line108 (2x50 PE), refs8-9 lines228-234; Supplementary Material (Europe PMC zip member supp_gkr547_Sup_Mat_Transcriptome_analysis_R2_SPI_clean.docx, legacy Word .doc read via catdoc) SuppFigs1-6/Tables1-5 (mapping statistics only)",
-      "oligo_scraper": "Bundle scraper run on article JATS/PDF text and on the extracted supplement text: 0 sequence hits.",
-      "findings": "Removed unsupported chimeric DNA/RNA second-strand primer; second strand now heat partial RNA degradation plus unnamed DNA polymerase (Intro line26). Added RNAClean XP purification with waste, random-hexamer linear second-strand amplification after SPIA, Covaris S1 settings, 2.5% agarose 250-350 bp selection, end repair, dA-tailing, bar-coded NEB adapter ligation (unavailable geometry), automated purification, manual gel purification and 15-cycle PCR (unavailable primer geometry). First-strand primer relabelled random hexamers plus poly-T chimeric primer. Unpublished 8-nt index length removed; index read kept without length. Graph-owned discrepancy: Intro line26 heat/DNA polymerase vs Methods line56 'fragmentation of the mRNA template strand using RNA-dependant DNA polymerase'; model follows Intro. Highlight records undrawn unsheared/mixed branches and optional DNase treatment. Supplement contains no chemistry.",
-      "deferred": [
-        "NuGEN/Tecan Ovation RNA-Seq System V2 user guide M01206 (Tecan URL HTTP 400)",
-        "Kurn et al. 2005 Clin Chem SPIA predecessor (ref. 8, doi:10.1373/clinchem.2005.053694)",
-        "Dafforn et al. 2004 Biotechniques (ref. 9, doi:10.2144/04375PF01)",
-        "Unnamed NEB bar-coded adapter kit: adapter/index/PCR primer oligos, barcode position and index length",
-        "Order of manual gel purification relative to 15-cycle PCR",
-        "Unsheared/mixed library branches and SOLiD single-read branch not drawn"
-      ],
-      "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
-      "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/14 unresolved/0 contradictory; source guard 0 exact checked, 0 failed (all oligo inputs inferred, no printed bases); Markdown built/checked; review schema checked"
-    },
-    {
-      "round": "2026-10-18-batch03-native-graph-migration",
-      "reviewer": "root",
-      "date": "2026-10-18",
-      "scope": "Bounded native architecture/source correction; not a complete chemistry review or accepted absence claim.",
-      "verification": "Parent verified affected suite, page, scoped chemistry (0 contradictions), source guard (0 exact checked/0 failed; inferred/role inputs, not exact chemistry proof), review schema and page pairing (0 problems).",
-      "documents": 1,
-      "locations": "Published PMC3185437 JATS Introduction26, Methods56/60/64, Results108. Mandatory bundle scraper: zero hits (not absence).",
-      "findings": "Native local graph; separate RNA/cDNA/displaced-copy populations; RNA-hydrolysis products unresolved; random-hexamer duplex, Covaris/agarose/endrepair/true opposed dA, native ligation/cleanup/gel actual PCR precursor. Removed canonical shell/index acquisition assumption; positive paired2×50 retained, barcode feature unknown encoding/position. Published second-strand discrepancy retained; chosen manual gel/PCR order explicitly unresolved. Independent implementation review corrected role-width overhang geometry and primer-derived RNA strand lineage.",
-      "deferred": [
-        "V2 guide M01206; Kurn2005 and Dafforn2004",
-        "Historical NEB kit adapter/primer/index architecture and acquisition",
-        "Manual gel/PCR experimental relative order; unsheared/mixed/SOLiD branches"
-      ]
-    },
-    {
-      "round": "2026-10-18-batch03-independent-implementation-review",
-      "reviewer": "migration_peer",
-      "date": "2026-10-18",
-      "documents": 0,
-      "locations": "Current declarations and quoted source scopes; no additional originals read.",
-      "findings": "Implementation review identified dA role-width geometry, missing barcode feature and primer-derived RNA strand lineage issues; parent derived complement widths, added unknownencoding feature and corrected lineage. Actual PCR precursor reviewed.",
-      "scope": "Implementation-only independent review; not a second original-source reader or absence acceptance.",
-      "deferred": [
-        "V2 guide M01206; Kurn2005 and Dafforn2004",
-        "Historical NEB kit adapter/primer/index architecture and acquisition",
-        "Manual gel/PCR experimental relative order; unsheared/mixed/SOLiD branches"
-      ],
-      "verification": "Peer re-inspected corrected implementation, 0 additional originals. No further critical issue found in this scope; parent focused suite/page/chemistry/sourceguard/schema and pairing pass."
-    },
-    {
-      "round": "2026-12-04-molecular-transition-post-1580",
-      "reviewer": "post_1580_reader",
-      "date": "2026-12-04",
-      "documents": 3,
-      "scope": "Blunt cDNA and adapter-end evidence in the selected Illumina branch. No public sequencing reads sampled.",
-      "locations": "Published PMC3185437 Library Preparation XML line 60 and supplement kit locators; Quail PMC3849550 lines 951–955.",
-      "findings": "Draws blunt end-repaired cDNA and a conditional paired adapter end with dT and 5′ phosphate.",
-      "deferred": [
-        "Historical NEB kit and stock identity",
-        "Actual sealed junction and primer footprint"
-      ],
-      "oligo_scraper": "Ran mandatory local bundle scraper. No verified study-specific sequence in this pass.",
-      "verification": "Protocol check, page build, pairing lint and source guard passed."
-    },
-    {
-      "round": "2026-12-05-rnaclean-spia-handoff",
-      "date": "2026-12-05",
-      "reviewer": "protocol_curator",
-      "documents": 2,
-      "scope": "Named-vendor reference handoff and original study boundary. Defining source bundle scraped.",
-      "locations": "Tariq PMC3185437 published JATS lines 26, 56, 60 and NuGEN M01206 v9 §§ IV.D–F.",
-      "findings": "Retain beads during SPIA mix elution and amplification, then model separation and recovery of the clarified cDNA as an inferred reference. Keep hydrolysate with reaction companions until physical workup.",
-      "deferred": [
-        "Historical kit revision and final purification choice",
-        "Native staged oligo orders, adapter contacts and PCR/read geometry"
-      ],
-      "verification": "Protocol selftest, normal public build, duplex lint, sequence gate, direct flow assertions, source registry and diff validation."
-    },
-    {
-      "round": "2026-12-06-source-curation-5500",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 3,
-      "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
-      "findings": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks.",
-      "deferred": [
-        "Independent checks of both cited originals, exact versioned Ovation double-strand handoff and NEB platform library recipe."
-      ],
-      "verification": "Source review schema validated."
-    },
-    {
-      "round": "2026-12-08-first-reading-14280",
-      "reviewer": "curation",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Native endogenous transcriptome, separating observed acquisition from the representative sheared library.",
-      "locations": "PMC3185437 JATS Introduction line 26, Methods lines 56, 60 and 64, Results line 108, published Supplementary Figure 1 legend; Tecan M01206 v9 guide cover, §§ IV.D–E and VI.F pp. 27–28.",
-      "oligo_scraper": "Ran on the defining source bundle before and after restoring the M01206 v9 original.",
-      "findings": "The original reports paired 2×50 in the eight-mouse cross-platform series. The independent shearing comparison does not assign that read length to its branch. The versioned guide supports copying through the primer-derived RNA, a paired terminal heteroduplex, and release of bead-bound cDNA into SPIA mix as a reference mechanism.",
-      "deferred": [
-        "Historical kit revision, native NEB adapter and sample barcode encodings, exact primer sites, and exact read lengths of the sheared branch."
-      ],
-      "verification": "Native construction and publication, graph-derived compact route, visible sequence and duplex pairing. No raw reads processed."
-    }
-  ],
-  "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open.",
-  "bounded_continuity_audit_12940": {
-    "locations": "Tariq Methods, Sequencing, PMC3185437 JATS line 64",
-    "finding": "The native Ovation cDNA libraries form their own pool and are sequenced across four GAIIx lanes. Depict its contributing library types independently, and aggregate the acquisition across the four reported lanes without assigning per-lane molecules or barcode use.",
-    "scope": "Routine host sequencing. No reads sampled."
+   ]
+  },
+  {
+   "id": "illumina_pe1021003_ogeen_chapter",
+   "role": "linked_material",
+   "locator": "https://link.springer.com/content/pdf/10.1007/978-1-61779-316-5_20.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "O’Geen, Echipare and Farnham 2011 published chapter, DOI 10.1007/978-1-61779-316-5_20, 22 pages, MD5 9d933576e617774c9f08a5b94edf6e32",
+   "discovered_from": "nugen_7100_guide",
+   "reason": "Independent contemporary disclosure for the PE-102-1003 paired-end option named by the NuGEN guide. Positive reference orders only.",
+   "pass_1": {
+    "reviewer": "curation",
+    "date": "2026-12-20",
+    "locations": "Springer printed p. 270 §2.8, PE Adapters and PE PCR Primers 1.01 and 2.01",
+    "finding": "Both complete ordered adapter strands and the companion PCR primers are printed. The displayed strands compute a 13-base paired stem plus a 3′ dT facing the opposing 5′ phosphate. The printed unindexed stock does not establish a barcoded adapter or native primer in the selected Tariq preparation."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "neb_2010_catalog",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en/-/media/nebus/files/expressions/expressions_fall10.pdf?hash=3653A22806BD026670FF76114FA43B62&rev=0a171356163f48c3a6d795c300c4975a",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NEB Expressions Fall 2010, printed p. 11",
+   "discovered_from": "paper",
+   "reason": "Manufacturer catalogue bounds the distinct reagents then available under the generic NEB wording in the study.",
+   "pass_1": {
+    "reviewer": "curation",
+    "date": "2026-12-20",
+    "locations": "Printed p. 11, NEBNext DNA Sample Prep display and product table",
+    "finding": "E6000 and E6040 are separate sets and E6050/E6053/E6056 are individual mixes. Neither exact study reagent set nor its adapters and PCR primers are established. Manifest MD5 cbf376d3b793982ec3a517eb64718907."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "neb_e6000_2016_manual_comparator",
+   "role": "vendor",
+   "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale6000.pdf?hash=0393BC63F93F0F004FFB825045B5BCFD&rev=c0d362d4226e440f8d2e5678f03d2af4",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NEBNext DNA Library Prep Reagent Set for Illumina, E6000S/L, version 6.0, June 2016, verified official PDF, MD5 9959783cce09681fd397a9581eb240f2",
+   "discovered_from": "neb_2010_catalog",
+   "reason": "Later same-catalog-number manufacturer reference tested for continuity with the period reagent set and for separation of the enzyme and oligo orders.",
+   "pass_1": {
+    "reviewer": "curation",
+    "date": "2026-12-20",
+    "locations": "Cover, printed p. 2 (included and separate materials), printed p. 23 (revision history), back cover (version and date)",
+    "finding": "The manual provides 12/60 reaction configurations, whereas the study-era catalogue lists 10/50. The set requires separately ordered oligos. Revision history records PCR reagent, primer-option and concentration changes. The guide provides no positive assignment of the selected library's stock, barcode, or physical contacts."
+   },
+   "pass_2": null,
+   "cached_file": "NEB_E6000_manual_v6.0_2016.pdf"
+  },
+  {
+   "id": "neb_e6000_end_user_oligo_protocol",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en/protocols/2012/11/01/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6000?pdf=true",
+   "source_version": "Official NEB web PDF export of Protocol (E6000) for use with End User Supplied Primers and Adaptors. The URL is dated 2012-11-01; no printed revision was identified. Distinct from the E6000 v6.0 PDF and the E6040 protocol.",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "neb_2010_catalog",
+   "reason": "Vendor comparator for the distinction between historical NEB preparation reagents and customer-supplied adapters and primers. It is not delegated by the defining paper.",
+   "access_note": "Ordinary GET of the exact dated URL returned HTTP 403 on 2026-12-20. The indexed official PDF text was readable through all relevant sections. No necessary inaccessible original was established.",
+   "pass_1": {
+    "reviewer": "hybrid_bag",
+    "date": "2026-12-20",
+    "locations": "Title article, Adaptor Ligation of dA-Tailed DNA lines 60–69, Size Select Adaptor Ligated DNA Using AMPure XP Beads lines 88–121, and PCR Enrichment Adaptor Ligated DNA lines 123–143 in the indexed PDF.",
+    "finding": "Specifies user-supplied adaptors and generic Primer 1 and Primer 2 without orders. Its comparator post-ligation selection and 4–8 PCR cycles do not assign Tariq’s pre-ligation gel selection, 15-cycle PCR, historic reagent SKU, barcode or terminal sequences."
+   }
+  },
+  {
+   "id": "farias_hesson_2010_magnatrix_comparator",
+   "role": "other",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC2896710.1/PMC2896710.1.pdf",
+   "source_version": "Farias-Hesson et al., 10.1155/2010/617469, 8-page journal PDF, MD5 b92210443c21c5e5a5b216b761938a4f",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "A contemporary original from the same UCSC group identifies the same robot but a different library substrate and destination. It cannot supply the selected Ovation Illumina recipe.",
+   "pass_1": {
+    "reviewer": "hybrid_bag",
+    "date": "2026-12-20",
+    "locations": "Cover and affiliation; pp. 2–3 Methods §2.2.1, Figure 1 and platform-specific automated/manual operation names.",
+    "finding": "The article uses the NorDiag Magnatrix 8000 plus for a barcoded SOLiD human genomic library. Its workflow uses platform-specific reagents and conditions and does not identify a Tariq Illumina mouse-testis library or its stocks. The shared robot provides no oligo assignment."
+   }
+  },
+  {
+   "id": "covaris_s1s2_010025d_period_manual",
+   "role": "linked_material",
+   "discovered_from": "paper",
+   "locator": "https://manualzilla.com/doc/5988741/s-series-user-manual",
+   "source_version": "Covaris S-series User Manual for S1 and S2, publication 010025-D, October 2008; readable public transcript of printed original.",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "The study directly defers to the Covaris S1 manufacturer's instructions and does not identify a revision. The period manual supplies definitions of the instrument controls, with no sequenced library stock assignment.",
+   "pass_1": {
+    "reviewer": "hybrid_bag",
+    "date": "2026-12-20",
+    "locations": "Printed title and publication number/date on pp. 1–2 and §3.4.2 Treatment Parameters on pp. 13–15.",
+    "finding": "The Covaris S1/S2 manual defines duty cycle as a percentage and describes a 60-second limit per configured treatment, with total time across cycles/treatments. The reported 180 seconds can be total exposure without assigning cycle subdivision, vessel or bath temperature. Search-index transcript rendered, while an ordinary direct request for the mirror returned HTTP 403. No upstream original PDF URL for revision D was identified."
+   }
+  },
+  {
+   "id": "covaris_s1s2_010025e_later_comparator",
+   "role": "vendor",
+   "discovered_from": "covaris_s1s2_010025d_period_manual",
+   "locator": "https://www.covaris.com/wp-content/uploads/pn_010025.pdf",
+   "source_version": "Covaris original publication 010025-E, June 2018, 24-page indexed PDF.",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Later version comparator for old instrument control nomenclature. It cannot identify the 2011 execution or selected biochemical supplies.",
+   "pass_1": {
+    "reviewer": "hybrid_bag",
+    "date": "2026-12-20",
+    "locations": "Manufacturer indexed PDF pp. 1–2 publication marking and p. 15 instrument configuration. The second exact hosted copy was checked for the printed revision and matching controls.",
+    "finding": "The later PDF preserves the same percentage duty cycle and 60-second treatment-section limit. Ordinary direct requests produced HTTP 403 both for the vendor PDF and the exact mirror https://images.bid-on-equipment.com/prod-documents/1321-COVARISS2BenchtopUltrasonicatorwithSoftwareand4SampleHoldersUserManual-0.pdf. Both provide readable indexed PDF text, and this newer revision is not a required study original."
+   }
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": {
+   "reviewer": "audit_s_z",
+   "date": "2026-10-16",
+   "locations": "Original article JATS Methods and references 8–9; source manifest and scoped Tecan guide route",
+   "finding": "Read original article and enumerated its vendor guide, supplementary DOCX, SPIA predecessors and unspecified NEB downstream kit. Relevant linked sources unavailable, so original-sequence absence cannot be confirmed."
+  },
+  "pass_2": {
+   "reviewer": "audit_m3_astar",
+   "date": "2026-10-16",
+   "locations": "Original JATS lines 56,60 and refs 8–9 followed to checklist; same-article PDF lines 217–267 checked; PMC supplementary DOCX, Tecan V2 guide, Kurn and Dafforn SPIA predecessors, and historical NEB adapter kit remain unavailable in listed source routes.",
+   "finding": "All linked-source leads in checklist considered. The duplicate PDF adds no independent chemistry; unavailable relevant original supplement/vendor/predecessor sources block exact-primer and adapter absence claims."
+  }
+ },
+ "missing_claims": [
+  {
+   "claim": "Chimeric SPIA primer bases and exact NEB adapter/index oligos are absent from accessible sources",
+   "disposition": "blocked",
+   "evidence": "Recovered study-era Ovation guide and NEB catalogue provide positive method context. Lot-specific primer and finishing stocks remain unassigned and the checked linked material does not have complete independent source reviews."
+  }
+ ],
+ "conclusion": "The NuGEN 7100 guide supports SPIA-copy recovery, complementary-strand conversion and inferred final purification before shearing. The selected mouse testis branch uses recovered gel-selected cDNA for end repair and dA tailing. Figure 4A and Results support carrying the amplified sheared library to Illumina sequencing. The paired-end adapter option named by the guide can be drawn from the 2011 published O’Geen reference orders. The native NEB reagent set, study barcoded adapters, PCR primer orders, both physical termini and selected run layout are unassigned. The exact-oligo absence claim remains blocked.",
+ "bounded_checks": [
+  {
+   "round": "b107-ovation-post-spia-retained-primer-and-neb-scope",
+   "reviewer": "hybrid_bag",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Native endogenous 50-ng mouse testis shearing comparator, selected Illumina library only.",
+   "locations": "Tariq published Methods for cDNA synthesis and library preparation, Results shearing and Fig. 4A; original printed 7100-08 M01139 v2 §I.B.4, §§IV.I–J pp. 19–20; exact official E6000 end-user protocol indexed PDF.",
+   "oligo_scraper": "Reran the source-bundle scraper. No verified study-specific sequence order was assigned.",
+   "findings": "Shows the guide-based separate post-SPIA magnetic recovery and the same annealed random primer retained at the start of the extended strand. A template flank beyond the illustrated priming interval shows that the contact need not occupy the template end. The E6000 comparison offers no evidence for importing that kit’s late sizing, PCR conditions or user oligos. A study-matched work order, historical stock or run locator was not found. No sequencing reads sampled.",
+   "deferred": [
+    "Study-matched historical NEB kit and exact adapter and PCR primer orders, barcode placement and read assignment, and both native physical termini."
+   ],
+   "verification": "21 native checks, scratch pairing/readout order/connected graph and sequencing endpoint, source schema and source-oligo guard, and one existing scoped PCR primer exception. The physical-ends audit retains its expected hold. The open review continues to report placeholder-only states from random shearing onward."
+  },
+  {
+   "round": "2026-12-03-publication-gate",
+   "reviewer": "curation",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Bounded repair of visible first-strand priming for the mouse RNA route.",
+   "locations": "Defining Tariq Methods, Ovation RNA-Seq V2 manual M01206 Appendix VI.A, and cited Kurn 2005 primary method.",
+   "findings": "Shows the regional poly(dT) pairing interval on the poly(A) RNA branch and clarifies the role of the second-strand enzyme. Exact primer and tract lengths remain unassigned.",
+   "deferred": [
+    "Historical kit revision, ordered primers, library adapters, PCR and read geometry."
+   ],
+   "verification": "Normal page build, local self-check, pairing lint, and visible-sequence gate passed."
+  },
+  {
+   "round": "2026-10-17-breadth-first-14",
+   "reviewer": "root",
+   "date": "2026-10-17",
+   "documents": 2,
+   "locations": "Published NAR PMC3185437 JATS Introduction line26 (Ovation summary), Methods cDNA synthesis line56, Library preparation line60, Sequencing line64, Results line108 (2x50 PE), refs8-9 lines228-234; Supplementary Material (Europe PMC zip member supp_gkr547_Sup_Mat_Transcriptome_analysis_R2_SPI_clean.docx, legacy Word .doc read via catdoc) SuppFigs1-6/Tables1-5 (mapping statistics only)",
+   "oligo_scraper": "Bundle scraper run on article JATS/PDF text and on the extracted supplement text: 0 sequence hits.",
+   "findings": "Removed unsupported chimeric DNA/RNA second-strand primer; second strand now heat partial RNA degradation plus unnamed DNA polymerase (Intro line26). Added RNAClean XP purification with waste, random-hexamer linear second-strand amplification after SPIA, Covaris S1 settings, 2.5% agarose 250-350 bp selection, end repair, dA-tailing, bar-coded NEB adapter ligation (unavailable geometry), automated purification, manual gel purification and 15-cycle PCR (unavailable primer geometry). First-strand primer relabelled random hexamers plus poly-T chimeric primer. Unpublished 8-nt index length removed; index read kept without length. Graph-owned discrepancy: Intro line26 heat/DNA polymerase vs Methods line56 'fragmentation of the mRNA template strand using RNA-dependant DNA polymerase'; model follows Intro. Highlight records undrawn unsheared/mixed branches and optional DNase treatment. Supplement contains no chemistry.",
+   "deferred": [
+    "NuGEN/Tecan Ovation RNA-Seq System V2 user guide M01206 (Tecan URL HTTP 400)",
+    "Kurn et al. 2005 Clin Chem SPIA predecessor (ref. 8, doi:10.1373/clinchem.2005.053694)",
+    "Dafforn et al. 2004 Biotechniques (ref. 9, doi:10.2144/04375PF01)",
+    "Unnamed NEB bar-coded adapter kit: adapter/index/PCR primer oligos, barcode position and index length",
+    "Order of manual gel purification relative to 15-cycle PCR",
+    "Unsheared/mixed library branches and SOLiD single-read branch not drawn"
+   ],
+   "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
+   "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/14 unresolved/0 contradictory; source guard 0 exact checked, 0 failed (all oligo inputs inferred, no printed bases); Markdown built/checked; review schema checked"
+  },
+  {
+   "round": "2026-10-18-batch03-native-graph-migration",
+   "reviewer": "root",
+   "date": "2026-10-18",
+   "scope": "Bounded native architecture/source correction; not a complete chemistry review or accepted absence claim.",
+   "verification": "Parent verified affected suite, page, scoped chemistry (0 contradictions), source guard (0 exact checked/0 failed; inferred/role inputs, not exact chemistry proof), review schema and page pairing (0 problems).",
+   "documents": 1,
+   "locations": "Published PMC3185437 JATS Introduction26, Methods56/60/64, Results108. Mandatory bundle scraper: zero hits (not absence).",
+   "findings": "Native local graph; separate RNA/cDNA/displaced-copy populations; RNA-hydrolysis products unresolved; random-hexamer duplex, Covaris/agarose/endrepair/true opposed dA, native ligation/cleanup/gel actual PCR precursor. Removed canonical shell/index acquisition assumption; positive paired2×50 retained, barcode feature unknown encoding/position. Published second-strand discrepancy retained; chosen manual gel/PCR order explicitly unresolved. Independent implementation review corrected role-width overhang geometry and primer-derived RNA strand lineage.",
+   "deferred": [
+    "V2 guide M01206; Kurn2005 and Dafforn2004",
+    "Historical NEB kit adapter/primer/index architecture and acquisition",
+    "Manual gel/PCR experimental relative order; unsheared/mixed/SOLiD branches"
+   ]
+  },
+  {
+   "round": "2026-10-18-batch03-independent-implementation-review",
+   "reviewer": "migration_peer",
+   "date": "2026-10-18",
+   "documents": 0,
+   "locations": "Current declarations and quoted source scopes; no additional originals read.",
+   "findings": "Implementation review identified dA role-width geometry, missing barcode feature and primer-derived RNA strand lineage issues; parent derived complement widths, added unknownencoding feature and corrected lineage. Actual PCR precursor reviewed.",
+   "scope": "Implementation-only independent review; not a second original-source reader or absence acceptance.",
+   "deferred": [
+    "V2 guide M01206; Kurn2005 and Dafforn2004",
+    "Historical NEB kit adapter/primer/index architecture and acquisition",
+    "Manual gel/PCR experimental relative order; unsheared/mixed/SOLiD branches"
+   ],
+   "verification": "Peer re-inspected corrected implementation, 0 additional originals. No further critical issue found in this scope; parent focused suite/page/chemistry/sourceguard/schema and pairing pass."
+  },
+  {
+   "round": "2026-12-04-molecular-transition-post-1580",
+   "reviewer": "post_1580_reader",
+   "date": "2026-12-04",
+   "documents": 3,
+   "scope": "Blunt cDNA and adapter-end evidence in the selected Illumina branch. No public sequencing reads sampled.",
+   "locations": "Published PMC3185437 Library Preparation XML line 60 and supplement kit locators; Quail PMC3849550 lines 951–955.",
+   "findings": "Draws blunt end-repaired cDNA and a conditional paired adapter end with dT and 5′ phosphate.",
+   "deferred": [
+    "Historical NEB kit and stock identity",
+    "Actual sealed junction and primer footprint"
+   ],
+   "oligo_scraper": "Ran mandatory local bundle scraper. No verified study-specific sequence in this pass.",
+   "verification": "Protocol check, page build, pairing lint and source guard passed."
+  },
+  {
+   "round": "2026-12-05-rnaclean-spia-handoff",
+   "date": "2026-12-05",
+   "reviewer": "protocol_curator",
+   "documents": 2,
+   "scope": "Named-vendor reference handoff and original study boundary. Defining source bundle scraped.",
+   "locations": "Tariq PMC3185437 published JATS lines 26, 56, 60 and NuGEN M01206 v9 §§ IV.D–F.",
+   "findings": "Retain beads during SPIA mix elution and amplification, then model separation and recovery of the clarified cDNA as an inferred reference. Keep hydrolysate with reaction companions until physical workup.",
+   "deferred": [
+    "Historical kit revision and final purification choice",
+    "Native staged oligo orders, adapter contacts and PCR/read geometry"
+   ],
+   "verification": "Protocol selftest, normal public build, duplex lint, sequence gate, direct flow assertions, source registry and diff validation."
+  },
+  {
+   "round": "2026-12-06-source-curation-5500",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 3,
+   "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+   "findings": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks.",
+   "deferred": [
+    "Independent checks of both cited originals, exact versioned Ovation double-strand handoff and NEB platform library recipe."
+   ],
+   "verification": "Source review schema validated."
+  },
+  {
+   "round": "2026-12-08-first-reading-14280",
+   "reviewer": "curation",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Native endogenous transcriptome, separating observed acquisition from the representative sheared library.",
+   "locations": "PMC3185437 JATS Introduction line 26, Methods lines 56, 60 and 64, Results line 108, published Supplementary Figure 1 legend; Tecan M01206 v9 guide cover, §§ IV.D–E and VI.F pp. 27–28.",
+   "oligo_scraper": "Ran on the defining source bundle before and after restoring the M01206 v9 original.",
+   "findings": "The original reports paired 2×50 in the eight-mouse cross-platform series. The independent shearing comparison does not assign that read length to its branch. The versioned guide supports copying through the primer-derived RNA, a paired terminal heteroduplex, and release of bead-bound cDNA into SPIA mix as a reference mechanism.",
+   "deferred": [
+    "Historical kit revision, native NEB adapter and sample barcode encodings, exact primer sites, and exact read lengths of the sheared branch."
+   ],
+   "verification": "Native construction and publication, graph-derived compact route, visible sequence and duplex pairing. No raw reads processed."
+  },
+  {
+   "round": "2026-12-19-sequencing-library-ends",
+   "date": "2026-12-20",
+   "reviewer": "curation",
+   "documents": 3,
+   "scope": "Native endogenous mouse RNA, additional sheared Illumina preparation. No cross-platform or alternate-preparation inheritance.",
+   "locations": "Published Tariq et al., JATS Introduction line 26, Methods lines 56, 60 and 64, Fig. 1 and Results lines 88–112; printed 7100-08 M01139 v2 guide § I.B, Fig. 1, §§ IV.F–K; official NEB Expressions Fall 2010 pp. 10–11.",
+   "findings": "Positive study-era kit reference; model clarified sequence retention through SPIA recovery, primer annealing and complementary extension. Open production precedes graph-driven readout. The shearing branch no longer inherits the separate four-lane acquisition or paired 50-base settings. Vendor reagent alternatives leave actual library ends, barcode placement, and PCR/reader footprint open.",
+   "oligo_scraper": "Mandatory bundle scraper run before and after archive, with no sequenced study oligo order assigned.",
+   "deferred": [
+    "Exact historical NEB library preparation kit and the adapter, barcode and PCR primer stocks remain open questions.",
+    "Study lot and final SPIA cDNA cleanup remain unassigned.",
+    "Selected shearing run and barcode acquisition remain unassigned. No matched published deposit identified and no reads sampled.",
+    "No verified gated original in this pass."
+   ],
+   "verification": "Native tests 11/11, focused page and notes build, pairing lint, source schema and open-source registry, and local source-oligo guard passed. PCR audit reports one scoped historical-primer exception. The sequencing-ends audit requires review of both outer ends and the contact audit reports no computed primer contacts."
+  },
+  {
+   "round": "2026-12-20-ovation-shearing-sample",
+   "reviewer": "root",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Selected endogenous mouse testis shearing preparation and historical reagent assignment.",
+   "locations": "Original PMC3185437 Fig. 4A and Results line 138, Supplementary Table 4 lines 137–149, NEB Expressions Fall 2010 pp. 10–11. Official NCBI ELink and exact title/identifier ESearch checked for deposit leads.",
+   "findings": "The selected three-way shearing comparison splits cDNA from one 50-ng RNA aliquot. The general 100-ng Methods amount describes the broader procedure. The contemporary NEB catalogue offers several reagent formats; the study’s actual box and stock orders remain unassigned. No matching raw archive link was established.",
+   "deferred": [
+    "Exact study-specific reagent and oligo stocks, instrument acquisition, and any matched original deposit. No raw reads sampled."
+   ]
+  },
+  {
+   "round": "2026-12-20-ovation-neb-selected-handoff",
+   "date": "2026-12-20",
+   "reviewer": "curation",
+   "documents": 3,
+   "scope": "Native mouse testis shearing preparation, the actual sequencing handoff and historical NEB reagent identity.",
+   "locations": "Tariq article Methods and Figure 4A/Results (PMC3185437 JATS lines 56, 60, 64, 134, 138); manufacturer E6000 version 6.0 cover, pp. 2 and 23 and back cover; manufacturer E6040 end-user-supplied primers/adaptors protocol, adapter ligation and enrichment sections.",
+   "findings": "Figure 4A and the associated Results confirm reads from the sheared cDNA branch. The selected library is shown passing from PCR to sequencing with its retained adapter-bearing insert, without borrowing lane and cycle settings from other preparations. DNase treatment belongs to the RNA input in the independent enrichment comparison. E6000 v6.0 and the E6040 user-supplied option separate reagent kit and oligo ownership. No study-specific part number, work order, archive link, or verified blocked original was identified.",
+   "oligo_scraper": "Ran on the cached source bundle. No exact finishing stock was assigned.",
+   "deferred": [
+    "Exact selected NEB reagent set, adapter and PCR primer orders, two physical library ends, barcode register and matched sequencing run. No raw reads sampled."
+   ],
+   "verification": "Native graph tests, in-memory page pairing and visible endpoint checks, source review schema, local source-oligo guard and scoped PCR primer audit."
+  },
+  {
+   "round": "2026-12-20-ovation-historical-pe-reference",
+   "date": "2026-12-20",
+   "reviewer": "curation",
+   "documents": 3,
+   "scope": "Native mouse testis shearing preparation, retained cDNA handoff and period-compatible unindexed adapter comparator.",
+   "locations": "Tariq article Methods and Figure 4A/Results (PMC3185437 JATS lines 56, 60 and 138); NuGEN 7100-08 M01139 v2 §IV.K and Appendix F; O’Geen et al. 2011 Springer chapter §2.8 p. 270.",
+   "findings": "Exposed inferred amplified-cDNA purification before fragmentation and manual recovery of the original 250–350 bp gel-selected cDNA before end repair. The open native route stays distinct from a closed exact 13-base stem reference based on the contemporary PE-102-1003 option. Its unindexed orders cannot assign the selected barcoded stock.",
+   "oligo_scraper": "Ran on the original cached bundle and verified reference orders against the published §2.8 printed lines.",
+   "deferred": [
+    "Native NEB reagent set, barcode stock and register, PCR and reader footprints, run acquisition and both native ends. No matching selected archive established in the prior metadata searches. No raw reads sampled.",
+    "No new verified original requiring manual retrieval."
+   ],
+   "verification": "Native graph tests, scratch end audit and pairing, source review schema, local source-oligo guard and scoped PCR primer audit."
+  },
+  {
+   "round": "2026-12-20-ovation-50-ng-cdna-custody",
+   "date": "2026-12-20",
+   "reviewer": "hybrid_bag",
+   "documents": 3,
+   "scope": "Selected benign 50-ng mouse testis shearing preparation, its source branch custody and matched laboratory automation comparison only.",
+   "locations": "Tariq original JATS Library preparation for cDNA, Results Sensitivity analysis, Figure 4A and supplementary and access sections; exact published Supplementary Data opening Figure S1 and figure labels; Farias-Hesson et al. 2010 original Methods §2.2.1 and Figure 1.",
+   "findings": "Showed the common cDNA starting material and separate contribution of the sheared and unsheared pools to comparison preparations. The selected sheared fraction alone proceeds to its Illumina gel cutoff. The source supplies equal concentrations for the two components of the mixed comparator without giving volumes, exact split point or a selected historical work order. The supplementary 50-base references belong to an eight-sample comparison. The same laboratory's contemporary Magnatrix protocol targets a separate SOLiD human library and supplies no study-matched Illumina stock or run. Targeted sample and archive searches did not locate an original shearing-library ID or exact missing URL.",
+   "oligo_scraper": "Reran the source-bundle scraper. O'Geen's printed orders only apply to the previously reviewed unindexed reference.",
+   "deferred": [
+    "Specimen-specific work order, historical NEB kit, adapter and PCR order, and native acquisition and physical termini. No raw reads sampled."
+   ],
+   "verification": "Native graph tests, scratch pairing and readout-order focus, source schema and primer audits, intended endpoint hold."
+  },
+  {
+   "round": "2026-12-20-ovation-b97-covaris-s1-method",
+   "reviewer": "hybrid_bag",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Native mouse-testis cDNA shearing branch, instrument settings and retained preparation only.",
+   "locations": "Tariq article Methods Library preparation for cDNA p. 3, Figure 4A and Results p. 7; October 2008 Covaris S1/S2 manual 010025-D §3.4.2, and separately dated 2018 manual 010025-E p. 15.",
+   "oligo_scraper": "Reran on the existing defining-original bundle. Exact historical NEB or sequencing stock unassigned.",
+   "findings": "Shows the selected 50-ng RNA input and separately tracked sheared cDNA. Period manufacturer controls establish percentage duty cycle and clarify the reported 180 seconds as total treatment rather than a single configured treatment. The named article's automated cleanup gives no bound on which unligated molecules were removed, so the discarded fraction is only assigned by custody.",
+   "deferred": [
+    "Actual NEB stock, historical ordered adapter and primer assignments, and matched run/work order. No raw read sampling or new necessary gated file URL. The later exact vendor manual returned 403 via ordinary GET and was readable through indexed PDF text."
+   ],
+   "verification": "Native and scratch-rendered handoff, source schema, pairing and retained sequencing ends hold."
+  },
+  {
+   "round": "2026-12-19-sequencing-library-ends",
+   "reviewer": "standard-illumina-inference",
+   "date": "2026-12-20",
+   "documents": 1,
+   "scope": "Assessment only: whether a standard NEBNext/TruSeq adapter arm can be drawn inferred for the sheared mouse-testis Illumina library. No model change.",
+   "locations": "Tariq et al. 2011 Methods, Library preparation for cDNA and Sequencing (local PMC3185437 XML text).",
+   "oligo_scraper": "Not rerun.",
+   "findings": "Postponed. The selected Ovation libraries were ligated to platform-specific double-stranded bar-coded adapters using NEB library-preparation reagents; only the TruSeq/RiboMinus comparison libraries used the Illumina TruSeq RNA kit. The barcoded adapters are study-supplied, and their barcode position (inline beside the insert or a separate index) changes read interpretation, so no standard NEBNext or TruSeq arm can be assigned under the standard-vendor-chemistry rule.",
+   "deferred": [
+    "Study barcoded adapter orders or a matched GAIIx run showing the barcode position and adapter arms."
+   ],
+   "verification": "Source text re-read; no code or page change."
+  }
+ ],
+ "checkpoint_b92_ovation_spia_finishing": {
+  "scope": "Tariq et al. 2011 endogenous mouse-testis 50-ng shearing comparison, with a checklist-era conditional upstream handoff.",
+  "locations": "Defining Tariq et al. published Methods and Results, PMC3185437 JATS lines 56, 60 and 138; NuGEN 7100-08 M01139 v2 §§IV.H–J, pp. 18–20; Head et al. 2011, doi:10.2144/000113613, published pp. 177–178 from indexed publisher version.",
+  "findings": "The original kit guide places a 95 °C and cooling step before magnetic clearing of the SPIA product. It separates E1 annealing from addition of E2 buffer and E3 enzyme mix for copying the second strand. The diagram does not reuse the initial second-strand enzyme stock for this later reaction. The paper cites Head's treatment with S1 endonuclease in a comparative discussion. The selected endogenous mouse cDNA path names mechanical Covaris S1 shearing. Head's separate human CD4 preparation cannot assign the mouse library chemistry, adapters or work order.",
+  "verification": "The Head publisher PDF https://www.future-science.com/doi/pdf/10.2144/000113613 returned HTTP 403 by ordinary GET. The publisher-indexed full text supplies the scoped contextual passage. It is not a required study-specific delegate. No matching NEB work order or newly gated required original located. Reran original source scraper and no reads were sampled."
+ },
+ "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open.",
+ "bounded_continuity_audit_12940": {
+  "locations": "Tariq Methods, Sequencing, PMC3185437 JATS line 64",
+  "finding": "The native Ovation cDNA libraries form their own pool and are sequenced across four GAIIx lanes. Depict its contributing library types independently, and aggregate the acquisition across the four reported lanes without assigning per-lane molecules or barcode use.",
+  "scope": "Routine host sequencing. No reads sampled."
+ }
 }

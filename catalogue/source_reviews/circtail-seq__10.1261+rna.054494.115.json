@@ -1,225 +1,234 @@
 {
-  "dir": "circtail-seq__10.1261+rna.054494.115",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "riley_gel_recovery",
-      "role": "predecessor",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4265583/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "2014 author manuscript associated with doi:10.1007/978-1-4939-1242-1_16",
-      "pass_1": {
-        "reviewer": "curation",
-        "date": "2026-12-06",
-        "locations": "Riley et al. section 3.4 gel recovery steps 5–7, text 263–267; defining circTAIL Methods text 152.",
-        "finding": "The original supports centrifugation-based gel recovery, a Spin-X filter and precipitation. The circTAIL paper explicitly specifies its modified elution volume and two collection columns. The relevant unit is the gel-recovery handoff."
-      }
-    },
-    {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PMC4748824.1 duplicate manifest alias",
-      "reason": "Manifest alias of source_3 with identical original URL and checksum. The existing original review supplies its scope.",
-      "pass_1": {
-        "reviewer": "checkpoint_3740_source_reader",
-        "date": "2026-12-06",
-        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
-        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PMC4748824.1 duplicate manifest alias",
-      "reason": "Manifest alias of source_4 with identical original URL and checksum. The existing original review supplies its scope.",
-      "pass_1": {
-        "reviewer": "checkpoint_3740_source_reader",
-        "date": "2026-12-06",
-        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
-        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/supp_054494.115_SuppMaterial.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PMC4748824.1 duplicate manifest alias",
-      "reason": "Manifest alias of source_5 with identical original URL and checksum. The existing original review supplies its scope.",
-      "pass_1": {
-        "reviewer": "checkpoint_3740_source_reader",
-        "date": "2026-12-06",
-        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
-        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_3",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published RNA article PDF, PMC4748824",
-      "reason": "Positive review of the production amplification and sequencing branch.",
-      "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "Main Methods text lines 1232–1274; Supplemental Table S1, text lines 41–56",
-        "finding": "The production PCR uses the printed Illumina-tailed gene-specific primers. Derive a representative full-length product with both primer-derived ends and unassigned native junction."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_4",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published main PMC4748824",
-      "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/supp_054494.115_SuppMaterial.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published supplementary material",
-      "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "slomovic_schuster_2013",
-      "role": "predecessor",
-      "locator": "https://schuster.net.technion.ac.il/files/2019/02/slomovic-meth-enz-A-cRT.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Slomovic and Schuster Methods in Enzymology 530:227–251 (2013), doi:10.1016/B978-0-12-420037-1.00013-0, author-mirrored typeset copy",
-      "inspection_scope": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4. Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "perrin_2004a",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.1093/nar/gkh852",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "Perrin et al., Nucleic Acids Research 32 (17), pp. 5174–5182, PMC521665",
-      "reason": "Defining circTAIL Introduction cites this original as a parallel for circular RT-PCR. The PMC article request returned browser verification. The publisher indexed the original identity but did not serve the methods body. PMC Cloud returned no XML for the checked object path and the Europe PMC full-text XML request timed out. Role within the cited conventional method and transferability remain unverified. The checkpoint 12100 retry found an indexed cRT-PCR excerpt and matching DOI/PMCID. Direct PMC still served verification and the NCBI BioC archive returned no result for PMC521665. The excerpt alone leaves procedural transferability unverified."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "circtail-seq__10.1261+rna.054494.115",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "riley_gel_recovery",
+   "role": "predecessor",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4265583/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "2014 author manuscript associated with doi:10.1007/978-1-4939-1242-1_16",
+   "pass_1": {
+    "reviewer": "curation",
+    "date": "2026-12-06",
+    "locations": "Riley et al. section 3.4 gel recovery steps 5–7, text 263–267; defining circTAIL Methods text 152.",
+    "finding": "The original supports centrifugation-based gel recovery, a Spin-X filter and precipitation. The circTAIL paper explicitly specifies its modified elution volume and two collection columns. The relevant unit is the gel-recovery handoff."
+   }
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Remaining conventional circular RT-PCR predecessors cited in the Introduction. The 2013 Slomovic and Schuster chapter is already logged as read.",
-      "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
-    },
-    {
-      "locator": "Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions.",
-      "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
-    }
-  ],
-  "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-22",
-      "reviewer": "round22_RNA_source_reader",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Capped10min/three-original investigation including administrative source identities; no recursive followup. Implementation consistency verified separately.",
-      "locations": "Results60\u201378; Methods150\u2013160: circularRNA/RT/PCR/recovery/QC/pooling/readout, optimization branch distinction.; Whole SupplementaryMethod steps1\u201312 and TableS1, originalp2 rendered; normal/bold/case/NNwidths verified; FigS1 not read.",
-      "findings": "Positive method-specific preparation boundaries and source-qualified oligos recorded in note; no unreviewed-source absence inferred.",
-      "deferred": [
-        "Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.",
-        "Remaining conventional circular RT-PCR predecessors cited in the Introduction. The 2013 Slomovic and Schuster chapter is already logged as read.",
-        "Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions."
-      ],
-      "oligo_scraper": "Mandatory whole-bundle scrape completed. Used sequences verified in originals; circTableS1p2rendered,TERAXLSXunderlining directly inspected. Scraper hits never source facts by themselves.",
-      "verification": "31focusedchecks (TERA12/circ12/Yu7);6exactsourceinputs/0failed/0exempt/9unassembled;1narrowduplexrelation55unresolved0contradictory chemistryclaims. Independentcriticalimplementationreviewsclosed;notfullsource/absenceaudits."
-    },
-    {
-      "round": "post-4840",
-      "reviewer": "checkpoint_4840_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4",
-      "findings": "Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
-      "deferred": [
-        "Exact diagnostic-to-production sample allocation and full native circle and sequencing-primer geometry."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "12 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "2026-12-06-source-curation-5060",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Gazestani et al. published PMC4748824 Methods text 152; Riley et al. 2014 author manuscript PMC4265583, §3.4 gel recovery steps 5–7, text 263–267.",
-      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
-      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
-      "findings": "The cited predecessor supports excision, centrifugation-based recovery, Spin-X filtration and precipitation. The defining circTAIL Methods explicitly change elution volume and use two spin columns, as represented in the existing model.",
-      "deferred": [
-        "Other cited circular RT-PCR originals, native junctions, exact PCR occupancy and sequencing acquisition remain open."
-      ],
-      "verification": "Compared current graph with the listed originals. Full review schema validated."
-    },
-    {
-      "round": "15800",
-      "reviewer": "checkpoint-15800-first-reading",
-      "date": "2026-12-10",
-      "documents": 1,
-      "scope": "Capped defining-source check for the ordinary non-pathogen analytical preparation in scope for the round",
-      "locations": "Published PMC4748824 abstract and Methods organism identity, JATS lines 29 and 148",
-      "findings": "The documented example is specific to Trypanosoma brucei. The selected defining source did not establish a non-pathogen preparation within the scope of this round. The existing disabled entry is preserved.",
-      "deferred": [
-        "Any ordinary non-pathogen counterpart requires a separate defining source. No read sampling or target-specific molecular repair in this pass."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/circtail-seq__10.1261+rna.054494.115-15800-oligos.txt. No sequence-absence conclusion.",
-      "verification": "Mandatory cache primer scraper ran. No module changes or new molecular or rendering verification for this entry."
-    }
-  ],
-  "implementation_review": {
-    "reviewer": "independent round22 DNA implementation reader",
-    "date": "2026-10-30",
-    "scope": "TERApublishedmain59\u201373/wholeTableS1; circpublishedmain150\u2013160/SupplementaryMethod1\u201312/TableS1originalp2rendered;Yupublishedmain77\u201399/126\u2013130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
-    "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu\u221280Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+  {
+   "id": "source_0",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PMC4748824.1 duplicate manifest alias",
+   "reason": "Manifest alias of source_3 with identical original URL and checksum. The existing original review supplies its scope.",
+   "pass_1": {
+    "reviewer": "checkpoint_3740_source_reader",
+    "date": "2026-12-06",
+    "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+    "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+   },
+   "pass_2": null
   },
-  "read_scope_publication_review": {
-    "locations": "Published PMC4748824 JATS text twin lines 154–160, Sequencing and Read processing. Defining bundle scraper run.",
-    "finding": "Source coverage now accounts for the two final analytical QC branches, pool contributions and sequencing input. Both mate read roles document the trimmed diversity offsets, distinct from sample-index sorting.",
-    "gate": "25 problems remain, including the uncovered pending native geometry, optimization allocation, index acquisition and predecessor item, plus 24 source-inventory targets."
+  {
+   "id": "source_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PMC4748824.1 duplicate manifest alias",
+   "reason": "Manifest alias of source_4 with identical original URL and checksum. The existing original review supplies its scope.",
+   "pass_1": {
+    "reviewer": "checkpoint_3740_source_reader",
+    "date": "2026-12-06",
+    "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+    "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+   },
+   "pass_2": null
   },
-  "checkpoint_3600": {
-    "source": "Published PMC4748824 Methods “Sequencing,” JATS text line 156.",
-    "finding": "Connected analytical Bioanalyzer quantity to physical pooling as a condition, and preserved representative molecule through library/PhiX pooling. Run membership and native occupied primer/index geometry remain open.",
-    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/supp_054494.115_SuppMaterial.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PMC4748824.1 duplicate manifest alias",
+   "reason": "Manifest alias of source_5 with identical original URL and checksum. The existing original review supplies its scope.",
+   "pass_1": {
+    "reviewer": "checkpoint_3740_source_reader",
+    "date": "2026-12-06",
+    "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+    "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source_3",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published RNA article PDF, PMC4748824",
+   "reason": "Positive review of the production amplification and sequencing branch.",
+   "pass_1": {
+    "reviewer": "checkpoint_2680_source_reader",
+    "date": "2026-12-05",
+    "locations": "Main Methods text lines 1232–1274; Supplemental Table S1, text lines 41–56",
+    "finding": "The production PCR uses the printed Illumina-tailed gene-specific primers. Derive a representative full-length product with both primer-derived ends and unassigned native junction."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source_4",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published main PMC4748824",
+   "reason": "Selected positive scope only; no full original/linked or absence audit.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "source_5",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/supp_054494.115_SuppMaterial.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published supplementary material",
+   "reason": "Selected positive scope only; no full original/linked or absence audit.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "slomovic_schuster_2013",
+   "role": "predecessor",
+   "locator": "https://schuster.net.technion.ac.il/files/2019/02/slomovic-meth-enz-A-cRT.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Slomovic and Schuster Methods in Enzymology 530:227–251 (2013), doi:10.1016/B978-0-12-420037-1.00013-0, author-mirrored typeset copy",
+   "inspection_scope": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4. Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "perrin_2004a",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1093/nar/gkh852",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "source_version": "Perrin et al., Nucleic Acids Research 32 (17), pp. 5174–5182, PMC521665",
+   "reason": "Rechecked 2026-12-21: the only citation (Results, \"Library generation parallels the conventional 3′ tail analysis of cRT-PCR ... (Perrin et al. 2004a,b; Slomovic ...)\") is an introductory parallel. The circTAIL Methods and Supplementary Method steps 1–12 specify every drawn reaction themselves and delegate no step to Perrin et al.; the article (AtmtPNPase study) is outside the procedural scope."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [
+  {
+   "locator": "Exact diagnostic optimization/production sample allocation, remaining run members and index-read settings.",
+   "scope": "Open study values shown as labelled placeholders; no missing disclosure document claimed."
+  }
+ ],
+ "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-22",
+   "reviewer": "round22_RNA_source_reader",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Capped10min/three-original investigation including administrative source identities; no recursive followup. Implementation consistency verified separately.",
+   "locations": "Results60–78; Methods150–160: circularRNA/RT/PCR/recovery/QC/pooling/readout, optimization branch distinction.; Whole SupplementaryMethod steps1–12 and TableS1, originalp2 rendered; normal/bold/case/NNwidths verified; FigS1 not read.",
+   "findings": "Positive method-specific preparation boundaries and source-qualified oligos recorded in note; no unreviewed-source absence inferred.",
+   "deferred": [
+    "Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.",
+    "Remaining conventional circular RT-PCR predecessors cited in the Introduction. The 2013 Slomovic and Schuster chapter is already logged as read.",
+    "Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions."
+   ],
+   "oligo_scraper": "Mandatory whole-bundle scrape completed. Used sequences verified in originals; circTableS1p2rendered,TERAXLSXunderlining directly inspected. Scraper hits never source facts by themselves.",
+   "verification": "31focusedchecks (TERA12/circ12/Yu7);6exactsourceinputs/0failed/0exempt/9unassembled;1narrowduplexrelation55unresolved0contradictory chemistryclaims. Independentcriticalimplementationreviewsclosed;notfullsource/absenceaudits."
+  },
+  {
+   "round": "post-4840",
+   "reviewer": "checkpoint_4840_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4",
+   "findings": "Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
+   "deferred": [
+    "Exact diagnostic-to-production sample allocation and full native circle and sequencing-primer geometry."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "12 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "2026-12-06-source-curation-5060",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Gazestani et al. published PMC4748824 Methods text 152; Riley et al. 2014 author manuscript PMC4265583, §3.4 gel recovery steps 5–7, text 263–267.",
+   "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+   "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+   "findings": "The cited predecessor supports excision, centrifugation-based recovery, Spin-X filtration and precipitation. The defining circTAIL Methods explicitly change elution volume and use two spin columns, as represented in the existing model.",
+   "deferred": [
+    "Other cited circular RT-PCR originals, native junctions, exact PCR occupancy and sequencing acquisition remain open."
+   ],
+   "verification": "Compared current graph with the listed originals. Full review schema validated."
+  },
+  {
+   "round": "15800",
+   "reviewer": "checkpoint-15800-first-reading",
+   "date": "2026-12-10",
+   "documents": 1,
+   "scope": "Capped defining-source check for the ordinary non-pathogen analytical preparation in scope for the round",
+   "locations": "Published PMC4748824 abstract and Methods organism identity, JATS lines 29 and 148",
+   "findings": "The documented example is specific to Trypanosoma brucei. The selected defining source did not establish a non-pathogen preparation within the scope of this round. The existing disabled entry is preserved.",
+   "deferred": [
+    "Any ordinary non-pathogen counterpart requires a separate defining source. No read sampling or target-specific molecular repair in this pass."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/circtail-seq__10.1261+rna.054494.115-15800-oligos.txt. No sequence-absence conclusion.",
+   "verification": "Mandatory cache primer scraper ran. No module changes or new molecular or rendering verification for this entry."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Recheck of the unavailable Perrin 2004a entry; publication repair of the co1 replicate-a route.",
+   "locations": "rna.054494.115_PMC4748824.pdf.txt line 138 (only Perrin citation) and lines 150–160 (Methods); Supplementary Method steps 1–12 and Table S1.",
+   "findings": "Perrin et al. 2004a/b are introductory parallels, not procedural delegates. Graph now carries a TruSeq R1/R2 read plan on the primer-built amplicon, conditions as CONDITION inputs, reviewed scope for every node and covered hold; page has a compact open route and readout after it.",
+   "deferred": [
+    "Optimization allocations, other run members and index-read settings (unreported)."
+   ],
+   "oligo_scraper": "scrape_primers.py rerun on the bundle; Table S1 RT, forward and reverse primers match the module constants (selftest)."
+  }
+ ],
+ "implementation_review": {
+  "reviewer": "independent round22 DNA implementation reader",
+  "date": "2026-10-30",
+  "scope": "TERApublishedmain59–73/wholeTableS1; circpublishedmain150–160/SupplementaryMethod1–12/TableS1originalp2rendered;Yupublishedmain77–99/126–130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
+  "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu−80Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+ },
+ "read_scope_publication_review": {
+  "locations": "Published PMC4748824 JATS text twin lines 154–160, Sequencing and Read processing. Defining bundle scraper run.",
+  "finding": "Source coverage now accounts for the two final analytical QC branches, pool contributions and sequencing input. Both mate read roles document the trimmed diversity offsets, distinct from sample-index sorting.",
+  "gate": "25 problems remain, including the uncovered pending native geometry, optimization allocation, index acquisition and predecessor item, plus 24 source-inventory targets."
+ },
+ "checkpoint_3600": {
+  "source": "Published PMC4748824 Methods “Sequencing,” JATS text line 156.",
+  "finding": "Connected analytical Bioanalyzer quantity to physical pooling as a condition, and preserved representative molecule through library/PhiX pooling. Run membership and native occupied primer/index geometry remain open.",
+  "scope": "Private selected analytical workflow. No sequencing reads sampled."
+ }
 }

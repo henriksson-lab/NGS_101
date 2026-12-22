@@ -61,9 +61,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(manual) journal.pone.0234696_supp_pone.0234696.s006.tif",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7297374/bin/pone.0234696.s006.tif",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Published PLOS S2 Figure, supplement DOI 10.1371/journal.pone.0234696.s006",
-      "reason": "PMC and the named PLOS supporting-information link did not return the original TIFF. The published caption identifies S2 as a comparative tail-length scatter plot, while figure-content inspection remains open.",
+      "reason": "PMC download gate again on 2026-12-21 (get_sources). The published caption identifies S2 Fig as a comparative tail-length scatter plot, a results figure outside the library chemistry; it is not needed for the schematic.",
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Published Results and Supporting information caption for S2 Figure; publisher TIFF retrieval attempted. Original artwork remains unavailable.",
@@ -589,6 +589,18 @@
       ],
       "verification": "9 native checks, private build, structured readout ahead of 7 open reactions, 3 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_11",
+      "date": "2026-12-21",
+      "scope": "stale unavailable mark and remaining hold",
+      "locations": "get_sources --slugs poly-a-seq; published Methods line 79 (NextSeq route) and lines 97-99 (HiSeq/NovaSeq route); S2 Fig caption",
+      "findings": "The only unavailable item is a results figure. The protocol remains held by the undisclosed GnomeGen 3-prime adapter and RT primer and by the unnamed study PCR primers: the Methods name the kits but no oligo, so the NextSeq library ends cannot be drawn. Fig. 6M prints a TruSeq Small RNA RA3-like adapter interval for the later route only.",
+      "documents": 3,
+      "deferred": [
+        "GnomeGen sRNA-seq kit adapter/RT primer identity and NextSeq PCR primers; could be addressed by a bounded read check of SRR5314571 read starts and adapter read-through (not done: no read downloads this round)."
+      ]
     }
   ],
   "implementation_review": {

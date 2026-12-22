@@ -1,217 +1,261 @@
 {
-  "dir": "spatial-atac-hi-c__10.1038+s41592-026-03217-4",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "published_fig2_enrichment_workbook",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/41592_2026_3217_MOESM10_ESM.xlsx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "source_version": "Published Springer MOESM10",
-      "reason": "The verified section serves a comparison or analytical result outside library construction.",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5620",
-        "date": "2026-12-06",
-        "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
-        "finding": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/PMC13645645.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published main243–281; actual alternate same-originalPDFp15 source36ul10percentSDS andprewashcomponent wording; contactligation→Tn5→A/Bchannels→wholeROIrecovery→T1beads→PCR10ulaliquot→PE150.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/41592_2026_3217_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSI1 actualTable1PDFp11/Tn5/N501/N701–707 andTable2PDFp12–13 spatialA/B sequences; originals rendered/inspected; primer and localA1/B1 fixtures selected, no wholelinker inference.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "published_read_processing_code",
-      "role": "other",
-      "locator": "https://github.com/wangjuan001/Spatial-ATAC-Hi-C/blob/main/bcsplit.py",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Defining paper authors repository default branch, checked 2026-12-06",
-      "pass_1": {
-        "reviewer": "checkpoint_3900_source_reader",
-        "date": "2026-12-06",
-        "locations": "Author bcsplit.py lines 16–22 and 53–57; 01.bcsplit.sh line 10",
-        "finding": "Input one is original Read 2. Passing trimmed R2 positions 23–30 and 61–68 supply the processed barcode and bases after position 117 supply the genomic output. Original R1 is carried separately."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "gse307620_runinfo_layout",
-      "role": "other",
-      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE307620",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_3900_source_reader",
-        "date": "2026-12-06",
-        "locations": "GSE307620 public RunInfo, four rows for GSM9228169/70",
-        "finding": "All four fields list SINGLE and a mean of 294–298 bases per spot. The assay Methods and author code use paired original reads. The archive packaging is not assigned."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "diagenode_c01070010_datasheet_202505",
-      "role": "vendor",
-      "locator": "https://prod.diagenode.com/files/products/reagents/Datasheet_TagmentaseTn5_Unloaded.pdf",
-      "source_version": "Hologic Diagenode C01070010, Version 1 05_2025; product designation only",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5400",
-        "date": "2026-12-06",
-        "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
-        "finding": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "diagenode_c01070010_transposome_assembly",
-      "role": "vendor",
-      "locator": "https://www.diagenode.com/files/protocols/PRO_TransposomeAssemblyTagmentase.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_13800_source_reader",
-        "date": "2026-12-08",
-        "locations": "Diagenode C01070010 assembly guide, p. 1, product designation and Mosaic End Sequences.",
-        "finding": "Corroborates one unloaded enzyme stock and the paired 19-base donor interval. Historical C01070010 study preparation revision and loaded occupancy remain open."
-      }
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-7120",
-      "reviewer": "checkpoint_7120_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native jointly analyzed library at acquisition",
-      "locations": "Published spatial ATAC–Hi-C PMC13645645 Methods line 279",
-      "findings": "Carry the single double-size-selected recovered library to the specified instrument. Contact and accessibility analysis arise from the same sequenced stock.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact intermediate size-selection fraction, native primer occupancy and index recipe remain open."
-      ],
-      "verification": "Cached and empty-source direct graph self-tests. Disabled module has no page builder."
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-37",
-      "reviewer": "dna_owner_round37",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Published source native section to spatialcontact/accessibilityjointlibrary partial; no incidental application counts.",
-      "locations": "Published main243–281; actual alternate same-originalPDFp15 source36ul10percentSDS andprewashcomponent wording; contactligation→Tn5→A/Bchannels→wholeROIrecovery→T1beads→PCR10ulaliquot→PE150.; PublishedSI1 actualTable1PDFp11/Tn5/N501/N701–707 andTable2PDFp12–13 spatialA/B sequences; originals rendered/inspected; primer and localA1/B1 fixtures selected, no wholelinker inference.",
-      "findings": "ContactligationBEFORETn5, actualA/Bchannel identities, wholeROIrecovery→T1boundDNA→10ulPCRaliquot/20ulremainder; same-library computationalATAC/HiC split, PE150. Source36ul10percentSDS verifiedactualPDF; prewash stocklist retained without inventedfinalcomposition. Oneactual25ulQ5physicalstock exposes copresentcatalyst/dNTP/buffer components feeding samePCR; nofreshindependentadditions or fullformulationclaim.",
-      "deferred": [
-        "Actual sourceDiagenodeTn5loadingmanual andcompletehistoricaltransposomegeometry",
-        "Wholeligationlinker1/2 contexts andrun-specificsampleassignments",
-        "Otheractualsupplementaryworkbooks/controls andcomplete source/reaction/absence audit"
-      ],
-      "oligo_scraper": "Mandatorywholebundle run; actualSI Tables1–2 rendered/read, sourcewholefixtures verified; largeworkbooks unscanned remain outside selected scope, notabsence."
-    },
-    {
-      "round": "post-5400",
-      "reviewer": "bounded-source-review-5400",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
-      "findings": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry.",
-      "deferred": [
-        "Match the distinct historical assembly instruction revision and actual occupied library primer and barcode registers."
-      ],
-      "verification": "all 18 checks passed; no private renderer; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5620",
-      "reviewer": "bounded-source-review-5620",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of downstream endogenous chromatin library readout.",
-      "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
-      "findings": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently.",
-      "deferred": [
-        "Find original occupied primer/index assignments and a private renderer for the modeled route."
-      ],
-      "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "13800",
-      "reviewer": "checkpoint_13800_source_reader",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Native mammalian joint contact/accessibility library after contact ligation.",
-      "locations": "Published Methods ll. 275–279, original PDF p. 15 and the later library paragraph; published Supplemental Tables 1–2; Diagenode C01070010 Transposome Assembly p. 1 mosaic-end specifications.",
-      "findings": "Associate transposase and donor with the same actual selected stock, retain conditional N501/N701 duplex after cleanup, and open the page with PE150 before the retained joint-library workflow. Source inventory covers all named positive roles. Confirm the manufacturer provides unloaded C01070010 and uses a 19-base duplex, with native occupancy and prewash formulation still unassigned.",
-      "deferred": [
-        "Historical Diagenode loading revision and occupied native tagmentation/barcode contacts, exact prewash formulation, and study sequencing primer contacts remain open."
-      ],
-      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
-      "verification": "Nineteen native tests, direct build, scoped notes and source review pass. Audit 76 findings to printed_reagent_descriptors with visible sequence and zero pairing."
-    },
-    {
-      "round": "15620",
-      "reviewer": "root",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Captured ordinary mouse brain joint library and exact matched public sequencing archives.",
-      "locations": "Original published Supplemental Tables 1–2, N501/N701 and terminal intervals; original SRA XML for mouse brain R6 SRX30428684 and R8 SRX30428685, platform, library layout, original filenames and per-run read statistics. Previously reviewed Methods and author splitter scopes reused.",
-      "oligo_scraper": "Cached defining bundle searched. Native suite checks the published ordering strings.",
-      "findings": "Follows the inferred bead-bound duplex through two checked terminal PCR contacts into a copied and recovered library. Places structured readout before three visible molecular steps. Both exact experiments use a SINGLE metadata field but all four records list original R1/R2 and two variable stored lengths.",
-      "deferred": [
-        "Complete native ligation junctions, prewash formulation, primer occupancy, actual spatial and sample index molecules, and reason for the archive layout-field discrepancy.",
-        "No raw reads sampled."
-      ],
-      "verification": "24 native checks, private build, qualifying visible sequence, one graph finding and zero pairing findings."
-    },
-    {
-      "round": "16660",
-      "reviewer": "round16660_spatial",
-      "date": "2026-12-10",
-      "documents": 1,
-      "scope": "Ordinary mouse brain joint spatial contact/accessibility library and its barcode split.",
-      "locations": "Published PMC13645645 JATS lines 279 and 285–287, library readout and data preprocessing. Previously checked original author bcsplit.py coordinate assignments and invoking wrapper scope retained, along with known R6 and R8 archive layouts.",
-      "oligo_scraper": "Defining bundle searched, with two oversized analysis workbooks skipped by the scraper. Native guards verify previously scoped Supplemental Tables 1–2 oligo orders.",
-      "findings": "The primary readout identifies raw mate versus pipeline output by name. Raw Read 2 carries both spatial barcode windows and one genomic segment; raw Read 1 supplies the other. The same genomic fragments feed distinct contact and accessibility outputs.",
-      "deferred": [
-        "Printed reagent descriptors are still contested. Native junctions and occupied primer sites, sample indexes, and the archive layout-field discrepancy remain open. No raw reads sampled."
-      ],
-      "verification": "24 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Source citedTn5manufacturerloadingguidelines/relatedDBiTmicrofabrication remain ordinaryunread; no biologicalrecipe inherited. Supplementarytables1–2 inspected, otherworkbooksdeferred."
+ "dir": "spatial-atac-hi-c__10.1038+s41592-026-03217-4",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "published_fig2_enrichment_workbook",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/41592_2026_3217_MOESM10_ESM.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "source_version": "Published Springer MOESM10",
+   "reason": "The verified section serves a comparison or analytical result outside library construction.",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5620",
+    "date": "2026-12-06",
+    "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
+    "finding": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Sourcepositiveprivatepartial only; not complete chemistry or source absence review.",
-  "independent_implementation_recheck": {
-    "reviewer": "root_peer_round37",
-    "date": "2026-10-30",
-    "round": "2026-10-30-ngs-expansion-37",
-    "scope": "Same2publishedoriginals: PMC13645645main243–281/287 andactualsame-originalPDFp15; publishedSI1actualTables1–2PDFp11–13 rendered. Noadditionaloriginals orabsencepass2.",
-    "findings": "Root independently verified contactligationbeforeTn5/sourcewholemodifiedoligos/spatialAandBidentities/wholeROIwithoutphysicalpixelaliquots/10ulPCRinputand20ulbeadstockremainder/onephysicaljointlibrary andcomputationalreadsplit. Requiredoneactual25ulQ5stock nowexposes copresentpolymerase/dNTP/buffer components consumedoncebyPCR, nofreshindependentadditions. RootremovedunsupportedHSvariantlabel; sourceonlyQ5HighFidelitymastermix. ReinspectionACK18PASS; wholeligationlinkers/occupiedproducts/sampleindexassignment remainunassembled, notchemicalproof orsourceabsence."
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/PMC13645645.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published main243–281; actual alternate same-originalPDFp15 source36ul10percentSDS andprewashcomponent wording; contactligation→Tn5→A/Bchannels→wholeROIrecovery→T1beads→PCR10ulaliquot→PE150.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/41592_2026_3217_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSI1 actualTable1PDFp11/Tn5/N501/N701–707 andTable2PDFp12–13 spatialA/B sequences; originals rendered/inspected; primer and localA1/B1 fixtures selected, no wholelinker inference.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "published_read_processing_code",
+   "role": "other",
+   "locator": "https://github.com/wangjuan001/Spatial-ATAC-Hi-C/blob/main/bcsplit.py",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Defining paper authors repository default branch, checked 2026-12-06",
+   "pass_1": {
+    "reviewer": "checkpoint_3900_source_reader",
+    "date": "2026-12-06",
+    "locations": "Author bcsplit.py lines 16–22 and 53–57; 01.bcsplit.sh line 10",
+    "finding": "Input one is original Read 2. Passing trimmed R2 positions 23–30 and 61–68 supply the processed barcode and bases after position 117 supply the genomic output. Original R1 is carried separately."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "gse307620_runinfo_layout",
+   "role": "other",
+   "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE307620",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_3900_source_reader",
+    "date": "2026-12-06",
+    "locations": "GSE307620 public RunInfo, four rows for GSM9228169/70",
+    "finding": "All four fields list SINGLE and a mean of 294–298 bases per spot. The assay Methods and author code use paired original reads. The archive packaging is not assigned."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "diagenode_c01070010_datasheet_202505",
+   "role": "vendor",
+   "locator": "https://prod.diagenode.com/files/products/reagents/Datasheet_TagmentaseTn5_Unloaded.pdf",
+   "source_version": "Hologic Diagenode C01070010, Version 1 05_2025; product designation only",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5400",
+    "date": "2026-12-06",
+    "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
+    "finding": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "diagenode_c01070010_transposome_assembly",
+   "role": "vendor",
+   "locator": "https://www.diagenode.com/files/protocols/PRO_TransposomeAssemblyTagmentase.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_13800_source_reader",
+    "date": "2026-12-08",
+    "locations": "Diagenode C01070010 assembly guide, p. 1, product designation and Mosaic End Sequences.",
+    "finding": "Corroborates one unloaded enzyme stock and the paired 19-base donor interval. Historical C01070010 study preparation revision and loaded occupancy remain open."
+   }
+  },
+  {
+   "id": "reporting_summary_moesm2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spatial-atac-hi-c__10.1038+s41592-026-03217-4/s41592-026-03217-4_supp_41592_2026_3217_MOESM2_ESM.pdf.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Nature Portfolio reporting summary; no library chemistry.",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Document header and scope.",
+    "finding": "Reporting form only."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "supplementary_tables_4_10_source_data",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/spatial-atac-hi-c__10.1038+s41592-026-03217-4/s41592-026-03217-4_supp_41592_2026_3217_MOESM3_ESM.xlsx.txt ... MOESM17_ESM.xlsx.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Supplementary Tables 4-10 and figure source data (pixel metrics, loops, SVs, GO, CNV); no reagent, oligo or run setting.",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Sheet names and header rows of MOESM3-MOESM17 (MOESM6, 15 MB, by its table caption in the article).",
+    "finding": "Analytical outputs only."
+   },
+   "pass_2": null
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-7120",
+   "reviewer": "checkpoint_7120_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native jointly analyzed library at acquisition",
+   "locations": "Published spatial ATAC–Hi-C PMC13645645 Methods line 279",
+   "findings": "Carry the single double-size-selected recovered library to the specified instrument. Contact and accessibility analysis arise from the same sequenced stock.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact intermediate size-selection fraction, native primer occupancy and index recipe remain open."
+   ],
+   "verification": "Cached and empty-source direct graph self-tests. Disabled module has no page builder."
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-37",
+   "reviewer": "dna_owner_round37",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Published source native section to spatialcontact/accessibilityjointlibrary partial; no incidental application counts.",
+   "locations": "Published main243–281; actual alternate same-originalPDFp15 source36ul10percentSDS andprewashcomponent wording; contactligation→Tn5→A/Bchannels→wholeROIrecovery→T1beads→PCR10ulaliquot→PE150.; PublishedSI1 actualTable1PDFp11/Tn5/N501/N701–707 andTable2PDFp12–13 spatialA/B sequences; originals rendered/inspected; primer and localA1/B1 fixtures selected, no wholelinker inference.",
+   "findings": "ContactligationBEFORETn5, actualA/Bchannel identities, wholeROIrecovery→T1boundDNA→10ulPCRaliquot/20ulremainder; same-library computationalATAC/HiC split, PE150. Source36ul10percentSDS verifiedactualPDF; prewash stocklist retained without inventedfinalcomposition. Oneactual25ulQ5physicalstock exposes copresentcatalyst/dNTP/buffer components feeding samePCR; nofreshindependentadditions or fullformulationclaim.",
+   "deferred": [
+    "Actual sourceDiagenodeTn5loadingmanual andcompletehistoricaltransposomegeometry",
+    "Wholeligationlinker1/2 contexts andrun-specificsampleassignments",
+    "Otheractualsupplementaryworkbooks/controls andcomplete source/reaction/absence audit"
+   ],
+   "oligo_scraper": "Mandatorywholebundle run; actualSI Tables1–2 rendered/read, sourcewholefixtures verified; largeworkbooks unscanned remain outside selected scope, notabsence."
+  },
+  {
+   "round": "post-5400",
+   "reviewer": "bounded-source-review-5400",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
+   "findings": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry.",
+   "deferred": [
+    "Match the distinct historical assembly instruction revision and actual occupied library primer and barcode registers."
+   ],
+   "verification": "all 18 checks passed; no private renderer; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5620",
+   "reviewer": "bounded-source-review-5620",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of downstream endogenous chromatin library readout.",
+   "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
+   "findings": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently.",
+   "deferred": [
+    "Find original occupied primer/index assignments and a private renderer for the modeled route."
+   ],
+   "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "13800",
+   "reviewer": "checkpoint_13800_source_reader",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Native mammalian joint contact/accessibility library after contact ligation.",
+   "locations": "Published Methods ll. 275–279, original PDF p. 15 and the later library paragraph; published Supplemental Tables 1–2; Diagenode C01070010 Transposome Assembly p. 1 mosaic-end specifications.",
+   "findings": "Associate transposase and donor with the same actual selected stock, retain conditional N501/N701 duplex after cleanup, and open the page with PE150 before the retained joint-library workflow. Source inventory covers all named positive roles. Confirm the manufacturer provides unloaded C01070010 and uses a 19-base duplex, with native occupancy and prewash formulation still unassigned.",
+   "deferred": [
+    "Historical Diagenode loading revision and occupied native tagmentation/barcode contacts, exact prewash formulation, and study sequencing primer contacts remain open."
+   ],
+   "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+   "verification": "Nineteen native tests, direct build, scoped notes and source review pass. Audit 76 findings to printed_reagent_descriptors with visible sequence and zero pairing."
+  },
+  {
+   "round": "15620",
+   "reviewer": "root",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Captured ordinary mouse brain joint library and exact matched public sequencing archives.",
+   "locations": "Original published Supplemental Tables 1–2, N501/N701 and terminal intervals; original SRA XML for mouse brain R6 SRX30428684 and R8 SRX30428685, platform, library layout, original filenames and per-run read statistics. Previously reviewed Methods and author splitter scopes reused.",
+   "oligo_scraper": "Cached defining bundle searched. Native suite checks the published ordering strings.",
+   "findings": "Follows the inferred bead-bound duplex through two checked terminal PCR contacts into a copied and recovered library. Places structured readout before three visible molecular steps. Both exact experiments use a SINGLE metadata field but all four records list original R1/R2 and two variable stored lengths.",
+   "deferred": [
+    "Complete native ligation junctions, prewash formulation, primer occupancy, actual spatial and sample index molecules, and reason for the archive layout-field discrepancy.",
+    "No raw reads sampled."
+   ],
+   "verification": "24 native checks, private build, qualifying visible sequence, one graph finding and zero pairing findings."
+  },
+  {
+   "round": "16660",
+   "reviewer": "round16660_spatial",
+   "date": "2026-12-10",
+   "documents": 1,
+   "scope": "Ordinary mouse brain joint spatial contact/accessibility library and its barcode split.",
+   "locations": "Published PMC13645645 JATS lines 279 and 285–287, library readout and data preprocessing. Previously checked original author bcsplit.py coordinate assignments and invoking wrapper scope retained, along with known R6 and R8 archive layouts.",
+   "oligo_scraper": "Defining bundle searched, with two oversized analysis workbooks skipped by the scraper. Native guards verify previously scoped Supplemental Tables 1–2 oligo orders.",
+   "findings": "The primary readout identifies raw mate versus pipeline output by name. Raw Read 2 carries both spatial barcode windows and one genomic segment; raw Read 1 supplies the other. The same genomic fragments feed distinct contact and accessibility outputs.",
+   "deferred": [
+    "Printed reagent descriptors are still contested. Native junctions and occupied primer sites, sample indexes, and the archive layout-field discrepancy remain open. No raw reads sampled."
+   ],
+   "verification": "24 native checks, direct private build, notes render, readout before 3 open reactions, visible sequence, 1 graph finding, 0 pairing findings."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of the printed_reagent_descriptors hold for the Spatial-ATAC-Hi-C page.",
+   "locations": "PMC13645645 JATS Methods lines 249, 259, 263, 271, 275 and PDF p. 15; MOESM2-MOESM17 headers.",
+   "findings": "36 µL 10% SDS printed consistently with no conflicting source; kept as printed. Prewash formulation open but molecule-neutral. Delegations limited to device fabrication and the already-read Diagenode guide. Hold covered; graph publishable; marker added.",
+   "deferred": [
+    "Loaded transposome population, spatial-barcode junctions, N501/N701 contacts, sample indexes and archive layout field. No reads sampled."
+   ],
+   "verification": "25 native checks, page build, documented-page checks replicated, ends gate, pairing lint 0, PCR primers assigned, source-oligo guard 0 failed, protocol audit 0 graph findings.",
+   "oligo_scraper": "Existing bundle scan reused; Supplementary Table 1/2 oligos already guarded by the selftest."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Source citedTn5manufacturerloadingguidelines/relatedDBiTmicrofabrication remain ordinaryunread; no biologicalrecipe inherited. Supplementarytables1–2 inspected, otherworkbooksdeferred."
+ },
+ "missing_claims": [],
+ "conclusion": "Sourcepositiveprivatepartial only; not complete chemistry or source absence review.",
+ "independent_implementation_recheck": {
+  "reviewer": "root_peer_round37",
+  "date": "2026-10-30",
+  "round": "2026-10-30-ngs-expansion-37",
+  "scope": "Same2publishedoriginals: PMC13645645main243–281/287 andactualsame-originalPDFp15; publishedSI1actualTables1–2PDFp11–13 rendered. Noadditionaloriginals orabsencepass2.",
+  "findings": "Root independently verified contactligationbeforeTn5/sourcewholemodifiedoligos/spatialAandBidentities/wholeROIwithoutphysicalpixelaliquots/10ulPCRinputand20ulbeadstockremainder/onephysicaljointlibrary andcomputationalreadsplit. Requiredoneactual25ulQ5stock nowexposes copresentpolymerase/dNTP/buffer components consumedoncebyPCR, nofreshindependentadditions. RootremovedunsupportedHSvariantlabel; sourceonlyQ5HighFidelitymastermix. ReinspectionACK18PASS; wholeligationlinkers/occupiedproducts/sampleindexassignment remainunassembled, notchemicalproof orsourceabsence."
+ }
 }

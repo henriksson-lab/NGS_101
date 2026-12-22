@@ -38,19 +38,25 @@
     {
       "id": "science_supp",
       "role": "supplement",
-      "locator": "Published Science NIHMS1581077 Supp_Combined.pdf and Tables S4-S7, Table_1, Table_S12",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7643870/NIHMS1581077-supplement-Supp_Combined.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "All relevant published supplements listed as manual in MANIFEST because PMC download gate prevents local originals.",
+      "reason": "Original supplement from BioStudies S-EPMC7643870 under matching NIHMS1581077 filename; PDF MD5 d72affb1e3db16b81450f38b51c42878. Download request #184 recovered.",
       "discovered_from": "science_article",
-      "pass_2": null
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Published pp. 2–6 In-cell Reverse Transcription, Preparing Oligonucleotides for Ligations, In-cell Ligations, Lysis and Sublibrary Generation, Purification of cDNA, Template Switch, PCR, Tagmentation, Illumina Sequencing and Mouse Brain and Spine Nuclei Extraction; end caption Table S12",
+        "finding": "Native study uses two RT primer families per well, two blocked ligations before pooling, lysis after sublibrary split, C1 capture, bead-bound template switching and preamp with subsequent bead removal. It specifies 0.8× SPRI before Nextera XT, neutralization, a 12-cycle index PCR and 0.7× recovery of a 40 µL aliquot. It reports 66 nt, 94 nt and one 6 nt index on MiSeq/NextSeq. This directly supports the native route and replaces its preprint-only source dependence."
+      }
     },
     {
       "id": "biorxiv_methods",
       "role": "linked_material",
       "locator": "Author bioRxiv preprint 10.1101/105163 v1, 105163_105163-1.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -77,14 +83,15 @@
           "locations": "Author preprint 105163 supplemental file, computational barcode processing and read-mapping passages",
           "finding": "This historical comparator describes how sequencing/UMI filtering works on preprint libraries. It does not resolve publication-specific combinations, oligo revision or later stock assignment."
         }
-      ]
+      ],
+      "reason": "Superseded for this selected 2018 native route by the recovered defining publication and Table S12. Historical readings describe that preprint only."
     },
     {
       "id": "biorxiv_oligos",
       "role": "linked_material",
       "locator": "Author bioRxiv supplementary oligo table 105163_105163-2.xlsx.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -97,11 +104,44 @@
         "date": "2026-10-16",
         "locations": "Author bioRxiv oligo workbook 105163_105163-2.xlsx.txt General Oligonucleotides lines 1–22; round-1 lines 23–120, round-2 lines 121–218, round-3 lines 219–316; scraper family scan",
         "finding": "Preprint workbook supplies modified BC_0055 /5Phos/ RT primer, BC_0127 rGrG+G TSO, universal linker/blocking oligos, Nextera PCR primers and 96 barcoded members in each ligation round. Round-3 members carry /5Biosg/ and N10 UMI. This establishes the preprint sequence family only; the published Science supplement remains unavailable."
-      }
+      },
+      "reason": "Superseded for this selected 2018 native route by the recovered defining publication and Table S12. Historical readings describe that preprint only."
+    },
+    {
+      "id": "science_table_s12",
+      "role": "supplement",
+      "discovered_from": "science_supp",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7643870/NIHMS1581077-supplement-Table_S12.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact BioStudies asset is a validated XLSX and byte-identical to scg_aam8999_tables12.xlsx (both MD5 a9e64d86ee5fc95d8e342cd933a50109).",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Table S12 General Oligonucleotides BC_0060–0083, BC_0108/0118/0127/0215/0216, and all three round sheets, including Round1_01 and Round1_49.",
+        "finding": "Original orders establish all ligation, blocking and PCR bases used in the modeled route. The workbook specifies only eight i7s with the N501 BC_0118 forward. Main-text 14 used and 24 possible are preserved as a study discrepancy."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "streptavidin_c1_vendor",
+      "role": "vendor",
+      "discovered_from": "science_supp",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_myone_savC1_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Official manual for named beads, MAN0008450 Rev. B.0, printed 14 June 2018. It is a later comparator for the delegated named buffer formulation only.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "p. 1 product identity Cat. Nos. 65001/65002, Table 1 Binding and Washing Buffer, recommended washes, p. 2 date and Immobilize nucleic acids",
+        "finding": "The vendor gives the named 2× B&W formula. The publication gives its own bead washing, detergent and one-hour capture; the guide’s alternative timing and capture conditions are outside the selected route. The historical guide revision was not specified."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-15",
@@ -115,14 +155,8 @@
       "finding": "Independently followed the paper’s published supplementary pointers and the earlier bioRxiv supplement/Table S1. The published Science supplemental originals still failed validation/download (manual or invalid HTML), so matching the preprint oligo strings to the published implementation remains blocked. Upstream schematic files were excluded as evidence."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "Whether published SPLiT-seq uses precisely the preprint oligo versions and conditions",
-      "disposition": "blocked",
-      "evidence": "Published Science supplement remains gated; preprint bases cannot alone certify published version."
-    }
-  ],
-  "conclusion": "Two independent readings of the available main article and earlier author preprint/workbook establish their respective workflows and preprint oligo families. Published Science supplemental methods and Table S12 remain inaccessible, so version identity and any missing-information claim remain blocked.",
+  "missing_claims": [],
+  "conclusion": "The recovered original Science Methods and publisher-associated Table S12 support the selected endogenous SPLiT-seq preparation. The representative S5 junction, both terminal PCR contacts and the compatible sequencing primers are inferred from the source-named reaction and orders. Published read widths include the separate six-base sublibrary index. The Table S12 eight orders, 14 used and 24 possible remain distinct. The exact additional orders, selected sublibrary assignments and study-loaded sequencing primer orders remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -167,7 +201,38 @@
         "Exact unavailable defining methods supplement conditions and occupied distal library PCR geometry."
       ],
       "verification": "Original source review, graph lineage regression checks, page builds and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "split-seq-terminal-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Rosenberg et al. Science PMC7643870 JATS lines 68–82 and 124–128; mirrored published Supplementary Table S12, General Oligonucleotides lines 7–17 (BC_0076–0083, BC_0118, with BC_0062 verified in its labeled row); author bioRxiv v1 supplement 105163_105163-1.pdf.txt pp. 6–7, Tagmentation and Illumina Sequencing, text lines 154–175.",
+      "oligo_scraper": "Ran the cached bundle scraper with --known-only and verified the primer sequences and labels in the mirrored original Table S12.",
+      "findings": "The preprint Tagmentation section identifies Nextera XT and exactly the same named terminal primer pair as the published workbook. Its applicability is limited to selection of the inferred S5 terminal fragment and reagent-family neutralization. The published BC_0062 end is retained on one side and the inferred S5–mosaic end on the other has a nine-base stagger. BC_0076 copy initiation, reciprocal BC_0118 binding and later opposite extension account for both whole primer-derived ends on the completed molecule. The inferred primer contacts place transcript at the S5 side and the UMI plus three barcodes at the opposite side. The earlier preprint run orientation and cycles are not transferred to the publication.",
+      "deferred": [
+        "Official published Methods attachment, NIHMS1581077 Supp_Combined.pdf, remains gated at https://pmc.ncbi.nlm.nih.gov/articles/instance/7643870/bin/NIHMS1581077-supplement-Supp_Combined.pdf. It is needed for exact native kit handling, post-PCR recovery/QC, and sequencing settings.",
+        "Byte-level comparison with the official Table S12 attachment, https://pmc.ncbi.nlm.nih.gov/articles/instance/7643870/bin/NIHMS1581077-supplement-Table_S12.xlsx, remains unavailable. The mirrored original workbook was inspected.",
+        "Exact study-loaded primer orders, separate index acquisition, and the complete published round-4 index set."
+      ],
+      "scope": "Capped sequencing-end and production continuity repair; the chosen cut and primer contacts are inferred and the source-specific settings remain open.",
+      "verification": "Native 8/8 pass, page build succeeds, paired geometry lint 0, visible sequencing contacts 3/3, both PCR steps assigned, and focused end gate passes."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-native-methods",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Original Science Supplementary Materials pp. 2–6 and Table S12 caption; exact primary Table S12 workbook, General Oligonucleotides and plate sheets; Thermo Fisher MAN0008450 Rev. B.0 p. 1 Table 1 and p. 2 revision date",
+      "scope": "Endogenous mouse SPLiT-seq preparation. Oligo-dT representative cDNA; random-primed subpopulation noted. No raw read sampling or microSPLiT inheritance.",
+      "findings": "The native supplement confirms the selected Nextera XT scheme while giving exact source handling and reported read widths. Product advances through pre-pooling barcode blocking, sublibrary lysis, bead capture, template switching, preamp purification, documented neutralization and post-PCR cleanup. The representative index is not assigned to a particular sublibrary. The exact Table S12 matches the cached original mirror byte-for-byte.",
+      "deferred": [
+        "Additional round-4 index orders, selected sublibrary index assignments, instrument cycle recipe and study-loaded sequencing primer orders remain open.",
+        "5′ template-switch junction and native sequence-specific S5 cut position remain inferred."
+      ],
+      "oligo_scraper": "Ran the cached bundle scraper with --known-only and verified ordered ligation, blocking and primer bases directly in the original Table S12 workbook.",
+      "verification": "Ten native checks pass. Both PCRs assigned, three computed sequencing contacts visible, ends and production audits pass, duplex lint has zero findings, 12 source oligos checked and source review schema passes."
     }
   ],
-  "checkpoint_5220_scope": "Keep round 1 sample and full combinatorial cell identifiers distinct. Published exact methods supplement stays blocked and preprint information remains scoped."
+  "checkpoint_5220_scope": "Round 1 contributes sample and combinatorial cell identity. Recovered original Methods, exact Table S12 and scope-qualified C1 guide supersede the earlier preprint source for the selected route."
 }

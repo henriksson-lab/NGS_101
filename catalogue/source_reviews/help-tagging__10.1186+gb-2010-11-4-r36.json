@@ -194,6 +194,20 @@
       ],
       "verification": "16 native checks, private build, 9 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "documents": 4,
+      "scope": "Discharge of help_rt_and_library_geometry.",
+      "locations": "PMC2884539 Methods line 111, Results 37-51, Figure 1; Additional file 1 Table S9 (original p. 218); Ambion MEGAshortscript 1354M Rev. E sections I.B, III.B; Invitrogen SuperScript III 18080051 (2003) pp. 1-2 primer options.",
+      "findings": "RT primer unnamed in the study; PS (and PSeq) are the only Table S9 oligos complementary to the transcript 3-prime AS end; PS drawn as inferred sequence-specific RT primer (kit guide permits gene-specific priming). Either choice gives the same PE/PS amplicon. T7 start inferred from the printed class III promoter in AE1 (GGGAGAAGGCU...), run-off at AS2 3-prime end. Final PE-tag-A-AS2-P5c library (112 bp with 27-bp tag) vs reported ~125-bp band stated on page (gel estimate; not declared a publication error). PSeq Read 1 contact computed.",
+      "deferred": [
+        "Actual RT primer identity (not published); end-repair/dA-tailing reagent stocks (not named; ends unchanged); the 13-bp difference to the reported 125-bp band. No reads sampled."
+      ],
+      "oligo_scraper": "Table S9 oligos verified (7 checked by guard).",
+      "verification": "native selftest 16/16, build, page checks pass, ends gate pass, flow 0, lint 0, PCR audit assigned, oligo guard 7/0 failed, protocol audit 0.",
+      "round": "w3-disabled-reenable",
+      "reviewer": "w3_09_disabled_reenable",
+      "date": "2026-12-21"
     }
   ],
   "independent_implementation_review": {

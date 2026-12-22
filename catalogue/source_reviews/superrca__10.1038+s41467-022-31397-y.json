@@ -49,23 +49,23 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
-        "locations": "MOESM3 lines 420\u2013425",
+        "locations": "MOESM3 lines 420–425",
         "finding": "Reviewer requests all oligos and authors say they added Table S2."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-15",
-        "locations": "MOESM3 text lines 420\u2013425",
+        "locations": "MOESM3 text lines 420–425",
         "finding": "Confirmed explicit author claim that missing source sequences were added as Supplementary Table S2."
       }
     },
     {
       "id": "table_s2",
       "role": "linked_material",
-      "locator": "Author-claimed Supplementary Table S2, named in MOESM3 lines 424\u2013425",
+      "locator": "Author-claimed Supplementary Table S2, named in MOESM3 lines 424–425",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Not present in accessible MOESM1\u20134 attachments or local source bundle.",
+      "reason": "Not present in accessible MOESM1–4 attachments or local source bundle.",
       "discovered_from": "reviewer_file"
     },
     {
@@ -92,7 +92,7 @@
       "pass_1": {
         "reviewer": "rna_library_curation",
         "date": "2026-12-03",
-        "locations": "GB202019074D0 family identity and WO2022117769A1 Examples 3 and 6\u20137.",
+        "locations": "GB202019074D0 family identity and WO2022117769A1 Examples 3 and 6–7.",
         "finding": "The disclosed application family describes gap-fill first-circle chemistry and other targets. The named source splint and exact IDH2 reagent sequences are not established by those examples."
       },
       "pass_2": null
@@ -109,7 +109,7 @@
     "pass_2": {
       "reviewer": "audit_a_h",
       "date": "2026-10-15",
-      "locations": "MOESM3 lines 420\u2013425; MOESM1\u20134 inventory",
+      "locations": "MOESM3 lines 420–425; MOESM1–4 inventory",
       "finding": "S2 is a relevant unresolved linked source."
     }
   },
@@ -127,10 +127,10 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 1,
-      "locations": "Original PMC9276831 JATS190\u2013214; mandatory bundle scraper reviewed.",
+      "locations": "Original PMC9276831 JATS190–214; mandatory bundle scraper reviewed.",
       "findings": "Added 15-cycle targeted SuperFi PCR; rephrased unassigned oligos as deferred rather than confirmed absent. Main Methods support circularization, first RCA, padlock ligation, second RCA and cytometry.",
       "deferred": [
-        "Original MOESM1\u20134 and mentioned TableS2 disposition; exact oligos and terminal modifications"
+        "Original MOESM1–4 and mentioned TableS2 disposition; exact oligos and terminal modifications"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
     },
@@ -139,7 +139,7 @@
       "reviewer": "rna_library_curation",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Chen et al. 2022 PMC9276831 Results 12-plex/4C and Figure 1/target PCR Methods, Scientific Reports IDH2 Fig. 1, disclosed WO2022117769A1 Examples 3 and 6\u20137. Defining source bundle oligo scraper run.",
+      "locations": "Chen et al. 2022 PMC9276831 Results 12-plex/4C and Figure 1/target PCR Methods, Scientific Reports IDH2 Fig. 1, disclosed WO2022117769A1 Examples 3 and 6–7. Defining source bundle oligo scraper run.",
       "findings": "The 2022 assay includes IDH2 p.R140Q. The independent R140Q chromatogram supplies a representative local target sequence now visible in its PCR product. The disclosed patent uses a separate first-circle chemistry and supplies no reagent inheritance.",
       "deferred": [
         "Peer-review-mentioned Table S2 original and exact 2022 oligo orders",
@@ -147,6 +147,18 @@
       ],
       "scope": "Human diagnostic workflow; bounded positive locus evidence, no absence finding or public-read analysis.",
       "verification": "The standard build, three protocol checks, direct visible-sequence gate, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Prose row: targeted PCR primers and assay oligos described as unassigned pending supplementary material.",
+      "locations": "PMC9276831 JATS Methods lines 190-214; MOESM1 Supplementary Information table list (only Supplementary Table 1); MOESM3 peer-review file reply to point 12 (lines 420-425); MOESM4 source-data workbook sheets; scraper on the whole bundle (0 hits).",
+      "findings": "All four published supplementary files are on disk and read; none prints a PCR primer, ligation template, padlock, RCA primer or detection probe. The authors reply that these were added as Supplementary Table S2, but no such table is published. Model and page text now say exactly this instead of pending supplementary material, and the reply/attachment conflict is registered in published_discrepancies_extra.tsv and shown in a page disclosure.",
+      "deferred": [
+        "Author-claimed Supplementary Table S2 (MOESM3 reply 12) unavailable: exact IDH2 amplicon ends, splint, padlock and probe bases."
+      ]
     }
   ]
 }

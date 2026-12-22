@@ -46,10 +46,10 @@
       "role": "supplement",
       "locator": "Nature Protocols 2017 doi:10.1038/nprot.2017.012 supplementary files/figures",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Only JATS available in local bundle; external supplemental oligo/guide list not inventoried."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): supplementary items are Supplementary Software (analysis scripts); oligos are printed in the main text Earlier: Only JATS available in local bundle; external supplemental oligo/guide list not inventoried."
     },
     {
       "id": "nextera_guide",
@@ -188,6 +188,29 @@
       "deferred": [
         "Stage-specific size assessment does not establish exact native acquisition index assignments."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_B",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Replace 'strands unassigned / study member unassigned' labels on the Nextera transposome, PPC and i5/i7 index primers with vendor chemistry; move Tn5 conditions to a CONDITION input.",
+      "locations": "Li et al. 2017 PMC5537732 JATS reagents line 190 (FC-121-1031) and Steps 49-50, 67; Illumina Adapter Sequences 1000000002694 v00 'Nextera Index Kit - PCR Primers' and i7/i5 tables (copy in sources/airr-umi-5-race...); Illumina Nextera DNA guide 15027987 v01 PCR reagent list (copy in sources/chipmentation...).",
+      "findings": "Index primers now carry the vendor formulas P7-[i7 8 nt]-GTCTCGTGGGCTCGG and P5-[i5 8 nt]-TCGTCGGCAGCGTC (inferred, standard Nextera chemistry); the library carries 8-nt index placeholders. Li et al. do not report the index pair per library. The Nextera guide lists PPC but neither Illumina document prints its oligo sequences; PPC kept without bases under a PCR_PRIMER_EXCEPTIONS entry. Tagmentation 55 C 5 min moved to a CONDITION input; transposome named as S5-ME/S7-ME loaded Nextera Tn5 (inferred).",
+      "deferred": [
+        "Per-library N7xx/N5xx index pair (not reported by Li et al.).",
+        "PPC oligo sequences (not published by Illumina)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "supplement=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments.",

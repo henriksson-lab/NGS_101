@@ -187,6 +187,19 @@
       ],
       "verification": "Eighteen native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence passes and pairing has zero findings. One graph source hold remains.",
       "oligo_scraper": "Six candidates from two cached text representations, with original Methods and supplementary Figure S1 used for chemistry scope."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication hold 'historical_native_contacts': xGen Stubby adapters and indexing primers",
+      "locations": "Published PMC10287960 Methods line 85 (xGen Methyl-Seq, 16 cycles, MiniSeq 2x150); IDT xGen Methyl-Seq RUO21-0492_004 workflow (Adaptase, extension, ligation pp. 14-16), Data analysis (Adaptase tail ~8 nt, start of Read 2) and Appendix C completed adapter sequences",
+      "findings": "Appendix C prints the completed library adapters as standard TruSeq-type sequences (P5-i5-ACACTCTTTCCCTACACGACGCTCTTCCGATCT / GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-i7-P7). Under the 2026-12-20 standard-vendor rule the R2/R1 Stubby adapters are drawn as the Read 2 / Read 1 site sequences, the UDI indexing primers as P5/P7 + index window + read site (all inferred, xGen kit named), with exact PCR geometry on the adapted strand and TruSeq read primers on the final library. Read 2 primer declared with an expected 3'-terminal mismatch opposite the undisclosed Adaptase tail base. Stubby truncation lengths, the Adaptase tail bases and index members remain proprietary/unreported and are labelled. Hold covered as modelled at pcr.",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "Adaptase tail bases and Stubby truncation lengths: proprietary IDT chemistry, not disclosed (scoped placeholder, not an absence claim)"
+      ]
     }
   ],
   "independent_implementation_recheck": {

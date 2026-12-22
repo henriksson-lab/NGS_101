@@ -28,8 +28,8 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/0921-8777(89)90011-6",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "DOI resolver did not expose the review full text. PubMed 2671706 supplies title, DOI and abstract; defining article cites this review for enzyme specificity rather than procedure."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): 1989 review cited for T4 endonuclease V specificity (background), not for procedure. Earlier: DOI resolver did not expose the review full text. PubMed 2671706 supplies title, DOI and abstract; defining article cites this review for enzyme specificity rather than procedure."
     }
   ],
   "linked_information": {
@@ -108,13 +108,23 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining Mao et al. PMC4987812 + inline SI Methods, lines 1295\u20131298, CPD sequencing and data analysis.",
+      "locations": "Defining Mao et al. PMC4987812 + inline SI Methods, lines 1295–1298, CPD sequencing and data analysis.",
       "findings": "Declare the native Ion Proton genomic read with inline sample identifier extraction. Display the acquisition table independently of the conditional standard-primer reference, whose correspondence to the historical sequencer loading is unresolved.",
       "deferred": [
         "Exact run primer, read length, index acquisition and barcode-cycle positions."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "9 focused checks, public build and rendered table comparison"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "t4endov_original=D",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "integration_verification": {

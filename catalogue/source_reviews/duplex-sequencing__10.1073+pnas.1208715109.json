@@ -66,8 +66,8 @@
       "discovered_from": "si",
       "locator": "Manufacturer protocol for New England Biolab DNA End Repair kit, explicitly invoked by correctedSISequencingLibraryPreparation1058–1062",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual named manufacturerprocedure is cited, but historicalproduct/revision/URL is not yet identified/read. Graphdeclares onlynamedkit, not individualenzyme recipe imported from currentguides. No scientificabsence inferred."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEB end repair kit used per manufacturer; blunt 5'-phosphorylated end geometry is standard. Earlier: Actual named manufacturerprocedure is cited, but historicalproduct/revision/URL is not yet identified/read. Graphdeclares onlynamedkit, not individualenzyme recipe imported from currentguides. No scientificabsence inferred."
     },
     {
       "id": "ampure_manufacturer_protocol",
@@ -75,8 +75,8 @@
       "discovered_from": "si",
       "locator": "Agencourt AMPure XP beads manufacturer protocol, explicitly invoked in correctedSISequencingLibraryPreparation1055–1060",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actualsource mentions manufacturerprotocol; historicalrevision/URL remainsunassigned. CorrectedSI itself statesselectedphysical sizecutoffs/retainedfractions; no universalcurrentguidebehavior assumed."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): AMPure XP bead cleanup; the corrected SI states the study size cut-offs. Earlier: Actualsource mentions manufacturerprotocol; historicalrevision/URL remainsunassigned. CorrectedSI itself statesselectedphysical sizecutoffs/retainedfractions; no universalcurrentguidebehavior assumed."
     },
     {
       "id": "si_results",
@@ -255,6 +255,16 @@
       "deferred": [
         "All native occupied contacts and sequencing index acquisition remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "neb_end_repair_protocol=B; ampure_manufacturer_protocol=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6260_acquisition_check": {

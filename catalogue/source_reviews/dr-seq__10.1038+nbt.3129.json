@@ -88,10 +88,11 @@
       "role": "vendor",
       "locator": "February 2013 NEBNext Ultra DNA Library Prep Kit for Illumina manual, E7370, EPO source identifier XP055156837",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "EP3049518B1 front-page references establish the dated manual and legacy URL. That URL and the contemporaneous NEB protocols.io reference did not yield the original in this pass. The DR-seq paper names the kit family; the study revision and index assignments remain open.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard NEBNext Ultra DNA Library Prep (E7370) chemistry; exact 2013 manual revision not required. Earlier: EP3049518B1 citation XP055156837 identifies a February 2013 E7370 manual as an archival candidate. The defining DNA Methods (PMC4374170 PDF p. 8, lines 420–422) identify the kit family and cell-specific indexing, and leave the manual revision and companion oligo family open. The legacy NEB URL follows redirects to the vendor Error/404 page, which returns HTTP 403. The current E7370 v9.1_1/23 cannot substitute for the dated original. The European Patent Register documents tab was checked by its application number on 2026-12-19 and returned HTTP 403. The locator is tracked as download request 193.",
       "pass_2": null,
-      "original": "https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf"
+      "original": "https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf",
+      "archive_file_history": "https://register.epo.org/application?number=EP14776848&lng=en&tab=doclist"
     },
     {
       "id": "nebnext_e7370_v91",
@@ -106,6 +107,49 @@
         "finding": "Current family manual distinguishes end preparation, adaptor and index inputs; the original sample-era recipe and index placement remain open."
       },
       "availability": "read"
+    },
+    {
+      "id": "neb_e7370_v1_2015",
+      "role": "vendor",
+      "locator": "https://www.protocols.io/view/NEBNext-Ultra-DNA-Library-Prep-Protocol-for-Illumi-imsty5.pdf",
+      "source_version": "10.17504/protocols.io.cg5ty5, version 1 printed February 10, 2015, vendor-authored E7370S",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "nebnext",
+      "pass_1": {
+        "reviewer": "e7370_archive_retrieval",
+        "date": "2026-12-19",
+        "locations": "Cover and printed DOI, Materials p. 6, steps 5–10 pp. 8–9, PCR step 39 p. 12, cleanup pp. 12–14",
+        "finding": "Separately supplied Singleplex E7350 and Multiplex E7335/E7500 oligo sets, USER after ligation, index and universal PCR primer roles. Source supports period-compatible kit geometry. The dated February 2013 manual and actual study stock choices are distinct."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7335_e7500",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "neb_e7370_v1_2015",
+      "pass_1": {
+        "reviewer": "e7370_archive_retrieval",
+        "date": "2026-12-19",
+        "locations": "v8.0_6/24 pp. 3–6, Figure 1 and order table",
+        "finding": "Printed common hairpin, universal and indexed orders for the two named multiplex sets support a reference diagram. Index 1 is an example."
+      }
+    },
+    {
+      "id": "geo_skbr3_cell3",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1537117&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "e7370_archive_retrieval",
+        "date": "2026-12-19",
+        "locations": "GSM1537117 Sample title, Extraction protocol and Data processing",
+        "finding": "The original SKBR3 genome sample confirms Ultra DNA library preparation with different index primers by cell. Residual cDNA is addressed in analysis by masking coding sequence before aligning genome reads."
+      }
     }
   ],
   "linked_information": {
@@ -135,7 +179,7 @@
       "evidence": "Inherited finishing needs original CEL-Seq supplement and exact chosen index."
     }
   ],
-  "conclusion": "Core DR-Seq P1/P2/P3 are printed. CEL-Seq original and NEBNext Ultra guide are unavailable in the local checklist; the earlier source row mislabeled MALBAC as CEL-Seq and is corrected. RNA and DNA finishing claims remain blocked.",
+  "conclusion": "The defining study, cited CEL-Seq method and Illumina table support the inferred RNA endpoint. The original SKBR3 genome deposit reaffirms NEBNext Ultra plus a distinct index primer per cell. The 2015 manufacturer instructions and published E7335/E7500 orders support an inferred genome duplex and both mates, with one example index. The earlier manufacturing revision and the studies’ exact oligo choices remain open.",
   "bounded_checks": [
     {
       "round": "post-7760",
@@ -280,6 +324,60 @@
       "deferred": [
         "The RPIX member and exact contact remain open. The genomic P3 first cycles still have unresolved mismatch geometry."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "dr-seq-terminal-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Dey et al., PMC4374170, PDF pp. 8–9 lines 386–393 (aRNA recovery and reference 13), 416–434 (DNA prep and paired read lengths), 439–454 (barcode-bearing left mate and mapped right mate after Ad-2 removal); 2012-07-16 CEL-Seq Detailed Protocol, j.celrep.2012.08.003_mmc4.pdf text lines 22–28 and 303–425 (named kit, RA3, RTP, RP1/RPIX and two bead recoveries); Illumina Adapter Sequences #1000000002694 v22 TruSeq Small RNA, lines 11–35.",
+      "oligo_scraper": "Ran the cached bundle scraper with --known-only; verified names in the cited detailed protocol and the published sequences in the Illumina adapter table.",
+      "findings": "The selected RNA finishing route supports a modeled RP1 P5 end and six-base RPIX/P7 family end, derived from both computed copying reactions. The page shows the connected RNA finishing route with two inferred bead cleanups and puts the aRNA intermediate before the final sequencing library. The paper explicitly assigns the left mate to cell identity and the right mate to alignments after Ad-2 trimming. The genome panel shows the actual terminal from the graph with unassigned NEBNext Ultra ends.",
+      "deferred": [
+        "Applicable period NEBNext Ultra oligo family. The retired February 2013 E7370 candidate (XP055156837) and dated 2014 vendor protocol route were not retrieved.",
+        "Actual study-selected RPIX, loaded RNA primer orders and index acquisition.",
+        "Review the procedural dependencies and match GSE62952 sample and archived reads before using them to adjudicate the study-specific library ends."
+      ],
+      "scope": "Capped dual-modality readout repair. The RNA model is an inference from assigned reagents and source read assignments. The DNA route is still held by the end gate.",
+      "verification": "Native 5 checks passed, build passed, no pairing errors, source-oligo guard 3 checked with none failed, source-review schema passed, and both inferred RNA primer contacts are visible. PCR audit has 3 assigned PCRs and one explicit historical genome primer exception. End audit remains flagged only for the genome library’s unresolved ends."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "e7370_archive_retrieval",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "NEB E7370S v1 printed February 10 2015, Steps 1–10 and 39–46; NEB E7335/E7500 v8.0_6/24 pp. 3–6; GSM1537117 Extraction protocol and Data processing. Earlier defining Methods and delegated CEL-Seq review retained.",
+      "oligo_scraper": "Reran on defining sources with recovered 2015 manual. Used the exact vendor oligo orders to model the compatible option.",
+      "scope": "Source-supported genome library model after Ad-2 depletion. Earlier reference archive remains open.",
+      "findings": "The period bench protocol names E7335 and E7500 as separate compatible multiplex kits, USER after ligation, cleanup and universal/index PCR. The recovered modeled duplex has computed reciprocal PCR arms, both visible genomic mate contacts and an example i7. The genome branch can contain cDNA and relies on coding-sequence masking during alignment.",
+      "deferred": [
+        "2013 NEB E7370 possible earlier manual archive (download request 193).",
+        "Study-selected stock, exact index and loading oligos. Raw archived reads were not sampled while the earlier vendor document remains inaccessible."
+      ],
+      "verification": "Nine native checks, graph/site-targeted build, zero pairing errors, four assigned PCR steps and both sequencing ends and five contacts pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: CEL-Seq library RT enzyme, PCR reagent and RPIX member.",
+      "locations": "PMC4374170 JATS lines 74 and 80; Hashimshony 2012 Cell Reports mmc4 CEL-Seq Protocol lines 20-27, 303-382 (Ligate 3-prime adapter, Reverse transcription reaction, PCR amplification).",
+      "oligo_scraper": "Existing RA3/RTP/RP1/RPIX transcription unchanged.",
+      "findings": "Delegated protocol names SuperScript II and Illumina PCR mix PML with RP1 + one RPIX; modelled as inferred with RT and PCR programmes as conditions. DR-seq does not report the RPIX index used.",
+      "deferred": [
+        "RPIX member and index-read acquisition not reported; GEO GSM1537117 reads not sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "nebnext=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5500_scope": "Native genome readout. Modeled Bioanalyzer as an explicit assay and retained the independent production template. Scoped later E7370 guide separately from the study-era original."

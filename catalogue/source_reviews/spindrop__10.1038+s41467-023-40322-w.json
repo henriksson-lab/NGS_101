@@ -26,7 +26,7 @@
       "role": "linked_material",
       "locator": "/husky/henriksson/NGS101_papers/sources/spindrop__10.1038+s41467-023-40322-w/2023.01.12.523500_v1.full.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
@@ -39,7 +39,8 @@
         "date": "2026-10-16",
         "locations": "Preprint PDF text lines 1081\u20131138; oligo scraper run on local original bundle",
         "finding": "Explicitly says barcoded beads were made under inDrop protocol with inDrop v3 oligo scheme; UV releases barcodes, then RT mix is picoinjected."
-      }
+      },
+      "reason": "Superseded by the version of record. Earlier checks are retained as history."
     },
     {
       "id": "supp_fabrication",
@@ -80,11 +81,12 @@
     {
       "id": "briggs_v3",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1126/science.aar5780",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20220419014509id_/https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Identity checked as PMC6038144/Science eaar5780. The v3 chemistry supplement NIHMS967693-supplement-supplemental_materials.pdf was identified, but tested publisher and PMC routes did not yield the original detailed methods.",
-      "discovered_from": "published_article"
+      "reason": "Recovered archived NCBI original under download request #185. Methods p. 4, InDrops single cell barcoding, library preparation, and sequencing. Inherits from Klein 2015 (ref. 1), with local droplet and workup differences, and links updated analysis software. Does not assign the actual spinDrop v3 finishing oligo orders.",
+      "discovered_from": "published_article",
+      "source_version": "Briggs et al. Science eaar5780, 26 April 2018 First Release, 39-page published supplement, MD5 359c26a97c21eced3692b9ace3d6e888."
     },
     {
       "id": "s41467_023_40322_w_41467_2023_40322_moesm15_esm_txt",
@@ -439,6 +441,74 @@
         "finding": "5\u2032 BA19 template segment corroborates the bead-synthesis text. Plate barcode identities are not assigned to spinDrop."
       },
       "pass_2": null
+    },
+    {
+      "id": "briggs_indrops_v3_decoder",
+      "role": "linked_material",
+      "locator": "https://github.com/indrops/indrops/tree/2ad4669b72ea6ba794f962ed95b778560bdfde4a",
+      "source_version": "Authors\u2019 inDrops repository, commit 2ad4669b72ea6ba794f962ed95b778560bdfde4a, 25 October 2018.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "briggs_v3",
+      "inspection_scope": "README Supported library versions and v3 run notes; indrops.py lines 1520\u20131569 and 1583\u20131634; gel_barcode2_list.txt. Software R1, R2, R3 and R4 mean chronological slots. It searches both halves against the 8-mer second list in direct/reverse-complement orientations and reads the UMI from R4 bases 9\u201314. Read files do not assign a physical primer or oligo order."
+    },
+    {
+      "id": "klein_2015_briggs_delegate",
+      "role": "predecessor",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005000-mmc1.pdf",
+      "source_version": "Publisher Supplementary Information mmc1 for Klein Cell 161:1187\u20131201 (2015), MD5 2d5aa879d0abf4fb016c400287a0bd1b.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "briggs_v3",
+      "reason": "Exact original in library source cache. Table S5 p. 7 prints both PCR primers. DNA-Library Preparation p. 12 describes ExoI/HinfI before SPRI and second-strand synthesis, post-IVT workup, ligation, second RT and finishing PCR. The v1 orders assign P5 to bead PE1 and P7 to the ligation-side RT2 arm. The generally cited Jaitin et al. ref. 2 underlies the adapted recipe. Klein prints the local changes and both selected v1 orders, which cannot assign later v3 stocks."
+    },
+    {
+      "id": "spindrop_author_zumis",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/droplet-lab/spinDrop/cc83de35613cfd8c208487d23d30b91dc27f43cc/scRNA-seq%20pre-processing/zUMIs.yaml",
+      "source_version": "SpinDrop author repository, commit cc83de35613cfd8c208487d23d30b91dc27f43cc, zUMIs.yaml.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "inspection_scope": "README scRNA-seq pre-processing; zUMIs.yaml sequence_files lines 1\u201316 and barcode settings. The R3 file is consumed as BC(1\u20138). The inherited v3 decoder uses this slot as the sample index. A composite processing barcode can contain a sample index, so the author configuration alone cannot assign native physical role or end sequence."
+    },
+    {
+      "id": "tattikota_2020_v3_comparator",
+      "role": "other",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7237219.1/PMC7237219.1.pdf",
+      "source_version": "Tattikota et al. eLife 9:e54818 (2020) version of record, 35 pages, exact PMC Cloud PDF.",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Single hemocyte encapsulation and sequencing, p. 24, endogenous inDrops v3 arm only. Printed bead primer carries GGGTGTCGGGTGCAG before BC1, the random RT primer begins TCGTCGGCAGCGTC, and both matching PCR orders carry P7 or P5 on the respective arms. Tattikota DNA and SpinDrop share the 61/8/8/14 acquisition. Index notation has eight Xs in the order and six in the prose; matching mask does not establish exact stock."
+    },
+    {
+      "id": "jaitin_2014_klein_background_recipe",
+      "role": "predecessor",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.1247651/suppl_file/jaitin-sm.pdf",
+      "source_version": "Jaitin et al. Science 343:776\u2013779 (2014), complete 35-page Supplementary Material (XP002722806)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "klein_2015_briggs_delegate",
+      "reason": "Recovered 2026-12-20 (request 215): complete 35-page Supplementary Material and Tables S1\u2013S6 from the publisher supplement URLs, stored in the protocol source directory. Earlier unavailable attempts retained below.",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Weizmann Esploro original institutional record https://weizmann.esploro.exlibrisgroup.com/esploro/outputs/journalArticle/Massively-Parallel-Single-Cell-RNA-Seq-for-Marker-Free/993263166703596; EPO document list https://register.epo.org/application?number=EP14704388&lng=en&tab=doclist; public Teichlab mirror file history https://api.github.com/repos/Teichlab/scg_lib_structs/commits?path=data%2FMARS-seq%2Fjaitin-sm.pdf&per_page=10.",
+          "result": "Esploro lists only the DOI and a restricted publisher proxy and does not host an attachment. The EPO dossier search returned HTTP 403 before any downloadable document was identified. Teichlab's path has one add commit adf45d33eaac9ccd84c316af755bf8ee263b978c; its parent has no Jaitin-named file. No alternate complete PDF or new exact supplement download locator was verified. Prior MARS-seq review had seen original Methods in the coauthor's rendered listing, but those sections could not be re-opened in this pass. Request 215 remains open."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Weizmann institutional publication record, original GEO GSE54006, and public WIPO and USPTO document indexes.",
+          "result": "The institutional record at https://weizmann.elsevierpure.com/en/publications/massively-parallel-single-cell-rna-seq-for-marker-free-decomposit/ lists the article DOI. GSE54006 at https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE54006 lists data and design files. The WIPO citation https://patentimages.storage.googleapis.com/d6/59/23/c48697c728c95a/WO2014108850A3.pdf#page=4 confirms XP002722806 as the 35-page attachment of 14 February 2014. The WIPO dossier https://patentscope.wipo.int/search/en/WO2014108850 and USPTO document index https://api.uspto.gov/api/v1/patent/applications/18304695/documents returned HTTP 403. Request 215 remains open."
+        }
+      ],
+      "inspection_scope": "Jaitin-SM.pdf (35 pp., MD5 060ceeff47924ff7e59ab1b982c9122d), .txt twin: Methods 'MARS-Seq: 384-well plates automation setup and library construction' steps 1\u20135 (pp. 2\u20136; lines 41\u2013206), Figure S2 steps 1\u201310 (p. S3), Tables S7\u2013S9 (lines 1567\u20131627); Jaitin-table_s1..s6.xls text twins (headers and contents scanned); scrape_primers.py hits on the bundle verified against Table S7/S8.",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Jaitin-SM.pdf (35 pp., MD5 060ceeff47924ff7e59ab1b982c9122d), .txt twin: Methods 'MARS-Seq: 384-well plates automation setup and library construction' steps 1\u20135 (pp. 2\u20136; lines 41\u2013206), Figure S2 steps 1\u201310 (p. S3), Tables S7\u2013S9 (lines 1567\u20131627); Jaitin-table_s1..s6.xls text twins (headers and contents scanned); scrape_primers.py hits on the bundle verified against Table S7/S8.",
+        "finding": "Recovered complete Methods establish the background second-strand, bead-borne T7 High Yield IVT, Turbo DNase, SPRI and Zn2+ fragmentation recipe beneath Klein's adapted inDrop library route; it matches the Zilionis step order already drawn and adds no molecular change. Jaitin's ligation adapter, second-RT primer (printed 3'->5') and nested P5_Rd1/P7_Rd2 PCR are MARS-seq arms superseded by Klein's printed v1 orders and incompatible with the spinDrop v3 read slots, so they cannot assign spinDrop inner arms. The page's P5/P7 termini come from standard Illumina chemistry oriented by the read slots, not from Jaitin. Tables S1\u2013S6 contain no chemistry."
+      }
     }
   ],
   "linked_information": {
@@ -458,12 +528,12 @@
   },
   "missing_claims": [
     {
-      "claim": "spinDrop bead capture and index oligos are unpublished",
+      "claim": "Ordered native spinDrop v3 bead, random RT and finishing oligos and the two physical sequencing-library boundaries",
       "disposition": "blocked",
-      "evidence": "Defining article gives a v3 inherited workflow but prior bead methods and exact implementation are not yet resolved."
+      "evidence": "Klein v1 and Tattikota\u2019s independent v3 orders share outer P5/P7 tails but place them on opposite reaction arms. The authors\u2019 analysis configuration preserves read intervals and leaves the physical Index 2 role unresolved. No source pair establishes the selected spinDrop finishing order or its two termini."
     }
   ],
-  "conclusion": "The visible workflow now includes the inferred bead primer capture end from cited Zilionis bead synthesis. Complete v3 bead and downstream library geometry, and independent absence review remain open.",
+  "conclusion": "The independently sourced P5/P7 comparisons are separated from the native workflow. The native graph carries the retained RNA\u2013cDNA hybrid through inherited primer digestion and cleanup, then follows the tag-bearing branch into the readout. The experimental role of the third acquisition slot, exact sequencing primer contacts and physical termini remain open.",
   "bounded_checks": [
     {
       "round": "post-7380",
@@ -471,7 +541,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Native RNA measurement inherited inDrop IVT operation",
-      "locations": "De Jonghe et al. published PMC10409775 Methods line 293; cited Zilionis Nature Protocols nprot.2016.154 steps 141–143, text 2097–2137",
+      "locations": "De Jonghe et al. published PMC10409775 Methods line 293; cited Zilionis Nature Protocols nprot.2016.154 steps 141\u2013143, text 2097\u20132137",
       "findings": "Type the inherited reference IVT after second-strand cDNA. Keep original DNA in the reaction drawing alongside released RNA. A separate unresolved boundary remains for subsequent v3 stock and workup.",
       "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
       "deferred": [
@@ -534,6 +604,60 @@
       ],
       "scope": "Positive capture-end evidence only. No absence finding and no analysis of public reads.",
       "verification": "Local page and construction suite, pairing lint, direct visible-sequence gate and review schema passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-spindrop-v3-ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous mammalian transcript profiling using the primary SuperScript III spinDrop preparation and its reported NextSeq acquisition. Excludes later kit, nuclei, alternate RT and 5EU library routes.",
+      "locations": "De Jonghe et al. version-of-record PMC10409775 XML text lines 281\u2013293, 305 and 385\u2013389; Briggs Science SOM p. 4 and its pinned inDrops repository README and V3Demultiplexer implementation.",
+      "oligo_scraper": "Required spinDrop bundle scraper run. Inspection used the published methods and authoritative v3 decoder as identified in Briggs rather than using absence of sequence hits.",
+      "findings": "Recovered exact Briggs supplement from the prior VASA recovery (#185). Assigned the four acquisition roles and the 8/8/6 decoded identifier intervals. Traced a representative tag-bearing branch through IVT, fragmentation, random-primed library cDNA and final amplification. Both physical ends remain under review.",
+      "deferred": [
+        "Exact Klein 2015 preparing/delegated sections and their applicability to later v3 chemistry.",
+        "Native v3 oligo orders and primer contacts. No matching public reads sampled during this round."
+      ],
+      "verification": "Protocol-specific tests, source review schema, observed sequencing-end hold, PCR assignment, presentation audit and pairing lint."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-spindrop-followup",
+      "date": "2026-12-20",
+      "reviewer": "bounded-spindrop-klein-followup",
+      "documents": 3,
+      "scope": "Directly named Klein preparative original, author SpinDrop pinned run processing configuration and independent Tattikota v3 stock comparator. Scope limited to endogenous transcript measurement.",
+      "locations": "Klein 2015 mmc1 Table S5 p. 7 and DNA-Library Preparation p. 12; SpinDrop zUMIs file lines 1\u201316 at cc83de3; Tattikota version-of-record p. 24.",
+      "oligo_scraper": "Ran the spinDrop source bundle scraper again after archiving. Checked both printed finishing pairs in their original PDF context. Matching tail motifs alone are not stock evidence.",
+      "findings": "Added the shared ExoI/HinfI and SPRI retained-hybrid handoff. Checked both outer tails and showed four exact orders as independent comparisons. Kept the software interpretations of Index 2 visible without assigning its physical role. Physical ends stay open.",
+      "deferred": [
+        "Jaitin 2014 underlying recipe scope cited in Klein. No public sequencing reads sampled.",
+        "Find direct native order or study-linked adapter/primer evidence capable of assigning both physical termini."
+      ],
+      "verification": "Focused native suites, pairing lint, visible route audit, sequencing ends hold, PCR assignments and source checklist."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Exact Jaitin 2014 supplementary publication cover and table excerpt; the publisher path and access results in request 215.",
+      "findings": "Tables S7\u2013S9 identify the predecessor primer orders. They do not reconstruct the unmodified steps Klein delegates. Full original access remains blocked, and no archived reads were sampled.",
+      "deferred": [
+        "Exact Jaitin 2014 complete Supplementary Material (request 215)."
+      ],
+      "scope": "Original inDrop context for the already selected SpinDrop branch."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b00_agent",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "inDrops v3 inner arms, R1-N6 primer and library PCR primers",
+      "locations": "Tattikota et al. eLife 2020 version of record p. 24 (cached in this source bundle); Bowling et al. Cell 2020 CARLIN supplement Table S1 'InDrop v3' (cached under carlin__10.1016+j.cell.2020.04.048)",
+      "findings": "Both sources print the same inDrops v3 R1-N6 and PCR primer orders; Tattikota also prints the v3 bead primer. Standard Nextera primers on the resulting construct reproduce spinDrop's 61/8/8/14 read slots. The page now draws these sequences as inferred and the library PCR has strand-contact geometry; the PCR primer exception was removed.",
+      "deferred": [
+        "Briggs 2018 supplement oligo listing (if any) not re-read in this pass; spinDrop i5 index members are not printed."
+      ]
     }
   ]
 }

@@ -365,8 +365,8 @@
       "role": "linked_material",
       "locator": "Research Square v1 SupplementaryTable1TableofscRICAseqprimers.xlsx (linked by preprint PDF p. 24, line 600)",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original primer table is directly relevant to source discrepancies and may differ from later MOESM5; Research Square record gives 403 and attachment URL is not exposed in indexed PDF.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): superseded Research Square preprint attachment; published MOESM5 primer table governs (published version first). Earlier: Original primer table is directly relevant to source discrepancies and may differ from later MOESM5; Research Square record gives 403 and attachment URL is not exposed in indexed PDF.",
       "discovered_from": "manual_1",
       "pass_1": null,
       "pass_2": null
@@ -376,8 +376,8 @@
       "role": "linked_material",
       "locator": "Research Square v1 SupplementaryTable2ComparisonofscRICAseqandothermethods.xlsx (linked by preprint PDF p. 24, line 601)",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original preprint comparison table could locate predecessor method links; attachment URL is not exposed and record returns 403.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): superseded preprint comparison table (published version first). Earlier: Original preprint comparison table could locate predecessor method links; attachment URL is not exposed and record returns 403.",
       "discovered_from": "manual_1",
       "pass_1": null,
       "pass_2": null
@@ -387,8 +387,8 @@
       "role": "linked_material",
       "locator": "Research Square v1 ExtendedDataFig.docx (linked by preprint PDF p. 24, line 602)",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Preprint references Extended Data Fig. 1 for molecule construction; attachment URL is not exposed and record returns 403.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): superseded preprint extended figures (published version first). Earlier: Preprint references Extended Data Fig. 1 for molecule construction; attachment URL is not exposed and record returns 403.",
       "discovered_from": "manual_1",
       "pass_1": null,
       "pass_2": null
@@ -592,6 +592,28 @@
         "No public reads were sampled."
       ],
       "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b01",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Resolve the 'TTE Mix adapter unresolved' prose and move tagmentation conditions to a CONDITION input.",
+      "locations": "Published article (PMC11399327 pdf txt lines 500-530, cDNA fragmentation and TSS/TES library construction); Supplementary Data 3 reagent table (MOESM6 xlsx); printed Tn5-i5/Tn5-i7 primers in Supplementary Data 2 as already transcribed in the module.",
+      "findings": "The paper does not print the TTE Mix adapter oligos. The printed Tn5-i5 (S5+ME) and Tn5-i7 (S7+ME) primers and the Nextera XT N5/N7 index PCR identify Nextera-type S5-ME and S7-ME arms; the TTE Mix input now carries an inferred loaded S5-ME adapter state. The far Tn5 end of each selected fragment is beyond the internal priming site and is not copied.",
+      "deferred": [
+        "Vazyme TruePrep V2 manual (TD501/TD502) not re-read in this pass; the reagent table lists only Vazyme S602-01 pG-Tn5, so the TTE Mix source kit is not named by the paper."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "preprint_primers=D; preprint_comparison=D; preprint_extended_figures=D",
+      "documents": 3,
+      "deferred": []
     }
   ]
 }

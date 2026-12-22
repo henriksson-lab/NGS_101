@@ -111,11 +111,17 @@
     {
       "id": "aligater_configuration",
       "role": "linked_material",
-      "locator": "https://github.com/timbitz/Aligater/tree/master/bin",
-      "availability": "unavailable",
+      "locator": "Author-linked Aligater GitHub archive https://github.com/timbitz/Aligater/tree/c9a1d16339eaa2cb2775aa64ff4b5aef44d7fa22",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Author README is available but bin directory fetch failed; original code/configuration for trim conventions and possible kit hints remains uninspected.",
-      "discovered_from": "aligater_repository"
+      "reason": "Pinned original archive was recovered from the official codeload endpoint, resolving the earlier directory retrieval failure.",
+      "discovered_from": "aligater_repository",
+      "pass_1": {
+        "reviewer": "ligr_boundary_curator",
+        "date": "2026-12-19",
+        "locations": "Pinned c9a1d16339eaa2cb2775aa64ff4b5aef44d7fa22 root aligater lines 62–117, README Alignment and Detection, bin/reclass.jl lines 39–63 and 236–251.",
+        "finding": "Alignment starts from already prepared FASTQ or FASTA. The optional reclass barcode input is loaded from external metadata and used in a deduplication key. It does not disclose the physical primer or preprocessing barcode length."
+      }
     }
   ],
   "linked_information": {
@@ -146,12 +152,12 @@
       "evidence": "The article says SMARTer Stranded RNA-Seq kit but not a catalogue number. Mirrored 2014 manual pp. 6–8 and 2019 manual identify SMARTer Stranded Oligonucleotide and N6 Primer as proprietary; original vendor PDF and exact kit revision remain unverified."
     },
     {
-      "claim": "LIGR-seq used a specific indexed PCR primer sequence",
+      "claim": "Complete physical LIGR-seq indexed reverse PCR primer order and its initial cDNA footprint",
       "disposition": "blocked",
-      "evidence": "Sharma supplement lines 838–852 says reverse primer includes a barcode but identifies no member. The 2014 manual prints 12 six-base barcode values; LIGR sample-to-index assignment is not in the inspected paper or mirror."
+      "evidence": "2014 Clontech manual p. 7 gives the single-index family. Matched read-through establishes TGACCA and ACTTGA for the two positive replicates and the shared adjacent 28-base arm plus P7 complement. Remaining bases, contact geometry and exact study product revision are open."
     }
   ],
-  "conclusion": "Two readers inspected the article, component list and manual transcripts, but the paper only names a generic SMARTer kit. Original vendor PDF and exact kit generation/selected index remain unverified; both missing claims stay blocked.",
+  "conclusion": "The original publication and supplement, 2014 vendor manual and linked analysis code were inspected. The 2014 kit family supports a candidate P5 and Read 1 contact. Both positive NextSeq deposits establish a 28-base common reverse-primer interval, different matching named index cores and the complete P7 complement. Complete RT/switch primers and the insert-side reverse-primer junction remain unassigned; no missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "post-7020",
@@ -227,6 +233,34 @@
       "reviewer": "root",
       "date": "2026-10-18",
       "scope": "Capped source-qualified ownership/native graph migration only. Independent implementation corrections incorporated; no complete reaction validation or accepted missing-information claim."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "ligr_boundary_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Retained positive mammalian HEK293T LIGR-seq library, terminal DNA and observed Read 1.",
+      "locations": "Coauthor-hosted publication and Supplemental Experimental Procedures pp. 21–22, extracted lines 838–866. Clontech 050714 manual pp. 4–8, 12–14 and previously reviewed Takara FAQ 17 linkage. Pinned Aligater repository c9a1d16339eaa2cb2775aa64ff4b5aef44d7fa22 README and code paths recorded in source checklist. GEO GSE80167 and ENA filereport SRP073158 matched the positive SRR3361013/SRR3361017 and excluded controls.",
+      "oligo_scraper": "Cached-source bundle scraped. Validation oligos were kept distinct from direct library evidence. The 2014 manual index table and read-analysis note were inspected in the exact source transcript.",
+      "findings": "After reviewed library-preparation sources, took the first 4,096 reads of each matched single-end positive NextSeq ENA FASTQ from the opening compressed-byte range. Available lengths varied (32–150 and 26–155 bases), so prefixes were not used to assign an inline barcode length or run cycles. Exact P7-RC motif occurred in 14 and 47 reads. Immediate upstream 6-mers matched TGACCA in 10 of 14 and ACTTGA in 44 of 47 (2014 kit table index 4 and 8). Each run supplied two exact read-through reads for the shared 28-base ARM suffix adjacent to its index and full P7-RC. No read provided an unambiguous exact full canonical 34-base arm adjacent to its index and P7-RC. The visible endpoint uses the exact shared interval as a physical region inferred from read-through, and the historical single-index forward primer links to the candidate Read 1 footprint. The PCR-derived ends are carried into PAGE recovery. No index acquisition inferred. The earlier partner-specific RNA and cDNA intervals remain schematic.",
+      "deferred": [
+        "Exact stock catalogue and full RT/switch orders and early contacts, exact inline barcode length or origin, and insert-facing remainder of the reverse primer.",
+        "Archived FASTQs support sequence identity at the stated intervals but did not isolate the original cycle recipe or index-read file. No additional necessary original was access-blocked during this pass."
+      ],
+      "verification": "Two native topology checks, local build, zero pairing issues, zero flow flags, assigned PCR audit, visible computed Read 1 and passing sequencing ends audit. The five early schematic outputs lack molecular-sequence claims and the production-sequence output gate remains open for those steps."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose round",
+      "date": "2026-12-20",
+      "scope": "Prose row: SMARTer primer labels, reverse PCR primer 3' bases, universal-primer contact",
+      "locations": "Supplemental Experimental Procedures lines 838-853; Clontech SMARTer Stranded manual 050714 pp. 4-8; ENA SRR3361013 and SRR3361017 first 200,000 reads each",
+      "findings": "Read-through consensus in both positive runs is the complete 34-base TruSeq Read 2 complement (each read lacks one base at a varying position; cause not established), then index and P7 complement. Reverse PCR primer now drawn as the full TruSeq-style indexed primer (inferred); insert-side placeholder removed. SMARTer Stranded N6 primer and oligonucleotide are proprietary per the vendor manual; labels now say so. PCR cycles moved into a condition input.",
+      "documents": 3,
+      "deferred": [
+        "Proprietary SMARTer Stranded N6 primer and SMARTer oligonucleotide sequences",
+        "Cause of the systematic one-base deficit in deposited Read 2-arm read-through"
+      ]
     }
   ],
   "checkpoint_5460_scope": "Native RNA library scope. Preserved source distinction between beads, PAGE and final Bioanalyzer and retained open historical kit identity."

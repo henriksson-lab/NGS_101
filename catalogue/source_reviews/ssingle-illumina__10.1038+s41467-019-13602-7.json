@@ -1,220 +1,279 @@
 {
-  "dir": "ssingle-illumina__10.1038+s41467-019-13602-7",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "article",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_PMC6925131.xml.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "expansion_dna_round07",
-        "date": "2026-10-29",
-        "locations": "Principle77; ILM rationale93; common Methods203–213; ILM219–223; Illumina analysis229",
-        "finding": "Published main: MNase3P vs native3OH, polyA/ddN, dT50-rT3/Taq linear amplification, polyC/ddC, source primers andPE150; SMS and optional validation separate."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5040",
-        "date": "2026-12-06",
-        "locations": "Published PMC6925131 JATS lines 223 and 225–231, Library construction and read processing",
-        "finding": "Anchor primers and PE150 are explicit, as are computational filtering steps for selected read pairs. Helicos SMS processing is separately described and cannot resolve physical Illumina molecules."
-      }
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_supp_41467_2019_13602_MOESM1_ESM.pdf.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "expansion_dna_round07",
-        "date": "2026-10-29",
-        "locations": "Supplementary Note1 opening, source AsiSI induction/validation context",
-        "finding": "Read validation context only; does not supply a different native-break library recipe. Remaining SI uninspected."
-      }
-    },
-    {
-      "id": "illumina_multiplexing_primer_reference",
-      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm",
-      "role": "vendor",
-      "source_version": "Illumina Adapter Sequences #1000000002694, obsolete Multiplexing Sample Prep Oligo-Only Kit table",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Read 1 and Read 2 primer orders. Defining Cao 2019 Figure 1 and Methods line 223 supplies both retained ends and analysis G10/T12 prefixes. Exact standard primer compatibility is local. The Novogene stock and native full duplex remain unassigned."
-    },
-    {
-      "id": "author_ilm_filter",
-      "role": "linked_material",
-      "locator": "https://github.com/huifencao/DB-Nature_Communications-2019",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "article",
-      "source_version": "Author repository master branch inspected 2026-12-10",
-      "inspection_scope": "Filtering_extract_SSB.sh and 1_filter_paired.flags.pl. Flags are input arguments to the filter; when supplied as published, they are matched and then clipped before alignment. The example wrapper omits them. Submitted-file transformation is unassigned."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "expansion_dna_round07",
-      "date": "2026-10-29",
-      "locations": "Defining originals/associated manuscript versions and chemistry supplements listed above.",
-      "finding": "Direct pending originals and component questions remain deferred within cap; no recursive source chase or absence acceptance."
-    }
+ "dir": "ssingle-illumina__10.1038+s41467-019-13602-7",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_PMC6925131.xml.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "expansion_dna_round07",
+    "date": "2026-10-29",
+    "locations": "Principle77; ILM rationale93; common Methods203–213; ILM219–223; Illumina analysis229",
+    "finding": "Published main: MNase3P vs native3OH, polyA/ddN, dT50-rT3/Taq linear amplification, polyC/ddC, source primers andPE150; SMS and optional validation separate."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5040",
+    "date": "2026-12-06",
+    "locations": "Published PMC6925131 JATS lines 223 and 225–231, Library construction and read processing",
+    "finding": "Anchor primers and PE150 are explicit, as are computational filtering steps for selected read pairs. Helicos SMS processing is separately described and cannot resolve physical Illumina molecules."
+   }
   },
-  "missing_claims": [],
-  "conclusion": "Keep notes status. Source-supported DNA preparation and PE150 handoff are now explicit, with the original remaining source and architecture obligation still open.",
-  "bounded_checks": [
-    {
-      "round": "7920",
-      "reviewer": "bounded-read-check-7920",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Selected public K562 Illumina library archive, after review of defining library and read processing methods.",
-      "locations": "Published Library construction and Processing of raw SMS and Illumina reads; GSM4126144/SRR10298718 metadata; first 2,000 entries per mate in ENA FASTQs.",
-      "findings": "All sampled mate 1 entries were 140 bases and mate 2 entries were 138. Exact 10G at the start appeared in two sampled mate 1 records and exact 12T in seven mate 2 records. Independent mate counts do not identify how many corresponding pairs passed the published filters. The sample distinguishes archived lengths from the Methods PE150 strategy.",
-      "deferred": [
-        "Archive trimming stage, acquisition cycles, index read and physical primer occupancy."
-      ]
-    },
-    {
-      "round": "post-6160",
-      "reviewer": "checkpoint_6160_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native human break-library PCR and provider handoff",
-      "locations": "PMC6925131 JATS Methods lines 223–229",
-      "findings": "The paper gives both ordered primers and expressly consumes the full cleaned poly(C)-tailed eluate; the modeled outsourcing boundary has source-reported PE150.",
-      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
-      "deferred": [
-        "remaining_source_and_assembly: exact variable native junctions, primer register, product and study-specific run details."
-      ],
-      "verification": "Suite (12), preview and gate audit"
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-07",
-      "reviewer": "expansion_dna_round07",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Published-first source pass; accepted manuscript identities explicit; no recipe inheritance by resemblance.",
-      "locations": "Principle77; ILM rationale93; common Methods203–213; ILM219–223; Illumina analysis229; Supplementary Note1 opening",
-      "findings": "Published main: MNase3P vs native3OH, polyA/ddN, dT50-rT3/Taq linear amplification, polyC/ddC, source primers andPE150; SMS and optional validation separate.; Read validation context only; does not supply a different native-break library recipe. Remaining SI uninspected.",
-      "deferred": [
-        "Exact complete RNA/DNA intermediate and final primer/template/run architecture, tail distributions and physical index meaning.",
-        "Remaining original SI/datasets and directly linked reagent versions; optional SAP/nicking/SMS branches excluded here.",
-        "Independent source/linked-material review; no accepted absence."
-      ],
-      "oligo_scraper": "9hits in2files; main P5G10/P7T12 checked; source dT50-rT3 prose preserves RNA chemistry.",
-      "verification": "Five local checks pass: two defining-source oligo transcriptions,terminal-rT source wording and publication/private-page guards. Build/pairing/schema pass; source guard2strands pass,one modified RNA/DNA primer unrepresented rather than flattened into DNA or exempted. Chemistry24unresolved,zero contradictory. Final scraper rerun9hits/2hitfiles."
-    },
-    {
-      "round": "2026-12-03-ssingle-ilm",
-      "reviewer": "bounded_ssingle_checkpoint",
-      "date": "2026-12-03",
-      "documents": 2,
-      "scope": "Published original and its Supplementary Information. Native K562 Illumina route only.",
-      "locations": "Published common nuclear preparation and fragmentation Methods 205–211, Fig. 2a, ILM Methods 219–223 and Illumina analysis 229; MOESM1 Supplementary Note 1 and Figure 1 nuclease validation scope.",
-      "findings": "Represented million-nucleus allocations and a source-supported parallel no-MNase HMW QC preparation, with no numerical aliquot-count or pooling assumption. Declared the source paired-end 150 bp sequencing endpoint with historical run-primer geometry unassigned.",
-      "deferred": [
-        "Remaining applicable SI, mixed-sugar copying and full anchored-primer/run/index assembly. Validation-specific oligos stay outside the selected native route."
-      ],
-      "oligo_scraper": "/tmp/ssingle-checkpoint-oligos.txt, nine candidate sequences in two files. No unread or missing-sequence claim.",
-      "verification": "12/12 focused checks, private build and pairing lint passed. Two source primers pass transcription guard and the existing mixed-sugar input exemption remains. Graph publication gate has remaining_source_and_assembly as its only explicit failure."
-    },
-    {
-      "round": "post-3080",
-      "reviewer": "checkpoint_3080_source_reader",
-      "date": "2026-12-05",
-      "documents": 1,
-      "scope": "Selected K562 native-break Illumina linear extension contact.",
-      "locations": "Published PMC6925131 PDF text 127–140 and 2865–2874, Fig. 1 pathway rationale and Illumina linear amplification Methods.",
-      "findings": "The terminal three ribothymidines of the source chimeric primer can pair locally with a polyA window on tailed genomic DNA before extension. The conditional panel preserves primer sugar chemistry and does not assign a full register.",
-      "deferred": [
-        "Full primer register and tail/cap position, complete mixed-sugar and PCR assembly, run geometry and remaining procedural sources."
-      ],
-      "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
-      "verification": "12 protocol checks, private page build, visible sequence assertion, pairing lint and source-review validation."
-    },
-    {
-      "scope": "Native K562 nuclei preparation and first library copying cycle",
-      "locations": "Defining published PMC6925131, Optional SDS permeabilization and Library construction, JATS lines 207 and 223",
-      "findings": "Separate the Triton treatment from preceding SDS permeabilization and carry the treated nuclei to MNase-buffer washing. Represent initial PCR denaturation before the two initiation cycles on the same reaction stock.",
-      "deferred": [
-        "Mixed-sugar template register, complete native PCR endpoints, observed archive trimming and run configuration."
-      ],
-      "round": "checkpoint-9080",
-      "reviewer": "checkpoint-9080-root",
-      "date": "2026-12-06",
-      "documents": 1
-    },
-    {
-      "round": "15500",
-      "reviewer": "root",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Native K562 Illumina library, first-reading route from fragmented DNA to the sequenced preparation.",
-      "locations": "Published PMC6925131 PDF page 3 Figure 1 and JATS Methods lines 213, 219–223 and 229; official GEO GSM4126144 sample metadata; original SRX7011527 full XML, instrument and per-read SRR10298718 Statistics.",
-      "oligo_scraper": "Cached bundle searched and both printed native library PCR primers checked through the native suite.",
-      "findings": "Shows the selected tail and copying windows in six linked molecular reactions. A folded reference checks the complementary fixed P5G10 end on the retained first and second copies. Structured sequencing readout presents the original PE150 and break-calling tracts alongside the two fixed deposited lengths of 140 and 138 on the matched K562 imatinib replicate.",
-      "deferred": [
-        "Whole native primer occupancy, complete mixed-sugar copying and reciprocal anchor register; deposited-file processing, acquisition cycles and index read still open.",
-        "Reuse of prior recorded archive evidence. Reads were not sampled during this pass."
-      ],
-      "verification": "15 native checks, private build, visible source sequence and zero pairing findings. Two graph source holds remain."
-    },
-    {
-      "round": "16680",
-      "reviewer": "checkpoint-16680-anchors-and-clipping",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Selected endogenous K562 Illumina library. Compare printed anchored primers and released analytical pipeline.",
-      "locations": "Published Fig. 1 and Library construction Methods line 223; source-author repository Filtering_extract_SSB.sh and 1_filter_paired.flags.pl.",
-      "findings": "Checked compatible HN/ND and VN/NB pairing windows around the two assumed tail boundaries. Published flags supplied as arguments would be clipped before alignment, with a different base required immediately after each. Example wrapper omits flag arguments; archive processing remains open.",
-      "deferred": [
-        "Actual native HN/VN registers, full mixed-sugar copying and library geometry, as-run sequencing configuration and submitted-file transformation. No new raw reads sampled."
-      ],
-      "oligo_scraper": "Defining cache scanned. Printed P5G10 and P7T12 tested in the native suite.",
-      "verification": "16 native checks; private build; structured readout before six open reactions; visible sequence and zero pairing findings. Two authoritative source holds remain."
-    }
-  ],
-  "unlinked_page_adjudication": {
-    "date": "2026-10-30",
-    "result": "blocked_source_model_scope",
-    "source_scope": "s41467-019-13602-7_PMC6925131.xml.txt203–229 actualcommoncell/nucleus/MNase/PK/DNAprep,polyA/cap,ILMlinearamplification/polyC/cap/PCR/finalQubit/PE150/Read1G10Read2T12analysis. PublishedMOESM1.pdf.txtopeningtitle/Note1AsiSIvalidationcontext only; remainingSI notchemicallyadjudicated. SMS/optionalnicking/SAP/AsiSIvalidation distinctfromselectednativecell-lineILMroute.",
-    "originals_read": 2,
-    "source_cap": 3,
-    "source_investigation_closed": true,
-    "normal_gate": [
-      "no terminal output is designated for sequencing",
-      "authoritative source item 'remaining_source_and_assembly' is not accounted for"
-    ],
-    "blocker": "Current23steps supportactualwholeDNAproduction up toPCR, but requiredremaining_source_and_assembly explicitly includesremainingSI andcompleteRNA/DNA/primer/runassembly. Existingrole-onlyEndHistory states donotestablishthatfullscope; sourcepositivePE150alone cannotwaiveit. FullmixedDNA-rTprimer/copy/polyC/anchoredPCRrelation andsourceoriginalscope remainunassembled. Free mixed-sugar primer,100ng/wholetransfer/QA andcarriedTdT corrections implemented; actualnucleusarray/HMWcontrol/fullcopy-primerassembly remains unassembled.",
-    "verification": "10focusedPASS/privatebuild/pairing0; sourceguard2exact0failed1narrowmixed-sugarquantifiedexception0unknowninputs; chemistry26steps27unresolved0contradictory.",
-    "source_item_not_excluded_or_redefined": true,
-    "missing_information_claims": []
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_supp_41467_2019_13602_MOESM1_ESM.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "expansion_dna_round07",
+    "date": "2026-10-29",
+    "locations": "Supplementary Note1 opening, source AsiSI induction/validation context",
+    "finding": "Read validation context only; does not supply a different native-break library recipe. Remaining MOESM1 content (overlap analyses, Supplementary Figures 1-4, Tables 1-5) checked 2026-12-20: analysis only."
+   }
   },
-  "readout_handoff_review": {
-    "source": "https://doi.org/10.1038/s41467-019-13602-7",
-    "original": "Published PMC6925131 JATS Methods, Library construction (line 223) and Illumina raw-read analysis (line 229)",
-    "finding": "The cleaned library went to paired-end 150-base sequencing. Selected raw pairs have a 10G Read 1 prefix and a 12T Read 2 prefix. The first base after the latter defines the break coordinate. Retained stock and loading preserve the conditional library view.",
-    "remaining": "Full native PCR product, exact run primer and index geometry, and pending source coverage remain under remaining_source_and_assembly."
+  {
+   "id": "illumina_multiplexing_primer_reference",
+   "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm",
+   "role": "vendor",
+   "source_version": "Illumina Adapter Sequences #1000000002694, obsolete Multiplexing Sample Prep Oligo-Only Kit table",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Read 1 and Read 2 primer orders. Defining Cao 2019 Figure 1 and Methods line 223 supplies both retained ends and analysis G10/T12 prefixes. Exact standard primer compatibility is local. The Novogene stock and native full duplex remain unassigned."
   },
-  "checkpoint_3520": {
-    "source": "Published PMC6925131, Library construction Methods XML line 223, final VAHTS/Qubit/Novogene paragraph; raw-read analysis line 229.",
-    "finding": "Replaced an unsupported loading/remainder split with the source-confirmed outsourced provider handoff. Preserved distinct reported PE150 plan and deposited length evidence. Pending native primer, barcode/index and preparation continuity remain unresolved.",
-    "scope": "Private selected analytical library acquisition handoff. No public sequencing reads sampled."
+  {
+   "id": "author_ilm_filter",
+   "role": "linked_material",
+   "locator": "https://github.com/huifencao/DB-Nature_Communications-2019",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "article",
+   "source_version": "Author repository master branch inspected 2026-12-10",
+   "inspection_scope": "Filtering_extract_SSB.sh and 1_filter_paired.flags.pl. Flags are input arguments to the filter; when supplied as published, they are matched and then clipped before alignment. The example wrapper omits them. Submitted-file transformation is unassigned."
   },
-  "checkpoint_5040_scope": "Verified declared PE library handoff and selected read-relative filters. Keep the two distinct sequencing platforms separated and retain the unresolved mixed-sugar copying and library geometry.",
-  "checkpoint_6480_sequential_contacts": {
-    "source_scope": "Published Methods PMC6925131 Library construction and Figure 1, native human analytical DNA.",
-    "assessment": "The second contact shows the local dT tract landing on the copied deoxy block of the selected daughter, with the preceding copied genomic interval retained as unknown.",
-    "open": "VN/HN anchors, tail lengths and the full starting PCR geometry remain unresolved.",
-    "verification": "Focused selftest and private workflow rendering passed."
+  {
+   "id": "supplementary_data_1_19",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_supp_41467_2019_13602_MOESM2_ESM.xlsx.txt ... MOESM20_ESM.xlsx.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Supplementary Data 1-19 tabulate read/break summaries, overlaps and GO enrichment; no library reagent, oligo or run setting.",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Sheet titles and header rows of MOESM2-MOESM20 (D1-D19).",
+    "finding": "Analytical outputs only. D1 counts reads per filtration step without changing the read layout."
+   },
+   "pass_2": null
   },
-  "checkpoint_12520_publication_check": {
-    "source_scope": "Published PMC6925131 Figure 1 and Methods line 223, and existing SRR10298718 metadata / prior processed-file observations.",
-    "assessment": "Separate native copying/contact from acquisition and recorded mate-length discrepancy. No sampled reads in this pass. The published primer orders do not determine exact occupied geometry.",
-    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  {
+   "id": "reporting_summary",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/s41467-019-13602-7_supp_41467_2019_13602_MOESM21_ESM.pdf.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Nature Research reporting summary; no library chemistry or run configuration.",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Whole text searched for read length, paired-end, HiSeq and trimming.",
+    "finding": "No sequencing configuration or reagent detail."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "sra_srx7011527",
+   "role": "other",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ssingle-illumina__10.1038+s41467-019-13602-7/sra-SRX7011527-full.xml",
+   "original": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX7011527&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "PAIRED layout and RUN Statistics.",
+    "finding": "1,790,864 spots; mates fixed at 140 and 138 bases (stdev 0), shorter than the published PE150, consistent with processed files."
+   },
+   "pass_2": null
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "expansion_dna_round07",
+   "date": "2026-10-29",
+   "locations": "Defining originals/associated manuscript versions and chemistry supplements listed above.",
+   "finding": "Direct pending originals and component questions remain deferred within cap; no recursive source chase or absence acceptance."
+  }
+ },
+ "missing_claims": [],
+ "conclusion": "Keep notes status. Source-supported DNA preparation and PE150 handoff are now explicit, with the original remaining source and architecture obligation still open.",
+ "bounded_checks": [
+  {
+   "round": "7920",
+   "reviewer": "bounded-read-check-7920",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Selected public K562 Illumina library archive, after review of defining library and read processing methods.",
+   "locations": "Published Library construction and Processing of raw SMS and Illumina reads; GSM4126144/SRR10298718 metadata; first 2,000 entries per mate in ENA FASTQs.",
+   "findings": "All sampled mate 1 entries were 140 bases and mate 2 entries were 138. Exact 10G at the start appeared in two sampled mate 1 records and exact 12T in seven mate 2 records. Independent mate counts do not identify how many corresponding pairs passed the published filters. The sample distinguishes archived lengths from the Methods PE150 strategy.",
+   "deferred": [
+    "Archive trimming stage, acquisition cycles, index read and physical primer occupancy."
+   ]
+  },
+  {
+   "round": "post-6160",
+   "reviewer": "checkpoint_6160_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native human break-library PCR and provider handoff",
+   "locations": "PMC6925131 JATS Methods lines 223–229",
+   "findings": "The paper gives both ordered primers and expressly consumes the full cleaned poly(C)-tailed eluate; the modeled outsourcing boundary has source-reported PE150.",
+   "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+   "deferred": [
+    "remaining_source_and_assembly: exact variable native junctions, primer register, product and study-specific run details."
+   ],
+   "verification": "Suite (12), preview and gate audit"
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-07",
+   "reviewer": "expansion_dna_round07",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Published-first source pass; accepted manuscript identities explicit; no recipe inheritance by resemblance.",
+   "locations": "Principle77; ILM rationale93; common Methods203–213; ILM219–223; Illumina analysis229; Supplementary Note1 opening",
+   "findings": "Published main: MNase3P vs native3OH, polyA/ddN, dT50-rT3/Taq linear amplification, polyC/ddC, source primers andPE150; SMS and optional validation separate.; Read validation context only; does not supply a different native-break library recipe. Remaining SI uninspected.",
+   "deferred": [
+    "Exact complete RNA/DNA intermediate and final primer/template/run architecture, tail distributions and physical index meaning.",
+    "Remaining original SI/datasets and directly linked reagent versions; optional SAP/nicking/SMS branches excluded here.",
+    "Independent source/linked-material review; no accepted absence."
+   ],
+   "oligo_scraper": "9hits in2files; main P5G10/P7T12 checked; source dT50-rT3 prose preserves RNA chemistry.",
+   "verification": "Five local checks pass: two defining-source oligo transcriptions,terminal-rT source wording and publication/private-page guards. Build/pairing/schema pass; source guard2strands pass,one modified RNA/DNA primer unrepresented rather than flattened into DNA or exempted. Chemistry24unresolved,zero contradictory. Final scraper rerun9hits/2hitfiles."
+  },
+  {
+   "round": "2026-12-03-ssingle-ilm",
+   "reviewer": "bounded_ssingle_checkpoint",
+   "date": "2026-12-03",
+   "documents": 2,
+   "scope": "Published original and its Supplementary Information. Native K562 Illumina route only.",
+   "locations": "Published common nuclear preparation and fragmentation Methods 205–211, Fig. 2a, ILM Methods 219–223 and Illumina analysis 229; MOESM1 Supplementary Note 1 and Figure 1 nuclease validation scope.",
+   "findings": "Represented million-nucleus allocations and a source-supported parallel no-MNase HMW QC preparation, with no numerical aliquot-count or pooling assumption. Declared the source paired-end 150 bp sequencing endpoint with historical run-primer geometry unassigned.",
+   "deferred": [
+    "Remaining applicable SI, mixed-sugar copying and full anchored-primer/run/index assembly. Validation-specific oligos stay outside the selected native route."
+   ],
+   "oligo_scraper": "/tmp/ssingle-checkpoint-oligos.txt, nine candidate sequences in two files. No unread or missing-sequence claim.",
+   "verification": "12/12 focused checks, private build and pairing lint passed. Two source primers pass transcription guard and the existing mixed-sugar input exemption remains. Graph publication gate has remaining_source_and_assembly as its only explicit failure."
+  },
+  {
+   "round": "post-3080",
+   "reviewer": "checkpoint_3080_source_reader",
+   "date": "2026-12-05",
+   "documents": 1,
+   "scope": "Selected K562 native-break Illumina linear extension contact.",
+   "locations": "Published PMC6925131 PDF text 127–140 and 2865–2874, Fig. 1 pathway rationale and Illumina linear amplification Methods.",
+   "findings": "The terminal three ribothymidines of the source chimeric primer can pair locally with a polyA window on tailed genomic DNA before extension. The conditional panel preserves primer sugar chemistry and does not assign a full register.",
+   "deferred": [
+    "Full primer register and tail/cap position, complete mixed-sugar and PCR assembly, run geometry and remaining procedural sources."
+   ],
+   "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
+   "verification": "12 protocol checks, private page build, visible sequence assertion, pairing lint and source-review validation."
+  },
+  {
+   "scope": "Native K562 nuclei preparation and first library copying cycle",
+   "locations": "Defining published PMC6925131, Optional SDS permeabilization and Library construction, JATS lines 207 and 223",
+   "findings": "Separate the Triton treatment from preceding SDS permeabilization and carry the treated nuclei to MNase-buffer washing. Represent initial PCR denaturation before the two initiation cycles on the same reaction stock.",
+   "deferred": [
+    "Mixed-sugar template register, complete native PCR endpoints, observed archive trimming and run configuration."
+   ],
+   "round": "checkpoint-9080",
+   "reviewer": "checkpoint-9080-root",
+   "date": "2026-12-06",
+   "documents": 1
+  },
+  {
+   "round": "15500",
+   "reviewer": "root",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Native K562 Illumina library, first-reading route from fragmented DNA to the sequenced preparation.",
+   "locations": "Published PMC6925131 PDF page 3 Figure 1 and JATS Methods lines 213, 219–223 and 229; official GEO GSM4126144 sample metadata; original SRX7011527 full XML, instrument and per-read SRR10298718 Statistics.",
+   "oligo_scraper": "Cached bundle searched and both printed native library PCR primers checked through the native suite.",
+   "findings": "Shows the selected tail and copying windows in six linked molecular reactions. A folded reference checks the complementary fixed P5G10 end on the retained first and second copies. Structured sequencing readout presents the original PE150 and break-calling tracts alongside the two fixed deposited lengths of 140 and 138 on the matched K562 imatinib replicate.",
+   "deferred": [
+    "Whole native primer occupancy, complete mixed-sugar copying and reciprocal anchor register; deposited-file processing, acquisition cycles and index read still open.",
+    "Reuse of prior recorded archive evidence. Reads were not sampled during this pass."
+   ],
+   "verification": "15 native checks, private build, visible source sequence and zero pairing findings. Two graph source holds remain."
+  },
+  {
+   "round": "16680",
+   "reviewer": "checkpoint-16680-anchors-and-clipping",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Selected endogenous K562 Illumina library. Compare printed anchored primers and released analytical pipeline.",
+   "locations": "Published Fig. 1 and Library construction Methods line 223; source-author repository Filtering_extract_SSB.sh and 1_filter_paired.flags.pl.",
+   "findings": "Checked compatible HN/ND and VN/NB pairing windows around the two assumed tail boundaries. Published flags supplied as arguments would be clipped before alignment, with a different base required immediately after each. Example wrapper omits flag arguments; archive processing remains open.",
+   "deferred": [
+    "Actual native HN/VN registers, full mixed-sugar copying and library geometry, as-run sequencing configuration and submitted-file transformation. No new raw reads sampled."
+   ],
+   "oligo_scraper": "Defining cache scanned. Printed P5G10 and P7T12 tested in the native suite.",
+   "verification": "16 native checks; private build; structured readout before six open reactions; visible sequence and zero pairing findings. Two authoritative source holds remain."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of native_copying_geometry and selected_run_mask holds for the K562 SSiNGLe-ILM page.",
+   "locations": "PMC6925131 ILM Methods text lines 217-223; MOESM1 full text; MOESM2-20 sheet headers; MOESM21; SRA SRX7011527 XML run statistics; author Filtering_extract_SSB.sh.",
+   "findings": "No further procedural sources are cited for the ILM steps and the SI holds analysis only. Published primers modelled with labelled local contacts; PE150 modelled with deposit processing stated as open. Both holds covered; graph publishable; marker added.",
+   "deferred": [
+    "Tail lengths, cap positions, HN/VN register, full reciprocal PCR product, deposit processing stage and index acquisition (open on page). No reads sampled."
+   ],
+   "verification": "16 native checks, page build, documented-page checks replicated, ends gate, pairing lint 0, PCR primers assigned, source-oligo guard 0 failed, protocol audit 0 graph findings.",
+   "oligo_scraper": "Existing bundle scan reused; library oligos are the published P5G10/P7T12 and the prose chimeric primer; validation oligos stay outside the route."
+  }
+ ],
+ "unlinked_page_adjudication": {
+  "date": "2026-10-30",
+  "result": "blocked_source_model_scope",
+  "source_scope": "s41467-019-13602-7_PMC6925131.xml.txt203–229 actualcommoncell/nucleus/MNase/PK/DNAprep,polyA/cap,ILMlinearamplification/polyC/cap/PCR/finalQubit/PE150/Read1G10Read2T12analysis. PublishedMOESM1.pdf.txtopeningtitle/Note1AsiSIvalidationcontext only; remainingSI notchemicallyadjudicated. SMS/optionalnicking/SAP/AsiSIvalidation distinctfromselectednativecell-lineILMroute.",
+  "originals_read": 2,
+  "source_cap": 3,
+  "source_investigation_closed": true,
+  "normal_gate": [
+   "no terminal output is designated for sequencing",
+   "authoritative source item 'remaining_source_and_assembly' is not accounted for"
+  ],
+  "blocker": "Current23steps supportactualwholeDNAproduction up toPCR, but requiredremaining_source_and_assembly explicitly includesremainingSI andcompleteRNA/DNA/primer/runassembly. Existingrole-onlyEndHistory states donotestablishthatfullscope; sourcepositivePE150alone cannotwaiveit. FullmixedDNA-rTprimer/copy/polyC/anchoredPCRrelation andsourceoriginalscope remainunassembled. Free mixed-sugar primer,100ng/wholetransfer/QA andcarriedTdT corrections implemented; actualnucleusarray/HMWcontrol/fullcopy-primerassembly remains unassembled.",
+  "verification": "10focusedPASS/privatebuild/pairing0; sourceguard2exact0failed1narrowmixed-sugarquantifiedexception0unknowninputs; chemistry26steps27unresolved0contradictory.",
+  "source_item_not_excluded_or_redefined": true,
+  "missing_information_claims": []
+ },
+ "readout_handoff_review": {
+  "source": "https://doi.org/10.1038/s41467-019-13602-7",
+  "original": "Published PMC6925131 JATS Methods, Library construction (line 223) and Illumina raw-read analysis (line 229)",
+  "finding": "The cleaned library went to paired-end 150-base sequencing. Selected raw pairs have a 10G Read 1 prefix and a 12T Read 2 prefix. The first base after the latter defines the break coordinate. Retained stock and loading preserve the conditional library view.",
+  "remaining": "Full native PCR product, exact run primer and index geometry, and pending source coverage remain under remaining_source_and_assembly."
+ },
+ "checkpoint_3520": {
+  "source": "Published PMC6925131, Library construction Methods XML line 223, final VAHTS/Qubit/Novogene paragraph; raw-read analysis line 229.",
+  "finding": "Replaced an unsupported loading/remainder split with the source-confirmed outsourced provider handoff. Preserved distinct reported PE150 plan and deposited length evidence. Pending native primer, barcode/index and preparation continuity remain unresolved.",
+  "scope": "Private selected analytical library acquisition handoff. No public sequencing reads sampled."
+ },
+ "checkpoint_5040_scope": "Verified declared PE library handoff and selected read-relative filters. Keep the two distinct sequencing platforms separated and retain the unresolved mixed-sugar copying and library geometry.",
+ "checkpoint_6480_sequential_contacts": {
+  "source_scope": "Published Methods PMC6925131 Library construction and Figure 1, native human analytical DNA.",
+  "assessment": "The second contact shows the local dT tract landing on the copied deoxy block of the selected daughter, with the preceding copied genomic interval retained as unknown.",
+  "open": "VN/HN anchors, tail lengths and the full starting PCR geometry remain unresolved.",
+  "verification": "Focused selftest and private workflow rendering passed."
+ },
+ "checkpoint_12520_publication_check": {
+  "source_scope": "Published PMC6925131 Figure 1 and Methods line 223, and existing SRR10298718 metadata / prior processed-file observations.",
+  "assessment": "Separate native copying/contact from acquisition and recorded mate-length discrepancy. No sampled reads in this pass. The published primer orders do not determine exact occupied geometry.",
+  "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+ }
 }

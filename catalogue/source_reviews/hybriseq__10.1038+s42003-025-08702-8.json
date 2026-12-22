@@ -169,6 +169,21 @@
       ],
       "verification": "22 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory cache scraper ran. Rechecked original Figure 4a visually. It validates extraction and leaves study primer orders open."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "reenable_disabled_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the pending adapter-contact hold and make the page publishable.",
+      "locations": "Published PMC12365068 Methods lines 125–190 (probe design, cell barcoding, single-cell library preparation, Illumina sequencing, barcode extraction 204–226); MOESM3 Supplementary Data 1, 6, 9 and 10 sheets; MOESM1 Supplementary Notes 1–2 and Supplementary Figs. 3–4 legends.",
+      "oligo_scraper": "Defining bundle searched for P5/P7, Read 1/Read 2 and adapter strings; none of the reviewed sources prints the adapter or round 3 forward primer orders.",
+      "findings": "P5/P7 adapter primers drawn as inferred standard Illumina sequences (user rule 2026-12-20); exact PCR geometry computed on the A1 round 3 copy; TruSeq Read 1/Read 2 contacts match the published read assignment. Round 3 forward primer kept as an explicit PCR primer exception. Supplementary Note 2 split-pool attribution is background, not a delegated procedure. Published naming discrepancy (Nextara read 2 vs printed TruSeq Read 2 handle) declared as SourceDiscrepancy.",
+      "deferred": [
+        "Presence of an i7 index on the native P7 primer is unreported.",
+        "75/75 reported versus 81/69 archived mate lengths remain unexplained. No reads sampled."
+      ],
+      "verification": "23 native checks, protocol audit 0 graph/0 pairing findings, ends gate passes, PCR primer audit assigned + explicit exception, source-oligo guard clean, require_publishable passes."
     }
   ],
   "linked_information": {

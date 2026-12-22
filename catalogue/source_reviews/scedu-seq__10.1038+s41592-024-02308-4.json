@@ -96,6 +96,149 @@
         "finding": "Both specifically named trimmed mates are passed to genomic alignment."
       },
       "pass_2": null
+    },
+    {
+      "id": "supp_table2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scedu-seq__10.1038+s41592-024-02308-4/s41592-024-02308-4_supp_41592_2024_2308_MOESM4_ESM.xlsx.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11239516.1/41592_2024_2308_MOESM4_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Table 2 (PMC Cloud copy, md5 62548b60…)",
+      "inspection_scope": "Top primer and Bottom primer sheets, all 384 rows each",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "Top primer and Bottom primer sheets, all 384 rows each",
+        "finding": "Every top oligo is a 6-base fork arm, the T7 promoter and RP1 stem, CGATC, NNN UMI, an 8-base cell index and a 3′ T; each bottom oligo is 5′-phosphorylated and pairs the index, UMI and stem, with a 6-base unpaired fork. The earlier 9-base cell index included the constant T overhang; corrected to 8 + T."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "supp_table3",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scedu-seq__10.1038+s41592-024-02308-4/s41592-024-02308-4_supp_41592_2024_2308_MOESM5_ESM.xlsx.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11239516.1/41592_2024_2308_MOESM5_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Table 3 (PMC Cloud copy)",
+      "inspection_scope": "RP1 and all 48 RPI rows",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "RP1 and all 48 RPI rows",
+        "finding": "RPI20 (GGCCAC) is printed in row 24; all RPI orders share the P7 prefix and RPIx arm."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "sortchic_ref15",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41588-022-01260-3/s41588-022-01260-3_PMC9925381.xml.txt",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9925381/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zeller et al. 2023 Nat Genet 55:333, published version (PMC9925381) and Supplementary Note MOESM1",
+      "inspection_scope": "Methods, sortChIC-seq Library preparation steps 15–42; Supplementary Note, Primers – Adaptor design",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "Methods, sortChIC-seq Library preparation steps 15–42; Supplementary Note, Primers – Adaptor design",
+        "finding": "Cited adapter original (ref. 15) prints the same forked adapter and labels the 3-base UMI and 8-base cell barcode; IVT, RT and RP1/RPIx PCR match scEdU-seq. Step 17 prints 50 nl of 5 μM adapter versus 5 mM in scEdU-seq (declared discrepancy). Sequencing layout not stated there. Preprint 10.1101/2021.04.26.440606 was fetched but not used (published version first)."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "clickit_mp10338",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scedu-seq__10.1038+s41592-024-02308-4/mp10338.pdf.txt",
+      "original": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/mp10338.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Click-iT EdU Imaging Kits MP10338, revised 29 July 2011 (study kit revision not stated; standard vendor chemistry)",
+      "inspection_scope": "Table 1 contents; Table 3 reaction cocktail and steps 4.1–4.6",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "Table 1 contents; Table 3 reaction cocktail and steps 4.1–4.6",
+        "finding": "C10340 (Alexa Fluor 647) kit: CuSO4 component (100 mM stock, 20 µl per 500 µl cocktail) with the reaction buffer additive. The study replaces the azide with azide–PEG3–biotin and adds THPTA. Modelled as copper-catalysed click; exact study lot not needed for the drawn product."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "dynabeads_c1",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scedu-seq__10.1038+s41592-024-02308-4/dynabeads_myone_savC1_man.pdf.txt",
+      "original": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_myone_savC1_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MAN0008450 Rev. B.0 (byte-identical copy also under split-seq; study revision not stated)",
+      "inspection_scope": "Table 1 buffers; Immobilize nucleic acids steps 1–6",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "Table 1 buffers; Immobilize nucleic acids steps 1–6",
+        "finding": "Biotinylated DNA binds in 1 M NaCl B&W buffer and is washed 2–3 times; the study then heat-releases the unlabelled strand at 95 °C."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "illumina_adapter_sequences",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/sureplex/illumina_1000000002694_22_ilmn-adapter-sequences.pdf.txt",
+      "original": "https://support.illumina.com/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22",
+      "inspection_scope": "TruSeq Small RNA section (RA5, RA3, RTP, RP1, RPI family) and Small RNA v1.5 section (Small RNA Sequencing Primer)",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "TruSeq Small RNA section (RA5, RA3, RTP, RP1, RPI family) and Small RNA v1.5 section (Small RNA Sequencing Primer)",
+        "finding": "RP1 and the RPI family match Table 3. The Small RNA Sequencing Primer 3′ end matches RP1 plus CGATC and is drawn as a compatible candidate Read 1 primer. No small-RNA Read 2 or index sequencing primer is printed; those are drawn as candidates derived from the RPIx arm."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_gsm6447783",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scedu-seq__10.1038+s41592-024-02308-4/sra-SRR21016688-full.xml.txt",
+      "original": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR21016688&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SRA full XML for SRR21016688 / GSM6447783",
+      "inspection_scope": "LIBRARY_CONSTRUCTION_PROTOCOL; Run Statistics",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "LIBRARY_CONSTRUCTION_PROTOCOL; Run Statistics",
+        "finding": "Construction text names Klenow Large Fragment and PNK for end repair and Illumina RPI small RNA adapters; two mates averaging 150.58 bases."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
+    },
+    {
+      "id": "ena_srr21016688_reads",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/reads/scedu-seq_SRR21016688/",
+      "original": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR210/088/SRR21016688/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA FASTQ, first 10,000 pairs (byte range 0–3 MB of each file)",
+      "inspection_scope": "Read 1 and Read 2 starts; adapter read-through motifs",
+      "pass_1": {
+        "reviewer": "disabled_hold_scedu_reviewer",
+        "date": "2026-12-20",
+        "locations": "Read 1 and Read 2 starts; adapter read-through motifs",
+        "finding": "Read 1: 96% carry a Table 2 cell index at cycles 4–11, followed by T at cycle 12 (92%). Read 2 read-through: A, then a reverse-complemented Table 2 index, NNN and the adapter/RP1 complement (2011/2070). Read 1 read-through past the RT-primer arm shows GTGGCC, the reverse complement of RPI20 (about 1,200 reads). Read 2 has no fixed prefix. Reads stay outside the repository."
+      },
+      "pass_2": null,
+      "discovered_from": "source_0"
     }
   ],
   "linked_information": {
@@ -104,7 +247,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive selected-source preparation/private incomplete graph. No complete linked-source/absence audit or public promotion.",
+  "conclusion": "Delegated originals for the selected single-pulse route reviewed (sortChIC adapters, Click-iT kit, MyOne C1). Graph publishable with three declared published discrepancies. No missing-information claim is made; sequencing primers remain candidates.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-26",
@@ -190,11 +333,23 @@
       ],
       "verification": "23 native checks passed, readout before 5 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-hold",
+      "reviewer": "disabled_hold_scedu_reviewer",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the pending hold: Table 2 adapter assembly, Table 3 index assignment, click kit, streptavidin workup, T7 adapter/PCR geometry, PNK wording.",
+      "locations": "Methods lines 150–188 and 202; Results line 54; Tables 2 and 3; sortChIC Methods and Supplementary Note; MP10338; MAN0008450 Rev. B.0; SRR21016688 XML and 10,000 ENA read pairs.",
+      "findings": "Three delegated originals read (sortChIC ref. 15, Click-iT kit manual, MyOne C1 manual). Full forked adapter modelled; cell index corrected to 8 bases plus the 3′ T; T7 +1 GG added to the transcript; RPI20 assigned to the matched run from read-through; candidate Read 1, Read 2 and Index 1 primers drawn. Three published discrepancies declared: PNK buffer listed twice; 5 mM vs 5 μM adapter; 100-cycle Methods layout vs 151-base matched reads.",
+      "oligo_scraper": "Ran on the source bundle; hits are Tables 2 and 3 and the XRCC1 knockout guide primers (cell-line engineering, irrelevant).",
+      "deferred": [
+        "Sequencing primers and index-read acquisition are not reported (drawn as candidates). Sample indexes of other runs not assigned."
+      ],
+      "verification": "31 native checks; require_publishable passes; ends gate passes; 0 pairing findings; PCR primer audit assigned; source oligo guard 4/0."
     }
   ],
-  "pending_linked_targets": [
-    "Historical vendor guides and cited component predecessors remain ordinary deferred source reading; no claimed source absence."
-  ],
+  "pending_linked_targets": [],
   "independent_implementation_review": {
     "reviewer": "independent_targeted26_reader",
     "date": "2026-10-30",

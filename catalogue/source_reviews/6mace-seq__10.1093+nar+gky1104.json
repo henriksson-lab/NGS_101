@@ -66,8 +66,20 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. Published source operational stages and known PG components are retained, but the full protected-end/product/TruSeq/run relation and a source-supported sequencing terminal remain unassembled. Literal inventory and typed components are not full molecular completion.",
+  "conclusion": "Bounded publication review completed 2026-12-20. All chemistry-relevant originals (published Methods, Table S1, Supplementary Methods, SRA run records) were read; no delegated procedural original is cited. The pending_assembly hold is recorded as excluded: TruSeq Small RNA RP1/RPI parts are drawn as inferred standard vendor chemistry, and the native PG164 activation, reciprocal seal, study index, loaded primer stock and read mask remain unassigned study values shown on the page. No missing-information claim is accepted; the two-pass absence gate is not claimed.",
   "bounded_checks": [
+    {
+      "round": "disabled-restoration-2026-12-20",
+      "reviewer": "disabled_restoration_6mace",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge of the pending_assembly hold (native adapter seals, TruSeq PCR and run geometry) and finished-page restoration.",
+      "locations": "Published PMC6294517 JATS lines 82–88 and PDF text lines 142–215 (6mACE-seq library preparation and data analysis); published Table S1 all rows; published Supplementary Methods and legends (DIP-qPCR, Fig. S1–S2 legends, Table S1/S2 identities); SRA run XML SRR7759388–SRR7759390.",
+      "findings": "The library Methods cite no protocol, kit manual or predecessor for the adapters, extension, ligation or PCR, so no delegated procedural original applies. The sources name only 'Truseq PCR primers' with Phusion master mix. Under the 2026-12-20 standard-chemistry rule the TruSeq Small RNA RP1/RPI family is drawn as an inferred reference (PG163 = RA5, PG162 = RTP). PG164 has no written 5′ modification, so the forward seal stays conditional. The reciprocal seal, study index, loaded primer stock and instrument read mask are unassigned study values, shown as explicit limits on the page. pending_assembly is covered as excluded with this reason; the page now carries the completion marker with the readout after the workflow and conditions moved out of step labels.",
+      "oligo_scraper": "Whole bundle rerun; hits confined to Table S1, PG160–PG164 verified against the workbook rows.",
+      "deferred": [],
+      "verification": "Native self-test 14/14, page build, protocol audit 0 findings, pairing lint 0, PCR primer audit assigned, source-oligo guard 5/0, ends gate pass."
+    },
     {
       "round": "first-reading-15140",
       "reviewer": "checkpoint_15140",

@@ -66,7 +66,7 @@
       "locator": "Fluent Biosciences PIP-seq reagent user guides, including FB0002079",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Named proprietary kit manuals and exact commercial shipped oligos are not cached.",
+      "reason": "Named proprietary kit manuals and exact commercial shipped oligos are not cached. 2026-12-20 triage: still needed (user download requested): Fluent Biosciences PIPseq user guides (incl. FB0002079) not on disk; public vendor document of non-standard chemistry needed for bead/oligo architecture.",
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-15",
@@ -90,7 +90,7 @@
       "pass_2": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Cached Delley 2021 original s41598-021-90255-x_PMC8149635.xml.txt lines 42\u201356 and 108\u2013120 (modular bead construction and dU cleavage), same source bundle MOESM4_ESM.xlsx.txt lines 1\u20138 and 589\u2013621 (Tables 1\u20137, fabrication and sequencing primers); source-bundle scraper run",
+        "locations": "Cached Delley 2021 original s41598-021-90255-x_PMC8149635.xml.txt lines 42–56 and 108–120 (modular bead construction and dU cleavage), same source bundle MOESM4_ESM.xlsx.txt lines 1–8 and 589–621 (Tables 1–7, fabrication and sequencing primers); source-bundle scraper run",
         "finding": "Predecessor uses split-pool ligation of eight-base barcode blocks and a dU cleavage linker; its Table 7 publishes pBB fabrication/release oligos and sequencing primers. These prove the predecessor bead design and oligo families, not identity of the later PIP-seq bead barcodes or selected primer members."
       },
       "discovered_from": "paper"
@@ -181,8 +181,8 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 1,
-      "locations": "Published PMC10635830 JATS265\u2013267, PIP-seq protocol; mandatory oligo scraper reviewed, original provenance distinguished from upstream.",
-      "findings": "Added65\u00b0C/35min lysis and16-cycle WTA labels. Source confirms emulsion breaking/washing before bulk MaximaH-minus RT and custom-P5 NexteraXT library preparation.",
+      "locations": "Published PMC10635830 JATS265–267, PIP-seq protocol; mandatory oligo scraper reviewed, original provenance distinguished from upstream.",
+      "findings": "Added65°C/35min lysis and16-cycle WTA labels. Source confirms emulsion breaking/washing before bulk MaximaH-minus RT and custom-P5 NexteraXT library preparation.",
       "deferred": [
         "Published SupplementaryTable1 oligos, exact acquired mask, explicit bead-filter/AMPure recovery and product fates; no superseded preprint used"
       ],
@@ -195,7 +195,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Published 2023 PIP-seq WTA, source-defined V2 route only.",
-      "locations": "PMC10635830 published PDF Methods lines 1947\u20131953, 2051\u20132074 and published Supplementary Table 1 workbook MOESM2 rows 3\u20134.",
+      "locations": "PMC10635830 published PDF Methods lines 1947–1953, 2051–2074 and published Supplementary Table 1 workbook MOESM2 rows 3–4.",
       "findings": "One physical WTA primer equals the common published capture and template-switch handle. Checked its first extension on the switched single strand within WTA, routed the resulting representative duplex into symmetric PCR, and tracked primer contributions from one addition. Kept transcript and switch-junction symbols.",
       "deferred": [
         "Exact sequence of proprietary barcode/linker regions and final post-tagmentation PCR geometry; no public reads sampled."
@@ -209,11 +209,36 @@
       "date": "2026-12-08",
       "documents": 3,
       "scope": "Native prototype bulk RT, WTA and sequencing-first view.",
-      "locations": "Published PMC10635830 JATS line 255 and 265\u2013267; published Supplementary Table 1, oligonucleotide rows 2\u20135; published Supplementary Table 6, named library/read length columns.",
+      "locations": "Published PMC10635830 JATS line 255 and 265–267; published Supplementary Table 1, oligonucleotide rows 2–5; published Supplementary Table 6, named library/read length columns.",
       "oligo_scraper": "Scanned the selected original files and checked precursor, primer and run scope in the corresponding sections.",
       "findings": "The captured bead primer carries its actual unresolved junctions into the bulk RT and template-switching substeps with the same TSO supply. The product relation checks the single WTA primer at both ends and carries the amplified bead interval into the tagmented precursor. Named Supplementary Table 6 library lengths are kept separate from the prototype settings. The early readout labels the compatible endpoint as inferred.",
       "deferred": [
         "Complete native barcode/splint register, exact preparation-specific acquisition cycles, selected index member and opposing Tn5-end contact. No raw reads analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Capture-tail donor 5′ chemistry and splint register, N7xx study member, and related 'unassigned' wording.",
+      "locations": "PMC10635830 Methods line 255 (bead synthesis) and line 267 (library PCR: PIPS_P5library + standard Nextera N70x); Delley & Abate 2021 Sci Rep MOESM4 Supplementary data tables 1–7 (barcodes, splints, pBB1–pBB5); SRA SRR21841190 (GSM6620697) first 20,000 spots, Read 1 structure.",
+      "findings": "Clark et al. do not print the barcode donors, the splints or the capture-tail donor 5′ bases. Delley & Abate print theirs, but for a different seed, so they are not applicable. N70x drawn as the standard Nextera family with an 8-nt placeholder index (inferred), which clears the earlier missing_primer audit finding. The sampled Read 1 has a fixed ATG/GAG/TCGAG linker pattern between barcode blocks. The run's bead lot is not identified and the donor/splint register is not readable from reads, so nothing was drawn from it. Labels now name what is unprinted.",
+      "deferred": [
+        "Identify the bead lot (prototype vs commercial) behind each GSE202919 sample before using the Read 1 linker pattern.",
+        "Barcode donor, splint and capture-tail donor sequences (not printed by Clark et al.)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "fluent_guides=A",
+      "documents": 0,
+      "deferred": [
+        "fluent_guides: still needed (user download)"
       ]
     }
   ]

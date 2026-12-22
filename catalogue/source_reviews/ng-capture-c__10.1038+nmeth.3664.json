@@ -3,6 +3,38 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nmeth.3664.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Methods 13, 74–80 (2016), online 23 November 2015",
+      "reason": "Exact publisher PDF archived as nmeth.3664-springer-vor.pdf. Original Methods were compared with the selected preparation.",
+      "inspection_scope": "Main text p. 74 and Fig. 1a; publisher PDF pp. 8–10, Online Methods for 3C preparation, adapter addition, capture, multiplexing and sequencing.",
+      "pass_1": {
+        "reviewer": "codex",
+        "date": "2026-12-20",
+        "locations": "Main text p. 74 and Fig. 1a; publisher PDF pp. 8–10, Online Methods for 3C preparation, adapter addition, capture, multiplexing and sequencing.",
+        "finding": "The original names NEBNext E6000, E6040, E7335 or E7500 in the pre-capture TruSeq-indexing route. Post-capture amplification and recapture retain library arms that the source independently identifies as P5/P7 in sequencing-library quantification. Reported mate lengths are 150 bases on MiSeq V2 and 100 on HiSeq."
+      }
+    },
+    {
+      "id": "hughes_2014_capture_c_predecessor",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/content/pdf/10.1038/ng.2871.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Hughes et al., Nature Genetics 46, 205–212 (2014), DOI 10.1038/ng.2871, publisher version of record",
+      "discovered_from": "version_of_record",
+      "reason": "Davies p. 74 identifies ref. 12 as the original Capture-C and explicitly says the assay is redesigned. The 2014 procedure is relevant to tracing the adaptation. Its SureSelect workflow does not supply the selected NG Capture-C stock orders or readout.",
+      "pass_1": {
+        "reviewer": "bounded_ng_capture_c_hughes_review",
+        "date": "2026-12-20",
+        "locations": "Hughes publisher PDF p. 9, Online Methods 'Generation of 3C libraries', 'Performance of Capture-C assay', and 'Design of the custom SureSelect capture library'; Davies publisher printed p. 74 and PDF pp. 8–10, Online Methods",
+        "finding": "Hughes uses DpnII 3C material, Covaris S2 shearing, NEBNext end repair and adapter ligation, custom SureSelect enrichment and 50-base paired-end HiSeq sequencing. Davies retains the broad 3C-to-sheared-library sequence but directly describes its DpnII route with heat inactivation, Covaris S220 shearing, TruSeq indexing, two SeqCap-based DNA captures and distinct paired-end runs. Hughes provides no independent evidence for the NG Capture-C named TruSeq, blocker or post-capture stocks. Manifest ng.2871-springer-vor.pdf, 1741667 bytes, MD5 c9f07a2928eaf6d3b3fac7b65f49cafa."
+      }
+    },
+    {
       "id": "original",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/ng-capture-c__10.1038+nmeth.3664/nmeth.3664_PMC4724891.xml.txt",
@@ -19,7 +51,8 @@
         "date": "2026-10-16",
         "locations": "Published JATS Results lines 49–59",
         "finding": "Two sequential captures use single 120-base biotinylated oligos at restriction-fragment ends; no Hi-C biotin fill-in, and sequencing adapters precede capture."
-      }
+      },
+      "source_version": "Associated accepted author manuscript, PMC4724891"
     },
     {
       "id": "supp_methods",
@@ -122,16 +155,16 @@
       "role": "vendor",
       "locator": "https://www.illumina.com/products/by-type/sequencing-kits/library-prep-kits/truseq-dna.html",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Methods cite TruSeq indexed adapters and NEBNext reagents; historical kit-specific guide/index family not checked."
+      "relevance": "not_relevant",
+      "reason": "Historical general landing page. The inspected original Illumina adapter specification is separately identified; neither source establishes which study stock was used."
     },
     {
       "id": "nimblegen_vendor",
       "role": "vendor",
       "locator": "https://sequencing.roche.com/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Methods cite NimbleGen HE blocking oligos and hybridization buffer; historical exact product/version remains unchecked."
+      "relevance": "not_relevant",
+      "reason": "Historical company homepage. The identified original v5.1 guide is listed separately. Exact study blocker and Post LM-PCR orders remain open assignments."
     },
     {
       "id": "nimblegen_seqcap_ez_v51_reference",
@@ -141,6 +174,24 @@
       "relevance": "relevant",
       "source_version": "Roche NimbleGen SeqCap EZ Library SR User’s Guide v5.1, September 2015, mirrored manufacturer original",
       "inspection_scope": "Chapter 5 Step 2 and Chapter 7 Steps 1–2. The Accessory Kit v2 guide specifies a single stock tube containing both Post-LM-PCR oligos. NG Capture-C lists a SeqCap master-mix route and an Accessory Kit v2 KAPA alternative. The vendor guide establishes the packaging of the latter, with no transfer of study cycle count or assignment of whole primer bodies."
+    },
+    {
+      "id": "illumina_adapter_sequences_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences, document 1000000002694 v00, October 2015, mirrored manufacturer original",
+      "inspection_scope": "pp. 15–16, TruSeq HT and LT/v1/v2 adapter orders; pp. 30–31, PE and multiplexing sequencing primers. Shared fixed outer arms and read sites plus the local stem support a compatible model. Neither LT nor HT index widths, full adapter order or index acquisition is assigned to the study."
+    },
+    {
+      "id": "roche_hypercap_guide_v2_3",
+      "role": "vendor",
+      "locator": "https://diagnostics.roche.com/content/dam/diagnostics/se/pdfer-p%C3%A5-webbplatsen-redigerade/pdfer-sekvensering/SE-DIA-OWP-SeqCap_EZ_HyperCap_UGuide_v2.3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Roche SeqCap EZ HyperCap Workflow User's Guide v2.3 (later than the study's SeqCap EZ kit; packaging only)",
+      "inspection_scope": "Chapter 7 Step 1 and post-capture PCR table: Post-LM-PCR Oligos 1 & 2 are supplied in one tube at 5 uM; the guide prints qPCR NSC assay primers but no Post-LM-PCR oligo sequence."
     }
   ],
   "linked_information": {
@@ -156,7 +207,8 @@
       "date": "2026-10-16",
       "locations": "Published JATS 49–59; PMC supplement-1 Fig.1 caption 10–18; publisher capture oligo workbook 92–99",
       "finding": "Capture oligos source-positive. TruSeq adapter and Roche NimbleGen vendor manuals remain unreviewed; exact adapter geometry blocked."
-    }
+    },
+    "notes": "The recovered Davies publisher Online Methods and Illumina adapter specification support common fixed arms for the selected route. The directly cited Hughes predecessor is reviewed and uses a distinct enrichment kit. Exact selected adapter and primer assignments remain open."
   },
   "missing_claims": [
     {
@@ -165,8 +217,22 @@
       "evidence": "Publisher Supplementary Data workbook prints capture probe sequences and 5-prime biotin modification."
     }
   ],
-  "conclusion": "Publisher Supplementary Data workbook prints capture probe sequences and 5-prime biotin modification.",
+  "conclusion": "The original Online Methods support retention of indexed TruSeq P5/P7 arms through capture. The publisher workbook lists capture probes with their 5-prime biotin. Historical prep and capture PCR orders and run-level index acquisition remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded_ng_capture_c_hughes_review",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Direct predecessor comparison for the selected endogenous multiplexed NG Capture-C library.",
+      "locations": "Hughes 2014 version of record PDF p. 9, 3C preparation, Capture-C and SureSelect design; Davies version of record p. 74 and PDF pp. 8–10, Online Methods.",
+      "oligo_scraper": "Ran the external source bundle scraper after archiving Hughes. Read the underlying predecessor and Davies Methods directly to establish kit scope.",
+      "findings": "Broad DpnII 3C, shearing and adapter-before-capture sequence applies historically. Hughes's SureSelect enrichment and 50-base mates are specific to the earlier design. Davies's own direct procedure remains the basis for the selected two-capture TruSeq graph and readout.",
+      "deferred": [
+        "Study-specific TruSeq member, index acquisition and exact blocker and post-capture oligo orders remain open. No reads were sampled."
+      ],
+      "verification": "Exact predecessor archived and revalidated. Focused source review, native, pairing, split workflow and sequencing readout checks."
+    },
     {
       "round": "2026-10-16-breadth-first-05",
       "reviewer": "root",
@@ -215,6 +281,36 @@
       ],
       "scope": "Independent code-only critical review; no original-source hunting or new source reading, no acceptance of absent information or complete molecular proof.",
       "verification": "Owner narrow-fix suites Nano2/2 and NG1/1 pass; both page builds, combined chemistry9established4conditional30unresolved0contradictory and pairing0problems pass. Independent reviewer inspected unknown-encoding feature attachments after correction; source-review schema passes."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-end-source-pass",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Conventional-input multiplexed double capture, common fixed arms and reported opposing paired-end reads. No public sequencing reads sampled.",
+      "locations": "Publisher version-of-record access check (subscription preview and PDF redirect); accepted manuscript NIHMS65861 supplement-01, Addition of Sequencing Adaptors pp. 17–18, Oligonucleotide Capture p. 19, Multiplexed library capture and Sequencing pp. 19–20; original Illumina Adapter Sequences 1000000002694 v00 pp. 15–16, 30–31. Figure 1a P5/P7 evidence and the published Hba-1 workbook order carried forward from earlier checks.",
+      "findings": "The TruSeq LT/v1/v2 and HT orders share the outer fixed P5 prefix, inward Read 1 and Read 2 sites, and the P7 terminus despite distinct index layouts. The accepted Methods and Figure 1a support carrying the fixed TruSeq arms through first indexing PCR and both rounds of P5/P7 amplification from captured material. The compatible adapter stem and dT ligation are shown. The multiplexed route combines PCR contributions for one second capture.",
+      "deferred": [
+        "Publisher final Online Methods comparison, download request 196.",
+        "Exact study adapter family/member, PCR index incorporation, HE blocker and post-capture primer orders, and index-read acquisition.",
+        "Predecessor review remains pending."
+      ],
+      "verification": "Four native checks, zero pairing or open-flow findings, two source oligo checks, two computed read contacts visible, and five step-specific primer audit explanations.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Historical workbook and QC hits do not establish adapter or PCR oligo absence."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose placeholders on the published page: first (indexing) PCR primers, ligated adapter arms, and SeqCap EZ Post-LM-PCR oligos.",
+      "locations": "Accepted manuscript NIHMS65861 supplement-01, Addition of Sequencing Adaptors (text lines 83-94) and Oligonucleotide Capture amplification (lines 141-146); Illumina Adapter Sequences 1000000002694 v00 pp. 16, 30; Roche SeqCap EZ HyperCap User's Guide v2.3 Chapter 7 Step 1.",
+      "findings": "The first PCR is now exact PCR geometry with the standard NEBNext Universal PCR Primer and the 6-base NEBNext index primer family (E7335/E7500, both named by the study), marked inferred; the PCR_PRIMER_EXCEPTIONS entry for index_pcr was removed. The ligated template shows the Read 1 and Read 2 arms of the NEBNext adaptor (the index-free adapter used with these primer sets); a ligated TruSeq adapter would carry the same arms. The final library drops the variant P5-Read 1 interval and carries a 6-base index placeholder. Roche prints no Post-LM-PCR Oligo 1/2 sequence (one-tube mix), so those PCRs keep a source-scoped exception with a precise label. Reaction conditions moved from input names into CONDITION inputs.",
+      "deferred": [
+        "Study-specific index primer member per library (not printed).",
+        "Roche Post-LM-PCR Oligo 1/2 sequences (not printed by Roche).",
+        "Whether a TruSeq LT adapter or the NEBNext adaptor was physically ligated."
+      ]
     }
   ]
 }

@@ -1,0 +1,168 @@
+{
+  "dir": "flea-pcr__10.7554+eLife.10565",
+  "status": "in_progress",
+  "source_checklist": [
+    {
+      "id": "elife_v2",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/flea-pcr__10.7554+eLife.10565/eLife.10565_v2.pdf.txt",
+      "original": "https://doi.org/10.7554/eLife.10565",
+      "source_version": "eLife 4:e10565 published v2 (2015)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Figure 5; Methods FLEA-PCR and Sequencing of transposon reporter integration sites",
+        "finding": "Defines the biotinylated linear copy, anchor, two PCR rounds, KAPA Hyper + 12 IDT indexed adapters and 2 x 300 MiSeq run."
+      },
+      "pass_2": {
+        "reviewer": "w4_07",
+        "date": "2026-12-21",
+        "locations": "Methods Plasmid constructs (txt lines 636-641) and Sequencing of transposon reporter integration sites (lines 730-750)",
+        "finding": "Prints both piggyBac ITRs; the right ITR CATGCGTCAATTTTACGCAGACTATCTTTCTAGGGTTAA matches the last 35 bases + TTAA of the read-backed terminal-repeat interval. Library: KAPA Hyper, 12 indexed IDT Illumina adapters, 300/300 MiSeq; generic P5 trimming sequence printed; index cycle count not stated in these sections. Plasmids deposited in Addgene (map not printed in the article)."
+      }
+    },
+    {
+      "id": "elife_supp1",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/flea-pcr__10.7554+eLife.10565/eLife.10565_elife-10565-supp1-v2.pdf.txt",
+      "original": "https://cdn.elifesciences.org/articles/10565/elife-10565-supp1-v2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Table 1, Bio-linear through Transposon2",
+        "finding": "Study oligos transcribed verbatim; other rows support separate assays."
+      },
+      "pass_2": {
+        "reviewer": "w4_07",
+        "date": "2026-12-21",
+        "locations": "Table 1 rows (scrape_primers hits lines 7-69)",
+        "finding": "Scraper hits reviewed; FLEA-PCR rows agree with the model (selftest_source_oligos passes)."
+      }
+    },
+    {
+      "id": "pex_2015_071",
+      "role": "detailed_protocol",
+      "locator": "/husky/henriksson/NGS101_papers/sources/flea-pcr__10.7554+eLife.10565/22824oa.pdf.txt",
+      "original": "https://edoc.mdc-berlin.de/id/eprint/22824/1/22824oa.pdf",
+      "source_version": "Henssen, Carson and Kentsis, Protocol Exchange 2015.071",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Reagents, Procedure and Figure 1",
+        "finding": "Same reporter assay through the second PCR; prints the same Anchor and Exponential sequences; ends at the enriched amplicon."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pule_2008",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1080/14653240802192636",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Predecessor for the anchoring principle only; distinct target, selection design and plasmid-clone endpoint, so it supplies no chemistry for this MiSeq route.",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Abstract, Figure 1 overview and Results strategy",
+        "finding": "Different assay; no procedural inheritance."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kapa_hyper_v215",
+      "role": "vendor",
+      "locator": "https://www.encodeproject.org/documents/1bca5eae-b9ce-4df0-b401-612924dc53a4/@@download/attachment/03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24%20rxn_Reddy_GGR.pdf",
+      "source_version": "KAPA Hyper Prep KR0961 v2.15",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Product Description, protocol overview, adapter ligation",
+        "finding": "End repair, dA-tailing and 3' dT adapter ligation; standard vendor chemistry (no exact revision needed, 2026-12-20 rule)."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_adapters_v22",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v22",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "Multiplexing Read 1, Index Read and Read 2 sequencing primers",
+        "finding": "Standard TruSeq primers land on the read-backed library in both orientations."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "miseq_samplesheet_revJ",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-sample-sheet-quick-ref-guide-15028392-j.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "pp. 7-8 Reads and Data",
+        "finding": "Index cycle count follows sample-sheet i7 length; the study run's count stays unreported on the page."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sra_SRR2131871",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR2131871",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "flea-pcr notes Source scope table",
+        "date": "2026-12-20",
+        "locations": "First 2 MiB of each compressed mate (12,006 R1 / 12,467 R2 records)",
+        "finding": "Read-backed anchor tag GTGGCACGGACTGCA+CACATC, terminal-repeat end and full adapter read-through with i7 AAGAGATC."
+      },
+      "pass_2": null
+    }
+  ],
+  "linked_information": {
+    "result": "enumerated",
+    "pass_1": {
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "locations": "eLife Methods references for FLEA-PCR and library preparation",
+      "finding": "Linked originals: Protocol Exchange 2015.071 (read), Pule 2008 (predecessor, not procedural), KAPA Hyper and IDT/Illumina adapters (standard vendor chemistry). Addgene plasmid record for PB-EF1-NEO not followed (reporter map would only place Transposon1, which the page marks as inferred)."
+    },
+    "pass_2": null
+  },
+  "missing_claims": [],
+  "pending_linked_targets": [
+    {
+      "locator": "Addgene record for PB-EF1-NEO (Henssen et al. 2015 deposit)",
+      "scope": "Reporter map to place Transposon1 and Bio-linear exactly; page currently infers their order from the nested design."
+    }
+  ],
+  "conclusion": "Wave 4 (2026-12-21): graph publishable; anchor tag, terminal-repeat end and adapters read-backed and marked inferred; printed Anchor vs reads declared as a SourceDiscrepancy. No relevant source unread or unavailable.",
+  "bounded_checks": [
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Create the missing source-review record; check publishability and the ends gate.",
+      "locations": "eLife v2 Methods lines 636-641 and 730-750; supp1 Table 1 scraper hits; flea_pcr.py graph.",
+      "findings": "require_publishable passes, ends gate passes, readout after workflow. Added the printed right piggyBac ITR as a source match for the read-backed terminal-repeat end. Page now carries data-protocol-complete.",
+      "deferred": [
+        "Addgene PB-EF1-NEO map (depth one) not followed; would only refine the inferred Transposon1 position."
+      ]
+    }
+  ]
+}

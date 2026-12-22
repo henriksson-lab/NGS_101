@@ -1,98 +1,138 @@
 {
-  "dir": "record-seq__10.1038+s41586-018-0569-1",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/record-seq__10.1038+s41586-018-0569-1/Schmidt_Platt_Nature_2018_Transcriptional_recording_by_CRISPR_spacer_acquisition_from_RNA.pdf.txt",
-      "original": "https://lifesciencesphd.unige.ch/storage/app/media/uploaded-files/Schmidt_Platt_Nature_2018_Transcriptional%20recording%20by%20CRISPR%20spacer%20acquisition%20from%20RNA.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published2018original",
-      "pass_1": {
-        "reviewer": "round12_coordinator",
-        "date": "2026-10-29",
-        "locations": "Printedidentity;Methods1385–1458,ExtendedDataFig2/text2168–2198",
-        "finding": "Source-qualified RNA/DNA-origin limitations and SENECA selectivity/library order;published ambiguities retained."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "si",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/record-seq__10.1038+s41586-018-0569-1/s41586-018-0569-1_41586_2018_569_MOESM1_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0569-1/MediaObjects/41586_2018_569_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published2018original",
-      "pass_1": {
-        "reviewer": "round12_coordinator",
-        "date": "2026-10-29",
-        "locations": "Notes9–12,PrimerDesignNotes1–2,Tables4–7;originalPDFpages14/29rendered",
-        "finding": "Source-qualified RNA/DNA-origin limitations and SENECA selectivity/library order;published ambiguities retained."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Cited precursor methods and full historical kit/end chemistry not followed under cap. University mirror supplies same published main;later authorSENECAV4 not read or treated as equivalent."
+ "dir": "record-seq__10.1038+s41586-018-0569-1",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/record-seq__10.1038+s41586-018-0569-1/Schmidt_Platt_Nature_2018_Transcriptional_recording_by_CRISPR_spacer_acquisition_from_RNA.pdf.txt",
+   "original": "https://lifesciencesphd.unige.ch/storage/app/media/uploaded-files/Schmidt_Platt_Nature_2018_Transcriptional%20recording%20by%20CRISPR%20spacer%20acquisition%20from%20RNA.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published2018original",
+   "pass_1": {
+    "reviewer": "round12_coordinator",
+    "date": "2026-10-29",
+    "locations": "Printedidentity;Methods1385–1458,ExtendedDataFig2/text2168–2198",
+    "finding": "Source-qualified RNA/DNA-origin limitations and SENECA selectivity/library order;published ambiguities retained."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "open_questions": [
-    "Exact recording mechanism and individual spacer origins",
-    "Plasmid/cut/end/primer/product/read geometry",
-    "Printed10versus10.38µl and primer-note/schema ambiguities",
-    "Remaining results and independent complete original/linked-material review"
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-12",
-      "reviewer": "round12_coordinator",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Published defining original and chemistry SI before linked protocols",
-      "locations": "Exact sections in source checklist",
-      "findings": "Donor pairing computed;parental/expanded classes retained,eligibility not yield;no ordinaryRNA extraction/RT library substituted.",
-      "deferred": [
-        "Complete native geometry",
-        "Cited predecessor and later protocol revisions"
-      ],
-      "oligo_scraper": "Wholeacquiredbundle scanned after universitymirror;Table6/7 pointers verified inoriginal;twoSIpagesrendered."
-    },
-    {
-      "round": "unlinked-pages-batch21",
-      "reviewer": "targeted_publication_reader",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Closed existing originals only; bounded private inventory/provenance corrections, not complete source/absence review.",
-      "locations": "Exact originals/sections in /tmp/unlinked-targeted29-preflight.json; currentcounter /tmp/unlinked29-source-counts.json. Record Methods1385–1458 and actualSI PrimerDesignNotes1–2/Table7; LASER mainMethods52–80 and actualTableS1rows1–6 originalZIP/XML.",
-      "findings": "Bounded corrections retain actual2mlculture allocation, PicoGreen analytical allocation and40fmolplasmid contribution with explicit remainingstocks. The source adapter dilution/1ulcontribution also retains untransferredstock. ATP/SAM/DTT are molecularGoldenGate inputs, not only conditions. The explicitly named firstPCR master mix exposes copresent polymerase/nucleotide/othercomponents from its same actual stock. The secondPCR source5ulfrom25ul is allocated separately; its extra supplies/enzyme identity and fresh-versus-carried provenance remain unassembled rather than inheriting a named master mix. Actual first/indexed pools have selected own and distinct other source contributions with membership/amounts unassigned, not one-product relabelling. Gel input, qPCRQC and libraryloading each retain source allocations/remainders; PhiX5–10percent is an actual molecularDNA spike. A fixed literal reviewed recording/adapter/SENECA inventory replaces runtime builder-accumulated coverage. The required unassembled item remains uncovered; published10ul/10.38ul, Note3/Notes1–2 and duplicated schematic ambiguities remain unchanged. No completepage marker, source obligation waiver or public promotion.",
-      "deferred": [
-        "Original broad required molecular assembly/acquisition item remains available/unimplemented. Existing page is a private single-spine render without normal publishable gate/completewrapper; generated file is not automatic eligibility. Runtime scope accumulation also needs truthful fixed curator inventory, not expanded auto-coverage."
-      ],
-      "oligo_scraper": "Mandatory prior closed-pass /tmp/unlinked29-record-scraper.log; current external transcriptionguard9checked0failed across2graphs, no sourceabsence conclusion.",
-      "verification": "15 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedchemistry1established/47unresolved/0contradictory; guard9exact/0fail/3externalunassembled inputs. Existing broadrequireditem preserved."
-    },
-    {
-      "round": "16120",
-      "reviewer": "round16120_spatial",
-      "date": "2026-12-10",
-      "documents": 1,
-      "scope": "Recovered spacer readout and scope of origin claims",
-      "locations": "Published institutional mirror Methods lines 1494–1515, Deep sequencing and Data analysis pipeline, and Data Availability lines 1711–1716.",
-      "findings": "Scope-only readout describes the recorded spacers obtained from sequenced DNA and distinguishes the 150-cycle reagent-kit figure from acquired mate length. RNA origin remains a separate evidentiary claim.",
-      "deferred": [
-        "PRJNA484149 is linked at study level. No matched standard reference-control acquisition, exact read and index lengths, or physical primer register assigned. No reads sampled."
-      ],
-      "verification": "15 native checks passed, direct private build, structured readout, 33 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
-      "oligo_scraper": "Mandatory scraper ran. No source-specific recording or target sequence added to the readout."
-    }
-  ],
-  "conclusion": "Capped source-read private incomplete model;no accepted missing information.",
-  "local_validation": {
-    "selftest_checks": 11,
-    "result": "pass"
+  {
+   "id": "si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/record-seq__10.1038+s41586-018-0569-1/s41586-018-0569-1_41586_2018_569_MOESM1_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0569-1/MediaObjects/41586_2018_569_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published2018original",
+   "pass_1": {
+    "reviewer": "round12_coordinator",
+    "date": "2026-10-29",
+    "locations": "Notes9–12,PrimerDesignNotes1–2,Tables4–7;originalPDFpages14/29rendered",
+    "finding": "Source-qualified RNA/DNA-origin limitations and SENECA selectivity/library order;published ambiguities retained."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "acquisition_assay_ref27",
+   "role": "linked_material",
+   "discovered_from": "main",
+   "locator": "Methods, Spacer acquisition (previously established spacer acquisition assay, ref. 27)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "The culture, induction and harvest conditions of the selected route are printed in the defining Methods; the cited assay is background for the acquisition biology, which the graph keeps as a declared open mechanism."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "rebuild_worker_2026-12-21",
+   "date": "2026-12-21",
+   "locations": "Methods, Spacer acquisition and SENECA; SI Notes 1-2, Tables 4-7",
+   "finding": "The previously established acquisition assay is cited for context; its culture conditions are printed in the defining Methods. No later author protocol revision was substituted."
+  }
+ },
+ "missing_claims": [],
+ "open_questions": [
+  "Exact recording mechanism and individual spacer origins",
+  "Plasmid/cut/end/primer/product/read geometry",
+  "Printed10versus10.38µl and primer-note/schema ambiguities",
+  "Remaining results and independent complete original/linked-material review"
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-12",
+   "reviewer": "round12_coordinator",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Published defining original and chemistry SI before linked protocols",
+   "locations": "Exact sections in source checklist",
+   "findings": "Donor pairing computed;parental/expanded classes retained,eligibility not yield;no ordinaryRNA extraction/RT library substituted.",
+   "deferred": [
+    "Complete native geometry",
+    "Cited predecessor and later protocol revisions"
+   ],
+   "oligo_scraper": "Wholeacquiredbundle scanned after universitymirror;Table6/7 pointers verified inoriginal;twoSIpagesrendered."
+  },
+  {
+   "round": "unlinked-pages-batch21",
+   "reviewer": "targeted_publication_reader",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Closed existing originals only; bounded private inventory/provenance corrections, not complete source/absence review.",
+   "locations": "Exact originals/sections in /tmp/unlinked-targeted29-preflight.json; currentcounter /tmp/unlinked29-source-counts.json. Record Methods1385–1458 and actualSI PrimerDesignNotes1–2/Table7; LASER mainMethods52–80 and actualTableS1rows1–6 originalZIP/XML.",
+   "findings": "Bounded corrections retain actual2mlculture allocation, PicoGreen analytical allocation and40fmolplasmid contribution with explicit remainingstocks. The source adapter dilution/1ulcontribution also retains untransferredstock. ATP/SAM/DTT are molecularGoldenGate inputs, not only conditions. The explicitly named firstPCR master mix exposes copresent polymerase/nucleotide/othercomponents from its same actual stock. The secondPCR source5ulfrom25ul is allocated separately; its extra supplies/enzyme identity and fresh-versus-carried provenance remain unassembled rather than inheriting a named master mix. Actual first/indexed pools have selected own and distinct other source contributions with membership/amounts unassigned, not one-product relabelling. Gel input, qPCRQC and libraryloading each retain source allocations/remainders; PhiX5–10percent is an actual molecularDNA spike. A fixed literal reviewed recording/adapter/SENECA inventory replaces runtime builder-accumulated coverage. The required unassembled item remains uncovered; published10ul/10.38ul, Note3/Notes1–2 and duplicated schematic ambiguities remain unchanged. No completepage marker, source obligation waiver or public promotion.",
+   "deferred": [
+    "Original broad required molecular assembly/acquisition item remains available/unimplemented. Existing page is a private single-spine render without normal publishable gate/completewrapper; generated file is not automatic eligibility. Runtime scope accumulation also needs truthful fixed curator inventory, not expanded auto-coverage."
+   ],
+   "oligo_scraper": "Mandatory prior closed-pass /tmp/unlinked29-record-scraper.log; current external transcriptionguard9checked0failed across2graphs, no sourceabsence conclusion.",
+   "verification": "15 focusedchecksPASS; privatebuild/render andpairingPASS. Combinedchemistry1established/47unresolved/0contradictory; guard9exact/0fail/3externalunassembled inputs. Existing broadrequireditem preserved."
+  },
+  {
+   "round": "16120",
+   "reviewer": "round16120_spatial",
+   "date": "2026-12-10",
+   "documents": 1,
+   "scope": "Recovered spacer readout and scope of origin claims",
+   "locations": "Published institutional mirror Methods lines 1494–1515, Deep sequencing and Data analysis pipeline, and Data Availability lines 1711–1716.",
+   "findings": "Scope-only readout describes the recorded spacers obtained from sequenced DNA and distinguishes the 150-cycle reagent-kit figure from acquired mate length. RNA origin remains a separate evidentiary claim.",
+   "deferred": [
+    "PRJNA484149 is linked at study level. No matched standard reference-control acquisition, exact read and index lengths, or physical primer register assigned. No reads sampled."
+   ],
+   "verification": "15 native checks passed, direct private build, structured readout, 33 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+   "oligo_scraper": "Mandatory scraper ran. No source-specific recording or target sequence added to the readout."
+  },
+  {
+   "round": "disabled-wave3",
+   "reviewer": "disabled-wave3",
+   "date": "2026-12-21",
+   "documents": 0,
+   "scope": "Availability check for hold 'unassembled'.",
+   "locations": "Cached published article PDF (university-mirrored) and SI.",
+   "findings": "No source blocker identified. The graph fails publication on model grounds: generic construct-changing steps (adapter_dilution, spike_phix, handoff), about 30 graph inputs/steps without source-inventory items, no visible sequence step and no library ends (array states are role placeholders; first and index PCR unmodelled). Not rebuilt in this capped pass.",
+   "deferred": [
+    "Model rebuild: FsArray2 repeat/spacer states, SENECA FaqI/adapter ligation geometry, first PCR (FS_0968-0974 + FS_0911) and index PCR geometry, final library and sequencing plan."
+   ]
+  },
+  {
+   "round": "rebuild-2026-12-21",
+   "reviewer": "rebuild_worker_2026-12-21",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Whole SENECA route rebuilt from the published Methods and SI; ends gate and publishability reached.",
+   "locations": "Methods, Spacer acquisition and SENECA (lines 1385-1456); Extended Data Fig. 2a legend; SI Primer Design Notes 1-2, Tables 4-7 and the Fusicatenibacter saccharivorans array 2 listing.",
+   "findings": "FaqI digestion and cohesive adapter ligation modelled with the cut position inferred from the single AAAG in the array-2 repeat and the FS_0964 overhang; first PCR with the Table 6 repeat arm and FS_0911 and second PCR with the Note 2 primers have exact local geometry; the final library carries known ends. Five published discrepancies declared on the page: 10 vs 10.38 uL, missing Note 3, duplicate Note 1 tail, FS_904 carrying the array 1 repeat, and qRT-PCR for a DNA quantification.",
+   "deferred": [
+    "Per-read cycle numbers, a second read and index reads; stagger length of each FS_0968-0974 primer; the sequence of pFS_0235; RNA versus DNA origin of any given spacer."
+   ],
+   "verification": "Native selftest, protocol audit, ends gate, pairing lint, PCR primer audit and source-oligo check pass.",
+   "oligo_scraper": "Table 5-7 primers FS_0911, FS_0963, FS_0964 and the Table 6 arm checked against the SI text by the selftest."
+  }
+ ],
+ "conclusion": "Published Nature article and SI read against the rebuilt SENECA graph; graph publishable with five declared source discrepancies. No two-reader missing-information acceptance.",
+ "local_validation": {
+  "selftest_checks": 11,
+  "result": "pass"
+ }
 }

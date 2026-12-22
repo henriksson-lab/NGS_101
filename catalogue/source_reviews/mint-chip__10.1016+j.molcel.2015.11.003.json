@@ -1,314 +1,345 @@
 {
-  "dir": "mint-chip__10.1016+j.molcel.2015.11.003",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4707994.1/PMC4707994.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "AssociatedAM70–86/134–170, adapter/C3/index identities and complete local procedure order; no final-version equivalence.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4707994/bin/NIHMS745527-supplement-1.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Actual linked TableS2 supplement gated by sourcehost cooldown/challenge; not read. Whole oligos remain open.",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Standard declaredPMC supplementary route blocked by sourcehost challenge/cooldown; no original downloaded or table read."
-    },
-    {
-      "id": "epicentre_er81050_catalogue",
-      "role": "vendor",
-      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Epicentre manufacturer catalogue, historical ER81050 listing",
-      "pass_1": {
-        "reviewer": "post_1580_reader",
-        "date": "2026-12-04",
-        "locations": "Page 46, End-It DNA End-Repair Kit",
-        "finding": "Supports the repaired blunt 5′ phosphate and 3′ hydroxyl termini for the named kit."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "pfuultra_600850_premix_roles",
-      "role": "other",
-      "locator": "https://www.agilent.com/cs/library/usermanuals/public/600850.pdf#page=1",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Agilent PfuUltra II Hotstart PCR Master Mix manual, 600850-12 Rev. C",
-      "pass_1": {
-        "reviewer": "checkpoint_4000_source_reader",
-        "date": "2026-12-06",
-        "locations": "Printed p. 1, Materials Provided and Introduction; associated manuscript library Methods JATS 168",
-        "finding": "Agilent 600850 is a supplied master mixture of polymerase, dNTPs, magnesium and buffer. Both MINT-ChIP rounds use that product, with separate physical allocations."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "epicentre_fastlink_ma086e",
-      "role": "vendor",
-      "locator": "https://arb-ls.com/download/epi_protocol/search/pdf/MA086E-Fast-Link-Kits.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Epicentre Fast-Link DNA Ligation kit MA086E, LK6201H, manufacturer PDF hosted by distributor",
-      "inspection_scope": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components. Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "inv_18080_400_man0001347",
-      "role": "vendor",
-      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscript_firststrandsupermix_man.pdf",
-      "source_version": "Invitrogen MAN0001347 Rev. A.0, Cat. 18080-400",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5200",
-        "date": "2026-12-06",
-        "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
-        "finding": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "published_mmc1_table_s2",
-      "role": "supplement",
-      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf",
-      "source_version": "Published Molecular Cell Vol. 61 Supplemental Information",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5200",
-        "date": "2026-12-06",
-        "locations": "Publisher mmc1, Table S2 lines 381–422 and source cache manifest.",
-        "finding": "The custom RT primer and four distinct PCR orders are printed, with sample and assay index footnotes. The gated associated-manuscript supplement remains a separate route."
-      },
-      "pass_2": {
-        "reviewer": "checkpoint_8780_independent_source_review",
-        "date": "2026-12-06",
-        "locations": "Published Molecular Cell mmc1 Table S2, extracted lines 381–425; defining associated JATS Library construction lines 166–168.",
-        "finding": "Table S2 assigns the first barcode family to the T7 adapter and the second to reverse PCR2. The manuscript puts the second identifier in PCR2 after recovery from PCR1. The source supports the family identities and separation of the two stages. Selected assay and pool members and full sequencer primer geometry remain open."
-      }
-    },
-    {
-      "id": "illumina_multiplex_2015_index_primer_reference",
-      "role": "vendor",
-      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30",
-      "source_version": "Illumina Adapter Sequences 1000000002694 v00, October 2015",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint-13720-native-source-reader",
-        "date": "2026-12-08",
-        "locations": "Printed p. 30, multiplexing index read sequencing primer",
-        "finding": "The period manufacturer order has a 33-base complement on the conditional H3K27me3 PCR2 strand, pointing into the source eight-base assay barcode. Loaded stock and original acquisition remain unassigned."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "15180",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Native K562 Exp004-2 H3K27me3 IVT-derived analytical sequencing library",
-      "locations": "Associated PMC4707994 Library construction, RT, PCR and demultiplexing Methods; published Table S2 and Figure S4B; matched GSM1918596 / SRR2817285 record.",
-      "findings": "Retain the copied partial SBS3 segment in the inferred first strand and attach the forward PCR1 contact to that actual graph state. Compute PCR2 from the retained PCR1 reference with the printed primer arms, so Read 1 begins at the six-base sample barcode and the separate P7-side assay index has its own computed direction.",
-      "deferred": [
-        "Actual BC05 nucleotide assignment, per-assay index allocation, loading and occupancy. Available matched FASTQs are demultiplexed and trimmed. No raw reads sampled."
-      ],
-      "verification": "15 native checks, three visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph source hold.",
-      "oligo_scraper": "Ran the original protocol source bundle."
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-36",
-      "reviewer": "dna_owner_round36",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Associated author manuscript PMC4707994 main70–86/134–170; one original. Published-final equivalence not established.",
-      "locations": "AssociatedAM70–86/134–170, adapter/C3/index identities and complete local procedure order; no final-version equivalence.; Actual linked TableS2 supplement gated by sourcehost cooldown/challenge; not read. Whole oligos remain open.",
-      "findings": "Sample indexing before pooledChIP; separate unlabeled carrier and four antibody assays; IVT/DNase/RT and second assay index retained.",
-      "deferred": [
-        "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
-      ],
-      "oligo_scraper": "Mandatory wholebundle scraper; Mint/CUT0hits notabsence. ChIPselectedhit verified actualSIp26 and originalworkbookZIP/XML, nonselectedSI2 unopened."
-    },
-    {
-      "round": "2026-12-04-molecular-transition-post-1580",
-      "reviewer": "post_1580_reader",
-      "date": "2026-12-04",
-      "documents": 3,
-      "scope": "Blunt adapter contact in the combined repair and ligation reaction. No public sequencing reads sampled.",
-      "locations": "Table S2 lines 383–402, associated PMC4707994 Methods 146–148 and Fig. 1A, Epicentre catalogue p. 46.",
-      "findings": "Paired blocked adapter contacts the repaired blunt chromatin ends. The selected sense-strand seal follows the published adapter orientation.",
-      "deferred": [
-        "Opposing strand seal and broader library geometry"
-      ],
-      "oligo_scraper": "Ran mandatory original-bundle scraper.",
-      "verification": "Eleven checks, 12 source matches and graph and scene checks passed."
-    },
-    {
-      "round": "post-4860",
-      "reviewer": "checkpoint_4860_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components",
-      "findings": "Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
-      "deferred": [
-        "Actual source kit edition and buffer option for the selected preparation, opposing strand seal and full library geometry."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5200",
-      "reviewer": "bounded-source-review-5200",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
-      "findings": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open.",
-      "deferred": [
-        "Exact occupied primer registers, study-specific index allocations and associated-manuscript supplement version comparison."
-      ],
-      "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5600",
-      "reviewer": "bounded-source-review-5600",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of downstream endogenous chromatin library readout.",
-      "locations": "Published mmc1 Table S3, table title and target/amplicon columns",
-      "findings": "Table S3 identifies separate genomic mutation-validation PCR targets. Those primers are distinct from the library orders in Table S2 and cannot supply missing library contacts.",
-      "deferred": [
-        "Assign study-specific library primer pairs and read/index landing to a selected preparation."
-      ],
-      "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "post-5800",
-      "reviewer": "bounded-source-review-5800",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
-      "locations": "Published Table S2 primers and associated Methods, Library construction",
-      "findings": "Carry a conditional PCR1 duplex through cleanup and the selected PCR2 aliquot. The PCR2 fallback references that actual graph input and retains the unresolved occupied primer sites.",
-      "deferred": [
-        "Native sample-specific PCR2 contacts, index assignment and final acquisition."
-      ],
-      "verification": "Protocol test, private build, PCR2 precursor-state check and pairing.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "6180",
-      "reviewer": "checkpoint_6180_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Associated PMC4707994 JATS Methods, Library construction line 168 and sequencing line 184.",
-      "findings": "The source distinguishes PCR2 input retained from PCR1, and downstream library quantification options. The source does not establish a uniform per-assay QC instrument, so the existing model retains the measured aliquot outside sequencing and leaves its actual modality and contribution amount open.",
-      "deferred": [
-        "Exact assay-specific PCR2 index member and read assignment, full primer contacts and VOR applicability."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "13 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "6460",
-      "reviewer": "checkpoint_6460_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining PMC4707994 library amplification JATS line 168 and published Supplemental Information Table S2, PDF lines 406–421.",
-      "findings": "Derive both conditional PCR2 contacts from the actual retained PCR1 reference view passed through SPRI and allocation, rather than recreating a separate precursor for the primer views.",
-      "deferred": [
-        "Actual full-length PCR1 species and assay index occupancy."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "13 focused checks, private build and contact verification"
-    },
-    {
-      "round": "7600",
-      "reviewer": "audit_7600_native_publication_sources",
-      "date": "2026-12-06",
-      "scope": "Native analytical original-source publication hold and molecular handoff",
-      "documents": 1,
-      "locations": "Molecular Cell PMC4707994 Methods §§5–7, eluted RNA, SPRI-recovered cDNA and 2–40 ng allocation into PCR2",
-      "findings": "Confirmed separate recovered PCR1 cDNA, SPRI-recovered first PCR products and selected PCR2 stock. The paper describes typical and maximum cycles without an exact study assignment. Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open.",
-      "deferred": [
-        "Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open."
-      ]
-    },
-    {
-      "scope": "Selected native chromatin same-pot repair and T7 adapter ligation",
-      "locations": "Associated PMC4707994 Methods §2 T7-adapter ligation, line 148; published Supplementary Table S2",
-      "findings": "The source combines End-It and Fast-Link in one tube. An inferred local repaired intermediate is immediately consumed by the ligation, which uses the allocated adapter and actual paired chromatin interval. No intermediate purification is assigned.",
-      "deferred": [
-        "Native occupied end classes, opposite seal and complete library and readout geometry."
-      ],
-      "documents": 2,
-      "round": "checkpoint-9160",
-      "reviewer": "checkpoint-9160-root",
-      "date": "2026-12-06"
-    },
-    {
-      "round": "13720",
-      "reviewer": "checkpoint-13720-native-source-reader",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Native low-MNase K562 four-assay pool and conditional index readout",
-      "locations": "Associated PMC4707994 library construction and demultiplexing Methods, published Supplementary Figure S4B and Table S2, and Illumina 1000000002694 v00 p. 30",
-      "findings": "Checks an index-primer contact on the retained representative H3K27me3 PCR2 strand. The early readout identifies the separate six-base inline sample and eight-base assay identifiers. The open path follows the selected RNA to an indexed library; the full four-assay preparation is folded.",
-      "deferred": [
-        "Exact sample and assay member assignment, actual loading conditions and occupied native primer sites. No raw reads sampled."
-      ],
-      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
-      "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. One source obligation identifier_scope remains."
-    },
-    {
-      "round": "16500",
-      "reviewer": "round16500_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Show when each barcode enters the retained library",
-      "locations": "Associated PMC4707994 Methods lines 148–168 and Data processing, preserved source scope; visually checked published Supplementary Figure S4A–B p. 5 and Table S2 exact order fields; official SRR2817285 matched platform and trimmed read stats.",
-      "findings": "The open molecular route now starts before T7 sample barcoding, follows template-dependent RNA copying and preserves the independent PCR assay index through the final library. Structured Read 1, i7 and Read 2 assignments sit above the route. Deposited 32/40 lengths are explicitly trimmed and demultiplexed.",
-      "deferred": [
-        "Keep disabled. The sample-specific BC05 nucleotide assignment, exact PCR index member and full occupied junction and instrument geometry remain open. No reads sampled."
-      ],
-      "verification": "15 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and the research note renders.",
-      "oligo_scraper": "Mandatory source scraper ran. Existing narrow text-matching exemptions are confined to original Table S2 interrupted primer rows and native transcription checks."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
+ "dir": "mint-chip__10.1016+j.molcel.2015.11.003",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4707994.1/PMC4707994.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "AssociatedAM70–86/134–170, adapter/C3/index identities and complete local procedure order; no final-version equivalence.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Positive source-qualified notes/private partial graph; complete molecular inventory/whole products/linked source and absence audit remain unfinished.",
-  "independent_implementation_recheck": {
-    "reviewer": "independent_targeted_reader_round36",
-    "date": "2026-10-30",
-    "scope": "Same one associated manuscript PMC4707994 main70–86/134–170 only; final-equivalence and gatedTableS2 limits retained. No new originals.",
-    "findings": "Verified sampleindex1 before low-MNase chromatin pool, independent unligatedcarrier preparation, four actual antibody-assay allocations, ChIP/IVT→DNase→RT sequence and assayindex2 versus randomhexamer priming. Requested and inspected finalpoolselectedaliquots with untransferredpostQCstockremainders, preserving actual4waypool without implicitwholestockconsumption. Source5C3block retained while fulladapter/ligatedend geometry unassembled.",
-    "verification": "11focused checks independently rerunPASS after source-fate correction. Selected implementation closure only, not full reaction/source or missing-information audit."
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4707994/bin/NIHMS745527-supplement-1.pdf",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "inspection_scope": "Actual linked TableS2 supplement gated by sourcehost cooldown/challenge; not read. Whole oligos remain open.",
+   "pass_1": null,
+   "pass_2": null,
+   "reason": "Standard declaredPMC supplementary route blocked by sourcehost challenge/cooldown; no original downloaded or table read."
+  },
+  {
+   "id": "epicentre_er81050_catalogue",
+   "role": "vendor",
+   "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Epicentre manufacturer catalogue, historical ER81050 listing",
+   "pass_1": {
+    "reviewer": "post_1580_reader",
+    "date": "2026-12-04",
+    "locations": "Page 46, End-It DNA End-Repair Kit",
+    "finding": "Supports the repaired blunt 5′ phosphate and 3′ hydroxyl termini for the named kit."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "pfuultra_600850_premix_roles",
+   "role": "other",
+   "locator": "https://www.agilent.com/cs/library/usermanuals/public/600850.pdf#page=1",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Agilent PfuUltra II Hotstart PCR Master Mix manual, 600850-12 Rev. C",
+   "pass_1": {
+    "reviewer": "checkpoint_4000_source_reader",
+    "date": "2026-12-06",
+    "locations": "Printed p. 1, Materials Provided and Introduction; associated manuscript library Methods JATS 168",
+    "finding": "Agilent 600850 is a supplied master mixture of polymerase, dNTPs, magnesium and buffer. Both MINT-ChIP rounds use that product, with separate physical allocations."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "epicentre_fastlink_ma086e",
+   "role": "vendor",
+   "locator": "https://arb-ls.com/download/epi_protocol/search/pdf/MA086E-Fast-Link-Kits.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Epicentre Fast-Link DNA Ligation kit MA086E, LK6201H, manufacturer PDF hosted by distributor",
+   "inspection_scope": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components. Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "inv_18080_400_man0001347",
+   "role": "vendor",
+   "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscript_firststrandsupermix_man.pdf",
+   "source_version": "Invitrogen MAN0001347 Rev. A.0, Cat. 18080-400",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5200",
+    "date": "2026-12-06",
+    "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
+    "finding": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "published_mmc1_table_s2",
+   "role": "supplement",
+   "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf",
+   "source_version": "Published Molecular Cell Vol. 61 Supplemental Information",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5200",
+    "date": "2026-12-06",
+    "locations": "Publisher mmc1, Table S2 lines 381–422 and source cache manifest.",
+    "finding": "The custom RT primer and four distinct PCR orders are printed, with sample and assay index footnotes. The gated associated-manuscript supplement remains a separate route."
+   },
+   "pass_2": {
+    "reviewer": "checkpoint_8780_independent_source_review",
+    "date": "2026-12-06",
+    "locations": "Published Molecular Cell mmc1 Table S2, extracted lines 381–425; defining associated JATS Library construction lines 166–168.",
+    "finding": "Table S2 assigns the first barcode family to the T7 adapter and the second to reverse PCR2. The manuscript puts the second identifier in PCR2 after recovery from PCR1. The source supports the family identities and separation of the two stages. Selected assay and pool members and full sequencer primer geometry remain open."
+   }
+  },
+  {
+   "id": "illumina_multiplex_2015_index_primer_reference",
+   "role": "vendor",
+   "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30",
+   "source_version": "Illumina Adapter Sequences 1000000002694 v00, October 2015",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint-13720-native-source-reader",
+    "date": "2026-12-08",
+    "locations": "Printed p. 30, multiplexing index read sequencing primer",
+    "finding": "The period manufacturer order has a 33-base complement on the conditional H3K27me3 PCR2 strand, pointing into the source eight-base assay barcode. Loaded stock and original acquisition remain unassigned."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "ena_srr2817285_reads",
+   "role": "linked_material",
+   "locator": "ftp://ftp.sra.ebi.ac.uk/vol1/fastq/SRR281/005/SRR2817285/SRR2817285_1.fastq.gz",
+   "original": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR2817285&result=read_run",
+   "source_version": "ENA FASTQ for SRR2817285 (GSM1918596 Exp004-2_H3K27me3_500c_Ad_BC05_4u), both mates",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "published_mmc1_table_s2",
+   "pass_1": {
+    "reviewer": "disabled_rerelease_fork",
+    "date": "2026-12-20",
+    "locations": "First 20,000 records of each mate, streamed; not stored in the repository",
+    "finding": "All Read 1 records are 32 bases and all Read 2 records 40 bases. No Table S2 T7 barcode dominates the first six bases of Read 1 (each member at most 8 of 20,000 at the start), confirming the deposit is demultiplexed with the inline barcode removed. The reads cannot assign the BC05 nucleotides."
+   },
+   "pass_2": null
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "15180",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Native K562 Exp004-2 H3K27me3 IVT-derived analytical sequencing library",
+   "locations": "Associated PMC4707994 Library construction, RT, PCR and demultiplexing Methods; published Table S2 and Figure S4B; matched GSM1918596 / SRR2817285 record.",
+   "findings": "Retain the copied partial SBS3 segment in the inferred first strand and attach the forward PCR1 contact to that actual graph state. Compute PCR2 from the retained PCR1 reference with the printed primer arms, so Read 1 begins at the six-base sample barcode and the separate P7-side assay index has its own computed direction.",
+   "deferred": [
+    "Actual BC05 nucleotide assignment, per-assay index allocation, loading and occupancy. Available matched FASTQs are demultiplexed and trimmed. No raw reads sampled."
+   ],
+   "verification": "15 native checks, three visible reactions after the genuine sequencing readout, visible sequence and zero pairing findings. One graph source hold.",
+   "oligo_scraper": "Ran the original protocol source bundle."
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-36",
+   "reviewer": "dna_owner_round36",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Associated author manuscript PMC4707994 main70–86/134–170; one original. Published-final equivalence not established.",
+   "locations": "AssociatedAM70–86/134–170, adapter/C3/index identities and complete local procedure order; no final-version equivalence.; Actual linked TableS2 supplement gated by sourcehost cooldown/challenge; not read. Whole oligos remain open.",
+   "findings": "Sample indexing before pooledChIP; separate unlabeled carrier and four antibody assays; IVT/DNase/RT and second assay index retained.",
+   "deferred": [
+    "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
+   ],
+   "oligo_scraper": "Mandatory wholebundle scraper; Mint/CUT0hits notabsence. ChIPselectedhit verified actualSIp26 and originalworkbookZIP/XML, nonselectedSI2 unopened."
+  },
+  {
+   "round": "2026-12-04-molecular-transition-post-1580",
+   "reviewer": "post_1580_reader",
+   "date": "2026-12-04",
+   "documents": 3,
+   "scope": "Blunt adapter contact in the combined repair and ligation reaction. No public sequencing reads sampled.",
+   "locations": "Table S2 lines 383–402, associated PMC4707994 Methods 146–148 and Fig. 1A, Epicentre catalogue p. 46.",
+   "findings": "Paired blocked adapter contacts the repaired blunt chromatin ends. The selected sense-strand seal follows the published adapter orientation.",
+   "deferred": [
+    "Opposing strand seal and broader library geometry"
+   ],
+   "oligo_scraper": "Ran mandatory original-bundle scraper.",
+   "verification": "Eleven checks, 12 source matches and graph and scene checks passed."
+  },
+  {
+   "round": "post-4860",
+   "reviewer": "checkpoint_4860_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components",
+   "findings": "Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
+   "deferred": [
+    "Actual source kit edition and buffer option for the selected preparation, opposing strand seal and full library geometry."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5200",
+   "reviewer": "bounded-source-review-5200",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
+   "findings": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open.",
+   "deferred": [
+    "Exact occupied primer registers, study-specific index allocations and associated-manuscript supplement version comparison."
+   ],
+   "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5600",
+   "reviewer": "bounded-source-review-5600",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of downstream endogenous chromatin library readout.",
+   "locations": "Published mmc1 Table S3, table title and target/amplicon columns",
+   "findings": "Table S3 identifies separate genomic mutation-validation PCR targets. Those primers are distinct from the library orders in Table S2 and cannot supply missing library contacts.",
+   "deferred": [
+    "Assign study-specific library primer pairs and read/index landing to a selected preparation."
+   ],
+   "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "post-5800",
+   "reviewer": "bounded-source-review-5800",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+   "locations": "Published Table S2 primers and associated Methods, Library construction",
+   "findings": "Carry a conditional PCR1 duplex through cleanup and the selected PCR2 aliquot. The PCR2 fallback references that actual graph input and retains the unresolved occupied primer sites.",
+   "deferred": [
+    "Native sample-specific PCR2 contacts, index assignment and final acquisition."
+   ],
+   "verification": "Protocol test, private build, PCR2 precursor-state check and pairing.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "6180",
+   "reviewer": "checkpoint_6180_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+   "locations": "Associated PMC4707994 JATS Methods, Library construction line 168 and sequencing line 184.",
+   "findings": "The source distinguishes PCR2 input retained from PCR1, and downstream library quantification options. The source does not establish a uniform per-assay QC instrument, so the existing model retains the measured aliquot outside sequencing and leaves its actual modality and contribution amount open.",
+   "deferred": [
+    "Exact assay-specific PCR2 index member and read assignment, full primer contacts and VOR applicability."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "13 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "6460",
+   "reviewer": "checkpoint_6460_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+   "locations": "Defining PMC4707994 library amplification JATS line 168 and published Supplemental Information Table S2, PDF lines 406–421.",
+   "findings": "Derive both conditional PCR2 contacts from the actual retained PCR1 reference view passed through SPRI and allocation, rather than recreating a separate precursor for the primer views.",
+   "deferred": [
+    "Actual full-length PCR1 species and assay index occupancy."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "13 focused checks, private build and contact verification"
+  },
+  {
+   "round": "7600",
+   "reviewer": "audit_7600_native_publication_sources",
+   "date": "2026-12-06",
+   "scope": "Native analytical original-source publication hold and molecular handoff",
+   "documents": 1,
+   "locations": "Molecular Cell PMC4707994 Methods §§5–7, eluted RNA, SPRI-recovered cDNA and 2–40 ng allocation into PCR2",
+   "findings": "Confirmed separate recovered PCR1 cDNA, SPRI-recovered first PCR products and selected PCR2 stock. The paper describes typical and maximum cycles without an exact study assignment. Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open.",
+   "deferred": [
+    "Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open."
+   ]
+  },
+  {
+   "scope": "Selected native chromatin same-pot repair and T7 adapter ligation",
+   "locations": "Associated PMC4707994 Methods §2 T7-adapter ligation, line 148; published Supplementary Table S2",
+   "findings": "The source combines End-It and Fast-Link in one tube. An inferred local repaired intermediate is immediately consumed by the ligation, which uses the allocated adapter and actual paired chromatin interval. No intermediate purification is assigned.",
+   "deferred": [
+    "Native occupied end classes, opposite seal and complete library and readout geometry."
+   ],
+   "documents": 2,
+   "round": "checkpoint-9160",
+   "reviewer": "checkpoint-9160-root",
+   "date": "2026-12-06"
+  },
+  {
+   "round": "13720",
+   "reviewer": "checkpoint-13720-native-source-reader",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Native low-MNase K562 four-assay pool and conditional index readout",
+   "locations": "Associated PMC4707994 library construction and demultiplexing Methods, published Supplementary Figure S4B and Table S2, and Illumina 1000000002694 v00 p. 30",
+   "findings": "Checks an index-primer contact on the retained representative H3K27me3 PCR2 strand. The early readout identifies the separate six-base inline sample and eight-base assay identifiers. The open path follows the selected RNA to an indexed library; the full four-assay preparation is folded.",
+   "deferred": [
+    "Exact sample and assay member assignment, actual loading conditions and occupied native primer sites. No raw reads sampled."
+   ],
+   "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+   "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. One source obligation identifier_scope remains."
+  },
+  {
+   "round": "16500",
+   "reviewer": "round16500_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Show when each barcode enters the retained library",
+   "locations": "Associated PMC4707994 Methods lines 148–168 and Data processing, preserved source scope; visually checked published Supplementary Figure S4A–B p. 5 and Table S2 exact order fields; official SRR2817285 matched platform and trimmed read stats.",
+   "findings": "The open molecular route now starts before T7 sample barcoding, follows template-dependent RNA copying and preserves the independent PCR assay index through the final library. Structured Read 1, i7 and Read 2 assignments sit above the route. Deposited 32/40 lengths are explicitly trimmed and demultiplexed.",
+   "deferred": [
+    "Keep disabled. The sample-specific BC05 nucleotide assignment, exact PCR index member and full occupied junction and instrument geometry remain open. No reads sampled."
+   ],
+   "verification": "15 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and the research note renders.",
+   "oligo_scraper": "Mandatory source scraper ran. Existing narrow text-matching exemptions are confined to original Table S2 interrupted primer rows and native transcription checks."
+  },
+  {
+   "round": "2026-12-20-disabled-rerelease",
+   "reviewer": "disabled_rerelease_fork",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the identifier_scope hold: per-library sample and assay barcode members in the selected K562 pool",
+   "locations": "Published mmc1 Table S2 rows and footnotes a–b (txt 381–425) and Supplementary Figure S4B legend (txt 65–69); ENA run descriptor SRR2817285; bounded ENA FASTQ sample of SRR2817285.",
+   "findings": "Table S2 prints a 12-member T7 sample barcode family and a 16-member PCR barcode family. Figure S4B legend assigns the T7 barcode to the start of Read 1 and the PCR barcode to the standard Illumina index read. The run label Ad_BC05 is not mapped to a listed member in the reviewed sources, and the deposited reads are trimmed. The identifiers are drawn as source-backed family placeholders; member assignment is an open study-specific value, not an absence claim. Standard Illumina index-read chemistry needs no exact revision (2026-12-20 rule). identifier_scope covered as modelled on submitted_assay_library_pool. Page reordered so the readout follows the workflow; marker data-protocol-complete added.",
+   "deferred": [
+    "Which Table S2 member BC05 denotes and the exact PCR index member for the H3K27me3 library (open study-specific values; untrimmed reads or an author sample sheet would resolve them)."
+   ],
+   "verification": "Native selftest 15/15; protocol audit 0 findings; lint_pairing clean; audit_pcr_primers 8 assigned; selftest_source_oligos 14 checked 0 failed; audit_sequencing_readouts --ends passes; flow presentation screen no rows.",
+   "oligo_scraper": "Mandatory scraper rerun over the source bundle; --find CAGATC locates only the Table S2 footnote list."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
+ },
+ "missing_claims": [],
+ "conclusion": "identifier_scope reviewed 2026-12-20 and covered: barcode families are source-printed and drawn as placeholders; per-library members remain open study-specific values. The graph passes require_publishable. Earlier notes on whole-product occupancy remain scoped inferences on the page. Positive source-qualified notes/private partial graph; complete molecular inventory/whole products/linked source and absence audit remain unfinished.",
+ "independent_implementation_recheck": {
+  "reviewer": "independent_targeted_reader_round36",
+  "date": "2026-10-30",
+  "scope": "Same one associated manuscript PMC4707994 main70–86/134–170 only; final-equivalence and gatedTableS2 limits retained. No new originals.",
+  "findings": "Verified sampleindex1 before low-MNase chromatin pool, independent unligatedcarrier preparation, four actual antibody-assay allocations, ChIP/IVT→DNase→RT sequence and assayindex2 versus randomhexamer priming. Requested and inspected finalpoolselectedaliquots with untransferredpostQCstockremainders, preserving actual4waypool without implicitwholestockconsumption. Source5C3block retained while fulladapter/ligatedend geometry unassembled.",
+  "verification": "11focused checks independently rerunPASS after source-fate correction. Selected implementation closure only, not full reaction/source or missing-information audit."
+ }
 }

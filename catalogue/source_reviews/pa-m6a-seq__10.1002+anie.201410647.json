@@ -117,13 +117,19 @@
       "id": "hafner_2010_par_clip_cell_culture",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.cell.2010.03.009",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "si",
       "source_version": "Hafner et al., Cell 141:129–141 (2010), PMC2861495",
-      "inspection_scope": "Identity and S6 delegation checked. Cell-culture sections relevant to selected preparation are deferred. The rest of the predecessor is outside the scope of the dependency.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Identity, S6 delegation and the supplement cell-culture/4SU labelling and UV crosslinking sections read 2026-12-21. The rest of the predecessor is outside the scope of the dependency.",
+      "pass_1": {
+        "reviewer": "w3_15_disabled_repair",
+        "date": "2026-12-21",
+        "locations": "Hafner 2010 supplement: Determination of incorporation levels of 4-thiouridine; UV 254 nm and UV 365 nm crosslinking",
+        "finding": "Delegated cell culture: HEK293 cells grown with 100 µM 4SU for 14 h before 365 nm crosslinking (16 h for the incorporation assay). PA-m6A-seq overrides the concentration (200 µM, SI p. S6) and uses HeLa; the 14 h timing is carried as an inherited, inferred condition. In PA-m6A-seq crosslinking is done in vitro on purified mRNA, so the cell-irradiation step is not inherited."
+      },
+      "pass_2": null,
+      "locator_local": "$CHEM_DATA/sources/par-clip__10.1016+j.cell.2010.03.009/ (PMC2861495 JATS, NIHMS195398 supplement .doc)"
     }
   ],
   "bounded_checks": [
@@ -238,6 +244,19 @@
       ],
       "verification": "16 native checks, private build, structured readout ahead of 8 open reactions, 2 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory source-bundle scan rerun after final paper and supporting PDF cache registration. Supporting p. S8 assay primers were verified and kept in the separate validation scope."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge of kit_family and source_limits holds; read the delegated PAR-CLIP cell-culture original.",
+      "locations": "NIHMS676610 SI p. S6 (cell culture followed PAR-CLIP, 200 µM 4SU); Hafner 2010 supplement (4SU incorporation, UV crosslinking sections); TruSeq Small RNA Rev. C guide gel excision (145/160 bp ladder); Illumina Adapter Sequences v22 TruSeq Small RNA page; SRR1168293 record.",
+      "findings": "TruSeq Small RNA is standard Illumina chemistry; the v22 orders and Rev. C gel window are drawn as inferred with the kit named (vendor rule 2026-12-20). The per-sample index remains a labelled placeholder. Read 1 is declared as a candidate contact on the RA5 copy with 50 cycles from the archived single 50-base reads. The delegated PAR-CLIP culture was read: 4SU about 14 h before harvest is carried as inherited/inferred, 200 µM from the study. Both holds covered; graph publishable.",
+      "deferred": [
+        "Exact loaded Genome Analyzer Read 1 primer and study RPI index member."
+      ],
+      "oligo_scraper": "Bundle scraped in earlier rounds; vendor orders re-checked by the protocol selftest."
     }
   ],
   "linked_information": {

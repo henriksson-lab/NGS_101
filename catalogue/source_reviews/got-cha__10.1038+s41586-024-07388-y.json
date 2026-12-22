@@ -44,7 +44,15 @@
       },
       "pass_2": null,
       "discovered_from": "preprint",
-      "source_version": "10x Genomics CG000209 Rev F, exact cited parent ATAC guide"
+      "source_version": "10x Genomics CG000209 Rev F, exact cited parent ATAC guide",
+      "additional_passes": [
+        {
+          "reviewer": "got-cha-parent-atac-readout",
+          "date": "2026-12-20",
+          "locations": "Exact 10x CG000209 Rev F, §§4.1–4.2 and printed Appendix p. 50; sequencing overview.",
+          "finding": "The guide prints the linear GEM strand, gel-bead primer PN-2000210, SI-PCR Primer B PN-2000128 and Plate N Set A PN-3000427 orders/family, and the complete parent ATAC P5-to-P7 strand. Its double-sided selection transfers the first supernatant and recovers the indexed library from the second pellet. Study index members are unassigned."
+        }
+      ]
     },
     {
       "id": "10x_cg000209_g",
@@ -89,7 +97,7 @@
       "evidence": "Target-specific 22-mers and i7 choice vary, and the cited 10x ATAC Rev F guide remains uninspected."
     }
   ],
-  "conclusion": "First pass located published invariant handles; source-linked 10x Rev F and independent reading remain open.",
+  "conclusion": "The targeted genotype library and standard parent ATAC library are separate post-GEM preparations with two verified visible endpoints. Exact cited 10x Rev F resolves the parent ATAC ends and PCR handoffs. The genotype retains its existing conserved P5/RPI-X termini and source read roles. Mitochondrial variants are called from parent ATAC reads, with no separate mitochondrial sequenced construct drawn. Independent study-specific target contact and index assignments remain open.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -164,6 +172,19 @@
       ],
       "verification": "verified parent and targeted stock provenance with graph checks; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-20-got-cha-parent-atac-readout",
+      "reviewer": "got-cha-parent-atac-readout",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Unmodified parent ATAC continuation and existing single-target endogenous human genotype library only.",
+      "locations": "Nature 2024 author manuscript PMC11139586 Methods lines 205–217, 305–311 and Extended Data Fig. 1c legend, original manufacturer CG000209 Rev F §§4.1–4.2 and Appendix p. 50 (GEM and sample index PCR products).",
+      "findings": "The separate mixed post-GEM aliquots go to standard 10x ATAC indexing and native genotype amplification. Carried ATAC strand is copied in the first index extension and then reciprocally amplified; both SPRI fractions lead to the same P5/P7-ended ATAC library. The visible readout shows both endpoint structures and their matching source 50/8/16/50 program, distinguishing Plate N Set A from RPI-X. Native mitochondrial variants are inferred from aligned ATAC reads rather than constructed as another product.",
+      "deferred": [
+        "Exact study Plate N Set A well, exact genotype sequencing-primer geometry, full single-target bead junction. No raw read sampling or engineered branches."
+      ],
+      "verification": "Nine native checks, including explicit Rev F strand transcription and both distinct open endpoint structures. Focused source, PCR, pairing and sequencing-end audits."
     }
   ]
 }

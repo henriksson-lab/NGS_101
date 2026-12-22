@@ -20,7 +20,15 @@
         "date": "2026-12-06",
         "locations": "Defining PMC10985248 JATS, RNA-seq subsection lines 564–566, profiling results lines 144–146, and Key Resources line 358.",
         "finding": "Independently confirmed that the NovaSeq PE150 statement refers to the distinct gene-expression library and that the profiling key-resource table names E7580. No profiling run geometry follows from the adjacent gene-expression assay."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-nju",
+          "date": "2026-12-19",
+          "locations": "Published audit of Fig. 1C–D, Results, Key Resources lines 358 and 408–414, STAR Methods 504–514.",
+          "finding": "Total HeLa rRNA experiments start with total RNA fragmentation and are distinct from the rRNA-depleted profiling and gene-expression libraries. Source confirms literal tailed donor, reported PAGE ambiguity, named E7580 substrate conversion and trimmed read 3′ count."
+        }
+      ]
     },
     {
       "id": "neb_e7580_2018_v1",
@@ -36,7 +44,38 @@
         "locations": "NJU-seq Version of Record Key Resources Table line 358 and Methods line 508. NEB October 2018 protocols.io v1 full exported protocol, original contents/steps 1–17 on pp. 4–8, verified via author-posted mirror.",
         "finding": "The manufacturer source matches the named E7580 kit and supports the ordered 3′ ligation, residual adaptor masking with SR RT primer, 5′ ligation, reverse transcription and indexing PCR. The two study arms run separately. Exact occupied RNA ends, primers and historical kit lot are open."
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-nju",
+          "date": "2026-12-19",
+          "locations": "NEB v1 exported protocol integer 16336, identity, materials, pp. 4–8 kit order and PCR. Matching anonymous metadata documents[0].url.",
+          "finding": "The original supplier procedure supports 3′ adapter ligation, RT-primer masking, 5′ ligation, RT and kit PCR. The v1 text names a manualE7300.pdf attachment. The public metadata returned the exact attachment URL, tested separately as a valid downloadable PDF."
+        }
+      ]
+    },
+    {
+      "id": "neb_e7580_v9",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=b5bb668e4a334d62afc95086500dfe5e",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB combined manual Version 9.0_07/25, p. 17 Set 2 (E7580)",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-nju",
+        "date": "2026-12-19",
+        "locations": "Printed identity, indexes 13–24 and common 3′ SR, 5′ SR, SR RT and SR PCR orders at p. 17.",
+        "finding": "Correct common primer and common six-base indexed family support both physical ends in an inferred E7580-compatible duplex. Revision postdates study."
+      }
+    },
+    {
+      "id": "neb_e7580_2018_manual_attachment",
+      "role": "vendor",
+      "locator": "https://content.protocols.io/77pfw26.pdf",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "inspection_scope": "Exact directly attached manualE7300.pdf from official public metadata for protocols.io 10.17504/protocols.io.t7qermw v1 integer 16336. Verified HTTP 200 application/pdf; substantive follow-up deferred by per-round source cap.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard NEBNext Multiplex Small RNA Library Prep (E7580) chemistry; copy already on disk (77pfw26.pdf)"
     }
   ],
   "bounded_checks": [
@@ -121,6 +160,31 @@
       "deferred": [
         "Recipient 3′ group, actual ligation stock and complete sealed junction remain unassigned. The update covers the donor and recipient polarity only."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-nju",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Total HeLa rRNA endpoint study only; original support for library preparation and sequencing boundaries.",
+      "locations": "Published Figure 1C–D and STAR Methods library construction and endpoint calculation; NEB v1 protocol pp. 4–8; E7580 p. 17 of combined NEB v9.0_07/25. Verified titles and read layout through ENA metadata for SRR13333787, SRR13333776, SRR13333771 and SRR13333788.",
+      "findings": "Corrected scope from rRNA-depleted input to total HeLa RNA. Set 2 family supports both reciprocal PCR contacts and P5/P7 termini in each gel-recovered library. ENA establishes paired-end layout, not instrument cycles. Both inferred read contacts appear for each arm.",
+      "deferred": [
+        "Read the recovered manualE7300.pdf attachment: https://content.protocols.io/77pfw26.pdf. No matched reads sampled while its historical oligo specifications remain unread.",
+        "Actual 3′-OH and residual ATP handling before E7580, actual PAGE threshold meaning, historical index choice and acquisition."
+      ],
+      "oligo_scraper": "Mandatory protocol bundle run; literal donor checked in published Methods, and kit orders checked directly in the E7580-specific manual table.",
+      "verification": "17 native checks, graph/pairing, both readout ends and both contacts per arm, PCR primers, open workflow flow, source oligo guard and review schema."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "neb_e7580_2018_manual_attachment=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -168,5 +232,6 @@
     "scope_limit": "Same selected originals only; no new acquisition, inherited vendor recipe, complete version equivalence or accepted absence audit.",
     "verification": "Normalgate0; focusedchecks/build/sourceguard/chemistry/pairing/HTML in /tmp/unlinked-positive-final-b.json"
   },
-  "checkpoint_4880_scope": "Acquisition metadata review only. The main profiling workflow was outside this native scope. The named historical vendor reference still needs its separate independent pass."
+  "checkpoint_4880_scope": "Acquisition metadata review only. The main profiling workflow was outside this native scope. The named historical vendor reference still needs its separate independent pass.",
+  "conclusion": "The matched total HeLa profiles are paired-end HiSeq X Ten and a source-named E7580 Set 2 reconstruction accounts for both sequencing ends and contacts. Substrate end chemistry, PAGE size statement, contemporary kit oligo table and study-specific index/read assignments remain open."
 }

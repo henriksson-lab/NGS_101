@@ -339,6 +339,19 @@
         "Actual ordered members for the separate TDE1 stocks and 2018-derived ATAC acquisition particulars."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b02_A",
+      "date": "2026-12-20",
+      "scope": "Unassigned Tn5 adapter and PCR-index length wording",
+      "documents": 2,
+      "locations": "Cusanovich 2018 Nature 555:538 (PMC5866720) Methods sci-ATAC-seq and Supplementary Table S12 sheets P5 Primers, P7 Primers, Sequencing Primers, Trasposon Oligos; Cao 2018 Supplementary Materials pp. 16-18",
+      "findings": "Ref 29 Table S12 prints the four custom sequencing primers and reprints the Amini indexed transposon oligos; ATAC sequencing primers now cite it. The tagmented-chromatin state draws the inferred P5-side Amini adapter with an 8-nt index window. PCR-index windows are drawn as 10 nt inferred (RNA 10/10 index cycles; ref 29 plates with identical layouts use 10-nt barcodes).",
+      "deferred": [
+        "Sci-CAR RT, Tn5 and PCR plate member lists are not printed",
+        "ATAC index-read cycle counts are not printed in Cao 2018 or ref 29"
+      ]
     }
   ],
   "conclusion_update": "The defining supplementary Methods and workbook are available and reviewed. Ref. 29 now has two bounded readers; it informs the ATAC custom acquisition approach while Cao reports its own mate lengths. Exact study-specific oligo assignments and index settings remain open."

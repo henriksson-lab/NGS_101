@@ -228,6 +228,19 @@
         "Complete historical adapter strands and stock composition remain unresolved; the versioned guide has been located and read."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Unresolved-primer prose queue: PCR primer member assignment and kit primer/adapter labels.",
+      "locations": "FragSeq Supplementary Table 1 (NIHMS245940 supplement-1 PDF p. 17, txt lines 266-320); ABI 4399434 Rev. C Appendix A p. 21 (cms_054973.pdf.txt lines 1580-1632); Supplementary Data File 4 filterFile.fasta records adaptor_bc1-16_P2, adaptor_primer, P1.",
+      "oligo_scraper": "scrape_primers.py output from earlier rounds rechecked against the kit appendix and filter FASTA.",
+      "findings": "Supplementary Table 1 assigns kit barcodes 2/5 (P1 nuclease UNDIFF/D5NP), 7/8 (control), 1/4 (PNK). The kit prints all ten complete 3' primers. Data File 4 P2 masks are the kit primers string-reversed; record 5 has barcode ACGTTG versus kit TCGTTG (declared SourceDiscrepancy). Kit P1 versus study P1 filter one-C difference now also declared as SourceDiscrepancy. Model draws barcodes 2, 7 and 1 per branch with complete kit primers; ePCR P1 primer drawn as kit P1 sequence (inferred).",
+      "deferred": [
+        "ABI does not print the hybridizing adapter-mix strand sequences; complete adapter strands remain undisclosed by the vendor."
+      ]
     }
   ]
 }

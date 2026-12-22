@@ -169,8 +169,8 @@
       "discovered_from": "solid_low_input",
       "locator": "Applied Biosystems SOLiD System2.0 User Guide, named in PN4415121RevA quickcard p1; exact full-guide revision/URL not identified",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual lower-input quickcard points to full user guide for detailed instructions. Vendor-site/title searches retrieved contemporaneous quickcards but did not identify an exact full2.0original URL/PN; laterSOLiD4/5500manuals do not establish2009identity. This is a remaining source-identity/retrieval task, not accepted information absence."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard Applied Biosystems SOLiD System 2.0 library chemistry; exact full-guide revision not required. Earlier: Actual lower-input quickcard points to full user guide for detailed instructions. Vendor-site/title searches retrieved contemporaneous quickcards but did not identify an exact full2.0original URL/PN; laterSOLiD4/5500manuals do not establish2009identity. This is a remaining source-identity/retrieval task, not accepted information absence."
     }
   ],
   "linked_information": {
@@ -304,6 +304,28 @@
       "deferred": [
         "Native copied extent and the poly(dA) tail register remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b00_agent",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Cleanup reagents, adapter 5' groups and the SOLiD sequencing primer",
+      "locations": "MOESM306 Supplementary Table 9 rows P1/P2 adaptor strands and note *; Tang et al. 2010 Nat Protoc (PMC3847604) Reagents and steps 33-41, 58, 72",
+      "findings": "Table 9 prints all four adapter strands without 5' phosphate and identifies P1/P2 as the standard SOLiD adaptors. The 2010 protocol names QIAquick for both cDNA PCR cleanups and AMPure for library cleanup; the 2009 Methods name no kit. Neither source prints the SOLiD sequencing primer; visible text now says so.",
+      "deferred": [
+        "Contemporaneous SOLiD 2.0 low-input manual PN4415121 Rev A remains unread."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "solid_full_guide=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

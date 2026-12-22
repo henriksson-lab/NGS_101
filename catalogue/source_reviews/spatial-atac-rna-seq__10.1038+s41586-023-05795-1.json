@@ -65,11 +65,18 @@
     {
       "id": "later_protocol",
       "role": "detailed_protocol",
-      "locator": "https://doi.org/10.1038/s41596-025-01145-9",
-      "availability": "unavailable",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13675511.1/PMC13675511.1.xml",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC13675511 indexes the DOI-matched 2025 follow-on. PMC article/PDF returned a browser verification gate and the publisher route did not expose the detailed procedure. The local oligo table supports a scoped design comparison and leaves the main procedure open.",
-      "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13675511/"
+      "reason": "Public DOI-matched author manuscript recovered from PMC Cloud. Later steps 109–112 and the official Figure 2 support a conditional chemistry comparison; they do not assign sample-specific historical stocks.",
+      "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13675511/",
+      "source_version": "Li et al. Nature Protocols 20, 2383–2417 (2025), PMC13675511 version 1 / NIHMS2213660, DOI 10.1038/s41596-025-01145-9.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Revalidated PMC13675511_PMC13675511.xml, sections Equipment and RNA library steps 109–112, 1282–1331 in local text; publisher Figure 2a–c visually checked.",
+        "finding": "Names FC-131-1024; retains similar ATM and NT operations, PCR program and 0.7× cleanup; gives an example i5 primer N501 and unnamed indexed i7 primer. Uses 1–3 ng, while 2023 specifies 1 ng. Figure 2b stops before RNA Nextera tagmentation."
+      }
     },
     {
       "id": "later_oligo_table",
@@ -240,6 +247,27 @@
         "locations": "Sheet1 General primers and the full Barcode B family, rows Barcode B-1 through B-100.",
         "finding": "All 100 B oligos begin with PCR Primer 1, all seven N701–N707 oligos end with that arm, and the TSO begins with PCR Primer 2. This confirms shared sequence arms across the 2025 workbook, with no transfer of study-level stock assignments or procedural equivalence to the defining 2023 preparation."
       }
+    },
+    {
+      "id": "illumina_xt_adapters",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Illumina Adapter Sequences #1000000002694 v22, Nextera Transposase Adapters and PCR Primers.",
+        "finding": "Identifies fixed S5/ME and S7/ME transfers and fixed PCR arms. Supports a compatible N7xx-style candidate; the study-specific index member is not assigned."
+      }
+    },
+    {
+      "id": "diagenode_c01070010_assembly_guidelines",
+      "role": "vendor",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "locator": "Diagenode manufacturer transposome assembly guidelines cited by 2023 Methods for unloaded Tn5 product C01070010.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): commercial Diagenode unloaded Tn5 assembly guideline (loading conditions only); the study prints its own transposome oligos. Earlier: Explicit upstream citation. Document identity, revision and historical applicability remain unverified. The defining study itself prints the transposome oligos; the unresolved guideline does not assign the later RNA indexing molecules."
     }
   ],
   "linked_information": {
@@ -259,12 +287,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact ATAC and RNA library oligos or spatial barcode families are unpublished",
-      "disposition": "blocked",
-      "evidence": "The 2023 original publishes full oligo and spatial barcode tables; missing claims about these are false. Full linked-source coverage and second independent pass remain outstanding."
+      "claim": "Whether the spatial-ATAC and RNA-derived library diagrams can carry sequenced terminal sequence",
+      "disposition": "resolved",
+      "evidence": "The native Table 4 supports the earlier DNA N501/N701 reference. The 2023 RNA Methods, 2025 scoped comparison and positive vendor oligo evidence jointly support an inferred S5/S7 RNA fragment and computed P5/P7 product. Still-open study values are recorded in the conclusion."
     }
   ],
-  "conclusion": "The 2023 original publishes full oligo and spatial barcode tables; missing claims about these are false. Full linked-source coverage and second independent pass remain outstanding.",
+  "conclusion": "Both readouts now have inferred fixed terminal sequences. DNA uses the existing native oligo reference. RNA uses a source-supported Nextera fragment and explicitly qualified later N501 and compatible N7xx-style references. The 2023 index stocks and acquisition, cut coordinates and exact native completion cycle remain open. The cited Diagenode C01070010 assembly guideline identity is unresolved. The 2025 author manuscript has been recovered; no new access blocker was established.",
   "bounded_checks": [
     {
       "round": "post-7420",
@@ -435,6 +463,31 @@
       ],
       "verification": "13 native checks, direct graph publication, source schema, preview and pairing passed.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous mammalian spatial ATAC and RNA libraries. RNA Nextera arm trajectory and readable output.",
+      "locations": "2023 PMC10076218 JATS Methods 245–252 and 278–284 (2023 Table 4 exact N501 checked in the native source suite). 2025 PMC13675511 author manuscript Equipment, Steps 109–112 and official companion Figure 2. Illumina v22 Nextera transposase/PCR headings.",
+      "oligo_scraper": "Mandatory source-bundle scan completed; source tables checked directly for deployed fixed sequences.",
+      "findings": "Two-term RNA completion is inferred from kit transfer arms, a 2025 named P5 example and manufacturer-compatible reverse primer. Both native assays show production before their fixed-end output. The public PMC Cloud record returned the previously gated 2025 source. The 2025 revision uses 1–3 ng and does not assign native 2023 sample-specific choices.",
+      "deferred": [
+        "2023 Diagenode C01070010 upstream assembly guideline document and revision.",
+        "Actual 2023 index orders and acquired lengths, exact RNA cut coordinates and timing of individual copy completion. No raw read sampling undertaken."
+      ],
+      "verification": "Native graph/source suite, readout and 5′/3′ audit, primer assignment, pairing and source review schema."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "diagenode_c01070010_assembly_guidelines=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",

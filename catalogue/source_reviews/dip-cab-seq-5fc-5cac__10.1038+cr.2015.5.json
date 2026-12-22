@@ -1,6 +1,6 @@
 {
   "dir": "dip-cab-seq-5fc-5cac__10.1038+cr.2015.5",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "read_0",
@@ -27,14 +27,14 @@
     {
       "id": "main_pdf",
       "role": "defining",
-      "locator": "https://www.nature.com/articles/cr20155.pdf",
-      "original": "https://www.nature.com/articles/cr20155.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/dip-cab-seq-5fc-5cac__10.1038+cr.2015.5/cr.2015.5_PMC4349244.html.txt",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4349244/",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Standard declared exactpublisherPDF returnedHTMLnotPDF; officialarticleHTMLisfree-accountpreviewonly. XML500/PMCchallengecooldown/officialPMCCloudnousablefile; boundedsourcepassclosed without universalinaccessibility claim.",
-      "source_version": "Published2015fullarticle",
+      "source_version": "Published 2015 Cell Research Letter, PMC copy of the version of record",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Full Letter text lines 1140-1175 (DIP-CAB-seq strategy, Figure 1 legend, results) and reference list 1186-1230. The Letter has no Methods section; all procedures are in the published Supplementary Information (read_1). The nature.com PDF route still returns HTML."
     },
     {
       "id": "illumina_15066014_rev_a",
@@ -51,6 +51,30 @@
         "finding": "Supports the completed library arm sequences and the direction of Read 1 through the representative converted insert. Figure 4 places 3′ terminal tagging on the P5 side of the first synthesis strand. Does not assign the historical study stock or a native index."
       },
       "pass_2": null
+    },
+    {
+      "id": "cab_seq_song_2013",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2013.04.001",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Ref. 10 (Song et al. 2013 Cell, fC-CAB-seq) is cited in the Letter only as a prior demonstration of CAB-seq. The Supplementary Methods p. S4 print the complete 5fC protection reaction, so no step is delegated to it."
+    },
+    {
+      "id": "cab_seq_lu_2013",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1021/ja4044856",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Ref. 13 (Lu et al. 2013 JACS, caCAB-seq) is cited only as a prior demonstration. The Supplementary Methods p. S4 print the complete EDC/NHS activation, buffer exchange and azide-amine protection reaction."
+    },
+    {
+      "id": "methylcode_manual",
+      "role": "vendor",
+      "locator": "Invitrogen MethylCode Bisulfite Conversion Kit user manual",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Supplementary Methods p. S4 delegate bisulfite conversion to the manufacturer instructions, with one stated exception (thermal program run twice for 5fC). Bisulfite deamination is standard vendor chemistry under the 2026-12-20 rule; the model draws only C/5fC/5caC-to-U conversion and keeps kit internals as conditions."
     }
   ],
   "linked_information": {
@@ -59,7 +83,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Source-qualified private incomplete operational graph; no full source review, public promotion or accepted missing information.",
+  "conclusion": "Wave-4 review 2026-12-21: published Letter (PMC4349244) and complete published SI read; EpiGnome kit chemistry drawn as inferred from Illumina 15066014 Rev A Figure 4 and p. 17. Publishable graph; no accepted missing information.",
   "bounded_checks": [
     {
       "round": "post-7640",
@@ -109,7 +133,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
-      "locations": "Published Supplement pp. S6\u2013S7, DIP-CAB-seq Library Construction and sequencing",
+      "locations": "Published Supplement pp. S6–S7, DIP-CAB-seq Library Construction and sequencing",
       "findings": "The published supplement reports an executed Illumina HiScan single-read 100 bp run on rapid two-lane flow cells using TruSeq SBS v3-HS. Encode Read 1 and its length on the pooled library endpoint without assigning index cycles. The separate Sanger validation primers do not establish the NGS kit contacts.",
       "deferred": [
         "Exact historical EpiGnome library and MethylCode reagents, published main methods, and required applicable procedural predecessor material."
@@ -130,6 +154,20 @@
         "Exact production EpiGnome oligos and kit revision, nonenriched input library protocol, index acquisition and cited CAB and MethylCode sources remain open. No reads were sampled."
       ],
       "verification": "19 native checks, direct build, visible sequence and pairing passed. Three source-inventory findings remain."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Published Letter, published SI and EpiGnome/TruSeq DNA Methylation guide",
+      "locations": "PMC4349244 HTML text 1140-1230; SI source_pdf_49222db245fceaa530e3.pdf.txt S1-S7 (lines 1-200); Illumina 15066014 Rev A text 697-712, 915-1030 and rendered p.16 Figure 4",
+      "findings": "The Letter has no Methods; the SI gives every procedure. The kit guide prints the finished library (Figure 4) and the Index PCR Primer family (p.17). Tags now carry the shared 12-base 3' contact CTCTTCCGATCT, primers carry sequence, the pool passes molecules unchanged so the readout traces to the CAB library. HiScan (SI) vs HiSeq 2500 (GEO/SRA) declared as a SourceDiscrepancy. All three holds covered; require_publishable passes for 5fC and 5caC.",
+      "deferred": [
+        "Full tag lengths and forward primer 3' extent not printed by the guide",
+        "Study index identity and whether an index read was acquired",
+        "Matched nonenriched input library preparation not described beyond its existence"
+      ]
     }
   ],
   "independent_implementation_review": {

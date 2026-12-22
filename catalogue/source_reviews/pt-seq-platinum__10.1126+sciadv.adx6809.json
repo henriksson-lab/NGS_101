@@ -46,9 +46,105 @@
       "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7595.pdf?hash=FAFC0E6CEBBCB95AF84612592746ED0A&rev=51660931cdd8438e9f44556cd5600a6f",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "NEBNext Ultra II Ligation Module E7595 manufacturer manual",
+      "source_version": "NEBNext Ultra II Ligation Module E7595 manual v4.0 9/22 (current revision; standard vendor chemistry rule 2026-12-20)",
       "inspection_scope": "Defining Science Advances Pt-seq library Methods, line 205; manufacturer E7595 pp. 1 and 5, required materials and kit contents. The defining study treats the restriction-bearing adapter order as a separately synthesized input. The original E7595 manual confirms that the module supplies ligation master mix and enhancer and accepts customer-supplied adapters. This bounds what the generic manual can support about the native library readout.",
+      "pass_1": {
+        "reviewer": "disabled_hold_round",
+        "date": "2026-12-20",
+        "locations": "pp. 1-3: components, required materials, customer-supplied adaptor note, protocol for use with E7546 (§1.1-1.3)",
+        "finding": "Module supplies Ultra II Ligation Master Mix and Ligation Enhancer and is optimized for E7546 end-prepared (dA-tailed) DNA; accepts customer-supplied adaptors. Modelled as cohesive dA/dT ligation of the Table S1 first adapter."
+      },
+      "pass_2": null,
+      "local_copy": "/husky/henriksson/NGS101_papers/sources/pt-seq-platinum__10.1126+sciadv.adx6809/manuale7595.pdf.txt"
+    },
+    {
+      "id": "neb_e7546_end_prep_module",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7546.pdf",
+      "local_copy": "/husky/henriksson/NGS101_papers/sources/pt-seq-platinum__10.1126+sciadv.adx6809/manuale7546.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEBNext Ultra II End Repair/dA-Tailing Module E7546 manual v4.0 9/22 (current revision; standard vendor chemistry rule 2026-12-20)",
+      "inspection_scope": "Applications statement and protocol §1.",
+      "pass_1": {
+        "reviewer": "disabled_hold_round",
+        "date": "2026-12-20",
+        "locations": "lines 2-60 (identity, applications), protocol section",
+        "finding": "Converts fragmented DNA to 5′-phosphorylated, 3′ dA-tailed ends; modelled with endprep.repair_and_dA_tail (inferred)."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_gsm8792843",
+      "role": "linked_material",
+      "discovered_from": "source_0",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8792843&targ=self&form=text&view=full",
+      "local_copy": "/husky/henriksson/NGS101_papers/sources/pt-seq-platinum__10.1126+sciadv.adx6809/geo-GSM8792843-self-full.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Whole sample record: wild-type CHO cisplatin replicate 1, Illumina NovaSeq 6000 (GPL27425); extract protocol identical to GSM8792837; data processing (trim_galore, 5′ SbfI read filter, bowtie2).",
+      "pass_1": {
+        "reviewer": "disabled_hold_round",
+        "date": "2026-12-20",
+        "locations": "whole record",
+        "finding": "Selected preparation switched to this NovaSeq 6000 deposit so standard TruSeq sequencing primers apply; human deposits are MGISEQ-2000RS with undescribed library conversion."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sra_srx27665820",
+      "role": "linked_material",
+      "discovered_from": "geo_gsm8792843",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27665820&rettype=full&retmode=xml",
+      "local_copy": "/husky/henriksson/NGS101_papers/sources/pt-seq-platinum__10.1126+sciadv.adx6809/sra-SRX27665820-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Run SRR32330866: paired layout, NovaSeq 6000, two reads average 150 stdev 0; no index read deposited.",
+      "pass_1": {
+        "reviewer": "disabled_hold_round",
+        "date": "2026-12-20",
+        "locations": "RUN statistics, LIBRARY_LAYOUT, PLATFORM",
+        "finding": "2 × 150 fixed reads; index acquisition not reported (Index 1 left unassigned)."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ref52_medip_protocol",
+      "role": "predecessor",
+      "discovered_from": "source_0",
+      "locator": "https://link.springer.com/protocol/10.1007/978-1-4939-2754-8_6",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Karpova & Umemori 2016, Protocol for methylated DNA immunoprecipitation (MeDIP) analysis, Neuromethods 105:97-114",
+      "reason": "Cited (ref. 52) for the Dynabeads Protein G prewash/blocking and capture step of the anti-Pt IP. Automated Springer route returned a Client Challenge page on 2026-12-20 (host already in fetcher cool-down); book chapter has no PMC/Europe PMC copy. Needs interactive institutional retrieval. Holds the protocol (graph source item medip_ip).",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "refs17_18_paired_seq_paired_tag",
+      "role": "predecessor",
+      "discovered_from": "source_0",
+      "locator": "https://doi.org/10.1038/s41594-019-0323-x ; https://doi.org/10.1038/s41592-021-01060-3",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Results line 113 cites Paired-seq (17) and Paired-Tag (18) only as the inspiration for the 'library dedication' restriction-site strategy; Pt-seq supplies its own adapter orders (Table S1) and digestion procedure. Design attribution, not procedural inheritance.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "medip_chapter_ref52",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pt-seq-platinum__10.1126+sciadv.adx6809/user_pt-seq-platinum_978-1-4939-2754-8.pdf.txt",
+      "original": "Karpova & Umemori 2016, Neuromethods 105:97-114, doi:10.1007/978-1-4939-2754-8_6, inside the full volume ISBN 978-1-4939-2754-8 (user browser download 2026-12-20)",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Springer Neuromethods volume 105 (2016)",
+      "pass_1": {
+        "reviewer": "disabled_repair_reader",
+        "date": "2026-12-20",
+        "locations": "Chapter 6 (txt 5469-6457): §2.1 materials items 5-9; §3.3 steps 16-36; Notes 9-12",
+        "finding": "Bead prewash (2x 0.1% BSA/PBS), resuspension in 1x IP buffer (10 mM Na phosphate pH 7.0, 140 mM NaCl, 0.05% Triton X-100), 2 h 4 C capture, three IP-buffer washes, proteinase K 56 C 2 h. Applied to the Pt-seq bead step (ref. 52); Pt-seq antibody, overnight binding and elution buffer kept from Pt-seq Methods."
+      },
       "pass_2": null
     }
   ],
@@ -58,7 +154,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Selectedsource-qualifiedprivatepartialgraph;no complete linked-original/absenceaudit orpublicpromotion.",
+  "conclusion": "Selected source-qualified graph with modelled ligations and inferred TruSeq readout; publication held only by the unread cited IP procedure (ref. 52). No absence claim.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-22",
@@ -116,6 +212,20 @@
         "The cited methods are still under review. Reads were not sampled."
       ],
       "verification": "21 native checks, private build, visible source sequence and zero pairing findings. One graph source hold remains."
+    },
+    {
+      "round": "2026-12-20-disabled-holds",
+      "reviewer": "disabled_hold_round",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Disabled-hold discharge: E7546/E7595 modules modelled (cohesive dA/dT first ligation, splinted second ligation); readout modelled as TruSeq-format single-index library on the CHO NovaSeq deposit with standard TruSeq primers (inferred). Library-dedication predecessors (refs 17, 18) judged design attribution. Remaining hold: ref 52 MeDIP protocol unread (Springer challenge).",
+      "locations": "E7546 v4.0 applications/protocol; E7595 v4.0 pp.1-3; GEO GSM8792843 whole record; SRA SRX27665820 RUN statistics; main Results 113 and Methods 205 re-read; reference list entries 17, 18, 52",
+      "findings": "First ligation modelled cohesive (E7546 3′ dA, Table S1 3′ dT); second ligation splinted per Fig. S1A; TruSeq-format single-index library traced from Table S1 primers; standard TruSeq R1/R2/I1 contacts inferred; CHO NovaSeq 2x150 deposit selected.",
+      "deferred": [
+        "Ref. 52 Karpova & Umemori 2016 MeDIP protocol (doi:10.1007/978-1-4939-2754-8_6): unavailable via automated route, Springer client challenge; holds publication."
+      ],
+      "oligo_scraper": "Re-run 2026-12-20 on the source dir including both NEB manuals: 38 candidates, 2 sequence-positive files (main PDF, Table S1 workbook), unchanged; no new oligo adopted.",
+      "verification": "protocol.py test 24/24; lint_pairing 0; audit_pcr_primers assigned 2; source oligos 7/0 failed; ends gate passes; flow screen 0 rows."
     }
   ],
   "independent_implementation_review": {
@@ -124,5 +234,10 @@
     "scope": "Selected original sources and critical implementation;notfullsource/absenceaudit.",
     "finding": "Publishedmain193–205/SIoriginalFigS1p2viewed/TableS1sevenrows vsgraph:PSbondpositions/3NH2C7/5P/sampleindexdistinctfromNN6nonassignedUMI;inputcontrolstored/RecJfexoI/Q5/exoI/ssligation/2PCR/SbfI/6–8PCR/SbfI/cleanup/QC/PE150match. No consequential defect found within selected scope."
   },
-  "checkpoint_5660_scope": "Downstream native genomic library and QC only. Exact sample-to-platform assignment, primer occupancy and cycle-level indexes remain open."
+  "checkpoint_5660_scope": "Downstream native genomic library and QC only. Exact sample-to-platform assignment, primer occupancy and cycle-level indexes remain open.",
+  "checkpoint_20261220_medip_review": {
+    "assessment": "medip_ip covered (modelled at 'beads'); IP labels rewritten with conditions as CONDITION inputs.",
+    "open": "None for the cited procedure. No further paper needed.",
+    "verification": "selftest 24/24, require_publishable, marker present, ends gate, PCR/source-oligo/protocol audit, pairing lint clean."
+  }
 }

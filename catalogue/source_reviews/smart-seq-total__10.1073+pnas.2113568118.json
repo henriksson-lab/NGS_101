@@ -32,7 +32,15 @@
         "locations": "Supplementary Protocol beginning69–134; FigS2/S3 captions439–469; TableS2 lines11491–11565 and rendered originalp37",
         "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_inspections": [
+        {
+          "reviewer": "disabled_hold_review",
+          "date": "2026-12-20",
+          "locations": "Rendered original SI PDF p. 12 Fig. S2a and p. 11 Fig. S1a library schemes; Supplementary Protocol steps 1–11; Table S2 p. 37",
+          "finding": "Fig. S2a assigns Illumina adapter 2–i7–Read 2/Index Read 1 sites on the IndexAmp side and custom Read 1–i5–Illumina adapter 1 on the oligo(dT) side, Index 2 custom on NextSeq. Supplementary Protocol DASH release/cleanup differs from main Methods; guide duplex table entries sum to 880 uL against a printed 1140 uL total."
+        }
+      ]
     },
     {
       "id": "read_3",
@@ -203,9 +211,11 @@
     }
   ],
   "open_questions": [
-    "Substrate-specific capping, subsequent AP/backbone processing, cDNA/index/PCR/tagmentation branches, DASH physical fates and read-plan discrepancies remain unassembled. No source/absence completion."
+    "Study i5/i7 index primer orders and members not printed.",
+    "Loaded custom Read 1 stock (Methods vs Table S2) not separately documented.",
+    "Whole-well RNA end occupancy and cap conversion across RNA classes unresolved (representative molecule)."
   ],
-  "conclusion": "Bounded producer improvements retained as model hold. Original required unreviewed_remaining_preparation remains uncovered: version-specific capping, cDNA/PCR/index branches, DASH and acquired read geometry. Actual selected v2 direct-index producer/physical finishing is extended, but occupied capping and acquired primer geometry remain unassembled and the published custom Read1 values differ. Loading is not coverage for unresolved acquired geometry. No accepted missing-information absence audit.",
+  "conclusion": "2026-12-20: remaining v2 preparation and readout modelled through the dual-indexed library with inferred Nextera-form index primers (SI Fig. S2a, standard-vendor rule); published Read 1 and DASH discrepancies declared. Graph publishable. Stated limits: study index primer orders, loaded Read 1 stock, whole-well RNA end occupancy. No missing-information absence claim.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
@@ -341,6 +351,20 @@
       ],
       "verification": "21 native checks passed, readout before 3 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "disabled-hold-2026-12-20",
+      "reviewer": "disabled_hold_review",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Hold unreviewed_remaining_preparation: v2 indexing, DASH, final library and readout.",
+      "locations": "PMC8713755 Methods 125–133; SI Figs. S1a/S2a rendered, Supplementary Protocol, Table S2 p. 37; Illumina adapter sequences (lib/nextera, lib/illumina) under the 2026-12-20 standard-vendor rule.",
+      "oligo_scraper": "Prior full-bundle scraper results reused; i5/i7 indexing-primer orders absent from Methods, Table S2 and SI text (searched for i5/i7/index).",
+      "findings": "Nextera-form P5/i5(12)/S5 and P7/i7(12)/S7 index primers drawn inferred, supported by Fig. S2a and printed S5/S7 entry tracts. Final dual-indexed library derived by exact PCR geometry on the IndexAmp daughter. Methods Read 1 places UMI in cycles 1-16; Table S2 v2 Read 1 declared as published discrepancy. DASH Methods vs SI differences and the SI 880/1140 uL arithmetic declared as published discrepancy. Source item covered as modelled at loading_selected.",
+      "deferred": [
+        "Study i5/i7 orders and members; loaded Read 1 stock; whole-well RNA end occupancy (representative-molecule limit). No absence claim made."
+      ],
+      "verification": "22 native checks, protocol audit 0 findings, ends gate passes, PCR primer audit assigned 2/2, pairing lint 0, source-oligo guard 0 failed."
     }
   ],
   "integration_verification": {

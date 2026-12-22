@@ -11,25 +11,30 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original JATS 36\u201360; original XML supplemental-media identity and Methods reference 12",
+        "locations": "Original JATS 36–60; original XML supplemental-media identity and Methods reference 12",
         "finding": "Fresh full-bundle scraper before reading. Short nuclear capped RNA under 100 nt; separate 5-prime initiation and custom 3-prime end-reading libraries. Pause-position distribution is not gel-selection range. JATS identifies actual NIHMS401007 supplemental original; scientific details remain deferred to it."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper (0 hits), then original JATS 36\u201360",
+        "locations": "Fresh full-bundle scraper (0 hits), then original JATS 36–60",
         "finding": "Independent current reading confirms separate endpoint libraries, short nuclear capped RNA and pause-position versus selection distinction. No source absence established."
       }
     },
     {
       "id": "nechaev_2010_supp",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3435875/bin/NIHMS401007-supplement-supp_material.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3435875/NIHMS401007-supplement-supp_material.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "startseq-reciprocal-ends",
+        "date": "2026-12-19",
+        "locations": "Original pp. 3–4 Isolation of capped RNA species; rendered Fig. S1A p. 10.",
+        "finding": "For the 3′-end library the authors make reciprocally complementary RNA adapters and the appropriate RT primer. The following PCR uses the kit procedure. Both libraries have branch-specific first PAGE, common second PAGE, final 90–190 bp gel recovery, ethanol and MinElute. The figure confirms order without printing ordered oligos."
+      },
       "pass_2": null,
-      "reason": "Fresh registered PMC download route returns PreparingToDownload gate; TDM Cloud has no attachments. Exact printed Science DC1 landing returned HTTP403. Identified author SOM ResearchGate record is request-only/no full-text in browser; registered fetch403. These are routes to the same identified original, not multiple missing scientific documents.",
+      "reason": "Official EMBL-EBI PDF S-EPMC3435875, 24 pp., 2384370 bytes, MD5 968ff2bde5c6d634ee16a4eead70a81e.",
       "identified_routes": [
         "https://www.sciencemag.org/cgi/content/full/science.1181421/DC1",
         "https://www.researchgate.net/publication/242178329_Supporting_Online_Material_for_Global_Analysis_of_Short_RNAs_Reveals_Widespread_Promoter-Proximal_Stalling_and_Arrest_of_Pol_II_in_Drosophila"
@@ -45,13 +50,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Complete original series SOFT record 1\u201344",
+        "locations": "Complete original series SOFT record 1–44",
         "finding": "Read original series identity, all nine sample IDs, processing README/RAW tar links, SRA SRP001584 and BioProject PRJNA121575. Two named sample originals followed; seven other samples and processing README remain unread. No raw data downloaded."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper then complete original series SOFT 1\u201344",
+        "locations": "Fresh full-bundle scraper then complete original series SOFT 1–44",
         "finding": "Independent entire series metadata read confirms nine sample IDs and linked records. Does not exclude remaining seven samples, processing README or SRA chemistry metadata."
       },
       "discovered_from": "nechaev_2010_jats"
@@ -65,13 +70,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Complete original sample SOFT 1\u201343, extraction line21 and processing line22",
-        "finding": "Fresh bundle scraper before complete reading. Both gel-select 25\u2013100 nt, sequential polyphosphatase/Terminator, 3-prime linker, gel cleanup, alkaline phosphatase, TAP, 5-prime linker, RT and PCR. Untreated sample uses standard Illumina small-RNA linkers and kit RT. Genome Analyzer II; trimming to26nt is computational, not acquired cycle declaration. Two displayed samples are independent conditions, not physical split of one RNA preparation."
+        "locations": "Complete original sample SOFT 1–43, extraction line21 and processing line22",
+        "finding": "Fresh bundle scraper before complete reading. Both gel-select 25–100 nt, sequential polyphosphatase/Terminator, 3-prime linker, gel cleanup, alkaline phosphatase, TAP, 5-prime linker, RT and PCR. Untreated sample uses standard Illumina small-RNA linkers and kit RT. Genome Analyzer II; trimming to26nt is computational, not acquired cycle declaration. Two displayed samples are independent conditions, not physical split of one RNA preparation."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper then entire original sample SOFT 1\u201343",
+        "locations": "Fresh full-bundle scraper then entire original sample SOFT 1–43",
         "finding": "Independently read exact succession, interval, kit/custom distinction, sample condition and GAII. Confirms26nt is only computational trimming; no actual ordered linker or acquired mask supplied by a shared recipe."
       },
       "discovered_from": "nechaev_geo_series"
@@ -85,13 +90,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Complete original sample SOFT 1\u201343, extraction line21 and processing line22",
-        "finding": "Fresh bundle scraper before complete reading. Both gel-select 25\u2013100 nt, sequential polyphosphatase/Terminator, 3-prime linker, gel cleanup, alkaline phosphatase, TAP, 5-prime linker, RT and PCR. LacZ-depleted sample uses custom 3-prime/5-prime linkers and a custom RT primer with other kit reagents. Genome Analyzer II; trimming to26nt is computational, not acquired cycle declaration. Two displayed samples are independent conditions, not physical split of one RNA preparation."
+        "locations": "Complete original sample SOFT 1–43, extraction line21 and processing line22",
+        "finding": "Fresh bundle scraper before complete reading. Both gel-select 25–100 nt, sequential polyphosphatase/Terminator, 3-prime linker, gel cleanup, alkaline phosphatase, TAP, 5-prime linker, RT and PCR. LacZ-depleted sample uses custom 3-prime/5-prime linkers and a custom RT primer with other kit reagents. Genome Analyzer II; trimming to26nt is computational, not acquired cycle declaration. Two displayed samples are independent conditions, not physical split of one RNA preparation."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Fresh full-bundle scraper then entire original sample SOFT 1\u201343",
+        "locations": "Fresh full-bundle scraper then entire original sample SOFT 1–43",
         "finding": "Independently read exact succession, interval, kit/custom distinction, sample condition and GAII. Confirms26nt is only computational trimming; no actual ordered linker or acquired mask supplied by a shared recipe."
       },
       "discovered_from": "nechaev_geo_series"
@@ -105,25 +110,30 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original JATS 140\u2013171",
+        "locations": "Original JATS 140–171",
         "finding": "Read actual scRNA section: later 3-prime library delegates to Nechaev2010, adds15 capped spike-ins for specified figures and links GSE49078. Adjacent short-RNA qPCR uses a separate poly(A)/RT procedure; not assigned to defining2010 sequencing route. Later extended methods remain blocked."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Successor original PMC JATS Experimental Procedures, scRNA-seq section extracted lines 142\u2013150, accession statement line 169",
+        "locations": "Successor original PMC JATS Experimental Procedures, scRNA-seq section extracted lines 142–150, accession statement line 169",
         "finding": "Independently confirms later 3-prime scRNA libraries were prepared as in Nechaev 2010 and links GEO GSE49078; no Nechaev custom linker bases printed."
       }
     },
     {
       "id": "henriques_2013_supp",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3845087/bin/NIHMS530973-supplement-01.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3845087/NIHMS530973-supplement-01.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "startseq-reciprocal-ends",
+        "date": "2026-12-19",
+        "locations": "Supplemental Table S1 and Experimental Procedures pp. 11–16, qPCR and scRNA data processing.",
+        "finding": "Separate later study. Short-RNA oligo-dT and qPCR orders concern distinct assays. Later processing supplies no new custom 2010 library stock order."
+      },
       "pass_2": null,
-      "reason": "PMC TDM supplement download gate; not in PMC Cloud bucket. Could contain extended procedure or spike-in oligos.",
+      "reason": "Official EMBL-EBI exact PMC supplement, 17 pp., 7374478 bytes, MD5 0ba250361b6bc978a40880bae8238987.",
       "discovered_from": "henriques_2013_jats",
       "checkpoint_5280_access": "Direct original PMC supplementary enclosure did not expose document contents. Deposited sample metadata is independently scoped to the actual selected libraries."
     },
@@ -137,7 +147,7 @@
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
         "locations": "GEO GSE49078 full SOFT series summary/sample list and representative GSM1193420 !Sample_extract_protocol_ch1",
-        "finding": "Successor deposit says its 3\u2032 scRNA libraries followed Nechaev 2010; representative sample provides no custom adapter bases. The series contains 3\u2032 read data."
+        "finding": "Successor deposit says its 3′ scRNA libraries followed Nechaev 2010; representative sample provides no custom adapter bases. The series contains 3′ read data."
       },
       "pass_2": {
         "reviewer": "root",
@@ -156,26 +166,25 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Printed title; components286\u2013333; 5-prime ligation651\u2013685,3-prime ligation865\u2013930,RT/PCR1079\u20131120",
+        "locations": "Printed title; components286–333; 5-prime ligation651–685,3-prime ligation865–930,RT/PCR1079–1120",
         "finding": "Original manufacturer document1004239RevD is August2010, after experiment. Names standard SRA adapters/RT/GX1/GX2/Phusion components; standard5-prime-then3-prime ligation differs from source-deposited modified route. It is a positive dated original, not an identified experimental edition or proof of custom oligo assignment."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Official guide Rev D cover extracted lines 1\u201321, kit contents lines 285\u2013333, ligation section headings",
+        "locations": "Official guide Rev D cover extracted lines 1–21, kit contents lines 285–333, ligation section headings",
         "finding": "August 2010 vendor guide names SRA 5-prime/3-prime adapters and RT primer by part number but does not print bases. Its default 5-prime-then-3-prime order postdates and differs from the original GEO author method; it cannot identify the 2009 kit revision."
       },
       "discovered_from": "nechaev_geo_five"
     },
     {
-      "id": "illumina_experiment_revision",
+      "id": "illumina_small_rna_v1_v15_sequences",
       "role": "vendor",
-      "locator": "Illumina Small RNA Sample Preparation Kit revision used for Nechaev 2009 experiments",
-      "availability": "unavailable",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Author GEO names kit and standard reagents, but no catalog/revision or vendor guide version. The fetched Rev D was issued August 2010, after the experiment."
+      "source_version": "Illumina Adapter Sequences, document 1000000002694 v22, Obsolete Small RNA v1 and v1.5 component reference",
+      "inspection_scope": "All seven named RT, adaptor, PCR and sequencing entries. The old v1 and v1.5 kits share the 5′ RNA linker and RT, PCR1, PCR2 and sequencing oligos. Their 3′ linkers have different sequences and terminal chemistry. The known study use of standard linkers and kit amplification supports the shared fixed ends but does not choose the study kit revision."
     }
   ],
   "linked_information": {
@@ -189,12 +198,13 @@
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Fresh original main36\u201360, complete GSE18643SOFT1\u201344 and both source sampleSOFT1\u201343",
+      "locations": "Fresh original main36–60, complete GSE18643SOFT1–44 and both source sampleSOFT1–43",
       "finding": "Independently read displayed source routes and linked sample inventory. Exact physical processing order and conditions verified; remaining named children not excluded from unopened titles or no-hit scraper. No whole linked gate closure."
-    }
+    },
+    "notes": "The standard 5′ library has source-supported shared fixed termini from the contemporary kit family. The original Nechaev supplement remains blocked (#189). The later Henriques supplement remains an independent follow-up."
   },
   "missing_claims": [],
-  "conclusion": "Protocol-owned two-source Start-seq graph replaces shared recipe selection. Separate deposited sample inputs, complete source processing order, explicit post3-prime gel and distinct phosphatase/TAP steps retained. Degraded-product fate stays unresolved, source26nt trimming not assigned as acquisition. Actual SOM and named linked children remain open; no accepted missing-information claim.",
+  "conclusion": "The exact 2010 original supports reciprocal adapter inference in the endogenous 3′-reading route. Historical kit primer orders give both termini in both independently prepared libraries and the compatible Read 1 entry. Exact custom oligo orders, executed cycles and the full linked-source inventory remain open.",
   "history_before_primary_reaudit_2026_10_16": {
     "dir": "start-seq__10.1126+science.1181421",
     "status": "blocked",
@@ -208,14 +218,14 @@
         "pass_1": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Author manuscript JATS lines 38\u201346, 58\u201360, 112; scraper run on full bundle",
-          "finding": "Reports short (<100 nt), nuclear, capped RNAs; 5\u2032 reads map initiation and separately designed adapters let 3\u2032 reads map pausing. Refers to Fig S2/S3, Table S1 and online Materials/Methods, but no adapter bases or selection chemistry printed."
+          "locations": "Author manuscript JATS lines 38–46, 58–60, 112; scraper run on full bundle",
+          "finding": "Reports short (<100 nt), nuclear, capped RNAs; 5′ reads map initiation and separately designed adapters let 3′ reads map pausing. Refers to Fig S2/S3, Table S1 and online Materials/Methods, but no adapter bases or selection chemistry printed."
         },
         "pass_2": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original PMC JATS extracted lines 36\u201346 and Supplementary Material pointer",
-          "finding": "Independently confirms short nuclear capped RNA under 100 nt and separately designed 3\u2032-end adapters; the 25\u201360 nt interval describes mapped pause positions, not a gel-selection range. Adapter bases and detailed library prep are deferred to supplement."
+          "locations": "Original PMC JATS extracted lines 36–46 and Supplementary Material pointer",
+          "finding": "Independently confirms short nuclear capped RNA under 100 nt and separately designed 3′-end adapters; the 25–60 nt interval describes mapped pause positions, not a gel-selection range. Adapter bases and detailed library prep are deferred to supplement."
         }
       },
       {
@@ -248,7 +258,7 @@
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
           "locations": "Original GEO GSE18643 full SOFT series summary and nine !Series_sample_id fields",
-          "finding": "Series links the original Nechaev deposit to nine samples including GSM463298 5\u2032 and GSM463301 3\u2032. Series itself lacks molecular recipe; its sample links were followed."
+          "finding": "Series links the original Nechaev deposit to nine samples including GSM463298 5′ and GSM463301 3′. Series itself lacks molecular recipe; its sample links were followed."
         },
         "pass_2": {
           "reviewer": "root",
@@ -268,13 +278,13 @@
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
           "locations": "Original GEO GSM463298 full SOFT !Sample_title and !Sample_extract_protocol_ch1",
-          "finding": "5\u2032 library: gel-select 25\u2013100 nt nuclear RNA; 5\u2032 polyphosphatase then Terminator exonuclease; standard Illumina 3\u2032 linker, gel cleanup, alkaline phosphatase then tobacco acid pyrophosphatase, standard Illumina 5\u2032 linker, kit RT/PCR. No linker bases in record."
+          "finding": "5′ library: gel-select 25–100 nt nuclear RNA; 5′ polyphosphatase then Terminator exonuclease; standard Illumina 3′ linker, gel cleanup, alkaline phosphatase then tobacco acid pyrophosphatase, standard Illumina 5′ linker, kit RT/PCR. No linker bases in record."
         },
         "pass_2": {
           "reviewer": "root",
           "date": "2026-10-16",
           "locations": "Original GSM463298 SOFT !Sample_title and !Sample_extract_protocol_ch1",
-          "finding": "Independently confirms 25\u2013100-nt gel selection, 5-prime polyphosphatase then Terminator exonuclease, standard Illumina 3-prime linker, gel cleanup, alkaline phosphatase then TAP, standard 5-prime linker, then kit RT/PCR. The sample does not print adapter bases."
+          "finding": "Independently confirms 25–100-nt gel selection, 5-prime polyphosphatase then Terminator exonuclease, standard Illumina 3-prime linker, gel cleanup, alkaline phosphatase then TAP, standard 5-prime linker, then kit RT/PCR. The sample does not print adapter bases."
         },
         "discovered_from": "nechaev_geo_series"
       },
@@ -288,13 +298,13 @@
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
           "locations": "Original GEO GSM463301 full SOFT !Sample_title and !Sample_extract_protocol_ch1",
-          "finding": "3\u2032 library uses same 25\u2013100 nt selection and enzyme order, but custom 3\u2032/5\u2032 linkers and custom RT primer with standard Illumina kit reagents. No custom oligo bases in record."
+          "finding": "3′ library uses same 25–100 nt selection and enzyme order, but custom 3′/5′ linkers and custom RT primer with standard Illumina kit reagents. No custom oligo bases in record."
         },
         "pass_2": {
           "reviewer": "root",
           "date": "2026-10-16",
           "locations": "Original GSM463301 SOFT !Sample_title and !Sample_extract_protocol_ch1",
-          "finding": "Independently confirms the same 25\u2013100-nt selection and enzyme order but custom 3-prime and 5-prime linkers plus a custom RT primer; sample prints no custom oligo bases."
+          "finding": "Independently confirms the same 25–100-nt selection and enzyme order but custom 3-prime and 5-prime linkers plus a custom RT primer; sample prints no custom oligo bases."
         },
         "discovered_from": "nechaev_geo_series"
       },
@@ -307,13 +317,13 @@
         "pass_1": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Henriques 2013 original JATS lines 56, 66\u201370, 142\u2013148, 162\u2013170; scraper run on bundle",
-          "finding": "Follow-up uses 3\u2032 scRNA-seq, explicitly says libraries were prepared as in Nechaev 2010; introduces spike-in controls and supplementary extended procedures but prints no Nechaev custom linker bases. Its GEO GSE49078 was followed."
+          "locations": "Henriques 2013 original JATS lines 56, 66–70, 142–148, 162–170; scraper run on bundle",
+          "finding": "Follow-up uses 3′ scRNA-seq, explicitly says libraries were prepared as in Nechaev 2010; introduces spike-in controls and supplementary extended procedures but prints no Nechaev custom linker bases. Its GEO GSE49078 was followed."
         },
         "pass_2": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Successor original PMC JATS Experimental Procedures, scRNA-seq section extracted lines 142\u2013150, accession statement line 169",
+          "locations": "Successor original PMC JATS Experimental Procedures, scRNA-seq section extracted lines 142–150, accession statement line 169",
           "finding": "Independently confirms later 3-prime scRNA libraries were prepared as in Nechaev 2010 and links GEO GSE49078; no Nechaev custom linker bases printed."
         }
       },
@@ -338,7 +348,7 @@
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
           "locations": "GEO GSE49078 full SOFT series summary/sample list and representative GSM1193420 !Sample_extract_protocol_ch1",
-          "finding": "Successor deposit says its 3\u2032 scRNA libraries followed Nechaev 2010; representative sample provides no custom adapter bases. The series contains 3\u2032 read data."
+          "finding": "Successor deposit says its 3′ scRNA libraries followed Nechaev 2010; representative sample provides no custom adapter bases. The series contains 3′ read data."
         },
         "pass_2": {
           "reviewer": "root",
@@ -357,13 +367,13 @@
         "pass_1": {
           "reviewer": "audit_s_z",
           "date": "2026-10-16",
-          "locations": "Official Rev D guide lines 1\u201322, 80\u201394, 286\u2013333, 651\u2013685, 865\u2013930, 1079\u20131120; scraper run on bundle",
-          "finding": "August 2010 guide names SRA 5\u2032/3\u2032 adapters and RT primer by part number, but extracted guide has no oligo base strings. Its default workflow ligates 5\u2032 then 3\u2032, unlike author GEO custom 3\u2032 then 5\u2032 method; guide postdates 2009 experiment and does not establish exact kit revision."
+          "locations": "Official Rev D guide lines 1–22, 80–94, 286–333, 651–685, 865–930, 1079–1120; scraper run on bundle",
+          "finding": "August 2010 guide names SRA 5′/3′ adapters and RT primer by part number, but extracted guide has no oligo base strings. Its default workflow ligates 5′ then 3′, unlike author GEO custom 3′ then 5′ method; guide postdates 2009 experiment and does not establish exact kit revision."
         },
         "pass_2": {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Official guide Rev D cover extracted lines 1\u201321, kit contents lines 285\u2013333, ligation section headings",
+          "locations": "Official guide Rev D cover extracted lines 1–21, kit contents lines 285–333, ligation section headings",
           "finding": "August 2010 vendor guide names SRA 5-prime/3-prime adapters and RT primer by part number but does not print bases. Its default 5-prime-then-3-prime order postdates and differs from the original GEO author method; it cannot identify the 2009 kit revision."
         },
         "discovered_from": "nechaev_geo_five"
@@ -384,32 +394,32 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Nechaev 2010 JATS lines 38\u201346 and supplementary pointer; GSE18643 series and GSM463298/GSM463301 SOFT; Henriques 2013 JATS lines 142\u2013148 and GSE49078/GSM1193420 SOFT; official Illumina Rev D; PMC Cloud manifests and Science alternate",
+        "locations": "Nechaev 2010 JATS lines 38–46 and supplementary pointer; GSE18643 series and GSM463298/GSM463301 SOFT; Henriques 2013 JATS lines 142–148 and GSE49078/GSM1193420 SOFT; official Illumina Rev D; PMC Cloud manifests and Science alternate",
         "finding": "Followed original GEO sample links and found precise size-selection/enzyme/adapter order that the article body omits. Henriques 2013 reuses Nechaev and its supplement remains gated. The original Science supplement, successor supplement, and actual 2009 kit revision are unavailable, so custom adapter-base absence cannot be accepted."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
         "locations": "Original Nechaev JATS and GSE18643/GSM463298/GSM463301 SOFT; later Henriques JATS and GSE49078/GSM1193420 SOFT; official Illumina Rev D guide; source-bundle scraper",
-        "finding": "Independently followed the paper to its GEO samples and later reuse. GEO resolves the actual 25\u2013100-nt selection, enzyme order and standard versus custom adapter branches. Both original supplements remain gated and the 2009 kit revision is unknown, so custom oligo absence remains blocked."
+        "finding": "Independently followed the paper to its GEO samples and later reuse. GEO resolves the actual 25–100-nt selection, enzyme order and standard versus custom adapter branches. Both original supplements remain gated and the 2009 kit revision is unknown, so custom oligo absence remains blocked."
       }
     },
     "missing_claims": [
       {
-        "claim": "Exact Nechaev 2010 custom 3\u2032-read RNA linkers and RT primer bases are confirmed unavailable in original and linked sources",
+        "claim": "Exact Nechaev 2010 custom 3′-read RNA linkers and RT primer bases are confirmed unavailable in original and linked sources",
         "disposition": "blocked",
         "evidence": "Original JATS and GEO sample records specify custom roles/order but no bases; defining Science supplement remains inaccessible."
       },
       {
-        "claim": "Nechaev Start-RNAs were gel-selected at 25\u201365 nt",
+        "claim": "Nechaev Start-RNAs were gel-selected at 25–65 nt",
         "disposition": "resolved",
-        "evidence": "Earlier graph conflated observed pause-position interval with selection. Original GEO GSM463298/GSM463301 records explicitly gel-select 25\u2013100-nt RNA; corrected graph."
+        "evidence": "Earlier graph conflated observed pause-position interval with selection. Original GEO GSM463298/GSM463301 records explicitly gel-select 25–100-nt RNA; corrected graph."
       }
     ],
-    "conclusion": "Original and linked readable sources now have two independent checks. GEO resolves reaction order and 25\u2013100-nt selection; custom oligo bases and historical kit revision remain blocked by unavailable primary supplements."
+    "conclusion": "Original and linked readable sources now have two independent checks. GEO resolves reaction order and 25–100-nt selection; custom oligo bases and historical kit revision remain blocked by unavailable primary supplements."
   },
   "model_questions": [
-    "Actual ordered 2010 standard/custom adapters, RT/PCR primers, enzyme formulation and historical kit edition remain unassigned model data; do not invent an unavailable document for an unknown selected member.",
+    "Compatible v1 and v1.5 fixed termini and Read 1 entry are modeled for the standard library. Exact study revision and conditions, the custom 3′ linker/RT sequences, and the custom PCR and sequencing contacts remain open.",
     "Exact acquired masks, cycle counts and index acquisition remain unassigned. Processing to26nt is not proof of26 acquired cycles.",
     "Exonuclease degradation products have unresolved subsequent recovery/removal; no immediate physical discard or complete depletion efficiency is asserted."
   ],
@@ -418,10 +428,15 @@
       "former_id": "science_som_alternate",
       "locator": "https://www.science.org/doi/suppl/10.1126/science.1181421/suppl_file/nechaev.som.pdf",
       "finding": "Earlier guessed filename was unverified. Keep as historical retrieval attempt, not an identified additional original. Actual JATS file and printed DC1 landing are recorded above."
+    },
+    {
+      "former_id": "illumina_experiment_revision",
+      "locator": "Illumina Small RNA kit revision selected for the Nechaev study",
+      "finding": "The actual historical kit revision remains an open assignment. No separate unlocated kit manual is inferred from that uncertainty."
     }
   ],
   "pending_linked_sources": [
-    "Identified original2010 NIHMS401007 supporting methods, FiguresS1\u2013S13 and TablesS1/S2, still route-blocked.",
+    "Identified original2010 NIHMS401007 supporting methods, FiguresS1–S13 and TablesS1/S2, still route-blocked.",
     "Other seven samples linked by GSE18643; exact Data_Processing_ReadMe.txt; SRA experiment metadata linked by inspected samples SRX015110/SRX015113. Data archives and bedGraph results not fetched.",
     "Henriques2013 identified original supplement NIHMS530973-supplement-01.pdf remains PMC gate-blocked; successor deposited scope requires fresh bounded follow-up.",
     "Dated2010 manufacturer document source-specific linked vendor/support scope not fully inventoried; actual study kit edition remains model assignment, not accepted absence."
@@ -429,7 +444,7 @@
   "current_model_independent_check": {
     "reviewer": "root",
     "date": "2026-10-16",
-    "locations": "Final local chem.py versus freshly read original GEO series 1\u201344 and both sample records 1\u201343",
+    "locations": "Final local chem.py versus freshly read original GEO series 1–44 and both sample records 1–43",
     "finding": "Independent final declaration review confirms distinct deposited input samples, source-specific processing order and unresolved degradation-product recovery/fate. Separate library branches preserve standard/custom adapter and RT distinctions. No further model edits requested; source review remains open for identified original and linked obligations."
   },
   "bounded_checks": [
@@ -452,13 +467,13 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Science PMC3435875 author-manuscript JATS main text lines 36\u201360 (line 38 two biological replicates/GA; line 44 custom 3\u2032 adapters, libraries from same RNA samples); GEO GSM463298 and GSM463301 sample SOFT lines 1\u201343 (extraction line 21, processing line 22)",
+      "locations": "Published Science PMC3435875 author-manuscript JATS main text lines 36–60 (line 38 two biological replicates/GA; line 44 custom 3′ adapters, libraries from same RNA samples); GEO GSM463298 and GSM463301 sample SOFT lines 1–43 (extraction line 21, processing line 22)",
       "oligo_scraper": "Full-bundle scraper run: 0 sequences in 0 files; no linker, RT or PCR bases available from the inspected originals.",
-      "findings": "Existing two-branch graph (gel 25\u2013100 nt, polyphosphatase, Terminator, 3\u2032 linker, gel, AP, TAP, 5\u2032 linker, RT, PCR) matches GEO extraction order. Added source input scope: 10 \u00b5g Trizol nuclear RNA from hypotonic-lysis/2 M sucrose-cushion nuclei. Page highlight now cites the article statement that 3\u2032-read libraries were prepared from the same RNA samples as 5\u2032-read libraries, while the displayed GEO pair (untreated 5\u2032 vs LacZ-dsRNA 3\u2032) keeps two independent inputs. GSM463298 merges rep1+rep2. 26-nt trimming remains computational.",
+      "findings": "Existing two-branch graph (gel 25–100 nt, polyphosphatase, Terminator, 3′ linker, gel, AP, TAP, 5′ linker, RT, PCR) matches GEO extraction order. Added source input scope: 10 µg Trizol nuclear RNA from hypotonic-lysis/2 M sucrose-cushion nuclei. Page highlight now cites the article statement that 3′-read libraries were prepared from the same RNA samples as 5′-read libraries, while the displayed GEO pair (untreated 5′ vs LacZ-dsRNA 3′) keeps two independent inputs. GSM463298 merges rep1+rep2. 26-nt trimming remains computational.",
       "deferred": [
         "NIHMS401007 original SOM (PMC gate, Science DC1 HTTP 403, ResearchGate request-only)",
         "Seven unread GSE18643 sample records, processing README and SRA experiment metadata",
-        "Ordered 3\u2032/5\u2032 linkers, custom RT primer, kit PCR primers and their end geometry",
+        "Ordered 3′/5′ linkers, custom RT primer, kit PCR primers and their end geometry",
         "Historical Illumina small RNA kit edition used in 2009 (Rev D guide is Aug 2010)",
         "Acquired read length / cycles on Genome Analyzer II"
       ],
@@ -519,6 +534,47 @@
       ],
       "scope": "Bounded native analytical route and ligation stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-end-source-pass",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Untreated GSM463298/GSM463299 short capped RNA and compatible original Solexa small-RNA chemistry.",
+      "locations": "Original GSE18643 family SOFT GSM463298/GSM463299 extraction and processing fields; official Illumina v1/v1.5 sequence reference all oligo entries; defining Science SOM access check (request 189).",
+      "findings": "The standard v1 and v1.5 stocks both permit a 21-base RT contact. GX2 binds the copied standard 5′ linker for 21 bases and GX1 copies its daughter from the RT-primer interval. Both products have the same outer fixed ends and the same Read 1 entry at RNA 5′. The compatible v1.5 product has an extra ATC at the RNA 3′ junction. The custom deposit supports the compatible standard PCR orders with its custom first-strand primer geometry open. Both source read directions are open on the rendered page, and the 26-nt trim does not assign acquired cycles.",
+      "deferred": [
+        "Original Nechaev 2010 supporting methods (#189), particularly the original custom linkers and RT/sequence primer placement.",
+        "Actual v1/v1.5 kit revision and native cycle assignments; separate Henriques 2013 supplemental follow-up.",
+        "No public reads sampled before procedural source review."
+      ],
+      "verification": "21 native checks, graph-backed visible standard readout, zero pairing findings. Sequencing-end gate remains open for custom GSM463299 only.",
+      "oligo_scraper": "Ran original source bundle scraper. Historical Illumina orders verified directly against its sequence specification."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "startseq-reciprocal-ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Matched untreated endogenous Drosophila S2 short capped RNA libraries.",
+      "locations": "Exact Nechaev NIHMS401007 SOM pp. 3–4 and rendered Fig. S1A p. 10; Illumina v22 obsolete v1/v1.5 Small RNA oligo tables; exact Henriques 2013 supplement Experimental Procedures pp. 11–16.",
+      "findings": "Computed a source-supported candidate reciprocal v1 arm order from the defining supplement and historical kit stock windows. Reciprocal orientation yields both fixed kit PCR ends and a compatible read beginning at the RNA 3′ end. Both libraries now show reported separate PAGE and final MinElute recovery.",
+      "oligo_scraper": "Ran the refreshed source-bundle scraper then checked the defining Methods and original schematic. Manufacturer stock sequences were separately inspected in its complete table.",
+      "deferred": [
+        "Exact 2010 custom oligo order, RT-primer order, historical kit revision and acquired cycles. No verified missing order-file document.",
+        "Complete the outstanding GEO and analysis-source checklist. No public raw reads sampled."
+      ],
+      "verification": "23 native checks, zero pairing, visible output and both sequencing-end checks, with two candidate read contacts."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Linker and ligase input labels on the published page.",
+      "locations": "NIHMS401007 Supplementary Methods pp. 2-3 (library preparation) and Figure S1 caption; GEO GSM463298 and GSM463301 extract protocols.",
+      "findings": "Ligase is ssRNA ligase 1 with RNA ligase buffer and RNase inhibitor for both ligations. Standard Illumina small RNA v1 linkers are drawn as inferred standard parts. Custom reciprocal linkers are not printed in the supplement or GEO; reciprocal windows stay inferred and the input names now say so.",
+      "deferred": []
     }
   ]
 }

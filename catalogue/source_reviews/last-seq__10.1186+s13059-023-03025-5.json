@@ -66,11 +66,11 @@
       "role": "vendor",
       "locator": "NEBNext Multiplex Oligos for Illumina manual/version used by authors",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "additional_file_2",
-      "reason": "Table S3 names NEBNext oligos but the exact product/manual revision was not established this pass."
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Multiplex Oligos for Illumina; index member is a placeholder. Earlier: Table S3 names NEBNext oligos but the exact product/manual revision was not established this pass."
     },
     {
       "id": "additional_file_3",
@@ -221,6 +221,30 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Published Methods RNA amplification and Library construction; Supplementary Figure S8a (rendered image8.png in Additional file 1); Table S3 oligo rows NEBNext1–9, NEBNext12 and NEBNext Universal.",
+      "oligo_scraper": "Ran the source bundle scraper. Checked Table S3 orders and the rendered Figure S8a against the defined arms.",
+      "findings": "The completed library diagram identifies the NEBNext Universal and Index primer ends and their orientations. Draw those ends after the further PCR and through library recovery, preserving the unresolved stage assignment and biochemical first-cycle geometry.",
+      "deferred": [
+        "Exact stage assignment and contacts for the two PCRs, second-PCR program, and acquired sample-index cycles."
+      ],
+      "scope": "Published LAST-seq library endpoint shown in Figure S8a.",
+      "verification": "Native oligo and topology suite passed. Both readout ends match the open production endpoint."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "nebnext_index=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

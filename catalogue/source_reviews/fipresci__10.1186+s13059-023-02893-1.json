@@ -104,8 +104,8 @@
       "role": "linked_material",
       "locator": "Research Square preprint doi:10.21203/rs.3.rs-1510072/v1",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Research Square source is behind Cloudflare in MANIFEST; preprint-to-published differences unreviewed.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): superseded Research Square preprint; the published Genome Biology article and supplements are on disk (published version first). Earlier: Research Square source is behind Cloudflare in MANIFEST; preprint-to-published differences unreviewed.",
       "pass_2": null,
       "discovered_from": "paper"
     }
@@ -173,6 +173,16 @@
       ],
       "scope": "Ordinary transcriptome enrichment and indexing only; no TCR enrichment review, public sequencing reads or absence finding.",
       "verification": "Direct source and seven geometry/chemistry checks, page/notes build, pairing lint and source schema check."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "research_square=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

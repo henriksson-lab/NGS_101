@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12401048.1/PMC12401048.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Main69/Fig2andMethods159\u2013201freshfrozen/RT/block/illumination/ligation/workup/TS/WTA/Tn5finishing"
+      "inspection_scope": "Main69/Fig2andMethods159–201freshfrozen/RT/block/illumination/ligation/workup/TS/WTA/Tn5finishing"
     },
     {
       "id": "source2",
@@ -25,8 +25,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedPMC12401048 main69/Fig2/Methods159\u2013201 andpublishedSITable2originalp10.2originals;FFselected,FFPEalternativequalified. SIheaderopenedjustbeforecounterupdate(timingoversightrecorded,capnotexceeded).",
-      "locations": "PublishedPMC12401048 main69/Fig2/Methods159\u2013201 andpublishedSITable2originalp10.2originals;FFselected,FFPEalternativequalified. SIheaderopenedjustbeforecounterupdate(timingoversightrecorded,capnotexceeded).",
+      "scope": "PublishedPMC12401048 main69/Fig2/Methods159–201 andpublishedSITable2originalp10.2originals;FFselected,FFPEalternativequalified. SIheaderopenedjustbeforecounterupdate(timingoversightrecorded,capnotexceeded).",
+      "locations": "PublishedPMC12401048 main69/Fig2/Methods159–201 andpublishedSITable2originalp10.2originals;FFselected,FFPEalternativequalified. SIheaderopenedjustbeforecounterupdate(timingoversightrecorded,capnotexceeded).",
       "findings": "Positivepublishedpreparationandprivateincompletegraph. Literalmodifications,physicalstockfatesanduncertainmolecularboundariesretained;noacceptedabsenceclaim.",
       "deferred": [
         "Wholemolecular/primer/readgeometryandlinkedcomponentoriginals",
@@ -41,7 +41,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Same selected published main+chemistry supplement reread for literal source inventory and useful public preparation; no new acquisition/predecessor/currentkit or absence audit.",
-      "locations": "Published fresh-frozen Methods159\u2013199 andTable2originalPDFp10modifiedwholeorderings/imagevisited; actual30ntU/Tsplint/biotinadapter1/rightsamplecode/7NUMI/PCR/MEinventorysourcequalified. Same2publishedoriginals; noFFPEpreparationmerge.",
+      "locations": "Published fresh-frozen Methods159–199 andTable2originalPDFp10modifiedwholeorderings/imagevisited; actual30ntU/Tsplint/biotinadapter1/rightsamplecode/7NUMI/PCR/MEinventorysourcequalified. Same2publishedoriginals; noFFPEpreparationmerge.",
       "findings": "Positive complete operational preparation with unknown occupied geometry retained. Added literal source input/operation inventory and required scoped-finding coverage, complete public overview/knowncomponents/readsetup/fullcollapsedworkflow. No chemistry/recipe changes. Methods195/199literal0.3MdNTPsand16750percentdextransulfateretainedwithoutmM/currentkitrepair. FullPCchemistry/occupiedjunctions/linkersugarpartitionunknown.",
       "deferred": [
         "Full occupied molecular products, unspecified sample assignments, primer landing and read-mask details remain unassembled, not asserted absent.",
@@ -69,7 +69,7 @@
       "reviewer": "presentation-source-pass",
       "date": "2026-11-17",
       "scope": "Capped published fresh-frozen presentation pass; two originals, no accepted absence claim.",
-      "locations": "Published PMC12401048 main69/Fig2 and159\u2013201; Supplemental Table2 rendered originalPDFp10. Mandatory scraper rerun.",
+      "locations": "Published PMC12401048 main69/Fig2 and159–201; Supplemental Table2 rendered originalPDFp10. Mandatory scraper rerun.",
       "findings": "Eleven visible molecular steps, computed polyA binding and local nick, conditional symmetric ISPCR and indexed-fragment reference footprints; four identifier identities preserved. Source ME-long extra AG, literal Linker U/T, modifications and printed concentration ambiguities retained.",
       "deferred": [
         "Complete occupied tissue RNA/cDNA and template-switch junctions",
@@ -85,7 +85,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Local conditional PCR references connected to the selected fresh-frozen tissue preparation. No additional biological mark, sample assignment or sequencing data analyzed.",
-      "locations": "Published PMC12401048 Fig. 2 and Methods69,195\u2013201; published Supplemental Figures and Tables Fig. 2B pp. 2\u20133 and Table 2 p. 10; Smart-seq2 2013 version of record Online Methods lines 636\u2013665.",
+      "locations": "Published PMC12401048 Fig. 2 and Methods69,195–201; published Supplemental Figures and Tables Fig. 2B pp. 2–3 and Table 2 p. 10; Smart-seq2 2013 version of record Online Methods lines 636–665.",
       "oligo_scraper": "Published bundle rescanned. Checked source ISPCR, TSO, Tn5A oligos and P7xx/S5xx order against Supplemental Table 2.",
       "findings": "Typed first ISPCR copying leads to the conditional paired template for the symmetric whole-transcriptome PCR; the later 72 C gap-fill reference from the same indexing program carries both published P7xx/S5xx binding regions. Both previously detached references become graph-linked. Supplemental Figure 2B cites HiSeq 1500 while route-specific Methods names NovaSeq at Novogene; both appear on the page with the model's Methods selection. Smart-seq2 justifies component ancestry without recipe inheritance.",
       "deferred": [
@@ -93,6 +93,19 @@
         "Exact sequencing run and acquisition masks"
       ],
       "verification": "28 local tests with publication gate, page build, pairing, direct graph checks, source guard, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose placeholders on the published page: linker sugar partition and adapter-ligation product; readout primer landings.",
+      "locations": "Published Genome Research supplement (Supplemental Figures and Tables PDF) p. 10 Table S2 oligo list, Supplemental Figure 2 legend (text lines 18-29, 100-110); published Methods JATS line 199 (indexing PCR and NovaSeq).",
+      "findings": "Table S2 writes the Linker U/T without r or dU notation (unlike rGrGrG on the TSO); the page now states that ribo- versus deoxyuridine identity is not disclosed. Adapter and Block junctions are fixed by the linker arms (nick, no gap); the Block role placeholder was removed. Nextera Read 1 and TruSeq Read 2 primers declared on the library with unspecified acquisition. Repository transcription error fixed: ME-long is the printed 33-nt TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG, not 35 nt.",
+      "deferred": [
+        "Linker uridine sugar identity (not stated by the study).",
+        "NovaSeq read/index cycle settings (not reported)."
+      ]
     }
   ],
   "linked_information": {
@@ -108,7 +121,7 @@
     "date": "2026-10-30",
     "documents": 2,
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;notcompleteall-source/linked-informationorabsenceaudit.",
-    "finding": "Coordinator independently read publishedmain57/69/159\u2013199 andSITable2originalp10 (twooriginals), includingwholeBiotinadapter1formattingexception. Source-knownliteralU/Tsplint alignsRT_PREFIXandBLOCK atadjacentnick,typedadapter3prime/substrate5primeendsknown;wholecDNA/sealedproduct/sugarpartitionunassigned. SecondRT-namedsourceoperationtypedcontinuedcDNAextension/TEMPLATE_SWITCHINGwithTSOacceptor,notnewRTprimer. Physicalretainedprimer/slidewashprovenanceandrequiredsplint/TSfixesverified.",
+    "finding": "Coordinator independently read publishedmain57/69/159–199 andSITable2originalp10 (twooriginals), includingwholeBiotinadapter1formattingexception. Source-knownliteralU/Tsplint alignsRT_PREFIXandBLOCK atadjacentnick,typedadapter3prime/substrate5primeendsknown;wholecDNA/sealedproduct/sugarpartitionunassigned. SecondRT-namedsourceoperationtypedcontinuedcDNAextension/TEMPLATE_SWITCHINGwithTSOacceptor,notnewRTprimer. Physicalretainedprimer/slidewashprovenanceandrequiredsplint/TSfixesverified.",
     "verification": "Latesttargeted53focusedchecks(12MPX/19BALI/22PCL)pass;sourceguard18exact0failed1verifiedPCLformattingexception8unassembled. Scopedpairing/adapterendclaims7established/115unresolved/0contradictory;sealedproductsandreadgeometryremainunassembled."
   },
   "publication_review": [
@@ -119,11 +132,11 @@
       "source_scopes": {
         "owner_selected_scope": {
           "current_originals": 2,
-          "locations": "Published fresh-frozen Methods159\u2013199 andTable2originalPDFp10modifiedwholeorderings/imagevisited; actual30ntU/Tsplint/biotinadapter1/rightsamplecode/7NUMI/PCR/MEinventorysourcequalified. Same2publishedoriginals; noFFPEpreparationmerge.",
+          "locations": "Published fresh-frozen Methods159–199 andTable2originalPDFp10modifiedwholeorderings/imagevisited; actual30ntU/Tsplint/biotinadapter1/rightsamplecode/7NUMI/PCR/MEinventorysourcequalified. Same2publishedoriginals; noFFPEpreparationmerge.",
           "counter": "/tmp/unlinked-positive-final-a-sources.json",
           "MPX_historical_admin": "Not applicable"
         },
-        "independent_scope": "Published main159\u2013199 fresh-frozen route; published SupplementalFiguresandTables Table2p10 original independently rendered, whole modified RT/TSO/linker/index/Tn5 orders.",
+        "independent_scope": "Published main159–199 fresh-frozen route; published SupplementalFiguresandTables Table2p10 original independently rendered, whole modified RT/TSO/linker/index/Tn5 orders.",
         "new_originals": false,
         "scraper": "/tmp/peer-a-pcl-scraper.log"
       },

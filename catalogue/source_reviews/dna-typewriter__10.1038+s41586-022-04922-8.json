@@ -66,6 +66,21 @@
       ],
       "verification": "6 native checks passed, direct private build, structured readout, 6 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory scraper ran. No target, array or recorded sequences copied to the selected readout."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 1,
+      "scope": "Triage of the 'unassembled' hold and graph rebuild.",
+      "locations": "PMC9352581 Methods lines 220-240.",
+      "findings": "Graph needs a full rebuild (generic index PCR/denature steps, non-library sequencing output, no drawn molecule). The single-cell route depends on 10x CG000205 Rev D up to step 2.3, which is not on disk. Not rebuilt in this pass.",
+      "deferred": [
+        "10x Genomics CG000205 Rev D (Chromium Next GEM Single Cell 3' v3.1 with Feature Barcoding for CRISPR Screening)",
+        "Rebuild of bulk target PCR / dual-index PCR route with TAPE_amp primers and the 5xTAPE-1 sequence"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "linked_information": {
@@ -74,10 +89,8 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Historical Chromium CG000205 RevD and cellpreparation CG00053 RevC originals",
-    "Linked celllysis/protease predecessor ref2,fullUMI/PacBio/indexPCRoligos andwholeproduct geometry",
-    "2024 detailed Molecular recording using DNA Typewriter DOI10.1038/s41596-024-01003-0;applicability/revision not assumed",
-    "Remaining originalSI andindependent source review"
+    "10x CG000205 Rev D user guide (vendor; obtain via scg: handler or 10x support site)",
+    "Graph rebuild with the published TAPE_amp primers, tape sequence and standard dual-index PCR"
   ],
   "conclusion": "Bounded publication hold retained. Original required unassembled remains uncovered: Unreviewed linked originals and full molecular geometry. Source LIMIT explicitly includes actual edited alleles, full library duplexes, historical CG000205RevD details, UMI primer identity and PacBio kit geometry. The bulk7step model does not fulfill that original breadth; bulk final-index typing cannot replace or narrow it. Genuinely cited cell-lysis/protease predecessor and historical single-cell guide versions remain uninspected in this pass. Four generic construct-changing steps plus non-library terminal also fail normal publication gates. Runtime graph-enumerating source coverage is not an independent source inventory."
 }

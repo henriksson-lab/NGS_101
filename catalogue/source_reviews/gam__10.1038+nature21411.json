@@ -118,8 +118,8 @@
       "role": "linked_material",
       "locator": "Later Multiplex-GAM protocol mentioned by existing note",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Not independently read in this pass and cannot establish 2017 reagent identity.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Later Multiplex-GAM protocol cannot establish 2017 reagent identity; not a procedural source for the drawn 2017 route. Earlier: Not independently read in this pass and cannot establish 2017 reagent identity.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "beagrie_full"
@@ -384,6 +384,28 @@
       "deferred": [
         "Native WGA4 oligo orders, species count and occupied sites remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Replace unassigned TruSeq HT adapter strands with standard vendor chemistry (2026-12-20 rule)",
+      "locations": "Published Methods library preparation (TruSeq DNA HT; Supplementary Table 1 F5C2 D702/D503); lib/illumina.py TruSeq HT adapter, stem and P5/P7 sequences",
+      "findings": "Adapter donor and sealed-end views now carry the inferred TruSeq HT Y adapter (i5 strand P5-D503-Read 1-dT; i7 strand stem-Read 2-D702-P7 complement). HT PCR primer components assigned as inferred PPC P5/P7. WGA4 OmniPlex primer recorded as an undisclosed vendor sequence (PCR_PRIMER_EXCEPTIONS).",
+      "deferred": [
+        "WGA4 OmniPlex universal primer and 30-base adapter bases (Sigma proprietary)"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "multiplex_gam=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

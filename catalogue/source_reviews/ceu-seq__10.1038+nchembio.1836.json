@@ -1,6 +1,6 @@
 {
   "dir": "ceu-seq__10.1038+nchembio.1836",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "original_1",
@@ -111,6 +111,16 @@
         "locations": "Original Experiment, Platform and Run Statistics",
         "finding": "WT_Pulldown_Rep1 GSM1554813, matched run SRR1663494. HiSeq 2500 stores one fixed 51-base read per spot with zero length standard deviation."
       }
+    },
+    {
+      "id": "version_of_record_nature",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ceu-seq__10.1038+nchembio.1836/nchembio.1836_article.html.txt",
+      "original": "https://www.nature.com/articles/nchembio.1836",
+      "source_version": "Li et al., Nat. Chem. Biol. 11, 592–597 (2015), publisher article page (version of record), institutional access 2026-12-20",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Online Methods 'Library construction' (txt line 889), 'CeU-Seq data preprocessing and reads mapping' (line 890 onward), reference 46 (line 1313, König et al. 2010). All four library oligo orders, PCR primers, 8% TBE gel, HiSeq 2000/2500 single-end 50 bp, barcode demultiplexing and removal of two post-barcode bases. Oligo scraper run on the text; library hits verified."
     }
   ],
   "linked_information": {
@@ -124,22 +134,12 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nchembio.1836",
-      "scope": "Direct defining/predecessor/detailed source; not followed in this capped pass"
-    },
-    {
-      "locator": "https://doi.org/10.3791/2638",
-      "scope": "Contemporary detailed iCLIP candidate; verify the exact cited version and CeU-seq overrides against the defining full Methods before borrowing sequence."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Which native PCR sites were occupied in the gel-selected opened cDNA and first copied molecules?",
-    "Which primer and index contacts were used for the loaded single-end library, given the reported 50-base acquisition and archived 51-base spot?"
+    "Reason for the one-base difference between the published 50-base single-end recipe and the 51-base SRR1663494 spots (recorded as a SourceDiscrepancy; does not change the drawing)."
   ],
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
-  "conclusion": "The publisher-formatted Online Methods and directly cited König et al. iCLIP original support the selected human library route and its local oligo orders. Native occupied PCR and sequencing contacts remain open.",
+  "conclusion": "The version-of-record Online Methods (now cached locally) and the cited König et al. 2010 iCLIP original give every library oligo. The BamHI-opened cDNA has the RT-primer handle at its 3′ end: the published P5 primer pairs there (19 bases) and the published P3/P7 primer pairs with the copy of the cut-site handle and RT-copied linker bases (20 bases), so the PCR geometry and both library ends are computed from published sequences. Read 1 is a single-end 50-base read from the standard Illumina Read 1 primer site that the P5 PCR primer builds (vendor chemistry, inferred under the 2026-12-20 rule). The unindexed P7 primer and barcode demultiplexing mean no index read. The two holds native_pcr_occupancy and native_ceu_acquisition are covered as modelled.",
   "bounded_checks": [
     {
       "round": "post-7280",
@@ -261,9 +261,21 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
       "verification": "6 native tests, direct private build, structured readout before 5 visible reactions, visible sequence, 2 graph findings, zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "reenable_ceu_seq_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge holds native_pcr_occupancy and native_ceu_acquisition for the selected WT pulldown library.",
+      "locations": "Nature Chemical Biology version of record, Online Methods Library construction and CeU-Seq data preprocessing (cached nchembio.1836_article.html.txt lines 888–890, ref. 46 line 1313); König et al. 2010 Supplementary Methods pp. 2–4 (cached 41594_2010_BFnsmb1838_MOESM21_ESM.pdf.txt); GSM1554813 and SRX768620 XML retained from earlier passes.",
+      "findings": "Both PCR primer orders and the 50-base single-end HiSeq 2000/2500 readout are printed in the version of record. Computed contacts: P5 3′ 19 nt on the opened cDNA 3′ RT handle; P7 3′ 20 nt on the first copy. Read 1 (standard Illumina primer, inferred) reads four random bases, the 4-base barcode at cycles 5–8 (matching GEO NNNNTCGANN), two random bases removed in preprocessing, then the cDNA stop end. No index primer site on the unindexed P7 primer. 50 vs 51 base difference kept as SourceDiscrepancy.",
+      "deferred": [],
+      "oligo_scraper": "tools/scrape_primers.py on nchembio.1836_article.html.txt: linker, RT primer, cut oligo and both PCR primers found and verified at line 889; other hits are probe/validation primers.",
+      "verification": "protocol.py test 9/9 pass; require_publishable passes; page carries data-protocol-complete; audit_sequencing_readouts --ends passes; protocol.py audit 0 findings; lint_pairing 0; audit_pcr_primers assigned; selftest_source_oligos 4 checked 0 failed; presentation flow audit no rows."
     }
   ],
-  "blocking_condition": "The local ordered PCR and iCLIP-derived oligos are available from the published Library construction section. Actual occupied precursor contacts and loaded sequencing/index geometry remain unresolved.",
+  "blocking_condition": "None for the selected route. No missing-information claim is made; the two-reader gate is not claimed.",
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_scope",

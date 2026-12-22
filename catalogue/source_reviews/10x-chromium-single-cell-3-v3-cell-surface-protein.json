@@ -55,10 +55,10 @@
       "role": "linked_material",
       "locator": "10x Feature Barcode antibody oligonucleotide supplier sequences",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Guide describes commercial antibody tags; exact supplied antibody barcode assignment is not established from inspected appendix.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): per-antibody TotalSeq-B barcode assignment is a vendor reagent value; the drawn construct uses the 10x Feature Barcode capture/feature placeholder, not a specific antibody barcode. Earlier: Guide describes commercial antibody tags; exact supplied antibody barcode assignment is not established from inspected appendix.",
       "discovered_from": "cg000185_revb"
     },
     {
@@ -195,6 +195,16 @@
       "deferred": [
         "No specific executed run is assigned. Active plan has no unassigned or unplaced reads."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "antibody_oligos=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5180_scope": "Feature library quantification includes an explicit water dilution of the withdrawn sample. Standards and measured material remain distinct from the feature production library."

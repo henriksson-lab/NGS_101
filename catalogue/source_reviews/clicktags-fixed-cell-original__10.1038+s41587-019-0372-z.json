@@ -1,153 +1,197 @@
 {
-  "dir": "clicktags-fixed-cell-original__10.1038+s41587-019-0372-z",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "figures",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSupplementaryFig1a\u2013c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods",
-      "local_file": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z_41587_2019_372_MOESM1_ESM.pdf",
-      "md5": "28ba9d580d950398bec436b449252154",
-      "source_identity": "Springer supplementary file"
-    },
-    {
-      "id": "oligos",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM4_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
-      "local_file": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx",
-      "md5": "eceda39ac85c662ab113e1f3078574ad",
-      "source_identity": "Springer supplementary file"
-    },
-    {
-      "id": "unavailable-main-1",
-      "role": "defining",
-      "locator": "https://doi.org/10.1038/s41587-019-0372-z",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Full original not read; main Methods unavailable in this pass.",
-      "reason": "journal article; no open full text found (publisher page only)"
-    },
-    {
-      "id": "submitted-exclusion",
-      "role": "other",
-      "locator": "https://authors.library.caltech.edu/records/m07dw-3jq86",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "inspection_scope": "Repository identity/file label only;315333.full.pdf explicitly Submitted; chemistry not read.",
-      "reason": "Superseded submitted/preprint source excluded under published-first policy; published supplements used."
-    },
-    {
-      "id": "source_author_patent",
-      "role": "other",
-      "locator": "https://patents.google.com/patent/US20190276818A1/en",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Source-author original methods disclosure. Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, corroborated by published Supplementary Figure 19 for the separated library endpoints. Used only for post-amplification size separation, with no transfer of upstream conditions.",
-      "source_version": "US20190276818A1, published patent application",
-      "pass_1": {
-        "reviewer": "checkpoint_3500_source_reader",
-        "date": "2026-12-06",
-        "locations": "Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, HTML lines 1458\u20131483",
-        "finding": "Example 5 describes Qubit HS quantification of recovered short tags before independent amplification and size selection. The disclosure qualifies a reference handoff only; native article-version preparation is unresolved."
-      }
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-7040",
-      "reviewer": "checkpoint_7040_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native observational short-tag post-cleanup template retention only",
-      "locations": "Published Supporting Information Fig. 19 and Supplementary Data primer table MOESM4 row 47",
-      "findings": "Attach the conditional P7+A1.2 contact to the actual retained QC sibling and point the unavailable native PCR geometry to the same material.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "The selected study primer member and Chromium-side site remain unresolved; the supporting table does not establish occupied native PCR geometry."
-      ],
-      "verification": "Cached and empty-source focused tests and builds."
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-07",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Bounded source-positive component/prefix model; not full preparation/source review",
-      "locations": "PublishedSupplementaryFig1a\u2013c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods; Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
-      "findings": "See note for exact source-positive molecular distinction and explicit physical fates/unknowns.",
-      "deferred": [
-        "Published mainMethods/PDF (normal NaturePDF request yielded subscription HTML).",
-        "Exact assay strand/lane mapping and full fixed-cell tagging/capture/library procedure.",
-        "Original linked chemistry/capture predecessors, exact read/primer geometry."
-      ],
-      "verification": "After independentreview fixes:local27checks passed(Click6,RAID9,CRISP12);threepreviewsbuild;sourceguard4checked0failed0exemptions;pairing0;chemistry0established26unresolved0contradictory. RAID RNA marker usesU;CRISP consumedreagent carries5P/3C3;localunreviewedgeometry makes no source-absence claim.",
-      "oligo_scraper": "Mandatory standard bundle scraper run; pointer hits verified only in stated original scope. CRISP rerun after mainPDFdownload; Clickactualsequenceunassignedinsourceassay, inventoryseparate."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-sourcehold-12",
-      "reviewer": "primary-curator",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "Bounded read-only preflight then documentation-only source/producer-hold adjudication; no model/coverage change or absence audit",
-      "locations": "PublishedMOESM1SuppFig1originalPDFp2/caption +Fig2kITEworkflowcaption; MOESM4modifiedoligoinventory originalXLSXZIP/XML BC21and3primeaminevariants; MOESM2originalPDFp1identityverified ReportingSummary, notbenchMethods. Mainpublishedbody unavailable locally, no submittedCaltech/preprintbody adopted.",
-      "findings": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. SourceFig1a/b uses yeastNHS-TCO\u2192MTZ-Cy5; Fig1cusesMTZ-DNA\u2192TCO-Cy5. Do not mergeasoneinventedfullcellDNArecipe. Fig1c lanes1-12are3primeamine-derived,13-14are5primeamine-derived, but actualassayedDNAsequence/lane mapping remainsunassigned. BC21source5AmMC6body and source3AmMOvariants areinventory; BC21isnotassertedassayedlane. The constrainedCAGBwindow isnotUMI, sampletag8interpretation derivedfromfamily not lane proof; ClickTag sampleidentity separate fromdownstream10xcellbarcode/UMI. IEDDA consumesreactivehandle/appendage, retainsDNAbackbone, no nucleotideconversion or assumedcoppercatalyst.",
-      "oligo_scraper": "/tmp/unlinked-click11-scraper.log; pointers/originals verified only within declaredscope, not absent-disclosure evidence.",
-      "deferred": [
-        "ReadactualpublishedmainMethods beforeconstructingfixedcellactivation/washes/capture/library. CurrentminimalcomponentcannotbereclassifiedNGSbyattachingsequencing to fluorescentDNA.",
-        "Keep sourceIeddaassays distinct, fullmodifiedoligofamilies andnonNTendhandles preserved. ExactsourceBC21family maybecuratedas inventory but cannotfillunassignedexperimentalstrand/assaylane.",
-        "RNA/ClickTag libraryproducer/control/physicalstocks and sourcearrays must be supportedlocally; no whole10xrecipe or readmask from CellRanger/kITEanalysis alone.",
-        "Ifeventuallypromoted, literal independent sourceinventory must cover actualproducer stages and meaningfulstock/QC/loadingfates; preservecurrentrequiredsource obligation untilthen."
-      ],
-      "verification": "6preflight checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'unassembled_source' is not accounted for\"]; codeunchanged, tests/builds not repeated; no sourceacquisition."
-    },
-    {
-      "round": "2026-12-04-clicktags-cdna-routing",
-      "reviewer": "cdna_routing_review",
-      "date": "2026-12-04",
-      "documents": 3,
-      "scope": "Human/mouse transcriptome library after fixed-cell sample co-amplification.",
-      "locations": "Published MOESM1 Fig. 19 and species-mixing cDNA figures, MOESM4 oligo inventory, and US20190276818A1 Example 5 library paragraphs.",
-      "findings": "SPRI partitions amplified cDNA from the separately retained ClickTag-containing supernatant. Fragmentation consumes the cDNA branch. Published Fig. 19 documents separate library endpoints.",
-      "deferred": [
-        "Published main-body Methods and exact Chromium v2 manual revision through library finishing.",
-        "Fragmentation conditions, strand geometry and full read-priming model."
-      ],
-      "oligo_scraper": "Ran on external original bundle and reviewed MOESM4 output. No oligo added to transcriptome handoff.",
-      "verification": "Eight focused checks passed; private page built with no duplex issues."
-    },
-    {
-      "round": "15620",
-      "reviewer": "checkpoint_15620_human_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected fixed human one-tag input group from the published species-mixing study.",
-      "locations": "Published MOESM1 Fig. 19, Supplementary Table 1 mouse/human cohort identifiers, and Fig. 2 kITE explanation; original author patent US20190276818A1 Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing; official CaltechDATA version 1.0 file inventory DOI 10.22002/D1.1311. Existing workbook and Chromium v2 scopes reused.",
-      "findings": "The published human single-tag group is BC42. The conditional tag-side founding copy derives its library state from the recovered complementary tag/handle template and retains its identifier through size selection and submission. Example 5 reports nominal NovaSeq PE150 for species mixing. Structured readout distinguishes cell barcode/UMI from the sample tag and puts independent cDNA and analytical dye-assay paths in separate disclosures. CaltechDATA lists R1/R2/I1 but the metadata alone leaves exact selected-cohort file mapping open.",
-      "deferred": [
-        "Full published native fixed-cell producer and upstream capture, actual staggered primer selection, Chromium-side PCR contact, read boundaries, exact instrument index acquisition and archive file-to-cohort mapping remain open.",
-        "Archived files were not sampled. Remaining applicable detailed methods need review first."
-      ],
-      "verification": "Thirteen native checks and the private build pass. Structured readout precedes three visible reactions. Fixed-sequence gate passes and pairing lint reports zero. The graph’s authoritative source item remains open.",
-      "oligo_scraper": "Seven cached candidate intervals. Previously verified workbook complete orderings are exercised in the native tests, keeping the BC42 3-prime amine and constrained B separate from the BC21 analytical reference."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "notes": "Only named original targets considered; no recursive or absence audit. Desired full-polymer specifications remain questions,not invented unavailable documents."
+ "dir": "clicktags-fixed-cell-original__10.1038+s41587-019-0372-z",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "figures",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSupplementaryFig1a–c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods",
+   "local_file": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z_41587_2019_372_MOESM1_ESM.pdf",
+   "md5": "28ba9d580d950398bec436b449252154",
+   "source_identity": "Springer supplementary file"
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "oligos",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM4_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
+   "local_file": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx",
+   "md5": "eceda39ac85c662ab113e1f3078574ad",
+   "source_identity": "Springer supplementary file"
+  },
+  {
+   "id": "unavailable-main-1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Main text and Methods: overview of cell tagging, oligonucleotide activation, gel-shift assay, cell labeling, proof-of-concept library preparation (10x v2, 0.6x/1.5x SPRI ClickTag recovery, R1-P5 and indexed reverse primers, KAPA HiFi 16 cycles, PippinPrep 200–250 bp, MiSeq 26x98), species mixing (NovaSeq 2x150), 96-sample screen, data processing; reference list.",
+   "original": "https://www.nature.com/articles/s41587-019-0372-z.pdf",
+   "source_version": "Published version of record PDF, Nat Biotechnol 38:35–38 (2020), institutional access 2026-12-21"
+  },
+  {
+   "id": "submitted-exclusion",
+   "role": "other",
+   "locator": "https://authors.library.caltech.edu/records/m07dw-3jq86",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "inspection_scope": "Repository identity/file label only;315333.full.pdf explicitly Submitted; chemistry not read.",
+   "reason": "Superseded submitted/preprint source excluded under published-first policy; published supplements used."
+  },
+  {
+   "id": "source_author_patent",
+   "role": "other",
+   "locator": "https://patents.google.com/patent/US20190276818A1/en",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Source-author original methods disclosure. Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, corroborated by published Supplementary Figure 19 for the separated library endpoints. Used only for post-amplification size separation, with no transfer of upstream conditions.",
+   "source_version": "US20190276818A1, published patent application",
+   "pass_1": {
+    "reviewer": "checkpoint_3500_source_reader",
+    "date": "2026-12-06",
+    "locations": "Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, HTML lines 1458–1483",
+    "finding": "Example 5 describes Qubit HS quantification of recovered short tags before independent amplification and size selection. The disclosure qualifies a reference handoff only; native article-version preparation is unresolved."
+   }
+  },
+  {
+   "id": "reap_seq_delegate",
+   "role": "predecessor",
+   "discovered_from": "unavailable-main-1",
+   "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_published.pdf",
+   "availability": "unread",
+   "relevance": "relevant",
+   "source_version": "Peterson et al. 2017 Nat Biotechnol, published PDF on disk (cited as ref. 22; Methods text attaches the citation number 6)",
+   "inspection_scope": "Not yet read for ClickTags: \"Library preparation was adapted from the REAP-Seq protocol\"."
+  },
+  {
+   "id": "cell_hashing_delegate",
+   "role": "predecessor",
+   "discovered_from": "unavailable-main-1",
+   "locator": "https://doi.org/10.1186/s13059-018-1603-1",
+   "availability": "unread",
+   "relevance": "relevant",
+   "source_version": "Stoeckius et al. 2018 Genome Biology (open access), cited as ref. 5 for the multimodal library method",
+   "inspection_scope": "Not yet fetched or read; Methods overview says library preparation derives from refs 5 and 22."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-7040",
+   "reviewer": "checkpoint_7040_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native observational short-tag post-cleanup template retention only",
+   "locations": "Published Supporting Information Fig. 19 and Supplementary Data primer table MOESM4 row 47",
+   "findings": "Attach the conditional P7+A1.2 contact to the actual retained QC sibling and point the unavailable native PCR geometry to the same material.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "The selected study primer member and Chromium-side site remain unresolved; the supporting table does not establish occupied native PCR geometry."
+   ],
+   "verification": "Cached and empty-source focused tests and builds."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-07",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Bounded source-positive component/prefix model; not full preparation/source review",
+   "locations": "PublishedSupplementaryFig1a–c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods; Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
+   "findings": "See note for exact source-positive molecular distinction and explicit physical fates/unknowns.",
+   "deferred": [
     "Published mainMethods/PDF (normal NaturePDF request yielded subscription HTML).",
     "Exact assay strand/lane mapping and full fixed-cell tagging/capture/library procedure.",
     "Original linked chemistry/capture predecessors, exact read/primer geometry."
-  ],
-  "conclusion": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. Current outcome remains a source/producer hold with required items intact. No exactwhole-geometry blanket prerequisite, excludedcoverage, confirmedabsence or fullsource/chemistry audit.",
-  "pass_1": null,
-  "pass_2": null
+   ],
+   "verification": "After independentreview fixes:local27checks passed(Click6,RAID9,CRISP12);threepreviewsbuild;sourceguard4checked0failed0exemptions;pairing0;chemistry0established26unresolved0contradictory. RAID RNA marker usesU;CRISP consumedreagent carries5P/3C3;localunreviewedgeometry makes no source-absence claim.",
+   "oligo_scraper": "Mandatory standard bundle scraper run; pointer hits verified only in stated original scope. CRISP rerun after mainPDFdownload; Clickactualsequenceunassignedinsourceassay, inventoryseparate."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-sourcehold-12",
+   "reviewer": "primary-curator",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "Bounded read-only preflight then documentation-only source/producer-hold adjudication; no model/coverage change or absence audit",
+   "locations": "PublishedMOESM1SuppFig1originalPDFp2/caption +Fig2kITEworkflowcaption; MOESM4modifiedoligoinventory originalXLSXZIP/XML BC21and3primeaminevariants; MOESM2originalPDFp1identityverified ReportingSummary, notbenchMethods. Mainpublishedbody unavailable locally, no submittedCaltech/preprintbody adopted.",
+   "findings": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. SourceFig1a/b uses yeastNHS-TCO→MTZ-Cy5; Fig1cusesMTZ-DNA→TCO-Cy5. Do not mergeasoneinventedfullcellDNArecipe. Fig1c lanes1-12are3primeamine-derived,13-14are5primeamine-derived, but actualassayedDNAsequence/lane mapping remainsunassigned. BC21source5AmMC6body and source3AmMOvariants areinventory; BC21isnotassertedassayedlane. The constrainedCAGBwindow isnotUMI, sampletag8interpretation derivedfromfamily not lane proof; ClickTag sampleidentity separate fromdownstream10xcellbarcode/UMI. IEDDA consumesreactivehandle/appendage, retainsDNAbackbone, no nucleotideconversion or assumedcoppercatalyst.",
+   "oligo_scraper": "/tmp/unlinked-click11-scraper.log; pointers/originals verified only within declaredscope, not absent-disclosure evidence.",
+   "deferred": [
+    "ReadactualpublishedmainMethods beforeconstructingfixedcellactivation/washes/capture/library. CurrentminimalcomponentcannotbereclassifiedNGSbyattachingsequencing to fluorescentDNA.",
+    "Keep sourceIeddaassays distinct, fullmodifiedoligofamilies andnonNTendhandles preserved. ExactsourceBC21family maybecuratedas inventory but cannotfillunassignedexperimentalstrand/assaylane.",
+    "RNA/ClickTag libraryproducer/control/physicalstocks and sourcearrays must be supportedlocally; no whole10xrecipe or readmask from CellRanger/kITEanalysis alone.",
+    "Ifeventuallypromoted, literal independent sourceinventory must cover actualproducer stages and meaningfulstock/QC/loadingfates; preservecurrentrequiredsource obligation untilthen."
+   ],
+   "verification": "6preflight checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'unassembled_source' is not accounted for\"]; codeunchanged, tests/builds not repeated; no sourceacquisition."
+  },
+  {
+   "round": "2026-12-04-clicktags-cdna-routing",
+   "reviewer": "cdna_routing_review",
+   "date": "2026-12-04",
+   "documents": 3,
+   "scope": "Human/mouse transcriptome library after fixed-cell sample co-amplification.",
+   "locations": "Published MOESM1 Fig. 19 and species-mixing cDNA figures, MOESM4 oligo inventory, and US20190276818A1 Example 5 library paragraphs.",
+   "findings": "SPRI partitions amplified cDNA from the separately retained ClickTag-containing supernatant. Fragmentation consumes the cDNA branch. Published Fig. 19 documents separate library endpoints.",
+   "deferred": [
+    "Published main-body Methods and exact Chromium v2 manual revision through library finishing.",
+    "Fragmentation conditions, strand geometry and full read-priming model."
+   ],
+   "oligo_scraper": "Ran on external original bundle and reviewed MOESM4 output. No oligo added to transcriptome handoff.",
+   "verification": "Eight focused checks passed; private page built with no duplex issues."
+  },
+  {
+   "round": "15620",
+   "reviewer": "checkpoint_15620_human_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected fixed human one-tag input group from the published species-mixing study.",
+   "locations": "Published MOESM1 Fig. 19, Supplementary Table 1 mouse/human cohort identifiers, and Fig. 2 kITE explanation; original author patent US20190276818A1 Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing; official CaltechDATA version 1.0 file inventory DOI 10.22002/D1.1311. Existing workbook and Chromium v2 scopes reused.",
+   "findings": "The published human single-tag group is BC42. The conditional tag-side founding copy derives its library state from the recovered complementary tag/handle template and retains its identifier through size selection and submission. Example 5 reports nominal NovaSeq PE150 for species mixing. Structured readout distinguishes cell barcode/UMI from the sample tag and puts independent cDNA and analytical dye-assay paths in separate disclosures. CaltechDATA lists R1/R2/I1 but the metadata alone leaves exact selected-cohort file mapping open.",
+   "deferred": [
+    "Full published native fixed-cell producer and upstream capture, actual staggered primer selection, Chromium-side PCR contact, read boundaries, exact instrument index acquisition and archive file-to-cohort mapping remain open.",
+    "Archived files were not sampled. Remaining applicable detailed methods need review first."
+   ],
+   "verification": "Thirteen native checks and the private build pass. Structured readout precedes three visible reactions. Fixed-sequence gate passes and pairing lint reports zero. The graph’s authoritative source item remains open.",
+   "oligo_scraper": "Seven cached candidate intervals. Previously verified workbook complete orderings are exercised in the native tests, keeping the BC42 3-prime amine and constrained B separate from the BC21 analytical reference."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Recheck of the unavailable main article; no model repair in this capped pass.",
+   "locations": "s41587-019-0372-z.pdf main text, Methods lines 528–760 of the text twin, reference list.",
+   "findings": "Version of record obtained by institutional access and read. Methods delegate library preparation to REAP-Seq (ref. 22, mis-cited as 6) and Cell Hashing (ref. 5) on top of the 10x v2 3′ kit; ClickTag tags are poly(dA)-captured at RT, recovered from the 0.6x SPRI supernatant, amplified with R1-P5 and indexed reverse primers (Supplementary Table 4), PippinPrep 200–250 bp. Citation-number conflict registered in published_discrepancies_extra.tsv.",
+   "deferred": [
+    "REAP-Seq and Cell Hashing delegate review",
+    "Full graph rebuild: fixed-cell IEDDA tagging, 10x v2 capture of the poly(dA) tag, tag PCR and readout"
+   ]
+  }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "notes": "Only named original targets considered; no recursive or absence audit. Desired full-polymer specifications remain questions,not invented unavailable documents."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Published mainMethods/PDF (normal NaturePDF request yielded subscription HTML).",
+  "Exact assay strand/lane mapping and full fixed-cell tagging/capture/library procedure.",
+  "Original linked chemistry/capture predecessors, exact read/primer geometry."
+ ],
+ "conclusion": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. Current outcome remains a source/producer hold with required items intact. No exactwhole-geometry blanket prerequisite, excludedcoverage, confirmedabsence or fullsource/chemistry audit.",
+ "pass_1": null,
+ "pass_2": null,
+ "pending_linked_targets": [
+  {
+   "locator": "reap-seq__10.1038+nbt.3973/nbt.3973_published.pdf",
+   "scope": "Delegated REAP-Seq library procedure (ADT capture/amplification) for the ClickTag library; on disk, unread for this protocol."
+  },
+  {
+   "locator": "https://doi.org/10.1186/s13059-018-1603-1",
+   "scope": "Cell Hashing multimodal library method cited for the ClickTag library; open access, not yet fetched."
+  }
+ ]
 }

@@ -306,6 +306,18 @@
         "Selected six-base sample index, exact occupied sequencing-primer footprints, and programmed read/index cycles remain open. The deposited two-mate layout has no index sequence or external primer footprints. No read sequences were examined."
       ],
       "verification": "23 native tests and direct graph audit with no findings, visible sequence and no pairing findings."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Published 5PSeq Supplemental Experimental Procedures and source-deposited GSM1541704 library size selection, as recorded in earlier passes.",
+      "findings": "The open workflow now follows the declared native library through indexed PCR, recovery of the 300–500 bp fraction and HiSeq 2000 handoff. Unchanged washes remain in full preparation.",
+      "deferred": [
+        "Exact occupied sequencing primers, selected PE2_MPX index and instrument mask."
+      ]
     }
   ],
   "linked_information": {

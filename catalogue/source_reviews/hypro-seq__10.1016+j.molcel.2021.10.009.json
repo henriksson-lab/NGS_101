@@ -93,6 +93,19 @@
       ],
       "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
       "verification": "12 native checks; private build; readout before 4 open reactions; 1 graph finding; visible sequence present; 0 pairing; note computed facts build."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge of native_hypro_library_contacts and the readout ends for the PNCTR RNA library.",
+      "locations": "Published PMC8791277 RNA sequencing (E6350, E7765 with barcoded primers, NGSBIO quant, NextSeq 500 v2.5 75 cycles single read, demultiplexed samples); NEB E7760/E7765 manual rev. 4.0 §§4.1–4.9; E7335 oligo layout as in lib/illumina.",
+      "findings": "E6350, E7765 and NEBNext barcoded primers are standard vendor chemistry (rule 2026-12-20). The model now carries the barcoded i7 primer (P7, placeholder index, Read 2 region) and Universal primer through PCR with a computed i7 contact on the USER-opened strand, gives the pool and library their molecular state, and declares TruSeq Read 1 (75 cycles) and an acquired i7 index read of unreported length (unassigned). Hold covered; graph publishable; ends gate passes.",
+      "deferred": [
+        "Barcoded primer set (6- or 8-base i7) and per-sample index member are not named by the study."
+      ],
+      "oligo_scraper": "Bundle scraped in earlier rounds; no study oligo orders beyond the (GA)10 probe."
     }
   ],
   "linked_information": {

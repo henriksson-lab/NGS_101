@@ -474,6 +474,18 @@
         "Actual second-DSC ordered stock remains open; other supplements and the independent source passes are deferred."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b00_agent",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "First library PCR, DSN-normalized strand and enrichment PCR contacts from printed oligos",
+      "locations": "Defining Methods, Sequencing library construction; Supplementary Data 12 (MOESM15) library construction rows",
+      "findings": "Adapter-PCR is the 5' 23 nt of Adapter-DSC and Illumina-P5 is the 5' 22 nt of the printed Truseq-P5-index strand. The model now places both contacts on the productive ligated strand and carries the computed handle-to-P5 amplicon through DSN and the enrichment PCR. Visible conditions moved into condition inputs.",
+      "deferred": [
+        "Supplementary Figs 1-2 and the MALBAC/VASA-seq predecessor methods remain unread."
+      ]
     }
   ]
 }

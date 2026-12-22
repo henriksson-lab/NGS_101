@@ -39,7 +39,7 @@
       "id": "manual_1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8021198/bin/pbio.3000886.s001.tif",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "trael_first_pass",
@@ -53,14 +53,14 @@
         "locations": "Final original JATS S1 Fig caption lines 277–285; original PMC instance/bin TIFF and PLOS article/file routes retried 2026-10-16",
         "finding": "S1 Fig caption describes library construction and reverse-complement read-processing pipeline; original image may annotate geometry. Neither route returned the TIFF to this independent reader, and no local original image exists; caption cannot substitute for figure inspection. Retain unavailable."
       },
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate"
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/file.html; S1 Fig TIFF fetched 2026-12-20 from the PLOS publisher route (saved by the fetcher under the name file.html; content is a valid TIFF); inspect the library construction panels. Earlier: PMC supplementary file; PMC 'Preparing to download' gate"
     },
     {
       "id": "manual_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8021198/bin/pbio.3000886.s002.tif",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "trael_first_pass",
         "date": "2026-10-16",
@@ -73,14 +73,14 @@
         "locations": "Final original JATS S2 Fig caption lines 287–295; original PMC instance/bin TIFF and PLOS article/file routes retried 2026-10-16",
         "finding": "S2 Fig caption concerns replication fork stalling profiles. Neither route returned the TIFF to this independent reader, and no local original image exists; caption cannot substitute for figure inspection. Retain unavailable."
       },
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: S2 Fig is a results figure (fork stalling/directionality/environment/Southern analysis). Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
     },
     {
       "id": "manual_3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8021198/bin/pbio.3000886.s003.tif",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "trael_first_pass",
         "date": "2026-10-16",
@@ -93,14 +93,14 @@
         "locations": "Final original JATS S3 Fig caption lines 297–305; original PMC instance/bin TIFF and PLOS article/file routes retried 2026-10-16",
         "finding": "S3 Fig caption concerns replication directionality profiles. Neither route returned the TIFF to this independent reader, and no local original image exists; caption cannot substitute for figure inspection. Retain unavailable."
       },
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: S3 Fig is a results figure (fork stalling/directionality/environment/Southern analysis). Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
     },
     {
       "id": "manual_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8021198/bin/pbio.3000886.s004.tif",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "trael_first_pass",
         "date": "2026-10-16",
@@ -113,14 +113,14 @@
         "locations": "Final original JATS S4 Fig caption lines 307–315; original PMC instance/bin TIFF and PLOS article/file routes retried 2026-10-16",
         "finding": "S4 Fig caption concerns environment-dependent replication plots. Neither route returned the TIFF to this independent reader, and no local original image exists; caption cannot substitute for figure inspection. Retain unavailable."
       },
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: S4 Fig is a results figure (fork stalling/directionality/environment/Southern analysis). Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
     },
     {
       "id": "manual_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8021198/bin/pbio.3000886.s005.tif",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "trael_first_pass",
         "date": "2026-10-16",
@@ -133,7 +133,7 @@
         "locations": "Final original JATS S5 Fig caption lines 317–325; original PMC instance/bin TIFF and PLOS article/file routes retried 2026-10-16",
         "finding": "S5 Fig caption concerns southern-blot interpretation of reversed forks. Neither route returned the TIFF to this independent reader, and no local original image exists; caption cannot substitute for figure inspection. Retain unavailable."
       },
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: S5 Fig is a results figure (fork stalling/directionality/environment/Southern analysis). Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
     },
     {
       "id": "source_6",
@@ -483,8 +483,8 @@
       "id": "houseley_2022_protocol",
       "role": "linked_material",
       "locator": "https://www.babraham.ac.uk/sites/default/files/2022-03/TrAEL-seq.doc",
-      "availability": "unavailable",
-      "reason": "2026 lab index still links July 2022 obsolete original-derived DOC. Direct rendered link is not accessible; no validated copy of the exact revision in this bundle.",
+      "availability": "available",
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/TrAEL-seq.doc; March 2022 lab protocol DOC fetched 2026-12-20; compare with the published S2 File protocol. Earlier: 2026 lab index still links July 2022 obsolete original-derived DOC. Direct rendered link is not accessible; no validated copy of the exact revision in this bundle.",
       "relevance": "relevant",
       "discovered_from": "paper",
       "pass_1": {
@@ -505,8 +505,8 @@
       "role": "linked_material",
       "locator": "https://www.babraham.ac.uk/sites/default/files/2026-07/TrAEL-seq-with-multiplexing_0.doc",
       "availability": "unavailable",
-      "reason": "Author lab webpage links July 2026 multiplexed variant DOC; web cache miss and local network DNS unavailable. Original unread.",
-      "relevance": "relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): 2026 multiplexed variant is a later protocol, not the published preparation drawn; published detailed protocol (S2 File, s009.doc) is on disk. Earlier: Author lab webpage links July 2026 multiplexed variant DOC; web cache miss and local network DNS unavailable. Original unread.",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "trael_first_pass",
@@ -525,8 +525,8 @@
       "id": "houseley_2024_adenylation",
       "role": "linked_material",
       "locator": "https://www.babraham.ac.uk/sites/default/files/2024-11/Oligo-adenylation-and-purification.doc",
-      "availability": "unavailable",
-      "reason": "Author lab webpage links support DOC; web retrieval did not return document and local DNS unavailable.",
+      "availability": "available",
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/Oligo-adenylation-and-purification.doc; Nov 2024 adenylation support DOC fetched 2026-12-20; read for adapter adenylation chemistry. Earlier: Author lab webpage links support DOC; web retrieval did not return document and local DNS unavailable.",
       "relevance": "relevant",
       "discovered_from": "paper",
       "pass_1": {
@@ -590,7 +590,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent source passes now cover all 26 checklist entries. Readable originals and NEB E7335 establish single i7 indexing and the molecular workflow; exact selected index numbers remain blocked. Five original figure TIFFs, seven XLSB cell sets and three linked author DOCs are still unavailable, so no missing-information claim is accepted.",
+  "conclusion": "The standard TrAEL target with the source-listed E7335S PCR option supports an inferred full-ended production molecule and the expected sequencing orientation. Exact stock, index assignment and fully digested reaction fraction remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-12-06-molecular-transition-post-5240",
@@ -690,7 +690,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
-      "locations": "Published PLOS Biology 3000886 Methods, Library amplification, PMC8021198 PDF lines 895\u2013910.",
+      "locations": "Published PLOS Biology 3000886 Methods, Library amplification, PMC8021198 PDF lines 895–910.",
       "findings": "The 18-cycle pilot followed by Bioanalyzer estimates the production PCR cycle choice, with separate physical production template. Final Bioanalyzer/KAPA characterize the finished library after the two physical cleanup rounds. Existing graph separates decisions and spent analytical material.",
       "deferred": [
         "Actual production cycle decision and final concentration per library."
@@ -705,7 +705,7 @@
       "documents": 1,
       "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
       "locations": "Defining Kara et al. PMC8021198, UMI deduplication and A note on read polarity, JATS lines 265 and 273.",
-      "findings": "Keep both source single-end acquisition choices. Identify the first informative genomic base after UMI and T removal as the complement of the captured strand's last base 5\u2032 of the break, with no analysis inversion for TrAEL versus the documented GLOE convention.",
+      "findings": "Keep both source single-end acquisition choices. Identify the first informative genomic base after UMI and T removal as the complement of the captured strand's last base 5′ of the break, with no analysis inversion for TrAEL versus the documented GLOE convention.",
       "deferred": [
         "Exact native index allocation and run-primer sites."
       ],
@@ -726,6 +726,47 @@
         "No raw sequencing reads sampled."
       ],
       "verification": "4 native checks, direct build, visible sequence and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "trael-end-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "PLOS published Fig. 1A, Methods Library amplification and Sequencing; original S2 protocol amplification and Reagents; NEB E7335S v8.0_6/24 p. 5, exact order table.",
+      "scope": "Standard native yeast DNA capture with the unbarcoded adapter 1 and source-listed E7335S PCR example.",
+      "findings": "Preserves three representative rA and corresponding T bases and the complete tagged capture lineage through end prep. Both PCR aliquots use candidate primer contacts on the reciprocal USER-opened strands. A 33-base Universal site and 32-base reverse site, including the inferred dA, produce both fixed ends. The production library retains them into the final readout and compatible Read 1 entry at the UMI.",
+      "oligo_scraper": "Ran the refreshed source bundle scraper. Verified both printed modified hairpins and the exact NEB table, including the six-position family and the terminal phosphorothioate.",
+      "deferred": [
+        "Exact study-specific index set, member, acquisition and production lot. No verified distinct order-file locator.",
+        "Source review of the author’s later library versions remains separate. Published run archive GSE154811 was not sampled."
+      ],
+      "verification": "Nine native checks, both PCR assignments, visible sequence and ends, one visible read contact, pairing and source-schema audit."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b00_agent",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "NEBNext index member for the library PCR",
+      "locations": "Published Methods line 223 (re-read); ENA SRR12279046 FASTQ prefix 0-262143 bytes",
+      "findings": "The paper names E7335S only as an example and reports no member. The archived reads have stripped headers and too little adapter read-through (2 of 6,289 reads) to identify an index. The index primer stays a source-backed family; visible labels state the omission and PCR volumes/cycles are condition inputs.",
+      "deferred": [
+        "Per-sample index from GEO GSE154811 sample records not checked."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "manual_1=C; manual_2=D; manual_3=D; manual_4=D; manual_5=D; houseley_2022_protocol=C; houseley_2026_multiplexed=D; houseley_2024_adenylation=C",
+      "documents": 0,
+      "deferred": [
+        "manual_1: available, unread",
+        "houseley_2022_protocol: available, unread",
+        "houseley_2024_adenylation: available, unread"
+      ]
     }
   ],
   "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only.",

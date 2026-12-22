@@ -45,6 +45,32 @@
       "relevance": "relevant",
       "discovered_from": "source_0",
       "inspection_scope": "Separate NHF1 0-hour fibroblast PADD-seq on NovaSeq 6000; fixed paired fields 150/150. Not witness to the separate detailed NVP-2 preparation."
+    },
+    {
+      "id": "hu2016_damage_seq_si",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/damage-seq__10.1073+pnas.1614430113/pnas.1614430113.sapp.pdf.txt",
+      "original": "https://doi.org/10.1073/pnas.1614430113",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published PNAS 2016 SI Materials and Methods (ref. 24 of PADD-seq)",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "disabled_hold_review",
+        "date": "2026-12-20",
+        "locations": "SI 'Oligonucleotides and adapteors', 'Damage-specific immunoprecipitation by antibodies', 'Primer extension and purification', 'Second adaptor ligation, PCR amplification'",
+        "finding": "Ad1T/Ad1B/Ad2T/Ad2B identical to PADD-seq Table S1; Bio3 biotin primer and streptavidin workup are replaced in PADD-seq by O3P and ExoI/bead cleanup; final PCR uses NEB Universal/Index primers for Illumina. PADD-seq's detailed supplement fully specifies its own modified route; no detail imported."
+      }
+    },
+    {
+      "id": "hu2017_hs_damage_seq",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1706522114",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published PNAS 2017 (ref. 23 of PADD-seq); PMC5495279 not in PMC OA bucket (404, 2026-12-20)",
+      "discovered_from": "source_0",
+      "reason": "Cited as the Damage-seq method that PADD-seq modifies. The PADD-seq Supplementary Protocol specifies every step of the selected route, so no procedural detail is inherited. Results 'HS-Damage-Seq', Fig. 1A and Fig. S1 caption were read in the earlier bounded follow-up."
     }
   ],
   "linked_information": {
@@ -52,11 +78,9 @@
     "pass_1": null,
     "pass_2": null
   },
-  "pending_linked_targets": [
-    "Historicalkit/predecessororiginalsandwholeend/readgeometryunassembled; stock/unitbridgesunassigned, notunavailableinventeddocuments."
-  ],
+  "pending_linked_targets": [],
   "missing_claims": [],
-  "conclusion": "Source-positiveprivatepartialpreparation; sourceaccess/versionbarriersqualifyselectedscope. No confirmedabsence/fullsourceaudit/publicpromotion.",
+  "conclusion": "Selected Pol II–CPD route modelled from the published main text and complete detailed supplement; NEBNext ends inferred under the standard-vendor rule; two published discrepancies declared. No confirmed-absence claim is made.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-29",
@@ -133,6 +157,20 @@
       ],
       "verification": "21 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-hold",
+      "reviewer": "disabled_hold_review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge of the 'pending' hold: historical kit/UDI/read geometry, native Ad2 junctions, antibody amount, printed 10 mM primer units.",
+      "locations": "PADD-seq Methods line 99 and ChIP paragraph; Supplementary Table S1 (p. 2) and Protocol steps 19, 43–56 (rendered pp. 13 and 16 checked); Damage-seq 2016 SI adapter/IP/PCR sections; NEB E7600 v6.0 pp. 11–12 (earlier read).",
+      "oligo_scraper": "Earlier mandatory scraper pass retained; O3P re-verified against the rendered Table S1 order.",
+      "findings": "NEBNext Multiplex Oligos named by the study: standard dual-index i5/i7 bodies drawn as inferred (2026-12-20 vendor rule), contacts computed (i5 on 33-nt Ad2T; i7 3' 32 nt = O3P). Model O3P had dropped the printed 3' T (repository error) and was corrected. Ad2 junction is a per-molecule random-splint junction shown representatively. Antibody 25 ug vs 25 ul and primer 10 mM vs vendor 10 uM declared as SourceDiscrepancy and shown on the page.",
+      "deferred": [
+        "Index set/identities and index-read acquisition (not reported; left unassigned, no absence claim)."
+      ],
+      "verification": "require_publishable passes; selftest 26 checks; protocol audit 0 findings; ends gate passes; PCR primers assigned; pairing lint clean; presentation flow screen 0 matches."
     }
   ],
   "independent_implementation_recheck": {

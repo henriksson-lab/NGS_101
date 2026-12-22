@@ -46,10 +46,10 @@
       "role": "linked_material",
       "locator": "Bioo Scientific NEXTflex Bisulfite-Seq Barcodes–12 cat 511912 historical manual",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Exact 12-set manual/ordering sheet not obtained; 6-set appendix cannot establish complete 12-set or which barcode was used.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard commercial NEXTflex Bisulfite-Seq TruSeq-type barcoded adapters; exact 12-set manual not required; barcode member used stays a placeholder. Earlier: Exact 12-set manual/ordering sheet not obtained; 6-set appendix cannot establish complete 12-set or which barcode was used.",
       "discovered_from": "paper"
     },
     {
@@ -147,6 +147,16 @@
         "Exact NEXTflex stock arms and native PCR contacts remain open."
       ],
       "verification": "Empty-source focused suite and schematic build passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "vendor_511912=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6240_acquisition_check": {

@@ -54,6 +54,20 @@
       "relevance": "relevant",
       "source_version": "Illumina Preparing Samples for ChIP Sequencing of DNA, part 11257047 Rev. A.",
       "inspection_scope": "Pages 5–12, component inventory, blunt phosphorylated end preparation, opposing 3′ dA, 3′ dT donor and fragment enrichment. Compatible family reference; actual study edition and complete oligos remain open."
+    },
+    {
+      "id": "krude_1997_reference_28",
+      "role": "predecessor",
+      "locator": "Krude T, Jackman M, Pines J, Laskey RA (1997) Cyclin/Cdk-dependent initiation of DNA replication in a human cell-free system. Cell 88:109-119 (ini-seq reference 28; Methods 'Cell culture, synchronisation and preparation of nuclei')",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Not inspected. Not in PMC; the publisher host www.cell.com has a recorded automated challenge-page block (ratelimit marker 'Just a moment'), so no automated retry was made.",
+        "finding": "Delegated original for the EJ30 late-G1 nuclei preparation remains unread; the pending_originals hold stays. Needs an interactive browser download from the Cell open archive."
+      },
+      "reason": "Publisher host www.cell.com serves an automated challenge page (recorded ratelimit block); not in PMC. Needs interactive browser download."
     }
   ],
   "linked_information": {
@@ -126,6 +140,20 @@
       ],
       "verification": "Ten native checks and the private build pass. Structured readout precedes seven visible reactions and pairing lint reports zero. Existing source and visible contiguous sequence holds remain.",
       "oligo_scraper": "19 defining-bundle candidates and none in the exact recovered original kit guide. Read the guide prose and component table directly; this pass does not claim missing sequences are confirmed absent."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Re-check of the pending_originals hold for publication.",
+      "locations": "PMC5137433 JATS Methods lines 62-80 (nuclei preparation 'as previously described (27,28)'; Illumina ChIP-seq sample prep kit; HiSeq 2000).",
+      "findings": "The Illumina ChIP-seq kit part of the hold is standard vendor chemistry and can be drawn as inferred under the 2026-12-20 rule (Illumina genomic adapter, PCR primers 1.1/2.1, genomic sequencing primer). Reference 28 (Krude et al. 1997 Cell) for the nuclei preparation is unread, so the hold cannot be discharged.",
+      "deferred": [
+        "Krude et al. 1997 Cell 88:109-119 nuclei/synchronisation methods; then a sequence-bearing library rebuild (adapter ligation, PCR 1.1/2.1, single-end Read 1) and graph-driven page."
+      ],
+      "oligo_scraper": "Not rerun in this pass.",
+      "verification": "No model change."
     }
   ]
 }

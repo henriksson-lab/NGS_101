@@ -180,6 +180,249 @@
         "locations": "Original publisher Supplemental Tables S1–5, sheet Supp Table S2, Library/LaneID/CycleNumber and field description.",
         "finding": "Twelve reported lanes for stLFR-1 to stLFR-4 list 254 total cycles; comparator columns list 200. Together with the published Results PE100 and original Cheng demultiplexing scope, this supports genomic read lengths but leaves extra instrument cycles and circle primer contacts unresolved."
       }
+    },
+    {
+      "id": "fehlmann_bgi_2016",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1186/s13148-016-0287-1; archived exact original https://link.springer.com/content/pdf/10.1186/s13148-016-0287-1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "reason": "The directly cited original supplies platform context with the applicability shown in this review.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published Fehlmann et al. Clinical Epigenetics 8:123, p. 2, “Next-generation sequencing using BGISEQ-500.”",
+        "finding": "Single-end 50-base small-RNA cDNA. It explicitly describes linear rolling-circle replication before patterned-array loading and polymerase synthesis. This supports the platform mechanism. Its adapter and reader scope differs from the stLFR paired genomic library."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "huang_bgi_2017",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1093/gigascience/gix024; archived exact original https://pmc-oa-opendata.s3.amazonaws.com/PMC5467036.1/PMC5467036.1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "reason": "The directly cited original supplies platform context with the applicability shown in this review.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published Huang et al. GigaScience gix024, pp. 2–4, “Library construction,” “Sequencing,” Figure 1 and “Base calling and raw images.”",
+        "finding": "Conventional NA12878 WGS uses TA adapter ligation, PCR then splint closure and DNB preparation. This is the same platform and a sample label shared with stLFR, with a different library. Its PE50 and PE100 runs and Zebra-call file processing do not specify the stLFR barcode or primer boundaries. Its publisher erratum is queued separately."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "mak_bgi_2017",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1093/gigascience/gix049; archived exact original https://backend.orbit.dtu.dk/ws/portalfiles/portal/134814178/gix049.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "reason": "The directly cited original supplies platform context with the applicability shown in this review.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published Mak et al. GigaScience gix049, pp. 8–9, “BGISEQ-500 library preparation,” “BGISEQ-500 library circularization and sequencing,” and “Adapter removal and trimming.”",
+        "finding": "Cites the MGIEasy DNA Library Prep Kit V1 splint and single-read 100SR sequencing kit for a distinct degraded-DNA preparation. The primary samples and single-read stock cannot assign the stLFR closure junction, primer order or 254-cycle acquisition."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "stlfr_mgi_500rs_a0",
+      "role": "vendor",
+      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20191231/5e0b086c38d24.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BGISEQ-500RS High-throughput Sequencing Set (stLFR), manual A0, kit V1.0; 11 pages",
+      "discovered_from": "original",
+      "reason": "Specific later commercial preparation and readout comparator. The defining study reports 254 total cycles and does not assign this kit.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Indexed original vendor PDF, pp. 3–4 specification and cartridge inventory, p. 5 sample requirements and recipe, pp. 6–7 DNB preparation, p. 9 §3.3",
+        "finding": "BGISEQ-500RS manual configures 100 / 100 and independent 42-base barcode read length, total 242. Lists MDA reagents in the instrument, distinct from DNB-making reagents. The indexed exact original is readable; direct original manufacturer URL and listed en.mgitech.cn regional copy returned 404. Wayback has no listed captures."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "huang_bgi_2018_erratum",
+      "role": "other",
+      "locator": "https://doi.org/10.1093/gigascience/giy144; https://pmc-oa-opendata.s3.amazonaws.com/PMC6266704.1/PMC6266704.1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "huang_bgi_2017",
+      "reason": "Corrects the cited platform paper without changing the scope of the historical library comparator.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published giy144 p. 1, all three numbered changes and references 3 and 4.",
+        "finding": "The earlier paper’s terminology is corrected to combinatorial probe-anchor synthesis. DNB generation is rolling-circle amplification. The two exact protocol DOIs explicitly describe Huang’s research, not a handoff from the separate stLFR bead-and-branch route."
+      }
+    },
+    {
+      "id": "stlfr_ena_prjeb27414",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB27414&result=read_run&fields=run_accession,run_alias,experiment_alias,experiment_title,library_name,instrument_model,library_layout,read_count,base_count,fastq_ftp,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Official ENA filereport for PRJEB27414, exact sample experiment titles, read layout, counts and submitted-file columns.",
+        "finding": "The named NA12878 stLFR-1/2/3 original submitted pairs are ERR2755195, ERR2755203 and ERR2755200. These are labelled split-read FASTQ. The separately submitted coordinate-sorted mark-duplicate BAMs and stLFR-4 are outside this assessment. The metadata alone does not establish trim boundaries or where the barcode appears. No reads were acquired."
+      }
+    },
+    {
+      "id": "ena_ERR2755195_run_xml",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERR2755195",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "stlfr_ena_prjeb27414",
+      "source_version": "Official ENA original ERR2755195 XML, HTTP 200 validated, MD5 c9454f744f7d3d68dfe25d2ae817166c",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Original Run TITLE, EXPERIMENT_REF, DATA_BLOCK/FILES and count attributes",
+        "finding": "stLFR-1 NA12878/CNR0006054 links ERX2768241. It identifies BGISEQ-500 paired-end and lists the two submitted stLFR1_split_read mate files with MD5 checksums. Base and spot counts are both -1. No cycle or preprocessing recipe appears."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_ERR2755200_run_xml",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERR2755200",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "stlfr_ena_prjeb27414",
+      "source_version": "Official ENA original ERR2755200 XML, HTTP 200 validated, MD5 4e3afbab69cfa98993aed58a553a2a10",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Original Run TITLE, EXPERIMENT_REF, DATA_BLOCK/FILES and count attributes",
+        "finding": "stLFR-3 NA12878/CNR0006059 links ERX2768246. It identifies BGISEQ-500 paired-end and lists the two submitted stLFR3_split_read mate files with MD5 checksums. Its 117,375,657,200 bases and 1,173,756,572 spots give an aggregate ratio of 100 bases per spot. The archive totals supply no per-mate acquisition cycles."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_ERX2768246_experiment_xml",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERX2768246",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_ERR2755200_run_xml",
+      "source_version": "Official ENA original ERX2768246 XML, HTTP 200 validated, MD5 e7a45c4ad4008cbb65a5335da97e8d5c",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Original Experiment TITLE, STUDY_REF, SAMPLE_DESCRIPTOR, LIBRARY_DESCRIPTOR and PLATFORM",
+        "finding": "Original CNGB experiment CNX0005848 records NA12878 stLFR-3, sample ERS2672601/SAMEA4852754 and the PRJEB27414 study. It identifies the 3′ branch-ligation library, paired BGISEQ-500 and a paired-library NOMINAL_LENGTH=264. That field assigns no cycle breakdown, raw barcode handling or occupied read contact."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "huang_bgi_2018_wgs_protocol",
+      "role": "predecessor",
+      "locator": "https://www.protocols.io/view/bgiseq-500-wgs-library-construction-ps5dng6.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "huang_bgi_2018_erratum",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "BGISEQ-500 WGS library construction, protocol 11837, May 11, 2018, logical pp. 9–16, amplification, circularization, digestion and purification.",
+        "finding": "Explicit conventional WGS route. Published adapter mix and splint buffer names do not establish native stLFR orders or chemistry. The route makes a selected circular library before DNB production."
+      }
+    },
+    {
+      "id": "huang_bgi_2018_sequencing_protocol",
+      "role": "predecessor",
+      "locator": "https://www.protocols.io/view/bgiseq-500-sequencing-pq7dmzn.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "huang_bgi_2018_erratum",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "BGISEQ-500 Sequencing, protocol 11775, May 11, 2018, pp. 3–4, steps 1–9.",
+        "finding": "Confirms RCA on the library circle, chip loading and instrument-specific basecalling in the cited WGS dataset. It provides no study-specific stLFR sequencing design, barcode assignment or read register."
+      }
+    },
+    {
+      "id": "stlfr_inventor_ep3790967b1",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/92/c5/98/0534aaf8e394b9/EP3790967B1.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/stlfr__10.1101+gr.245126.118/patent-EP3790967B1.pdf",
+      "source_version": "Original EPO EP3790967B1 published 19 April 2023, 2019 filing with priority 8 May 2018, 114 pages, MD5 dd7a10d264dc61457301fdead1648795",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original pp. 8, 24–25, 39; §§1.1.2 and 1.2; Example 2 §3.4; Table 6 SEQ ID 14–29.",
+        "finding": "Explicitly identifies the endogenous NA12878 stLFR-1, stLFR-2 and stLFR-3 branched preparations. Independently prints the same read and MDA orders as the designated workbook. Co-barcode primer prefix matches 11 bases of the read-through interval but leaves the full 22-mer and occupied contacts unassigned. The deconvolution describes a 42-base input attached to Read 1 and numeric barcode IDs in output headers. It does not assign physical sequencing cycle order."
+      }
+    },
+    {
+      "id": "stlfr_mgi_t7rs_v10_254_cycle_comparator",
+      "role": "linked_material",
+      "locator": "https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B01-080-10.0-DNBSEQ-T7RS-High-throughput-Sequencing-Set-Instructions-For-Use-1.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/stlfr__10.1101+gr.245126.118/mgi-dnbseq-t7rs-sop-013-b01-080-v10.0.pdf",
+      "source_version": "MGI DNBSEQ-T7RS Instructions for Use SOP-013-B01-080 v10.0 September 2025 original, PDF 95 pages, MD5 17c12c1ee3776a4cd6706ae95ec019c7.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "stlfr_mgi_500rs_a0",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Cover and revision history, printed p. 2 §1.5 and Table 1, PDF pp. 1, 3, 11.",
+        "finding": "Later T7RS stLFR PE100 recipe has 100+1 and 100+1 for the two reads with calibration, 42 barcode cycles and 10 dual barcode cycles, summing to 254. Illustrates a distinct physical cycle-accounting model. Same total does not establish historical BGISEQ-500 acquisition."
+      }
+    },
+    {
+      "id": "mgieasy_stlfr_library_prep_a0_v10",
+      "role": "vendor",
+      "locator": "MGIEasy stLFR Library Prep Kit User Manual, A0, kit V1.0, #1000005622, 26-page original recovered via distributor at https://shop.helicon.ru/upload/pdf/MGI-stLFR-%D0%BC%D0%B0%D0%BD%D1%83%D0%B0%D0%BB.pdf ; exact cached MGIEasy-stLFR-library-prep-1000005622-A0-V1.0.pdf, MD5 ff018c834135e7820dc8c0fd7dc895e2.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover; §1.3, PDF p. 3; §§3.8–3.9, printed pp. 17–19; §4.1, PDF p. 22.",
+        "finding": "The period manufacturer library-prep kit documents the separate commercial on-bead PCR and supernatant/cleaned-amplicon handoff and delegates the instrument path to BGISEQ-500RS #1000011543 or MGISEQ-2000RS #1000011545. It supplies no exact stocked primer registers, circle seam or study run mask. The native Cheng production branch has its own printed PCR program and supplies the selected analytical gel aliquot locally."
+      }
+    },
+    {
+      "id": "cnsa_CNP0000066_project",
+      "role": "linked_material",
+      "discovered_from": "original",
+      "locator": "https://db.genomics.cn/cnsa/ajax/project/public_view/?q=CNP0000066 ; official CNP0000066 project JSON, cached cnsa-CNP0000066-project.json, MD5 81dd9c09b85bc86142fb249b28c8909b.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "summary_data accession_id/prj_title/external_accession_id/release_date, related_data metadata link.",
+        "finding": "CNSA project for single-tube LFR cross-references PRJEB27414, names the original depositor, identifies a July 2018 public release, and exposes the experiment export. Release date is not a run date."
+      }
+    },
+    {
+      "id": "cnsa_CNP0000066_original_experiments",
+      "role": "linked_material",
+      "discovered_from": "cnsa_CNP0000066_project",
+      "locator": "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0000066/metadata_CNP0000066_experiment.tsv ; HTTP 200 via https://dbftp.genomics.cn/pub/CNSA/data7/public_info/CNP0000066/metadata_CNP0000066_experiment.tsv ; cached cnsa-CNP0000066-experiment-metadata.tsv, MD5 f72d30aa76bd35d47d9b81754cc0afe6.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Rows CNX0005843/CNR0006054 and CNX0005848/CNR0006059, sample, experiment, instrument_model, library_layout and FASTQ file/checksum columns. Compared with prior exact ENA ERR2755195/ERR2755200 original XML FILE records.",
+        "finding": "The paired BGISEQ-500 NA12878 stLFR-1 and stLFR-3 matches have identical names and deposited MD5s for all four FASTQ mates. Separate alignment records are distinguishable from the matched FASTQs. The records contain no third file or executed sequencing cycle settings. The co-deposit cannot supply independent raw run geometry."
+      }
     }
   ],
   "linked_information": {
@@ -204,7 +447,7 @@
       "evidence": "Original protocol Supplement_0.xlsx actually recovered and independently read; local model uses its modifiedoligos and explicitvariant. No acceptedabsence."
     }
   ],
-  "conclusion": "Recovered original detailed protocol, figure and oligo workbook resolve the former sequence-recovery blocker. Source-owned single-transposon branch graph corrected; full source gate remains in_progress for actual circle predecessor and remaining linked/supplement scope. No missinginformation accepted.",
+  "conclusion": "Native paired short-insert archive reads corroborate the complete Read 2 adapter region and bead-side common region within the selected stLFR-1 and stLFR-3 preparations. The archived Read 2 passes through a recurrent 22-base region before the workbook common arm. Its physical source, native closure, strand occupancy and the Read 1 primer are unassigned. Inventor Table 6 independently supports the workbook and the 42-position processing description, without closing those assignments. Study 254-cycle acquisition remains distinct from both the 242-cycle BGISEQ-500RS and equal-total later T7RS commercial comparators. The original submitted metadata confirms two split-read files per matched run and specifically identifies the stLFR-3 3′ branch-ligation paired BGISEQ-500 experiment. Its nominal library field and archive counts do not assign a cycle recipe. The cited CNSA co-deposit confirms both BGISEQ-500 sample assignments and matching filenames and MD5s on all four submitted FASTQ mates. It leaves the occupied Read 2 arm, native seam and run-cycle mask open.",
   "history": [
     {
       "previous_review": {
@@ -385,8 +628,132 @@
         "Complete genomic-to-branch-adapter junction, native circle ends and priming, and instrument cycle assignment. No raw reads analyzed."
       ],
       "verification": "Native build and publication, workbook and source oligo checks, sequence and duplex pairing. The readout precedes both retained views."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Native endogenous GM12878 stLFR-1–3 single-transposon 3′ branch route.",
+      "locations": "Wang published Results and Methods, JATS lines 138, 148 and 212; Cheng2018 workbook Supplement_0.xlsx Common Adapter sections BGISEQ-500 and 3′ Branch Ligation; original MGI BGISEQ-500RS stLFR A0 / V1.0 manual pp. 3–9.",
+      "findings": "Build candidate complementary repeat from the ordered PCR product, with whole 39-base Read 2 and regional 23-base co-barcode matches visible. The 42-position demultiplexer field is described as a reported field. Printed Read 1 Gap order fails a full match on both polarities of bare circle; later 242-cycle recipe cannot assign the actual 254-cycle study run.",
+      "oligo_scraper": "Mandatory bundle scraper performed; exact workbook orders and modifications read from original.",
+      "deferred": [
+        "Verify directly cited BGISEQ-500 platform originals where still required before raw read analysis (Fehlmann 2016, Huang 2017, Mak 2017). No raw reads sampled.",
+        "Study-specific R1 register, circle seam and exact priming reagents. The later sequencing-set original was read and needs no manual user retrieval."
+      ],
+      "verification": "Native tests 10/10, focused diagram and notes build, pairing lint, source review schema and catalogue source listing passed. Source-oligo guard checks 7 exact inputs; the PCR audit assigns both PCR primers. Readout ends still require review of native repeat boundaries, with both compatibility contacts visible without assigning exact occupied sequence primers."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Directly cited BGISEQ-500 platform originals for selected endogenous human stLFR-1–3.",
+      "locations": "Fehlmann 2016 p. 2, Huang 2017 pp. 2–4/Fig. 1, and Mak 2017 pp. 8–9.",
+      "findings": "These originals corroborate the circle, DNB, array and sequencing distinction. Each used a different upstream library preparation. ENA metadata separately identifies three candidate split reads without evidence of source-native physical termini.",
+      "oligo_scraper": "Run over the exact source bundle. Candidate stLFR oligos remain verified only against the published orders and the applicable workbook.",
+      "deferred": [
+        "Published Huang erratum",
+        "Check source trim and barcode representation for split original FASTQ",
+        "Study-specific stLFR circularization seam, Read 1 entry and exact 254-cycle instrument recipe"
+      ],
+      "verification": "Archive PDF header/DOI and source manifests verified, source record validated. No reads sampled."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Publishers’ correction and direct detailed originals for the specifically cited historical BGISEQ-500 comparator, before inspecting matched stLFR archive reads.",
+      "locations": "GigaScience giy144 p. 1 and Huang protocols.io IDs 11837 and 11775, amplification, circularization, RCA, loading and FASTQ conversion.",
+      "findings": "The correction explicitly distinguishes RCA before loading from library PCR. The two versions confirm the ordinary platform workflow. The selected stLFR recipe, custom strand/register and barcode processing remain controlled by its own paper and workbook. The extraction-only RecoverEase and transposase provenance citation are outside the selected sequencing/readout question. No read contents were sampled in this pass.",
+      "oligo_scraper": "Local original source bundle inspected. The Huang protocol versions use named mixes and do not assign stLFR primer orders.",
+      "deferred": [
+        "Use matched ENA submitted split-read pairs for a bounded stLFR archive test",
+        "Native exact cycle mask and circle/read-entry boundaries"
+      ],
+      "verification": "Exact published titles, DOI, date and protocol integer IDs verified."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Matched native stLFR-1 and stLFR-3 NA12878 archive read-through evidence after procedural-source review.",
+      "locations": "ENA PRJEB27414, exact original submitted split mates ERR2755195 and ERR2755200. First 2 MiB of each gzipped mate (HTTP 206). 25,869 and 22,021 pairs matched in file order. All complete records have 100 bases. No full-lane download.",
+      "findings": "At Q20, 592 and 502 complete Read 1s contain the entire reverse-complement workbook Read 2 arm. 42 and 37 also continue through all 34 next bases predicted by the capture and transposon sequence. 568 and 462 phased Read 1 hits with at least 18 upstream bases permit a reciprocal insert comparison to Read 2; 550 and 438 match exactly, with no offset. 370 and 308 support the fixed post-insert 22-mer TCTGCTGAGTCGAGAACGTCTC followed immediately by the full 23-base workbook common region. In 124 and 123 of those pairs, the following 15 calls also match CGACGGCCACGAAGC, which is not the selected workbook first barcode. No full branch primer or branch PCR arm was seen under this check. Numeric barcode tuples occur in headers, with no literal 42-base field in the sampled mates. Read-through corroborates regional sequence; it cannot assign a native closed seam, the occupied Read 1 primer, or the physical barcode placement.",
+      "deferred": [
+        "Identify the provenance of the recurrent Read 2 technical continuation and additional native circularization and priming evidence",
+        "Actual read-cycle allocation and exact occupied Read 1 contact"
+      ],
+      "verification": "Bounded position, length, Q20, exact motif and reciprocal-prefix counts reproduced in both runs. No genomic reads or derived genomic sequences stored in the repository."
+    },
+    {
+      "round": "2026-12-20-stlfr-inventor-and-cycle-comparators",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous NA12878 branched stLFR preparation and historical study-cycle availability. No new read sequences sampled.",
+      "locations": "Defining published Supplemental Table S2 CycleNumber row; EPO EP3790967B1 original §§1.1.2, 1.2, 3.4 and Table 6; MGI T7RS official v10.0 pp. 1, 3, 11 of PDF.",
+      "findings": "The inventor original corroborates workbook orders, reference NA12878 branched preparations and demultiplex input/output distinction. A later exact-total comparator demonstrates that 254 could include cycles outside the two genomic fields and the 42 positions. Native assignment is still open. Post-PCR purified library continuity precedes circularization in the open route; all production diagrams now precede the readout.",
+      "deferred": [
+        "Native exact cycle mask and original recipe of the archived BGISEQ-500 lanes, complete 22-base continuation provenance, occupied Read 1 register, native circle seam and polarity. No exact missing original locator identified."
+      ],
+      "verification": "12 native checks, scratch render, source and PCR audits, pairing and readout order. One continuous visible route with all concrete outputs and expected one unresolved repeat boundary."
+    },
+    {
+      "round": "2026-12-20-stlfr-exact-ena-acquisition-metadata",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native NA12878 stLFR-1 and stLFR-3 run/experiment metadata only.",
+      "locations": "Official original ERR2755195, ERR2755200 and ERX2768246 XML. Existing published Table S2 read/cycle counts remain the study authority.",
+      "findings": "Shows exact split-upload provenance and specifically identifies the linked stLFR-3 3′ branch-ligation BGISEQ-500 experiment. Keeps archived and published read lengths separate from instrument cycles. The partial circle now carries the actual modeled PCR insert through the cleaned input, replacing a different placeholder segment introduced during rendering.",
+      "oligo_scraper": "Reran on the cached original bundle. Previous exact workbook transcriptions remain unchanged.",
+      "deferred": [
+        "Actual BGISEQ-500 cycle mask, full native seam and occupied Read 1 and Read 2 registers. No raw files were opened and no new actionable gated original URL was verified."
+      ],
+      "verification": "Native, source-review schema and oligo/PCR audits, scratch pairing/readout order and expected unresolved repeat-end gate."
+    },
+    {
+      "round": "2026-12-20-stlfr-hg001-pcr-allocation-and-commercial-a0",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original human HG001 branch-ligated stLFR-1 to stLFR-3 only; commercial comparator explicitly separate. No sequence files opened.",
+      "locations": "Original Cheng 2018 Protocol Exchange attachment 5 steps 59–60 and 80–81; MGIEasy library kit 1000005622 A0 cover and §§1.3, 3.8–3.9, 4.1; known indexed commercial BGISEQ-500RS sequencing set A0 p. 3 and §3.3, printed p. 10.",
+      "findings": "Cheng step 81 expressly repeats the 20 ng gel-QC allocation of step 59 and the preparative cleanup of step 60. The diagram now keeps the used gel portion out of the retained pre-circle library. The recovered commercial A0 guide independently details its own post-amplification recovery and links the kit-specific commercial sequencing set numbers. The 500RS indexed original gives PE100 plus 42 barcode bases; the en.mgitech.cn alternate returned HTTP 404. This already-read comparator does not resolve the actual 254-cycle study run.",
+      "oligo_scraper": "Reran over exact source bundle. No new sourced terminal bases added.",
+      "deferred": [
+        "Native Read 1 physical register, opposite-strand occupancy, precise Read 2 arm provenance, circle closure and the BGISEQ-500 lane recipe remain open. No new exact relevant gated original identified."
+      ],
+      "verification": "A0 external manifest and PDF checksum validated. Native, scratch route/render, source schema and primer audits, with intended unresolved repeat-lineage hold."
+    },
+    {
+      "round": "2026-12-20-stlfr-hg001-exact-cnsa-custody",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected reference human stLFR-1 and stLFR-3 paired FASTQ custody only. No raw files or alignment contents opened.",
+      "locations": "Published Wang et al. Data access; native CNSA project JSON and experiment TSV; direct checksum comparison to existing previously verified ENA run records.",
+      "oligo_scraper": "Reran on defining bundles. This metadata pass supplies no new nucleotide order.",
+      "findings": "The exact CNSA and ENA co-deposits use identical names and MD5s for the four split-read files. The explicit two-mate BGISEQ-500 entries distinguish the source preparation from higher-level release metadata. No exact native primer side, seam or cycle-mask evidence was recovered.",
+      "deferred": [
+        "Native run sheet and circle/read registers remain unassigned. No newly established relevant gated original."
+      ],
+      "verification": "Native checksum-join tests, independent external archive validations, scratch flow and readout order/pairing, source-schema and sequencing-end audit."
     }
   ],
+  "closed_topology_and_optional_sample_barcode": {
+    "date": "2026-12-20",
+    "scope": "Native NA12878 stLFR-1 and stLFR-3 branch-ligation library.",
+    "locations": "Published Wang et al. Results, PMC6499310 line 138; EP3790967B1 paragraphs 0022, 0052 and Table 6; prior review of Drmanac et al. supplement 1181498S §1.",
+    "findings": "The original workflow establishes a single-stranded circle before DNB production. The model now renders a closed topology using the retained PCR interval and unresolved closure token. The unknown junction length is left unassigned in both the circle and the repeat. The inventor report places an optional sample barcode before the printed BranchT sequence, adjacent to the genomic branch join. The selected workbook order does not carry an inserted barcode. Previously observed 22-base Read 2 read-through is adjacent to the bead-common arm rather than at the branch end.",
+    "document_check": "SciCrunch https://scicrunch.org/resolver/SCR_017979 identifies the exact 500RS manual URL. Its separately linked four-page specification https://raw.githubusercontent.com/SciCrunch/RRID-Instruments/refs/heads/main/PDF/SCR_017979.pdf instead describes the generic BGISEQ-500 whole-genome sequencing service. It provides no native stLFR run recipe. No additional necessary original locator was identified.",
+    "deferred": "Native circle polarity and sequence, productive Read 1 and Read 2 registers, physical source of the 22-base read-through and instrument cycle mask.",
+    "verification": "The open workflow carries the same insert through circularization into the DNB candidate. No new raw reads examined."
+  },
   "checkpoint_6340_renderer_check": {
     "source_scope": "Wang et al. 2019 PMC6499310 Results line 142, original Supplemental Table S2 row CycleNumber, and Cheng Protocol Exchange demultiplexing lines 966–975.",
     "assessment": "The table now keeps 100 reported genomic bases per mate and the 42-position processed barcode string distinct from the 254 total cycles. Both genomic mates have declared use.",

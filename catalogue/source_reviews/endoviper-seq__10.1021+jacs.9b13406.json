@@ -44,12 +44,17 @@
       "id": "published_main",
       "role": "defining",
       "locator": "https://pubs.acs.org/doi/10.1021/jacs.9b13406",
-      "availability": "unavailable",
-      "reason": "Declared exact published ACS main standard fetch returned HTTP403; full final body not read, associated-AM equivalence unverified.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Not read; publisher access failure, not source absence.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Results, Figure 3–4 benchmark paragraphs; Experimental Section “EndoVIPER-seq”, “Read Trimming and Mapping”, “mRNA Glyoxal Deprotection, Real-Time PCR, and Sanger”; Supporting Information list. Native route, Pico v2 kit, 8-bp i5/i7, NextSeq 550 PE150 and HEADCROP:3 match the associated manuscript.",
+      "pass_1": {
+        "reviewer": "md6_E",
+        "date": "2026-12-22",
+        "locations": "Published PDF Results (approximately 4 ng sentence) and Experimental Section EndoVIPER-seq / Read Trimming and Mapping",
+        "finding": "The published version prints the same native route as the author manuscript. It keeps both the Results “~4 ng” and the Experimental Section “Eight nanograms” library input, now declared as a published internal discrepancy. The Experimental Section cites Figure S6 for the Bioanalyzer size distribution, which the SI list and Results identify as Figure S8 (cross-reference error, registered)."
+      },
+      "pass_2": null,
+      "source_version": "ACS version of record, J. Am. Chem. Soc. 2020, 142, 5241 (user browser download 2026-12-22, user_endo_viper_ja9b13406.pdf, md5 426ebbea27a1c6d60082b54c54a68c72)"
     },
     {
       "id": "pico-v2-050619",
@@ -81,7 +86,15 @@
         "locations": "Published ACS Supporting Information workbook manifest identity, DOI 10.1021/jacs.9b13406.s001, Table S15",
         "finding": "The ACS workbook DOI identifies the trimming table independently of the associated manuscript. The graph now points to that DOI and correctly declares the analytical aliquot as QC."
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "md6_E",
+          "date": "2026-12-22",
+          "locations": "user_ja9b13406_si_001.xlsx identity",
+          "finding": "The user-supplied ACS supporting file is byte-identical (same MD5) to the Figshare copy already read; no new chemistry."
+        }
+      ]
     },
     {
       "id": "knutson_2020_detailed_library",
@@ -114,7 +127,15 @@
         "locations": "Figs. S8–S11 and captions, printed pp. S9–S14.",
         "finding": "S8 documents native input, fragmented RNA and enriched output distributions. S9–S11 use targeted PCR and Sanger controls and cannot specify the NGS constructs. The published file ID and MD5 match https://api.figshare.com/v2/articles/11941101."
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "md6_E",
+          "date": "2026-12-22",
+          "locations": "user_ja9b13406_si_002.pdf identity",
+          "finding": "The user-supplied ACS supporting file is byte-identical (same MD5) to the Figshare copy already read; no new chemistry."
+        }
+      ]
     }
   ],
   "bounded_checks": [
@@ -204,22 +225,46 @@
       ],
       "verification": "15 native checks; 2 graph findings for wording and published original; visible sequence; 0 pairing findings.",
       "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "disabled-wave4-w4_06",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check every source marked unavailable before repair (wave 4).",
+      "locations": "MANIFEST.tsv of the source directory (no user_* download present); one interactive-style retry of https://pubs.acs.org/doi/pdf/10.1021/jacs.9b13406; Europe PMC/PMC checked for an open copy.",
+      "findings": "The published JACS main article is still not on disk. The publisher route returned a Cloudflare challenge (HTTP 403); no PMC/Europe PMC copy of the version of record or supplement exists beyond what is already recorded. The protocol stays blocked and the item is on the manual download list.",
+      "deferred": [
+        "Manual download of the published JACS main article (https://pubs.acs.org/doi/pdf/10.1021/jacs.9b13406)."
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_E",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Read the user-supplied published JACS article and SI; reconcile with the associated-manuscript model; complete the kit route.",
+      "locations": "Published PDF Results and Experimental Section; SI 001/002 identity; Takara Pico v2 manual 050619 Figs. 2–3 and Indexing Primer Set HT table",
+      "findings": "Published Methods equal the associated manuscript for the native route. The ~4 ng (Results) versus 8 ng (Methods) conflict is in the published article itself and is declared as a SourceDiscrepancy on the page. Final library drawn as the Pico v2 TruSeq HT dual-index structure (inferred, standard vendor chemistry rule 2026-12-20); random primer and SMART adapter bodies remain undisclosed vendor components; index values not reported.",
+      "oligo_scraper": "Ran on the published PDF and SI PDF: only GRIA2/KCNA1 validation primers and a Cy5 phosphorothioate test oligo; no library oligos.",
+      "verification": "18 native checks pass; protocol audit 0 graph findings, visible sequence, 0 pairing findings; PCR primers assigned 2/2; ends gate passes.",
+      "deferred": [
+        "Exact 8-base i5/i7 index values used (not reported); index read acquisition; Takara random primer and Pico v2 SMART adapter bodies (undisclosed vendor components)."
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Published final applicability and actual main-linked supplements deferred; superseded522029 preprint not active chemistry authority. No recursive predecessor or modern kit replacement.",
+    "notes": "Published version read 2026-12-22 and matches the associated manuscript route; superseded 522029 preprint not active chemistry authority. No recursive predecessor or modern kit replacement.",
     "deferred_targets": [
-      "Declared exact published ACS main standard fetch returned HTTP403; full final body not read, associated-AM equivalence unverified.",
-      "Actual Supplementary Figures PDF and Supplementary tables workbook gates; full historical kit oligos/read geometry and published applicability unverified.",
-      "Exact glyoxal adduct occupancies/atom maps and deprotection outcomes; heterogeneous full RNA/library molecules, whole historical PicoV2 oligos, primers/index values, detailed RT/PCR/complete sequencing read landing.",
+      "Exact 8-base i5/i7 index values (not reported); Takara undisclosed random-primer and SMART adapter bodies.",
       "Other replicate and frozen-comparator downstream preparations; no unsupported pooling or inherited kit recipe."
     ]
   },
   "missing_claims": [],
-  "conclusion": "Source-qualified associated-AM private partial preparation; no complete chemistry, final-version equivalence or accepted absence audit.",
+  "conclusion": "Published version read; native human brain mRNA route modelled from the published Experimental Section with the Pico v2 kit route inferred from manual 050619. No missing-information claim is asserted.",
   "independent_implementation_recheck": {
     "reviewer": "independent_root_reader_round38",
     "date": "2026-10-30",

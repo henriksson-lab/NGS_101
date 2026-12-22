@@ -44,9 +44,9 @@
       "id": "tenx_cg000735",
       "role": "linked_material",
       "locator": "10x Genomics CG000735 Chromium GEM-X Single Cell 5-prime Reagent Kits v3 with Feature Barcode technology for CRISPR Screening",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Preprint Methods line 843 names guide; no local guide found under _data/sources and not read.",
+      "reason": "Available unread (2026-12-20 triage): 10x CG000735 Rev A guide is on disk in this bundle. Path: /husky/henriksson/NGS101_papers/sources/cropseq-multi__10.1101+2024.03.17.585235/10x_CG000735_ChromiumGEM-X_SingleCell5_ReagentKitsv3_CRISPR_UserGuide_RevA.pdf. Earlier: Preprint Methods line 843 names guide; no local guide found under _data/sources and not read.",
       "discovered_from": "preprint",
       "pass_1": null,
       "pass_2": null
@@ -135,6 +135,18 @@
       ],
       "scope": "Presentation follow-up to an already-audited direct-capture PCR.",
       "verification": "Normal build, five oligo checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tenx_cg000735=C",
+      "documents": 1,
+      "deferred": [
+        "tenx_cg000735: available, unread (/husky/henriksson/NGS101_papers/sources/cropseq-multi__10.1101+2024.03.17.585235/10x_CG000735_ChromiumGEM-X_SingleCell5_ReagentKitsv3_CRISPR_UserGuide_RevA.pdf)"
+      ]
     }
   ]
 }

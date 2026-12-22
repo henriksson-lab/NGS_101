@@ -8,11 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-dna__10.1126+science.1237973/(manual) science.1237973_supp_NIHMS504267-supplement-Supplementary_Material.doc",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3778663/bin/NIHMS504267-supplement-Supplementary_Material.doc",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "source_version": "Author-manuscript supplement superseded by the published Science Supplementary Materials",
+      "reason": "PMC author-manuscript Supplementary Material (.doc) for NIHMS504267. The published Science Supplementary Materials (published_science_si_rap_dna, Engreitz.SM.pdf, \"Published 4 July 2013 on Science Express\") were read instead; published version first."
     },
     {
       "id": "source_2",
@@ -95,6 +95,18 @@
         "locations": "End Repair, dA-Tailing, Adaptor Ligation, post-ligation Clean Up and PCR Enrichment. Printed title verified in the publisher PDF export.",
         "finding": "Kit-family reference with application-specific adapter and primer supply. Current export cannot assign the tested historical lot, chosen cleanup or native study oligo geometry."
       }
+    },
+    {
+      "id": "rap_protocol_site",
+      "role": "linked_material",
+      "locator": "http://lncRNA.caltech.edu/RAP/",
+      "original": "http://web.archive.org/web/20141013063955/http://www.lncrna.caltech.edu:80/RAP",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "published_science_si_rap_dna (Engreitz.SM.pdf p. 7, end of 'RAP DNA sequencing': 'For additional protocols and information, visit http://lncRNA.caltech.edu/RAP/')",
+      "reason": "Directly linked RAP protocol site. Live URL returns HTTP 404 (2026-12-21); the Wayback CDX lists a 2014-10-13 capture (HTTP 302) but web.archive.org answered HTTP 429 to the single retrieval attempt. Needs interactive browser retrieval; the barcoded-adaptor and library details it may hold remain unread.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -228,6 +240,19 @@
         "Study-era NEB kit revision, actual barcoded adapter stock, occupied junction and PCR contacts, and the Table S6 cell-line label discrepancy. Native visible sequence still missing. No raw reads sampled."
       ],
       "verification": "16 native checks, direct build, readout before four visible reaction steps, and zero pairing findings. Audit retains one source hold and missing visible native sequence."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Unavailable-entry triage and the 'pending' kit/adaptor hold",
+      "locations": "MANIFEST.tsv; Engreitz.SM.pdf p. 7 RAP DNA sequencing; GEO GSM1141201 and SRA SRX277979 records; lncRNA.caltech.edu/RAP live URL and Wayback CDX.",
+      "findings": "The NIHMS .doc is the author-manuscript copy of the supplement already read in its published form. The published SM states standard Illumina libraries with the NEB ChIP-Seq Library Prep Master Mix Set, barcoded adaptors, 10-16 PCR cycles and HiSeq 2x25; GEO names the NEBNext ChIP-Seq Library Prep Kit. The NEB set is standard vendor chemistry (no exact revision needed), but the barcoded adaptors are not specified and the SM directs readers to the RAP protocol site, which could not be retrieved.",
+      "documents": 3,
+      "deferred": [
+        "http://lncRNA.caltech.edu/RAP/ (2014 Wayback capture) — unread, retrieval blocked (404 live, Wayback 429)."
+      ],
+      "verification": "Review JSON only; model unchanged this round."
     }
   ],
   "original_acquisition_analysis_review": {

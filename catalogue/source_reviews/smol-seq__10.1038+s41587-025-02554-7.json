@@ -66,7 +66,7 @@
       "locator": "https://doi.org/10.1126/scitranslmed.abe1535",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "Defining Methods line 61 and reference 12 point to the actual piperaquine/mefloquine sensor antecedent. Check which specific precursor architecture transferred into the sequencing sensor branch.",
+      "reason": "Defining Methods line 61 and reference 12 point to the actual piperaquine/mefloquine sensor antecedent. Check which specific precursor architecture transferred into the sequencing sensor branch. Still needed (2026-12-20 triage): Coonahan 2021 Sci Transl Med sensor antecedent; source of inherited sensor architecture; paywalled, no PMC copy.",
       "discovered_from": "original"
     },
     {
@@ -75,7 +75,7 @@
       "locator": "https://doi.org/10.1021/bi00002a033",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "Defining Methods line 61 and reference 14 cite the ATP-binding aptamer. The inherited sensor domain and local barcode additions need a source comparison.",
+      "reason": "Defining Methods line 61 and reference 14 cite the ATP-binding aptamer. The inherited sensor domain and local barcode additions need a source comparison. Still needed (2026-12-20 triage): Huizenga & Szostak 1995 Biochemistry ATP aptamer; inherited sensor domain; paywalled.",
       "discovered_from": "original"
     },
     {
@@ -169,6 +169,19 @@
         "Read the direct Coonahan PQ/MQ (10.1126/scitranslmed.abe1535) and Huizenga–Szostak ATP (10.1021/bi00002a033) precedents and verify local adaptation boundaries."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "coonahan_piperaquine_mefloquine_predecessor=A; huizenga_szostak_atp_predecessor=A",
+      "documents": 1,
+      "deferred": [
+        "coonahan_piperaquine_mefloquine_predecessor: paper still needed, not obtainable automatically",
+        "huizenga_szostak_atp_predecessor: paper still needed, not obtainable automatically"
+      ]
     }
   ]
 }

@@ -74,7 +74,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3740_source_reader",
         "date": "2026-12-06",
-        "locations": "GSE66144 RunInfo SRR1812035\u2013SRR1812046 and GEO GSM1615104/GSM1615106 description and processing",
+        "locations": "GSE66144 RunInfo SRR1812035–SRR1812046 and GEO GSM1615104/GSM1615106 description and processing",
         "finding": "The twelve genome-wide mouse libraries are single-end HiSeq 2500, averaging 151 deposited bases per spot. The archive documents poly(C) trimming for the inspected sample records. Raw sequence and physical primer geometry were not examined."
       },
       "pass_2": null
@@ -86,6 +86,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "GEO author submission sample titles WT1_preAI GSM1615112, WT1_AI GSM1615110 and WT1_Output GSM1615111, matched to the reviewed official GSE66144 RunInfo metadata."
+    },
+    {
+      "id": "published_vor_main",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/nmeth.3569.pdf (doi:10.1038/nmeth.3569)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Nature Methods 12, 1047-1050 (2015), version of record",
+      "inspection_scope": "2026-12-21 retrieval through catalogue/extra_sources.tsv returned an HTML page, not the PDF (paywall). Only the PMC author manuscript NIHMS714853 is cached; it cannot substitute (user rule 2026-12-20).",
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "linked_information": {
@@ -184,6 +194,18 @@
       ],
       "verification": "Fourteen native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes and pairing lint reports zero. The TELP finishing source hold remains.",
       "oligo_scraper": "114 candidates in two cached source texts. No new oligo assignment."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Hold unresolved_telp_assembly; source availability check.",
+      "locations": "MANIFEST and cached bundle; publisher PDF retrieval attempt.",
+      "findings": "The published version of record main text is not available; the hold stays and the protocol stays disabled. The TELP finishing order/NEBNext contacts were not remodelled in this pass.",
+      "deferred": [
+        "Published version of record: https://doi.org/10.1038/nmeth.3569 (interactive browser retrieval needed)."
+      ]
     }
   ]
 }

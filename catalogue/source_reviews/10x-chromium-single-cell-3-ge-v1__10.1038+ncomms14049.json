@@ -353,6 +353,18 @@
       ],
       "verification": "Bounded HTTP 206 archive access; FASTQ identifiers, separators and quality lengths checked; no individual reads or derived tables written to the checkout.",
       "documents": 3
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b01-A",
+      "date": "2026-12-20",
+      "scope": "Prose placeholder round: visible 'unassigned/unresolved' primer, adaptor, TSO and RT enzyme labels.",
+      "locations": "CG00026 Rev B (scg_CG00026...RevB.PDF.txt) lines 237, 485-491, 952-988, 2871-2879, 3117-3160, 3331, 3660-3670; Zheng 2017 PMC5241818 Methods.",
+      "findings": "No v1 TSO, cDNA Primer Mix, R1 Adaptor Mix, SI-PCR Primer or Sample Index well oligo is printed in the guide or paper. Guide line 973 says R1 (read 1 primer sequence) is added by adaptor ligation and PCR, and line 3664 that Read 1 and Read 2 are standard Illumina primer sites; the ligated adaptor strand is therefore drawn with an inferred TruSeq Read 1 3' tract ending in the ligating dT. Visible labels now name the undisclosing document instead of 'unassigned'; the two PCRs carry PCR_PRIMER_EXCEPTIONS.",
+      "documents": 2,
+      "deferred": [
+        "10x Cell Ranger SI-3A sample-index table (would print the four i5 members per v1 well) not fetched in this capped pass."
+      ]
     }
   ]
 }

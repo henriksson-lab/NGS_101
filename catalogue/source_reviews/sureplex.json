@@ -58,16 +58,24 @@
         "date": "2026-10-16",
         "locations": "Independently read official Illumina Adapter Sequences 1000000002694 v22 original PDF text Nextera transposase arms lines 255–280, N7xx i7 table lines 13318–13344 and S5xx i5 table lines 13512–13590; ran source-file oligo scraper before reading",
         "finding": "Official table prints Nextera Read 1/Read 2 transposase arm sequences and the named N701–N712 and S503/S504 index families. It distinguishes bases in adapter from bases entered in a sample sheet. The selected well-specific pair remains a sample-layout choice."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sureplex-end-curation",
+          "date": "2026-12-19",
+          "locations": "Illumina Adapter Sequences #1000000002694 v22 p. 3 and Nextera N7xx/S5xx tables.",
+          "finding": "Directly verified S5/ME and S7/ME, fixed P5/P7 primer bodies, N701 physical TCGCCTTA versus MiSeq sample sheet TAAGGCGA, and S504 physical AGAGTAGA."
+        }
+      ]
     },
     {
       "id": "miseq_reagent_guide",
       "role": "linked_material",
       "discovered_from": "veriseq_guide",
       "locator": "MiSeq Reagent Kit v3-PGS Reagent Prep Guide, Illumina document 15055896, linked in VeriSeq guide resource table",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Linked sequencing guide not yet fetched/read; could refine run layout and sequencing-primer requirements.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina MiSeq Reagent Kit v3 standard sequencing reagents. Earlier: Official VeriSeq 15052877 Additional Resources identifies document 15055896 by number and title. Current kit documentation does not supply a link to this exact insert. Direct original URL or verified access failure not identified.",
       "pass_1": null,
       "pass_2": null
     },
@@ -75,11 +83,16 @@
       "id": "index_pooling_guide",
       "role": "linked_material",
       "discovered_from": "veriseq_guide",
-      "locator": "VeriSeq PGS Index Adapters Pooling Guide, official Illumina support page https://support.illumina.com/sequencing/sequencing_kits/veriseq-pgs-library-prep-kit.html",
-      "availability": "unavailable",
+      "locator": "https://support-docs.illumina.com/SHARE/IndexAdaptersPooling/Content/ColorBalance.htm",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Official support page links kit index pooling material; exact run/sample member choices remain uninspected.",
-      "pass_1": null,
+      "reason": "The regional official VeriSeq support link redirects to shared vendor Guide 1000000041074. The v17 Color Balance section is available; example pool does not specify a real run.",
+      "pass_1": {
+        "reviewer": "sureplex-end-curation",
+        "date": "2026-12-19",
+        "locations": "Guide 1000000041074 v17, Color Balance, Example Index Adapter Combinations.",
+        "finding": "Lists the S504/N701 combination and both eight-base indexes as a compatible example. The example does not identify a native lot or study well."
+      },
       "pass_2": null
     },
     {
@@ -150,7 +163,7 @@
       "evidence": "VeriSeq v05 and Illumina v22 print families but no run-specific selections; linked kit guides and independent pass outstanding."
     }
   ],
-  "conclusion": "Official SurePlex/VeriSeq guides, current adapter table, BlueFuse card and guidance note now have two located readings. The model separates preamplification/amplification and renders a warned no-cell-control artifact. Exact commercial preamp oligos, selected index member and historical kit junction remain blocked; MiSeq reagent/pooling links await review.",
+  "conclusion": "The guide-named families have compatible verified oligo references and the illustrated normalized ssDNA carries known inferred P5/P7 boundaries. The exact MiSeq kit insert, normalized strand preference and run-specific details remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -227,6 +240,42 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sureplex-end-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "VeriSeq source-local dual-index single-stranded library. No study-specific run assumed.",
+      "locations": "VeriSeq 15052877 v05 Amplify Libraries, Normalize Libraries and Pool Libraries; Illumina v22 adapter tables; v17 pooling guide Color Balance.",
+      "findings": "The named S504 and N701 primer families, Nextera PCR mix and loaded ATM support an inferred standard-compatible S5/S7 transfer, copy completion and P5/P7 duplex. Alkaline release yields ssDNA. Both possible isolated orientations retain the same termini into pool loading without selecting the bound strand.",
+      "deferred": [
+        "Exact MiSeq document 15055896, historical stock oligo lot and loaded primer orders, strand preference and run-specific index cycles. No public reads sampled."
+      ],
+      "oligo_scraper": "Reran scraper over the refreshed source bundle and verified original oligo tables.",
+      "verification": "10 native checks, source schema, primer assignment, pairing and readout ends verified."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b07_h3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Unresolved-primer prose queue: VeriSeq ATM loaded adapter oligos.",
+      "locations": "VeriSeq PGS Library Prep 15052877 v05, Tagment Input and PCR Amplification (lines 784-1033); Illumina Adapter Sequences 1000000002694 v22, Nextera Transposase Adapters and PCR Primers (lines 272-282).",
+      "findings": "The VeriSeq guide names ATM without oligo sequences. The loaded adapters are drawn as the standard Nextera transposase adapters (S5-ME, S7-ME with ME complement) from the Illumina adapter document, inferred and with the kit named; the guide's Nextera-family index primers require these handles. Tagmentation and initial-extension temperatures moved to CONDITION inputs.",
+      "deferred": [
+        "Illumina does not publish ATM composition; no public reads sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "miseq_reagent_guide=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

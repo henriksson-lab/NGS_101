@@ -3,6 +3,35 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "pacbio_000_710_821_07_overhang_comparator",
+      "role": "vendor",
+      "locator": "https://manualzilla.com/doc/5725986/guide---pacific-biosciences-template-preparation-and-sequ...",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio Template Preparation and Sequencing Guide P/N 000-710-821-07 (06122013).",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Mirror-indexed original cover and printed pp. 3–4, Figures 5 and 7, and direct download link.",
+        "finding": "The original text directly links the ~250 bp protocol and single-T overhang. Its Figure 5 prints a complete 44-base 5′-phosphorylated order, independently corroborated by the published Pham C2 control. Exact original figure typography remains unverified because https://manualzilla.com/download/5725986 returned HTTP 403. The comparator does not assign a kit lot or occupied sequencing primer to Yale's WT01_Taq."
+      }
+    },
+    {
+      "id": "pham_2016_t_overhang_c2_control",
+      "role": "other",
+      "locator": "https://link.springer.com/content/pdf/10.1007/s00438-016-1167-2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "pham-2016-s00438-016-1167-2-vor.pdf",
+      "source_version": "Springer VOR, Mol Genet Genomics 291:1491–1504, published online January 29, 2016, 14 pages, 1654834 bytes, MD5 ee6d7768d7a34aca7e013006dc5eaa9d.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Title page and p. 1495, only the separately reported analytical C2 control adapter order.",
+        "finding": "Prints the identical 44-base phosphorylated T-overhang adapter for its short control amplicon, names PacBio DNA Template Prep Kit 2.0 and gives C2 sequencing chemistry. Eight terminal base pairs and a free 3′ dT follow from the complete order. The C2 3′ contact complements a unique loop segment. This exact comparator establishes no native Yale primer occupancy."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "Bennett et al FEBS Lett 2016 doi:10.1002/1873-3468.12444 PMC5561429",
@@ -80,22 +109,101 @@
     {
       "id": "pmc_supp",
       "role": "supplement",
-      "locator": "PMC NIHMS869265 Supplemental Materials route",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20250205203712id_/https://pmc.ncbi.nlm.nih.gov/articles/instance/5561429/bin/NIHMS869265-supplement-Supplemental_Materials.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC instance supplemental PDF remains download-gated; not compared to author bioRxiv supplement.",
+      "reason": "Exact PMC attachment recovered as 644,718-byte PDF from archived original NIHMS869265 URL, MD5 62fe8b3162fd78d625a357169cb9e479.",
       "pass_2": null,
-      "discovered_from": "article"
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "yeast TeloPCR readout follow-up",
+        "date": "2026-12-19",
+        "locations": "Final Supplemental Document 1, rendered p. 3 and extracted lines 306–326; publisher supporting-information inventory.",
+        "finding": "Both author-highlighted primer placements agree with the Methods. Primer 1 ends at the telomere repeat boundary and primer 2 ends 140 bases upstream. This is the cloned reference rather than a statement of perfect binding to every sampled end. The appendix comprises the reference and repeat analyses."
+      }
     },
     {
       "id": "pacbio_manual",
       "role": "linked_material",
-      "locator": "Historical PacBio ~250 bp SMRTbell preparation and sequencing guide",
-      "availability": "unavailable",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact 2016 manufacturer kit/manual and its hairpin adapter or sequencing primer bases not cached.",
+      "reason": "Identified historical checklist 001-214-501-06; direct official original validated, MD5 ac743d474b1aa0738ac13ea9a8ffdaaf. The paper names approximately 250 bp preparation without assigning this document revision.",
       "pass_2": null,
-      "discovered_from": "article"
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "yeast TeloPCR readout follow-up",
+        "date": "2026-12-19",
+        "locations": "Original checklist pp. 1, 4–10, source tables and RS Remote handoff.",
+        "finding": "The procedure targets roughly 100–300 bp PCR inserts, models A/T ligation and polymerase setup, and separates library QC, primer annealing and polymerase binding. The exact Yale stocks and cyclic read contact are not assigned."
+      }
+    },
+    {
+      "id": "pacbio_samplenet",
+      "role": "linked_material",
+      "discovered_from": "pacbio_manual",
+      "locator": "https://web.archive.org/web/20250104015521id_/https://www.pacb.com/wp-content/uploads/2015/09/Shared-Protocol-250-bp-Amplicon-Library-Preparation-and-Sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Verified manufacturer-hosted 2015 SampleNet shared protocol archived from original URL, MD5 03a44ea80872c262d32e276aeac4da0a. Its named stock is scoped to the SampleNet workflow.",
+      "pass_1": {
+        "reviewer": "yeast TeloPCR readout follow-up",
+        "date": "2026-12-19",
+        "locations": "Manufacturer SampleNet 250 bp shared protocol title/required materials p. 1 and final page Anneal and Bind.",
+        "finding": "Names 001-560-522 as the overhang adapter in its own approximately 250 bp A/T route and explicitly separates primer annealing and sequencing polymerase binding. No bases or evidence identify its stock as the actual Yale adapter."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pacbio_2014_blunt_primer_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The historical 250 bp checklist delegates RS Remote setup to this guide. Its calculator sections apply as a conditional setup reference. Its distinct blunt preparation and C2 contact provide no sequence assignment for the selected Yale overhang library.",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-telopcr",
+        "date": "2026-12-20",
+        "locations": "P/N 000-710-821-13, copyright 2010–2014, printed pp. 2 and 4 (PDF pp. 4 and 6), original Fig. 5 and 6 visually checked including underline and color.",
+        "finding": "Fig. 5 assigns a 45-base 5-prime-phosphorylated blunt hairpin and Fig. 6 a 35-base C2 primer. The author underlines the 15-base terminal contact AACGGAGGAGGAGGA and colors its nine-base ACGGAGGAG interval for 2-prime-methoxy modification. Computation matches the 15-base reverse complement to the printed blunt hairpin. The guide scopes its method to blunt prep for amplicons greater than 250 bp and supplies no independent Yale or overhang-stock assignment."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "Printed pp. 28–32, Library Quality Assessment and Binding Calculator, and pp. 34–35, DNA Internal Control Complex.",
+          "finding": "The microscope loading method and kit are selected in the calculator and library concentration and sizing guide annealing and binding. A separate prebound control can be selected before instrument loading. The original does not assign that option or calculator settings to this Yale run."
+        }
+      ]
+    },
+    {
+      "id": "pacbio_2018_amplicon_checklist_100801600",
+      "role": "vendor",
+      "locator": "https://dnatech.genomecenter.ucdavis.edu/wp-content/uploads/2018/07/PacBio-Amplicon-Template-Preparation-and-Sequencing-02-2018.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "PacBio Procedure & Checklist for Amplicon Template Preparation and Sequencing, PN 100-801-600 Version 03 February 2018, original UC Davis copy.",
+      "reason": "Separate later checklist with an explicit reference to the short-amplicon protocol; it is not evidence of the original Yale library's stocks.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "PDF page 1 title/footer and p. 6 Alternative Protocol for Amplicons <250 bp, inspected through publicly indexed PDF.",
+        "finding": "The later original directs users to the short-amplicon procedure with A-tailing and an overhang adapter and asks readers to inquire regarding reagents. It prints no specific sequence or Yale stock. The original was readable via the PDF index despite a timed-out direct shell retrieval."
+      }
+    },
+    {
+      "id": "yeast_WT01_Taq_sra_exact",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=859616&retmode=xml",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-telopcr",
+        "date": "2026-12-20",
+        "locations": "Official SRX611331 experiment title, design description and library name, SRR1425916 run alias, SRAFiles and Statistics, compared with already-reviewed SRP043421 ENA filereport.",
+        "finding": "WT01_Taq sample is day-1 wild type with Taq/primer 1. Its Yale PacBio RS run alias is WT01_Taq.fastq, with 58,688 variable-length single stored records, mean 184.80 bases and SD 56.32. Only normalized and Lite run representations appear; no original movie file, kit attributes, occupied read contact or sample-specific end sequence. No raw read analysis."
+      }
     }
   ],
   "linked_information": {
@@ -117,11 +225,23 @@
     {
       "claim": "Historical PacBio hairpin adapter and sequencing-primer site",
       "disposition": "blocked",
-      "evidence": "Paper names manufacturer ~250 bp workflow without oligo bases; historical manual not checked."
+      "evidence": "The recovered original supplier comparators support distinct preparation and sequencing handoffs. The study leaves its specific Yale kit, native hairpin order and primer contact unassigned. No absence is accepted."
     }
   ],
-  "conclusion": "Final article, author preprint and preprint supplement independently read; PacBio adapter chemistry blocked by historical manual and PMC supplement. Preprint/final amount discrepancy documented on page.",
+  "conclusion": "The exact final supplement resolves both cloned subtelomeric primer sites. The selected endogenous yeast Taq/primer 1 workflow shows both PCR contacts. Historical approximately 250 bp vendor guides support a candidate A/T preparation whose two local seam pairs now remain through the modeled sequencing handoff. The exact 2014 blunt comparator prints a full hairpin and the C2 local pairing, but does not assign that chemistry to the historical Yale ~250 bp stock. The exact day-1 PacBio RS archive documents only stored sequence layout, without evidence for both complete native caps or the occupied sequencing site. Those remain open.",
   "bounded_checks": [
+    {
+      "round": "b100-telopcr-checklist-eluate-scope",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous day-1 S. pombe Taq/primer 1 and the historical ~250 bp PacBio guide-based candidate.",
+      "locations": "Bennett et al. published library-preparation Methods; archived SampleNet short-amplicon protocol p. 1; official 001-214-501-06 short-amplicon checklist sections Purify End-Repaired DNA, Purify A-Tailed DNA and Purify SMRTbell Templates.",
+      "findings": "All three documented reference cleanups retain initial supernatant separately and carry the washed bead fraction forward in Elution Buffer. End repair and A-tailing use 20 µL; the finished circles use 10 µL. The graph now explicitly tracks the elution conditions and clarifies nucleotide supply. Searches identify no linked Yale stock order or occupied contact. The SampleNet provider URL still gives HTTP 404 on direct retrieval and the complete comparator remains available in the existing archive.",
+      "deferred": [
+        "Exact Yale stock, actual adapter termini and occupied sequencing primer. No new required access-blocked original URL and no sequence payloads accessed."
+      ]
+    },
     {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
@@ -161,7 +281,80 @@
       "deferred": [
         "Purification-device distinction and historical PacBio preparation remain explicitly conditional."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-telopcr",
+      "reviewer": "yeast TeloPCR readout follow-up",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Exact final FEBS supplement p. 3; PacBio historical 001-214-501-06 checklist pp. 1 and 4–10; original 2015 SampleNet shared 250 bp guide p. 1 and final page. Existing reviewed FEBS methods and ENA metadata used for applicability.",
+      "findings": "Verified the cloned primer sites and the 140-base offset. The selected WT Taq/primer 1 graph now carries its named primer and the anchor primer on the opposite reference strands. The final reference library is split for QC, primer annealing, polymerase binding and PacBio RS acquisition. The sole boundary gate remains the exact historical Yale cap bases. Official ENA SRP043421 metadata identify SRR1425916/SRX611331 WT01_Taq as PacBio RS, with a subreads FASTQ and no submitted original file. End-preserving data and the exact preparation identity were unverified, so no sequence records were sampled.",
+      "scope": "Endogenous S. pombe, WT Taq/primer 1 example, original historical RS preparation only.",
+      "verification": "Native 106/106. Source review, three source oligo checks, six PCR assignments, pairing and Markdown checks pass. The sole boundary finding is the unresolved native hairpin junction, and no exact sequencing primer contact is computed.",
+      "deferred": [
+        "Exact study-specific Yale adapter stock and complete sequence, including both cap seams and occupied primer contact."
+      ]
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-telopcr-historical-compare",
+      "reviewer": "round-sequencing-library-ends-telopcr",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected day-1 wild-type endogenous S. pombe Taq/primer 1 branch. Exact archive metadata and historical manufacturer blunt versus A/T distinction. Prior defining/published supplement and original 250 bp SampleNet checklist reviews retained.",
+      "locations": "PacBio 000-710-821-13 printed pp. 2 and 4, original Fig. 5–6; historical 250 bp 001-214-501-06 ligation and handoff guide pp. 6–10 and prior SampleNet P/N 001-560-522 comparator; official NCBI SRX611331 package, SRR1425916 Statistics and SRAFiles.",
+      "oligo_scraper": "Ran on full scoped source bundle. Verified printed Fig. 5 hairpin and Fig. 6 C2 oligo, including visual underline and modification positions, against the historical original PDF. No sequence transfer from comparator to native stock.",
+      "findings": "The original blunt guide verifies the 45-base adapter and a matching 15-base C2 contact in its own published pair. It does not assign the T-tailed adapter in the ~250 bp native branch. The open graph now carries its two conditional A/T seam pairs into closed ligation, cleanup, annealing, binding and acquisition. Exact archive metadata records the actual stored day-1 Taq layout and the lack of an original movie record capable of testing both junctions.",
+      "deferred": [
+        "Native kit, exact overhang-adapter sequence, both full seams and occupied sequencing-primer site. No identified relevant original returned an access failure. The archive is a FASTQ-labelled stored-sequence submission without original polymerase movie data."
+      ],
+      "verification": "Native 109 checks, source guard and schema, 15 visible sequence outputs without split graph lineage, pairing lint and existing closed hairpin gate."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-telopcr-yale-linkage",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original selected day-1 wild-type endogenous S. pombe Taq/primer 1 library only.",
+      "locations": "Bennett et al., Initial pipeline, Results and Table 1, cached JATS lines 56, 70–74 and 392–415. PacBio 001-214-501-06 PDF metadata and printed pp. 1, 8–10; original p. 8 table rendered and reviewed. Official NCBI SRX611331 Experiment, SRA171748 Submission, and SRR1425916 SRAFile and Statistics metadata.",
+      "oligo_scraper": "Reran on the complete TeloPCR-seq bundle and checked the defining Methods primer names and historical source scope. No stock or sequencing-primer order was assigned from the comparator.",
+      "findings": "Yale University and the Megan King lab are named on SRA171748. The normalized SRR1425916 file is dated 2014-06-19; this is a file date, so it only bounds the acquisition from above. PacBio 001-214-501-06 PDF metadata record a 2014-02-18 modification date. Its printed p. 8 adds overhang adapter to the amplicon before ligase and uses ExoIII and ExoVII to remove failed ligation products before purification. The diagram scopes these as inferred checklist operations. Readout distinguishes 58,688 deposited SRR1425916 records from Table 1's 31,799 analyzed telomeres for this library and explains from which base length is measured.",
+      "deferred": [
+        "Exact Yale work order, checklist revision, overhang stock and its oligo order, both physical cap seams and exact occupied sequencing-primer contact. Exact-P/N and affiliation searches located the existing PacBio checklist and SampleNet comparators, with no identifiable earlier edition or Yale sample-to-stock record. No newly identified procedural URL failed access. No public sequence records were sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-telopcr-conditional-library-qc",
+      "reviewer": "char-seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original day-1 wild-type fission yeast S. pombe, Taq/primer 1 from Yale, and period-compatible vendor workflow.",
+      "locations": "Bennett et al. published FEBS Letters Methods and Table 1, JATS lines 48, 56, 392–415; PacBio 250 bp checklist 001-214-501-06 printed pp. 9–10; PacBio TemplatePreparation.pdf, Recommended Template Preparation Documentation page, https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf#page=40.",
+      "oligo_scraper": "Reran the source-bundle oligo tool. Defining article supplies the anchor and primer orders; the listed vendor period guide supplies no assigned Yale cap or sequencing primer.",
+      "findings": "Checklist p. 9 steps 14–15 give NanoDrop or Qubit quantification and a Bioanalyzer size analysis before primer annealing and polymerase binding. The conditional graph now records the assay separately from the retained SMRTbells. The contemporaneous PacBio training inventory lists the 250 bp Amplicon Library Preparation and Sequencing checklist among its recommended documents but gives no edition or Yale sample-to-stock linkage.",
+      "deferred": ["Yale work order and exact cap and primer contacts. No matching access-blocked original URL found. No public sequence records sampled."]
+    },
+    {
+      "round": "2026-12-20-telopcr-b94-calculator-and-short-stock",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected day-1 wild-type fission yeast Taq/primer 1; conditional reagent handoffs and legacy short-amplicon stock search only.",
+      "locations": "PacBio 001-214-501-06 printed pp. 8–10; delegated PacBio Template Preparation and Sequencing Guide 000-710-821-13 printed pp. 28–32 and 34–35; later original 100-801-600 v03 February 2018 cover and p. 6.",
+      "oligo_scraper": "Reran on the existing source bundle. No new oligo assignment from original vendor comparator text.",
+      "findings": "The conditional closed library is set up using measured concentration and insert size through the original RS Remote calculator. Primer annealing and polymerase binding consume the calculated conditions and the retained circles separately from QC material. The later checklist refers users to the separate short route without printing an ordered stock.",
+      "deferred": [
+        "Exact Yale work order, cap and primer orders, both native seams, occupied primer register and actual control/loading options. No new genuine gated original and no raw reads sampled."
+      ],
+      "verification": "Native graph and render, source/oligo/PCR audits and preserved closed-junction hold."
     }
   ],
+  "checkpoint_b107_yale_overhang_reference": {
+    "scope": "Native wild-type S. pombe Taq/primer 1 Yale library and a separately verified historical T-overhang comparator.",
+    "documents": 3,
+    "locations": "PacBio 250 bp Amplicon Checklist 001-214-501-06 p. 8; indexed PacBio 000-710-821-07 pp. 3–4; Pham et al. VOR p. 1495.",
+    "finding": "The prior exact 250 bp checklist assigns the overhang adapter role. An earlier PacBio guide names the same workflow and publishes a complete candidate. The original paper independently reports that precise 44-base structure in a separate DNA Template Prep Kit 2.0 plus C2 comparison. The calculated local C2 match is displayed as a reference. Native cap stock and both occupied Yale primer boundaries remain unassigned.",
+    "oligo_scraper": "Reran on the complete native bundle after adding the verified Pham original, then checked the exact publication text.",
+    "outstanding": "Verify the original 2013 figures via the mirror download that returned HTTP 403. The independent Pham record confirms the order and supports the comparator in the interim. Exact Yale cap/ligating seam and occupied primer register remain open. No reads were sampled."
+  },
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author preprint is now treated as superseded (not_relevant); the preprint-versus-article anchor amount is an ordinary revision, and the page no longer presents it as a discrepancy (round 20). The conclusion above is kept as the earlier state."
 }

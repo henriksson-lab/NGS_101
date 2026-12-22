@@ -1,6 +1,6 @@
 {
   "dir": "disco__10.1038+s41592-021-01391-1",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
@@ -97,6 +97,58 @@
         "locations": "cDNA generation and library preparation (lines 135-152); Material and reagent list items 2-7 (lines 320-360).",
         "finding": "Beads Chemgenes lot 051917 Macosko-2011-10; same TSO/SMART PCR/P5 SMART PCR; custom Nextera index oligos; cDNA PCR 18-23 cycles, library PCR 15 cycles, CleanPCR 0.6x; NextSeq 20/50. Differs from the later author protocol by version; no bead oligo sequence."
       }
+    },
+    {
+      "id": "disco_accepted",
+      "role": "defining",
+      "locator": "https://backoffice.biblio.ugent.be/download/8745153/8764033",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Supplementary Methods, Library preparation lines 125–131 and reagent list lines 387–389 and 408–415.",
+        "finding": "Names the capture bead and in-house Tn5, repeats the bench P5 SMART order, and delegates the custom Nextera oligos. Reports NextSeq 20/50 and 0.6× CleanPCR. The independent journal facsimile transcription still needs checking."
+      }
+    },
+    {
+      "id": "picelli_tn5",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gr.177881.114",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Methods, Transposome assembly in solution, authentic PDF text lines 478–484.",
+        "finding": "Prints the phosphorylated short strand and transferred Nextera B oligo that fits the bench protocol p7|ME designation."
+      }
+    },
+    {
+      "id": "buenrostro_ad2",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nmeth.2688",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Original Supplementary Table 1, Ad2 indexing-primer entries beginning Ad2.1 to Ad2.6.",
+        "finding": "The fixed primer body and six mosaic-end bases fit the transferred strand. The ordered primer index spans eight bases across the family. The study-selected member is open."
+      }
+    },
+    {
+      "id": "macosko_seqb",
+      "role": "predecessor",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Supplementary Table S6 and Note on bead primers.",
+        "finding": "The exact custom primer matches SeqB and the commercial ChemGenes bead note ties that variant to the named stock family. The inferred capture interval has the terminal AC, 12/8 identifiers and dT30. Exact lot membership remains open."
+      }
     }
   ],
   "linked_information": {
@@ -116,12 +168,17 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact capture-bead and sequencing-primer site for DisCo",
+      "claim": "Compatible capture-bead interval and sequencing-primer sites",
+      "disposition": "resolved",
+      "evidence": "Published oligo families, named bead stock, and exact custom SeqB order support the inferred bead interval and its Read 1 contact. The named Picelli and Buenrostro methods jointly support the opposite arm and compatible Read 2 and Index 1 sites."
+    },
+    {
+      "claim": "Exact study Ad2 member, actual index acquisition and lot-specific bead inventory",
       "disposition": "blocked",
-      "evidence": "Defining article Methods remain unavailable (subscription-gated; not in PMC/Europe PMC). The author protocol now read prints the SeqB read primer and P5 SMART PCR, so the Read 1 site is resolved from that protocol; the capture-bead oligo, Tn5 p7|ME adapter, i7 primer and Read 2/index primers are not printed in the three inspected originals. No absence accepted."
+      "evidence": "The reviewed orders supply variable family positions and compatible contacts. The exact study selections remain unassigned. No absence is asserted."
     }
   ],
-  "conclusion": "The journal Methods and bench protocol establish the first SMART copy. The bead-side priming footprint and the final library PCR geometry remain source-limited.",
+  "conclusion": "Both compatible library ends and both reported read boundaries are accounted for by the bead-end capture, tagmentation, gap-fill and PCR steps. The actual index member and Index 1 acquisition remain unassigned.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-03",
@@ -164,6 +221,32 @@
         "Lot-specific bead oligo sequence, journal P5 SMART ordered oligo, and Buenrostro/predecessor verification of right-hand library geometry."
       ],
       "verification": "Local suite, graph/page build, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing_ends_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published preparation and its delegated Nextera chemistry.",
+      "locations": "Author-accepted supplementary Methods and reagent list. Picelli original Methods Transposome assembly in solution. Buenrostro original Supplementary Table 1 Ad2 series.",
+      "findings": "The recovered accepted manuscript matches the bench P5 SMART order. The named Tn5 and Ad2 sources identify the transferred arm and indexed primer family.",
+      "deferred": [
+        "Match the named capture bead and exact custom reading primer to the original Drop-seq oligo table."
+      ],
+      "oligo_scraper": "Ran the source-bundle oligo scraper and checked the defining PDF and original linked orders."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-followup",
+      "reviewer": "sequencing_ends_curator",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "The compatible SeqB bead-end route and fixed NextSeq library boundaries.",
+      "locations": "Macosko Cell original Table S6 and the bead note. Bues EPFL bench protocol p. 2 and Tagmentation and enrichment PCR, Sequencing Strategy.",
+      "findings": "The stated bead product and exact SeqB primer support the bead-end AC and 12/8 identifier split. The retained fragment receives the transferred arm at the opposite 5′ end, fills the nine-base gap, and acquires both terminal arms by reciprocal PCR.",
+      "deferred": [
+        "Check the VOR facsimile P5 SMART lettering against the accepted manuscript if an original typeset copy is available."
+      ],
+      "verification": "The readout gate passes. The three compatible primer sites are visible and pairing lint reports no errors. Both PCRs have assigned primer orders."
     }
   ]
 }

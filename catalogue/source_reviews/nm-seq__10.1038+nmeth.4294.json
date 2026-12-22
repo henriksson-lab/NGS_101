@@ -204,6 +204,20 @@
       "deferred": [
         "The 2017 kit revision, ordered oligos and occupied PCR sites remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Replace the historical 3′/5′ adapter, RT primer and PCR placeholders in both the enriched and untreated-input branches.",
+      "locations": "Supplementary Protocol 1 step 19 (MOESM3 lines 137–140); manuscript PMC5712428 lines 121 and 133; NEB E7300 manual v5.0 oligo table (source_pdf_6eacc5a50f5893acd9df.pdf.txt lines 1170–1300).",
+      "oligo_scraper": "Ran on the bundle including the NEB manual; SR oligos only in the manual, rApp 3′ body in the manuscript gel assay.",
+      "findings": "NEBNext 3′ SR adaptor, SR RT primer, 5′ SR RNA adaptor, SR primer and index primer family drawn inferred (standard vendor chemistry); both published trimming targets equal the modelled library ends; ligation geometries known single-strand; PCR geometry exact.",
+      "deferred": [
+        "Index primer member and run cycles (not reported)"
+      ],
+      "verification": "protocol test 28/28 (adds NEB transcription and trim-target checks), build, protocol audit 0 findings, pairing lint 0, PCR audit assigned, ends gate pass, flow screen no findings."
     }
   ],
   "pass_1": null,

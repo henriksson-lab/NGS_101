@@ -93,6 +93,25 @@
         "finding": "Read 2 of ENCSR289XJB WTexo technical replicate 1_1 points to ENCFF399GKD. The record specifies 76 bases and Illumina MiSeq."
       },
       "discovered_from": "original_1"
+    },
+    {
+      "id": "original_s3_s5",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circulome-seq__10.1534+g3.117.300141/g3.117.300141_supp_3295FigureS3.pptx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5633380.1/3295FigureS3.pptx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Slide XML captions of Figures S3 (ATP-omission ExoV control), S4 (glp-1 and spermatocyte eccDNA coverage) and S5 (analysis pipeline). No handling between ExoV heat inactivation and tagmentation and no library oligos are described."
+    },
+    {
+      "id": "files_s1_s2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circulome-seq__10.1534+g3.117.300141/g3.117.300141_supp_3295FileS1.zip",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5633380.1/3295FileS1.zip",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Archive listings of Files S1 and S2: positional, feature-by-feature and DFAM repeat coverage summaries (.tdv). Analysis outputs only; no preparation chemistry.",
+      "reason": "Files S1 and S2 contain sequencing coverage summaries only; they do not describe library preparation."
     }
   ],
   "linked_information": {
@@ -106,7 +125,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Private source-qualified incomplete molecular/operational graph andnotes; no full review, public promotion or accepted absence.",
+  "conclusion": "Exo/attenuated branch publishable as a scoped schematic: reported operations modelled, Nextera XT arms inferred from standard vendor chemistry, ExoV-to-tagmentation handling and index members stated as open. No accepted absence claim.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -215,6 +234,20 @@
       ],
       "oligo_scraper": "Scanned the authoritative source bundle. All 26 hits are from the earlier Caruccio chapter, including the mosaic-end strand on lines 104–105. The earlier workflow remains a scoped comparator. The capped scan does not establish missing Circulome-seq oligos.",
       "verification": "16 native checks, private build, structured readout ahead of three visible reactions, visible sequence and zero pairing. The native audit reports two source holds."
+    },
+    {
+      "round": "2026-12-20-disabled-holds",
+      "reviewer": "disabled-hold-review",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge the xt_stock and exov_transfer holds on the exo/attenuated branch.",
+      "locations": "Published PMC5633380 Methods 'ExoV treatment' and 'Library preparation and low-input Nextera protocol' (JATS lines 100–106), Figure 1 legend (line 98), Results lines 128–130; slide captions of Figures S1–S5; archive listings of Files S1–S2; Caruccio 2011 chapter (cited background).",
+      "findings": "No recovery or cleanup is reported between the final 70 °C ExoV heat inactivation and Nextera XT tagmentation; the graph keeps entry_boundary as an unchanged handoff with that handling open (no absence claim). Nextera XT is standard vendor chemistry (user rule 2026-12-20): A/B adapters, S5/S7, P5/P7 and the XT index-primer family are drawn from lib/nextera as inferred, with index members unassigned. Both holds covered as modelled (entry_boundary, library_pcr). Page reordered so the readout follows the workflow; PCR primers given the XT family sequence.",
+      "deferred": [
+        "Exact XT index members, handling after tagmentation and original acquisition cycles remain open (not needed for the drawn route)."
+      ],
+      "oligo_scraper": "Re-run 2026-12-20: all hits from the Caruccio 2011 chapter (mosaic end and early Nextera adapters); no Circulome-seq-specific oligos.",
+      "verification": "16 native checks, protocol audit 0 findings, PCR primer audit assigned, ends gate pass, pairing lint 0, flow screen 0 rows, require_publishable passes."
     }
   ]
 }

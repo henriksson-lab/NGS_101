@@ -137,6 +137,20 @@
       ],
       "verification": "10 native checks, private build, structured readout ahead of 4 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. Exact original evidence was used."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of the 'pending' historical-kit/geometry hold for the native K-12 route.",
+      "locations": "Published PMC8565308 Methods 'RIMS-seq library preparation' (lines 116-120), Figure 2 Results, published SI text 1/Fig. S1; NEB E7335 v3.1 component orders pp. 5, 7-9 (already read); NEB E7645 v6.1 Figure 1 and PCR Enrichment.",
+      "findings": "The paper names only standard NEBNext chemistry: Ultra II E7645, the regular unmethylated loop adapter (E7337A) and NEBNext Multiplex Oligos. Under the 2026-12-20 standard-chemistry rule the hairpin adapter, USER opening, universal/index primers and TruSeq read sites are now drawn inferred; ligation, USER opening, alkaline deamination outcomes and the indexed PCR carry exact geometry. 'pending' covered as modelled at library_pcr. E7337A discrepancy retained.",
+      "deferred": [
+        "Index member and native cycle mask remain read limitations; no raw reads sampled."
+      ],
+      "verification": "protocol.py test 12/12, audit 0 findings, ends gate passes, PCR primer audit assigned, pairing 0, flow screen 0.",
+      "oligo_scraper": "Prior mandatory scan retained; no new oligo-bearing source.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "linked_information": {

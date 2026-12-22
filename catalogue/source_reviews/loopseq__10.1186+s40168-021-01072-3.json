@@ -101,6 +101,18 @@
       ],
       "oligo_scraper": "Full cached bundle run yielded eight candidates. The manual index intervals are eight bases and transcribed from the printed p. 10 table after checking PDF layout.",
       "verification": "17 native checks pass. Private audit identifies 11 publication findings, visible sequence and no pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "locations": "LoopSeq 16S/18S SSC manual v1.7 sections 1-4 and Illumina Index Table / Sequencing (extracted lines 1131-1280); published PMC8179091 Methods",
+      "finding": "Hold unassembled_source and the two generic construct-changing steps (neutralization, index_pcr) not discharged. The v1.7 manual gives only kit component names (Barcoding Adapters, Distribution/Activation/Neutralization Mix and Enzyme, Ligation Mix, Index Master Mix, Index Primers P1-P4 = D701-D704 i7 sequences) and states that the final library has P5/P7 and Read 1/Read 2 sequences. The barcoding adapter, UMI widths and distribution chemistry are proprietary Loop Genomics components, not standard vendor chemistry; they cannot be drawn under the 2026-12-20 rule.",
+      "open": "Missing information: Loop Genomics barcoding-adapter, distribution/activation/neutralization chemistry and ligation-adapter sequences (proprietary; not in the paper or manual v1.7). A disclosing source (e.g. a Loop Genomics patent or technical note) has not been identified.",
+      "scope": "2026-12-20-disabled-wave3",
+      "findings": "Hold unassembled_source and the two generic construct-changing steps (neutralization, index_pcr) not discharged. The v1.7 manual gives only kit component names (Barcoding Adapters, Distribution/Activation/Neutralization Mix and Enzyme, Ligation Mix, Index Master Mix, Index Primers P1-P4 = D701-D704 i7 sequences) and states that the final library has P5/P7 and Read 1/Read 2 sequences. The barcoding adapter, UMI widths and distribution chemistry are proprietary Loop Genomics components, not standard vendor chemistry; they cannot be drawn under the 2026-12-20 rule.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "linked_information": {

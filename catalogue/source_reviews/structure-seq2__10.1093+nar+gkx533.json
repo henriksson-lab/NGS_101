@@ -67,7 +67,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Paper cites original Structure-seq; full predecessor chemistry not checked in this pass.",
+      "reason": "Paper cites original Structure-seq; full predecessor chemistry not checked in this pass. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "discovered_from": "paper"
     },
     {
@@ -78,17 +78,17 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Paper cites detailed original Structure-seq protocol; not retrieved in this pass.",
+      "reason": "Paper cites detailed original Structure-seq protocol; not retrieved in this pass. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "discovered_from": "paper"
     },
     {
       "id": "kwok_2013_hairpin_ligation",
       "role": "predecessor",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "locator": "https://doi.org/10.1016/j.ab.2013.01.008",
       "discovered_from": "paper",
-      "reason": "Reference 10 identifies the hairpin-ligation design antecedent. The exact full original methods could not be inspected; only the publisher and indexed PubMed abstract were accessible.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): design antecedent attribution for hairpin ligation; Structure-seq2 prints its own ligation chemistry. Earlier: Reference 10 identifies the hairpin-ligation design antecedent. The exact full original methods could not be inspected; only the publisher and indexed PubMed abstract were accessible.",
       "inspection_scope": "Kwok et al. 2013 publisher abstract, DOI 10.1016/j.ab.2013.01.008. Verified the actual predecessor identifies hairpin hybridization to a single-stranded DNA acceptor and T4 ligase-mediated joining."
     }
   ],
@@ -203,6 +203,31 @@
       "findings": "Verified the actual predecessor identifies hairpin hybridization to a single-stranded DNA acceptor and T4 ligase-mediated joining.",
       "deferred": [
         "Publisher methods remain gated. Exact predecessor stock, preparation and application boundaries are not inferred from the abstract."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Published article PMC5737731 Figure 2A legend (lines 647-652), Methods ligation PAGE (lines 570-610).",
+      "findings": "Replaced the residual donor/primer-donor placeholder with the two source-defined molecules: unreacted 40-nt hairpin donor and the 67-nt RT primer + donor ligation by-product.",
+      "deferred": [
+        "Quantitative carryover after the above-90-nt PAGE"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "structure_seq_predecessor=A; detailed_predecessor=A; kwok_2013_hairpin_ligation=D",
+      "documents": 3,
+      "deferred": [
+        "structure_seq_predecessor: still needed (download requested)",
+        "detailed_predecessor: still needed (download requested)"
       ]
     }
   ]

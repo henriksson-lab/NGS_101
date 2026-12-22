@@ -1,6 +1,6 @@
 {
   "dir": "glori__10.1038+s41587-022-01487-9",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "glori_article",
@@ -20,7 +20,15 @@
         "date": "2026-12-06",
         "locations": "Original Nature Biotechnology PDF Methods, glyoxal protection, adenosine deamination and RNA deprotection",
         "finding": "Native RNA chemistry passes through protected guanosines, adenosine-to-inosine conversion, and guanosine deprotection before end repair. An inosine read is an analytical observation rather than physical G synthesis."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-glori",
+          "date": "2026-12-19",
+          "locations": "Liu 2023, Library preparation and sequencing PDF extract 2635–2658, data filtering 2685–2697.",
+          "finding": "The 2023 method prints the rApp linker, RT primer and UMI-bearing adapter; uses P5/indexed P7 PCR and is the selected recipe. The source gives 150-base paired reads and R2 UMI-first RNA-sense analysis."
+        }
+      ]
     },
     {
       "id": "glori_figures",
@@ -119,11 +127,34 @@
         "locations": "Published Nature Protocols 19, pp. 1272–1274, end of deprotection and Steps 36–38",
         "finding": "Exact follow-up specifies a cleanup boundary between the recovered deprotected RNA and PNK. Its optional chemical confirmation at Step 37 is an independent analytical measurement and not part of the selected 2023 preparation."
       },
-      "discovered_from": "glori_article"
+      "discovered_from": "glori_article",
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-glori",
+          "date": "2026-12-19",
+          "locations": "Shen 2024, Reagents and Steps 92–93, 121; printed PDF pp. 1276–1278 and sequencing section.",
+          "finding": "Reagents identify E7335S Set 1. Step 92 names the universal and indexed primers. This supports a compatible family for the same three adapter/RT sequences, with separate 2024 PCR and RNA hydrolysis steps left in their own version scope."
+        }
+      ]
+    },
+    {
+      "id": "vendor_e7335_v8",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335 manual v8.0_6/24, p. 5",
+      "discovered_from": "glori_2024_protocol",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-glori",
+        "date": "2026-12-19",
+        "locations": "Set 1 universal and indexed primer orders, all six-base index members and phosphorothioate annotation.",
+        "finding": "Verified contact suffixes and tails against the named family. The exact 2023 order and run index remain unassigned."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-15",
@@ -135,16 +166,11 @@
       "date": "2026-10-15",
       "locations": "Original MOESM1 figures, MOESM2 reporting summary and MOESM9 control oligo workbook",
       "finding": "Checked local supplementary inventory, including rescoped MOESM2; defining Methods and later detailed GLORI protocol remain unavailable."
-    }
+    },
+    "notes": "The original article and detailed protocol previously blocked in the historical passes are now available and inspected. The E7335 kit family accounts for both ends of a compatible amplicon. No absent-information claim is made."
   },
-  "missing_claims": [
-    {
-      "claim": "Complete final GLORI PCR oligos and exact read placement are unresolved",
-      "disposition": "blocked",
-      "evidence": "Current bundle lacks the defining article and later detailed protocol table. MOESM9 contains control spike-ins, not final library primers."
-    }
-  ],
-  "conclusion": "Blocked by unavailable defining article and later protocol; no absence accepted. 2026-10-17 deferred-followup-03: defining article and 2024 protocol now read once; PCR primer bases remain unprinted in both; no second independent pass.",
+  "missing_claims": [],
+  "conclusion": "The 2023 modified-eCLIP route has source-exact linker and UMI-adapter sequences, and Shen 2024 and the named E7335 Set 1 kit support an inferred amplicon with two sequencing boundaries. The exact 2023 primer stocks, index member and acquisition remain open.",
   "bounded_checks": [
     {
       "round": "post-6840",
@@ -244,6 +270,33 @@
       ],
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (6 explicit original-source checks), page builds, source guard3 checked0 failed, pairing0; chemistry0 established/0 conditional/18 unresolved/0 contradictory. Source-review schema and note build checked."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-glori",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Liu 2023 published Library preparation and sequencing and data filtering; Shen 2024 Reagents and Steps 92–93, 121; E7335 v8.0_6/24 p. 5.",
+      "scope": "Selected 2023 modified-eCLIP production with a scoped E7335-compatible inference. Other kit branches excluded.",
+      "findings": "The indexed primer contacts the printed cDNA adapter, then the universal primer contacts the first daughter. The inferred duplex carries P5/P7 and the two identifiers through size selection. Computed Read 2 cycles 1–10 are UMI, followed by RNA-sense cDNA.",
+      "deferred": [
+        "Exact 2023 PCR stocks/index, physical run primers and index acquisition. Archives do not expose outer boundaries or sample kit assignments needed to refine the historical identity."
+      ],
+      "oligo_scraper": "Mandatory bundle scraper ran. RNA linker, RT primer and UMI adapter verified in the defining source; PCR primer families verified directly in the manufacturer table.",
+      "verification": "10 native checks, 2/2 visible sequencing contacts, both library ends, pairing, PCR-primer audit, notes and source review checks."
+    },
+    {
+      "documents": 3,
+      "scope": "Visible text 'The 2023 primer remains unassigned' and related library-PCR primer prose",
+      "locations": "Liu 2023 Methods (s41587-022-01487-9.pdf.txt lines 2640-2660); Shen 2024 Nature Protocols Step 92 and Reagents; NEB E7335 manual v8.0_6/24 p. 5",
+      "findings": "Liu 2023 names only 'P5 and Illumina-indexed P7 primers' with no sequences or per-sample index. The model already draws the E7335S universal and indexed primers named by the authors' 2024 protocol, marked inferred; under the 2026-12-20 standard-vendor rule this is the supported stand-in. Visible captions, caveat and readout limit now state what Liu 2023 does not print instead of 'unassigned/open'.",
+      "deferred": [
+        "Index used per sample and index-read cycles (not printed in Liu 2023)"
+      ],
+      "verification": "selftest 10/10, page build, lint_pairing, audit_pcr_primers assigned, ends gate pass, source-oligo guard, flow screen clean",
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose pass",
+      "date": "2026-12-20"
     }
   ],
   "checkpoint_5320_scope": "Verify original native chemical states and independently scope the later protocol purification and optional assay boundary.",

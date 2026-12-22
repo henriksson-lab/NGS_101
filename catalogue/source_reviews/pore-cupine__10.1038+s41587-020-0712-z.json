@@ -99,6 +99,37 @@
         "finding": "The first exact publisher correction changes an author affiliation and funding acknowledgment only. It supplies no additional scope for the native hESC loading or motor configuration."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_vor_pdf",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pore-cupine__10.1038+s41587-020-0712-z/s41587-020-0712-z.pdf.txt",
+      "original": "https://www.nature.com/articles/s41587-020-0712-z.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Full VOR PDF: Results paragraph on in vitro probing (txt 90-100); Methods \"RNA-modifying reagents\", \"In vitro transcription, folding and in vitro structure probing\", \"Direct RNA sequencing library preparation\" (txt 2557-2620); scrape_primers over the bundle.",
+        "finding": "HiScribe T7 IVT, folding, NAI-N3 100 mM, Zymo column purification. Direct RNA libraries from 500 ng RNA for single templates with SQK-RNA001 per manufacturer except omission of a single RT step (no protective cDNA), loaded on R9.4.1 or R9.5 flow cells on a MinION. For in vitro and 16S templates the kit RTA was replaced with a DNA adapter complementary to the RNA 3-prime end; Methods cite Supplementary Table 1 for these sequences, but published Supplementary Table 1 (MOESM3) is read statistics and the oligos are in Supplementary Table 3 (MOESM5): published citation discrepancy, shown on the page. MinKNOW parameter changes delegated to the GitHub repository."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_reporting_summary_moesm2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pore-cupine__10.1038+s41587-020-0712-z/s41587-020-0712-z_41587_2020_712_MOESM2_ESM.pdf.txt",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM2_ESM.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "OCR text: Software and code (line 66), Data analysis (152), cell line (350).",
+        "finding": "Current attached Reporting Summary (last updated 16 June 2020) belongs to this study: Albacore 2.3.3 or Guppy 3.1.5 basecalling, H9 cells. No library-preparation content. OCR text; verify against rendered pages before quoting values."
+      },
+      "pass_2": null,
+      "reason": "Reporting Summary for this study; software and sample metadata only, no library-preparation content."
     }
   ],
   "bounded_checks": [
@@ -188,6 +219,17 @@
       ],
       "verification": "16 native checks, direct private build, structured readout ahead of three open reactions, visible sequence, four graph findings and zero pairing findings.",
       "oligo_scraper": "Ran on the cached source bundle and verified the Tetrahymena oligos in the published table. The results workbook was not used for a missing-information claim."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "Oligo A 3′ overhang relabelled as the sequencing-adapter ligation contact and Oligo B 5′ tail as the probable tether site (class d); the motor note states that the motor adapter ligates at the overhang. Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "linked_information": {
@@ -207,7 +249,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round38",
     "date": "2026-10-30",
-    "scope": "Same three selected originals: main published ExtendedData4 caption1457\u20131458, actual correction bodies00755w707/00889-5713; selected graph and source fixtures only.",
+    "scope": "Same three selected originals: main published ExtendedData4 caption1457–1458, actual correction bodies00755w707/00889-5713; selected graph and source fixtures only.",
     "findings": "Actual caption explicitly ties IVT full-length Tetrahymena RNA/100mMNAIN3 5min and25min to Bioanalyzer and native sequencing/mapped-read outcomes. Selected5min front-end source-positive, not native-cell or whole-library preparation. Corrections concern affiliation/acknowledgment and wrongReportingSummary; no blanket recipe equivalence. Retained RNA is physical sequenced material, not substituted cDNA; datafilters computational. Strengthened condition fixture to complete exact caption clause. Whole native finishing remains opaque.",
     "absence_pass_2": false
   },
@@ -219,7 +261,7 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/pore-cupine__10.1038+s41587-020-0712-z/s41587-020-0712-z.html.txt",
         "version": "Published Nature main subscription preview with public extended-data captions",
-        "sections": "Title6/532; abstract679\u2013680; accessheading701; ExtendedData4caption1457\u20131458",
+        "sections": "Title6/532; abstract679–680; accessheading701; ExtendedData4caption1457–1458",
         "scope": "Native-RNA assay overview; Tetrahymena NAI-N3 100mM5min/25min actual comparator examples, Bioanalyzer and directRNA readmapping; computational length/coverage filters."
       },
       {

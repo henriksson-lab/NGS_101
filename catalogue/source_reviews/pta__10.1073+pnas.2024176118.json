@@ -90,10 +90,10 @@
       "role": "linked_material",
       "locator": "IDT unique dual index adapters cited in JATS line 177",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Exact IDT UDI product/version is unnamed and corresponding oligo specification is not local.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): IDT xGen UDI (TruSeq-style) adapters Earlier: Exact IDT UDI product/version is unnamed and corresponding oligo specification is not local.",
       "discovered_from": "paper"
     },
     {
@@ -171,6 +171,16 @@
       "scope": "Bounded source-owned graph migration, not a full protocol review or either independent absence pass; existing source-absence status unchanged.",
       "oligo_scraper": "Mandatory local bundle scraper:0 sequences in0 files; no absence conclusion derived.",
       "verification": "Local4-check suite/page build pass; scoped chemistry0contradictions7unresolved (native-preparation warning); sourceguard0checked0failed4unrepresented native inputs; pairing0problems; source-review schema valid."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "idt_udi=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5000_scope": "Both source-identified sample-index roles now persist through the compatible ligated and copied classes, while widths, physical orientation/occupancy and full PCR geometry stay open."

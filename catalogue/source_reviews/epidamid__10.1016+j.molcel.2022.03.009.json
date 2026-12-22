@@ -159,9 +159,9 @@
       "id": "rooijers_2019",
       "role": "linked_material",
       "locator": "Rooijers et al. 2019 scDam&T-seq predecessor cited in preprint methods lines 4095-4099",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Cited predecessor not independently read in this pass.",
+      "reason": "Available unread (2026-12-20 triage): Rooijers et al. 2019 is on disk under scdam-t-seq__10.1038+s41587-019-0150-y, and the scDam&T-seq Nat Protoc (PMC7779467) is in this bundle. Path: /husky/henriksson/NGS101_papers/sources/scdam-t-seq__10.1038+s41587-019-0150-y/. Earlier: Cited predecessor not independently read in this pass.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "rang_preprint"
@@ -208,6 +208,18 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2 checks pass (Vogel QC adapter; cited DamID2 adapter transcription) plus page render; page builds; pairing 0 problems; chemistry 0 established/6 conditional/12 unresolved/0 contradictory; source guard 3 exact checked (RandomhexRT, RNA PCR 1, RNA PCR index), 0 failed, 2 inputs without exact states (CEL-Seq2 primer, DamID2 adapter with N placeholders/cited outside bundle); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "rooijers_2019=C",
+      "documents": 1,
+      "deferred": [
+        "rooijers_2019: available, unread (/husky/henriksson/NGS101_papers/sources/scdam-t-seq__10.1038+s41587-019-0150-y/)"
+      ]
     }
   ],
   "checkpoint_6060_acquisition_check": {

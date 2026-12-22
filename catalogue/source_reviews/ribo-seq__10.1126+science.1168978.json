@@ -114,9 +114,9 @@
       "role": "vendor",
       "locator": "Illumina Genome Analyzer 2 sequencing/cluster generation manufacturer instructions cited in 2009 Supporting Online Material, Sequencing pp. 4–5",
       "availability": "unread",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "original_si",
-      "reason": "2009 defining Supporting Online Material, Sequencing pp. 4–5, cites manufacturer instructions and separately identifies the template and study primer. The January 2009 Genome Analyzer Systems and Software Product Guide p. 11 (https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_systems_software.pdf) distinguishes Cluster Station preparation from SBS acquisition, but is a product overview. The exact procedural manual and edition remain unread.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Genome Analyzer II cluster generation/sequencing; study primer identified in the SOM. Earlier: 2009 defining Supporting Online Material, Sequencing pp. 4–5, cites manufacturer instructions and separately identifies the template and study primer. The January 2009 Genome Analyzer Systems and Software Product Guide p. 11 (https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_systems_software.pdf) distinguishes Cluster Station preparation from SBS acquisition, but is a product overview. The exact procedural manual and edition remain unread.",
       "note": "The January 2009 Illumina systems product guide p. 11 identifies the platform and cluster station but contains no selected sequencing instructions. Search surfaced a November 2009 GA sequencing control software guide as a different, later item. A 2010 SEQanswers archive identifies candidate Illumina documents 11251649 and 15009918 A. Its attachments at https://www.seqanswers.com/forum/sequencing-technologies-companies/illumina-solexa/filedata/fetch?id=303261 and https://www.seqanswers.com/forum/sequencing-technologies-companies/illumina-solexa/filedata/fetch?id=303262 could not be opened. The reference list of US12497656B2 dates 15009918 Rev A to November 2009, after the defining publication, and identifies 15002737 Rev A (April 2009) as an earlier operations guide candidate. Neither original was read. Exact delegated original remains unassigned. Checkpoint 9020 also checked the legacy Illumina Cluster Station endpoint https://www.illumina.com/systems/genome_analyzer/cluster_station.ilmn. That endpoint and the two SEQanswers download endpoints did not return readable originals through the available browser route. The public November 2009 reference to Cluster Station User Guide 15005236 Rev B concerns a GAIIx run in another study and postdates the original Ribo-seq paper. At checkpoint 12780 the SEQanswers download endpoints still failed and the historical Illumina documentation portal did not open. US12497656B2 independently identifies an Illumina Genome Analyzer II Operations Guide for the Genome Analyzer II, Paired-End Module and IPAR dated 2007–2008. Its bibliography also distinguishes April 2009 15002737 A and August 2009 15005900 A from the November 2009 revision. These are original-document discovery leads only: no copy of the 2007–2008 operations guide was inspected, and the supplement names neither an edition nor a module."
     }
   ],
@@ -195,6 +195,28 @@
       ],
       "reviewer": "protocol-curation",
       "documents": 1
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_C",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose: loaded Read 1 sequencing primer",
+      "locations": "Ingolia_2009_supp.pdf.txt lines 139 and 149 (SOM Sequencing); MANIFEST.tsv duplicate row for the 2017 archive URL; (manual) NIHMS131482 supplement",
+      "findings": "The retrieved SOM prints oNTI202 5'-CGACAGGTTCAGAGTTCTACAGTCCGACGATC, matching the computed library site; both mirror URLs are byte-identical. The extra-A oNT1202 order exists only in an earlier browser-review note. Declared oNTI202 as the Read 1 primer (SequencingPlan.primers) and drew it on the open final library; removed the 'loaded primer unresolved' text.",
+      "documents": 1,
+      "deferred": [
+        "Interactive re-check of the 2017 course-archive URL and the NIHMS131482 supplement for the extra-A printing; if confirmed, declare a SourceDiscrepancy."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "illumina_genome_analyzer_ii=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5120_scope": "Registered specific historical vendor assay and instrument obligations. The original custom primer mismatch and actual Genome Analyzer II workflows remain open.",

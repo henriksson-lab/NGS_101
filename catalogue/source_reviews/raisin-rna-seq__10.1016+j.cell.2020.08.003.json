@@ -26,7 +26,7 @@
       "role": "other",
       "locator": "/husky/henriksson/NGS101_papers/sources/raisin-rna-seq__10.1016+j.cell.2020.08.003/746743_v4.full.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
@@ -38,7 +38,8 @@
         "date": "2026-10-16",
         "locations": "Author bioRxiv v4 PDF Methods lines 1287–1320",
         "finding": "Preprint independently describes plate SMART-Seq2/Nextera XT and droplet GemCode branches; source version is not the final article and cannot disclose requested custom barcode bases."
-      }
+      },
+      "reason": "Superseded by the published study. Stored findings are historical."
     },
     {
       "id": "shekhar_2016",
@@ -60,11 +61,26 @@
       }
     },
     {
+      "id": "picelli_2014_plate_predecessor",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nprot.2014.006.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "shekhar_2016",
+      "source_version": "Nature Protocols 9 pp. 171–181, DOI 10.1038/nprot.2014.006, exact publisher VOR PDF MD5 2a95ef9903e5188f9738566f3f4dee46.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Picelli steps 8–11, especially p. 175 RT mix/order; Shekhar Plate-based RNA-seq experiments at JATS lines 288–294; RAISIN STAR Methods 1056–1072.",
+        "finding": "The precedent adds the TSO before the reverse-transcription incubation. RAISIN uses its own named locked TSO and Maxima RT. The graph follows that documented same-tube ordering and leaves concentrations, buffer and thermal settings open."
+      }
+    },
+    {
       "id": "10x_v2",
       "role": "vendor",
       "locator": "/husky/henriksson/NGS101_papers/sources/10x-chromium-single-cell-3-ge-v2/scg_CG000108_AssayConfiguration_SC3v2.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
@@ -76,215 +92,447 @@
         "date": "2026-10-16",
         "locations": "Official CG000108 technical note lines 1–36, 70–139",
         "finding": "Vendor v2 guide prints PN-220104 gel-bead oligo: partial R1/16-nt cell barcode/10-nt UMI/T30VN; RT TSO and amplification/index architecture. This supports the inherited droplet arm, not the plate custom index."
-      }
+      },
+      "reason": "Separate GemCode droplet implementation. The selected diagram follows the mouse plate-based SMART-seq2/Nextera XT library."
     },
     {
       "id": "cell2020_figure_s1",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S1.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Official EMBL-EBI mirror and archived publisher-linked PMC attachment are byte-identical. 224286 bytes, MD5 66b7d4005683a7e8c73577bbd6bca2bd.",
+      "pass_1": {
+        "reviewer": "raisin_original_recovery",
+        "date": "2026-12-19",
+        "locations": "Supplementary Figure S1, panels B–F, titled ENS-FigS1.",
+        "finding": "Panels B–D compare detergent, extraction mode and buffer. Panels E–F characterize extraction quality, cell types and recovered genes. These upstream comparisons do not give custom adapter orders, the read layout or strand termini."
+      }
     },
     {
       "id": "cell2020_figure_s2",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S2.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S2.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Exact PMC author-manuscript attachment recovered through BioStudies. It is an atlas reproducibility and downstream validation figure, with no procedural inheritance or library construction scope.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original one-page Figure S2, printed labels and panels. BioStudies file 6467703 bytes, MD5 6e9155bc0b40e92fb7f27734bccf1005.",
+        "finding": "Shows plate atlas clustering and downstream biological validation, including models, sex, age, sample and tissue location. It gives no sequencing primer, barcode register, or sequencing-cycle layout."
+      }
     },
     {
       "id": "cell2020_figure_s3",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S3.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S3.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The author-manuscript figure contains expression and marker plots. It supplies no preparation or sequencing prescription.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S3.pdf",
+      "source_version": "Original NIHMS1728589 Figure S3, one-page PDF titled ENS-FigS3, MD5 d58bfe29a200b46f6d2197f6e10d14d8.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original figure p. 1, all panels A–D and visible axis/category labels; manuscript caption.",
+        "finding": "Downstream mouse colon neuron expression summaries. The file contributes no evidence for plate oligo assignment."
+      }
     },
     {
       "id": "cell2020_figure_s4",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S4.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S4.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports downstream analyses of the study samples. It supplies no preparation details for the plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S4.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as NIHMS1728589-supplement-Figure_S4.pdf. MD5 c9ac087f279c4f38e0b0cb9fd2502dd0.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Figure S4, panels A–P.",
+        "finding": "Images validate mouse and human enteric marker expression and colocalization."
+      }
     },
     {
       "id": "cell2020_figure_s5",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S5.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S5.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports a separate analytical branch. It supplies no preparation details for the selected plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S5.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as NIHMS1728589-supplement-Figure_S5.pdf. MD5 93b5570cdaf7606253cec4f40fc9fe5a.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Figure S5, panels A–F.",
+        "finding": "Compares droplet MIRACL-Seq doublet calls and shows droplet profiles from mouse esophagus, heart and lung."
+      }
     },
     {
       "id": "cell2020_figure_s6",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S6.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S6.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports downstream analyses of the study samples. It supplies no preparation details for the plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S6.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as NIHMS1728589-supplement-Figure_S6.pdf. MD5 cf1a1725403ae7a582f7ae840f61cedb.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Figure S6, panels A–F.",
+        "finding": "Expression embeddings group neuronal and glial cells and show sample provenance and detected gene counts."
+      }
     },
     {
       "id": "cell2020_figure_s7",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S7.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S7.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports marker validation. It supplies no preparation details for the plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S7.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as NIHMS1728589-supplement-Figure_S7.pdf. MD5 c03131473d781947e7767a1c2b363905.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Figure S7 panels A–F.",
+        "finding": "Mouse brain and colon Tph2 validation by imaging and a bulk expression summary."
+      }
     },
     {
       "id": "cell2020_table_s1",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S1.xlsx",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc1.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "The corresponding publisher original is cached as a separate version-of-record asset. Prior unavailable status applied to the author-manuscript PMC display link.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S1.xlsx",
+      "source_version": "Publisher Table S1 (mmc1.xlsx), link identity taken from the defining article inventory and external source manifest",
+      "inspection_scope": "Table S1 Samples opening header and rows, Conditions header, and the defining JATS Table S1 caption. This is the sample/preparation and extraction-condition ledger. It supplies preparation context, not the custom Nextera XT orders."
     },
     {
       "id": "cell2020_table_s2",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S2.xlsx",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc2.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Version-of-record publisher attachment and actually inspected plate sample metadata. Previously cached but unread. The BioStudies display attachment of the author manuscript is a separate file.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S2.xlsx",
+      "source_version": "Publisher Table S2 (mmc2.xlsx), link identity taken from the defining article inventory and external source manifest",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "VOR Table S2 worksheet Mouse Colon (Plate) header and lines 1–103; compare published STAR Methods Data and code availability and Processing FASTQ reads, lines 801–805 and 1125–1137.",
+        "finding": "Gives plate mouse/sample identifiers, per-group cell and gene counts and an nUMI column. These aggregated values do not assign a physical UMI, a plate barcode register, primer orders or acquired cycles. The STAR Methods specify demultiplexing and transcript abundance estimates with RSEM for the plate workflow, and describe molecular UMI extraction for the separately documented droplet branch."
+      }
     },
     {
       "id": "cell2020_table_s3",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S3.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc3.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Cell expression markers and annotated contrasts. These sheets describe downstream analysis and provide no sequencing preparation prescription.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S3.xlsx",
+      "source_version": "Publisher Table S3 (mmc3.xlsx), link identity taken from the defining article inventory and external source manifest",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Version-of-record Table S3: Markers (All), contrasts and Legend. Verified entire sheet inventory, row headers and variable descriptions.",
+        "finding": "Cell expression markers and annotated contrasts."
+      }
     },
     {
       "id": "cell2020_table_s4",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S4.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc4.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Differential expression comparisons by tissue, species and cell class. These sheets describe downstream analysis and provide no sequencing preparation prescription.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S4.xlsx",
+      "source_version": "Publisher Table S4 (mmc4.xlsx), link identity taken from the defining article inventory and external source manifest",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Version-of-record Table S4: Mouse Colon ENS, region and species contrasts, and Legend. Verified entire sheet inventory, row headers and variable descriptions.",
+        "finding": "Differential expression comparisons by tissue, species and cell class."
+      }
     },
     {
       "id": "cell2020_table_s5",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S5.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc5.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Differential expression statistics and inferred cell interactions. These sheets describe downstream analysis and provide no sequencing preparation prescription.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S5.xlsx",
+      "source_version": "Publisher Table S5 (mmc5.xlsx), link identity taken from the defining article inventory and external source manifest",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Version-of-record Table S5: Mouse DE genes, interaction sheets and Legend. Verified entire sheet inventory, row headers and variable descriptions.",
+        "finding": "Differential expression statistics and inferred cell interactions."
+      }
     },
     {
       "id": "cell2020_table_s6",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S6.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc6.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The version-of-record table models singlets and multiplets in MIRACL-seq, a different droplet preparation.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S6.xlsx",
+      "source_version": "Publisher Table S6 (mmc6.pdf), link identity taken from the defining article inventory and external source manifest",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original published Table S6 (mmc6 PDF), title, overloading rows and count/cost column headings.",
+        "finding": "Models expected counts and costs for the separate droplet assay. It does not describe plate adapter chemistry."
+      }
     },
     {
       "id": "shekhar2016_supplement-1",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-1.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-1.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-1.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-1.pdf. MD5 84d62adc53470847926dd647e3b5c071.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Figure S1, panels A–K",
+        "finding": "Sequencing complexity, reads and UMIs, expression comparisons and clustering characterize the separate Shekhar Drop-seq study."
+      }
     },
     {
       "id": "shekhar2016_supplement-10",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-10.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-10.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Recovered authentic author-manuscript attachment from the EMBL-EBI mirror. The file scope is downstream analysis of the Shekhar Drop-seq comparison.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-10.xlsx",
+      "source_version": "Table S2, previously known markers and cluster assignments; original NIHMS807574 attachment 10, MD5 91c30c1c215102ac19cd5f7e1321942a.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Exact workbook XML and KnownMarkers and ClusterAssignment sheet headers.",
+        "finding": "Two sheets describe retinal markers and the assignment of computational clusters. Its filename appears beside the Table S1 caption in the manuscript XML."
+      }
     },
     {
       "id": "shekhar2016_supplement-11",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-11.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-11.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-11.xlsx",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-11.xlsx. MD5 1f8abc5d1d8ab1eba995f9a433cc2d25.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Table S3, Hi Conf, Lo Conf and Graded worksheets",
+        "finding": "The worksheets report gene enrichment by cluster in the Shekhar Drop-seq study."
+      }
     },
     {
       "id": "shekhar2016_supplement-12",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-12.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-12.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-12.xlsx",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-12.xlsx. MD5 c2606363a4e0a000ec12f26236603ca2.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Table S4, Sheet1 primer headings and gene rows; manuscript Methods and Resources, antisense-probe preparation",
+        "finding": "The nested PCR orders make gene-specific templates for antisense FISH probes in Shekhar et al., a separate validation assay."
+      }
     },
     {
       "id": "shekhar2016_supplement-13",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-13.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-13.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The inspected workbook linked in the author manuscript carries GO-PCA statistical analysis. Its actual content cannot supply plate sequencing primer orders.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original workbook Sheet1 header and rows, BioStudies verified archive length 14807 bytes, MD5 4eab91a02685d45188ff07d148eb77fb. Compared against the original Shekhar JATS caption and media link for SD5.",
+        "finding": "The SD5 caption calls the attachment Table S4 riboprobe primer orders, while the actual linked file contains GO-PCA enrichment by label, PC, GO term, significance and gene lists. This decision applies to the actual verified file, not to uninspected supplements or the captioned table elsewhere."
+      }
     },
     {
       "id": "shekhar2016_supplement-2",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-2.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-2.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-2.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-2.pdf. MD5 87a5390e67db55149e4122065bca7c6f.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S2, panels A–P, and the corresponding manuscript legend.",
+        "finding": "Compares clustering methods and cluster stability in the Shekhar Drop-seq data."
+      }
     },
     {
       "id": "shekhar2016_supplement-3",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-3.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-3.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-3.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-3.pdf. MD5 67bfdf1110257cfc3f67f31d5d4d9db9.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S3, panels A–G, and the corresponding manuscript legend.",
+        "finding": "Reanalyzes full-retina Drop-seq expression and compares identified clusters."
+      }
     },
     {
       "id": "shekhar2016_supplement-4",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-4.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-4.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This attachment supplies no procedural detail for the RAISIN plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-4.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-4.pdf. MD5 1d9bfecc682ee51c76a483a63e990b78.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S4, panels A–C, and the corresponding manuscript legend.",
+        "finding": "Validates rod bipolar cell markers by FISH and compares their expression across retinal cell classes."
+      }
     },
     {
       "id": "shekhar2016_supplement-5",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-5.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-5.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports marker validation. It supplies no preparation details for the plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-5.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-5.pdf. MD5 33493837ce2d6f10c4dad1dbfe07af50.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S5 panels A–F.",
+        "finding": "Retinal bipolar cell marker validation by microscopy and a marker expression plot for the separate Drop-seq analysis."
+      }
     },
     {
       "id": "shekhar2016_supplement-6",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-6.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-6.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports marker validation. It supplies no preparation details for the plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-6.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-6.pdf. MD5 21a81c708ae62f3112bca425b0366163.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S6 panels A–L.",
+        "finding": "Retinal bipolar cell marker validation by microscopy for the separate Drop-seq analysis."
+      }
     },
     {
       "id": "shekhar2016_supplement-7",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-7.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-7.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This figure reports a separate analytical branch. It supplies no preparation details for the selected plate library.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-7.pdf",
+      "source_version": "Exact author-manuscript attachment, cached as shekhar-NIHMS807574-supplement-7.pdf. MD5 afd6cc9a5314bd8ae8b41258e36e4b49.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Rendered original Supplemental Figure S7, panels A–F.",
+        "finding": "Reports retinal gene set enrichment and marker validation by microscopy in the separate Shekhar analysis."
+      }
     },
     {
       "id": "shekhar2016_supplement-8",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-8.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-8.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Recovered authentic author-manuscript attachment from the EMBL-EBI mirror. The file scope is downstream analysis of the Shekhar Drop-seq comparison.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-8.pdf",
+      "source_version": "Clustering analysis of Retinal Bipolar Cell Drop-seq data; original NIHMS807574 attachment 8, MD5 9ddb883f265a789de4ae1e869f95522f.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Exact 16-page original, title and introduction, sections on preprocessing and clustering.",
+        "finding": "An R Markdown tutorial operating on a Drop-seq count matrix. It refers to later cluster-analysis functions and supplies no plate-library prescription."
+      }
     },
     {
       "id": "shekhar2016_supplement-9",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-9.xlsx",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5003425/NIHMS807574-supplement-9.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Recovered authentic author-manuscript attachment from the EMBL-EBI mirror. The file scope is downstream analysis of the Shekhar Drop-seq comparison.",
+      "previous_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5003425/bin/NIHMS807574-supplement-9.xlsx",
+      "source_version": "Table S1, Drop-seq library quality metrics; original NIHMS807574 attachment 9, MD5 ad1239b19ef0a2978ab70fb2226c4c96.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Exact workbook XML and TableS1_QC.txt headings and representative records.",
+        "finding": "The sheet contains Drop-seq sample and cell labels with mapped read, transcript and alignment percentages. Its filename appears beside the Table S5 caption in the manuscript XML."
+      }
+    },
+    {
+      "id": "illumina_2019_adapter_manual",
+      "role": "linked_material",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v11 (2019), UC Davis mirror",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "discovered_from": "original",
+      "inspection_scope": "Document header; Nextera Transposase Adapters and PCR Primers pp. 3–4. The S5/S7 transfer strands and ME are printed. They support the compatible inner contacts and do not assign custom outer sequences."
+    },
+    {
+      "id": "scp1038_mouse_plate_catalogue",
+      "role": "linked_material",
+      "locator": "https://singlecell.broadinstitute.org/single_cell/study/SCP1038/the-human-and-mouse-enteric-nervous-system-at-single-cell-resolution",
+      "source_version": "Study accession SCP1038, public catalogue metadata only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "inspection_scope": "Study catalogue sections 1–4; matches mouse plate SMART-Seq2 under ss2 and separate mouse/human droplet prefixes. Raw reads were not retrieved. The study file API route https://singlecell.broadinstitute.org/single_cell/api/v1/studies/SCP1038/study_files returned HTTP 401 with Accept: application/json; exact native FASTQ object paths and trimming remain unverified. After the linked procedural review, the same official file-list endpoint again returned HTTP 401 with the JSON media type. The public study overview identifies the mouse plate ss2 dataset. See request #230."
+    },
+    {
+      "id": "hca_mouse_fastq_index",
+      "role": "other",
+      "locator": "https://service.azul.data.humancellatlas.org/index/files?filters=%7B%22projectId%22%3A%7B%22is%22%3A%5B%227be05025-9972-493a-856f-3342a8d1b183%22%5D%7D%2C%22genusSpecies%22%3A%7B%22is%22%3A%5B%22Mus+musculus%22%5D%7D%2C%22fileFormat%22%3A%7B%22is%22%3A%5B%22fastq.gz%22%5D%7D%7D&size=200",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official Human Cell Atlas mouse-only file index, project 7be05025-9972-493a-856f-3342a8d1b183. Cache hca-7be05025-mouse-fastq-file-index.json, 509,908 bytes, MD5 be32eba5571afc12adeea5fba36c011b.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Project Overview and all 171 mouse FASTQ rows, library construction approach in the official file API.",
+        "finding": "All 171 mouse FASTQ entries are labeled 10X v2. These files are a separate preparation from the selected plate SMART-seq2 library."
+      }
     }
   ],
   "linked_information": {
@@ -300,21 +548,22 @@
       "date": "2026-10-16",
       "locations": "Independently followed defining Methods citations, checked listed local predecessors/vendor references and MANIFEST-linked supplements",
       "finding": "The listed local chemistry-relevant links were inspected as recorded in source rows; unavailable original supplements or vendor documents still block any accepted missing-information claim."
+    },
+    "round_2026_12_20": {
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "locations": "Official BioStudies file inventories https://www.ebi.ac.uk/biostudies/api/v1/studies/S-EPMC8358727 and https://www.ebi.ac.uk/biostudies/api/v1/studies/S-EPMC5003425, plus the two verified downloaded originals and previously cached Cell publisher Table S2.",
+      "finding": "The file inventories offer official exact-title records for the remaining NIHMS attachments after the earlier PMC access failures. Their contents and direct file retrieval have not been adjudicated in this three-original pass. The recovered Figure S2 and Shekhar workbook were inspected and determined to present downstream analysis. Table S2 describes selected sample metadata and leaves sequencing read geometry open."
     }
   },
   "missing_claims": [
     {
-      "claim": "Exact plate RAISIN custom Nextera XT barcode adapter assignments are unpublished",
+      "claim": "Exact custom plate RAISIN adapters, barcode register and physical library endpoints",
       "disposition": "blocked",
-      "evidence": "Authors state sequences available on request; original supplementary tables remain gated."
-    },
-    {
-      "claim": "Exact droplet RAISIN v2 index member used in each library is missing",
-      "disposition": "blocked",
-      "evidence": "The generic v2 vendor guide does not identify study-specific members."
+      "evidence": "STAR Methods lines 1067–1072 name Nextera XT with custom barcode adapters and make their sequences available upon request. Official stock evidence supports only the demonstrated internal contact windows."
     }
   ],
-  "conclusion": "First-pass source audit; relevant linked material or independent source checks remain outstanding.",
+  "conclusion": "The selected plate route carries source-supported Nextera XT recognition windows through representative tagmentation, gap completion, well PCR and loading. The listed procedural originals and supplements have been inspected in the current capped review series. Matched plate FASTQ file identity and trimming remain unverified behind the SCP file-list login. All 171 mouse FASTQ records in the separate HCA index belong to the droplet preparation. No missing-information claim has been accepted.",
   "bounded_checks": [
     {
       "round": "2026-12-06-molecular-transition-post-5320",
@@ -401,6 +650,74 @@
         "Exact study-specific barcode orders, indexed-PCR template ends and native first-copy geometry."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "bounded-raisin-ends",
+      "documents": 3,
+      "scope": "Selected endogenous mouse colon plate SMART-Seq2 RAISIN workflow. Earlier separately verified Shekhar and historic XT operations remain scoped.",
+      "locations": "Drokhlyansky et al. PMC8358727 STAR Methods lines 1058–1073 and 1125–1133, key resources and archive identity; publisher Table S1 Samples and Conditions inventory; Illumina Adapter Sequences v11 pp. 3–4. The prior review documents Shekhar’s plate-method recipe and Illumina XT 15031942 Rev C PCR.",
+      "oligo_scraper": "Ran the study bundle scraper and checked the three source SMART stocks against the defining paper Key Resources. Matched the two inferred Nextera XT transfer windows to the two printed 2019 manufacturer orders.",
+      "findings": "Separate the visible SMART amplification, inferred opposing strand transfer and gap completion from unknown custom well indexing. The representative inner XT windows are carried through final PCR and pooling and provide two mapped candidate contacts. No physical index register or standard P5/P7 outer sequence was assigned. Reconciled publisher availability for six originally mislabeled unavailable supplementary table entries.",
+      "deferred": [
+        "Native custom oligo orders, index positions and acquisition details.",
+        "Exact procedural delegate details and remaining supplementary inspection. Mouse plate FASTQ object identity remains unverified. No public raw reads sampled.",
+        "PMC supplemental Figure S1 PDF returned HTML, while its source caption and the publisher sample/conditions table were readable."
+      ],
+      "verification": "Scratch native suite passes 10 checks. No visible retained output is placeholder-only, both candidate read contacts are computed, and no duplex pairing issues are found. Physical outer ends remain held."
+    },
+    {
+      "round": "2026-12-19-raisin-source-recovery",
+      "reviewer": "raisin_original_recovery",
+      "date": "2026-12-19",
+      "documents": 1,
+      "locations": "Original Figure S1 panels B–F and matching official metadata.",
+      "findings": "Recovered extraction optimization original. No change to source-backed conclusions for tagmented cDNA or sequencing ends.",
+      "deferred": [
+        "Exact custom indexed-PCR oligos and the matches among mouse plate libraries, deposited FASTQ and any pre-deposit trimming."
+      ],
+      "scope": "Recovered extraction figure for the already selected mouse plate RAISIN preparation."
+    },
+    {
+      "round": "2026-12-20-raisin-plate-supplement-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse nuclear RNA, plate-based RAISIN SMART-seq2, Nextera XT and NextSeq. No archive sequence sampling.",
+      "locations": "Drokhlyansky VOR Table S2 Mouse Colon (Plate) sheet. Original NIHMS Figure S2 from S-EPMC8358727. Original Shekhar NIHMS807574-supplement-13.xlsx from S-EPMC5003425. Scope checks against prior-read originating JATS Methods/captions.",
+      "oligo_scraper": "Reran study bundle. Study SMART oligos remain separate from any proposed late XT well primer. The exact newly recovered Shekhar workbook carries downstream GO-PCA statistics.",
+      "findings": "Retired the review holds for the three inspected files only. Distinguished VOR and NIHMS attachments. Added the verified plate well-barcode and RSEM roles to the readout summary. No new native termini or cycle claims.",
+      "deferred": [
+        "Remaining manuscript attachments or publisher workbooks not yet inspected, including the identity of the actual Shekhar riboprobe primer table after a JATS attachment mismatch.",
+        "Exact study custom XT primer orders and native outer boundaries. Selected SCP1038 FASTQ layout and trimming remain unverified behind pending procedural review."
+      ],
+      "verification": "Native suite, visible workflow and readout checks, paired output inspection, source review schema and catalogue end audit. Both native physical termini remain held."
+    },
+    {
+      "round": "2026-12-20-raisin-publisher-tables",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse plate RAISIN preparation. Verify original publisher supplemental workbook scope.",
+      "locations": "Version-of-record Tables S3–S5, complete sheet lists, header rows and Legends.",
+      "findings": "The workbooks record expression markers, differential expression and interaction results. The actual PCR orders, acquisition and archive trimming remain open.",
+      "oligo_scraper": "Ran the original bundle scraper, then checked headers, sheets and legends in the three original workbooks.",
+      "deferred": [
+        "Other listed supplement originals and exact endogenous mouse plate FASTQ provenance. Native custom primer and barcode orders. No raw read sampling."
+      ]
+    },
+    {
+      "round": "sequencing-library-ends-b106",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected mouse SMART-seq2 library. Last two pending supplements and bounded archive metadata search.",
+      "locations": "Original rendered Drokhlyansky Figure S5, Shekhar Figure S7, and all 171 mouse FASTQ records in the official HCA file index. Rechecked the published study portal file-list endpoint.",
+      "findings": "Both recovered figures concern separate downstream analyses. All HCA mouse FASTQ records correspond to the 10X v2 preparation. The exact SCP1038 study file endpoint still returns HTTP 401 and the public portal overview identifies the mouse plate ss2 group. No matching FASTQ files sampled.",
+      "deferred": [
+        "Obtain the authenticated archive’s file list for the selected mouse plate ss2 library. Confirm run identity and any clipping before sampling. The custom Nextera XT adapter orders and native read layout remain open."
+      ]
     }
   ]
 }

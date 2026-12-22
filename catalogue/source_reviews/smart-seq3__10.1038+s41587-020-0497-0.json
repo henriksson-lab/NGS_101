@@ -5,11 +5,30 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Hagemann-Jensen et al Nature Biotechnology 2020 doi:10.1038/s41587-020-0497-0; local s41587-020-0497-0.html.txt lines627–720 (subscription preview/access options)",
-      "availability": "unavailable",
+      "locator": "Hagemann-Jensen et al., Nature Biotechnology 38, 708–714 (2020), corrected Version of Record. https://link.springer.com/content/pdf/10.1038/s41587-020-0497-0.pdf; external archive s41587-020-0497-0-springer-vor.pdf and .pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher HTML retrieved and read, but text explicitly says subscription preview and omits Methods; original PDF route returns HTML. Available author protocol and preprint do not establish final-paper revision identity. Checkpoint 4660 retried the indexed publisher and alternate landing routes; these did not expose full Methods.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Fig. 2 and adjacent primary mouse fibroblast text, Mice handling and derivation of primary fibroblasts, Generation of Smart-seq3 libraries, Sequence library preparation, Read alignments and gene expression estimation, Data availability and page 9 URL annotation, Extended Data Fig. 3d.",
+        "finding": "The published Methods confirm the standard Nextera XT and custom 8- or 10-base index-primer alternatives, ATM or TDE1 tagmentation, SDS release and Phusion fill and index PCR. They print the same forward and reverse preamplification bases used by the diagram. The selected 369 primary mouse tail-explant fibroblast reconstruction libraries were paired-end. The described paired-end analysis uses the 11-base tag in Read 1, the UMI at bases 12–19 and cDNA at bases 23–150. Extended Data Fig. 3d describes a separate fibroblast comparison using a 5′-tag-targeting custom i5 oligo. Neither that caption nor the general Methods assigns the index-primer option or sample index sequences to the selected 369 reconstruction libraries. Printed accession and the actual PDF link both identify E-MTAB-8735. Prior Nature HTML subscription preview and PDF URL checks are historical."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "mcscrb_peg_cleanup_beads",
+      "role": "linked_material",
+      "locator": "Bagnoli et al., mcSCRB-seq protocol, 10.17504/protocols.io.p9kdr4w. https://www.protocols.io/view/mcscrb-seq-protocol-p9kdr4w.pdf#page=12",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Publisher-indexed original PDF page 12, printed DOI, May 22, 2018, step 27.",
+        "finding": "The Smart-seq3 Sequence library preparation section delegates the homemade 22% PEG bead preparation to this step. The indexed page supplies the PEG formulation and Sera-Mag bead preparation for that option. It supplies neither a fibroblast sample-to-cleanup assignment nor an index architecture. Evidence is the original publisher-indexed page text."
+      },
       "pass_2": null
     },
     {
@@ -148,10 +167,10 @@
     {
       "claim": "Exact selected Smart-seq3 i5/i7 index pair is unresolved",
       "disposition": "blocked",
-      "evidence": "Published original Methods still inaccessible after publisher HTML/PDF and existing author/preprint routes. Actual original author protocol gives index-design criteria; no separate order-list source was identified there. Independent new link checks pending; no confirmed absence."
+      "evidence": "The recovered published Methods and V.3 give standard and custom index-primer alternatives. The paper identifies paired-end sequencing for the selected adult primary fibroblast reconstruction, but its Methods and Fig. 2 do not assign an index-primer option or ordered index pair to that preparation. No run-specific order or confirmed absence is claimed."
     }
   ],
-  "conclusion": "Original author protocol index instructions and linkedCostello originals now independently checked. Supposed missing order-workbook identity corrected; published mainMethods still restricted behind subscriptionpreview. No confirmed publication absence accepted.",
+  "conclusion": "The corrected publisher Version of Record is archived and the relevant Methods are now read for the adult primary mouse fibroblast reconstruction. The paper supports the standard Nextera XT option shown with V.3 and confirms paired-end reconstruction for those published cells. Exact native index primers, pair and per-run instrument remain unassigned. No confirmed publication absence accepted.",
   "source_recovery_followup": {
     "reviewer": "audit_rna_contacts_closeout",
     "date": "2026-10-16",
@@ -179,6 +198,21 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published Supplementary Table 1 preamplification and author Version 3 alternative using purchased Illumina Nextera index primers.",
+      "locations": "Published Supplementary Table 1 Overview of Conditions oligo columns; author protocol V.3 Materials lines 124–154, tagmentation and index PCR lines 1109–1280 and sequencing §16; Illumina adapter sequences v22 web table, Nextera Transposase Adapters and PCR Primers.",
+      "oligo_scraper": "Ran the bundle scraper and checked the primer order against the original table and protocol.",
+      "findings": "Version 3 identifies Nextera XT FC-131-1096 and explicitly permits purchased Illumina primers. Its eight-base standard option and the vendor table define both index-primer families. For the selected TSO-retaining class, the published preamplification primer supplies the known S5 arm. The other end receives the Nextera S7 transfer arm. In the illustrated internal fragment both transfer arms come from Nextera XT. The filled products bind the two indexing oligos and the final termini follow from their known tails. Interpret this as a source-authorized alternative, not a reconstruction of any published run.",
+      "deferred": [
+        "Published original full Methods PDF, https://www.nature.com/articles/s41587-020-0497-0.pdf. The publisher preview omits Methods and the prior direct PDF retrieval returned HTML.",
+        "Exact custom study index members, run acquisition, and cut coordinates."
+      ],
+      "verification": "Focused native self-test, page build, pairing lint, PCR primer audit and sequencing end audit."
+    },
     {
       "round": "post-6940",
       "reviewer": "checkpoint_6940_source_reader",

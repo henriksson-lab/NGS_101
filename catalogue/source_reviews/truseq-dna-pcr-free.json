@@ -166,6 +166,16 @@
       "deferred": [
         "The older workflow guide cannot assign a particular CD kit lot or exact index pair."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b01",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Rewrite 'sample well unassigned' adapter input label; move ligation conditions out of the visible step label.",
+      "locations": "Existing reading of Illumina Adapter Sequences 1000000002694 v22 CD Indexes pp.79-80 and TruSeq DNA PCR-Free guide v00 ligation section; no new originals opened.",
+      "findings": "The CD adapter arms are drawn from v22. The index well is a per-sample user choice among D701-D712 x D501-D508, so the windows stay as eight-base index features with a precise label. Ligation 30 C / 10 min is now a CONDITION input.",
+      "deferred": []
     }
   ],
   "checkpoint_6100_decision_check": {

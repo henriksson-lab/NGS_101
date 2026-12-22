@@ -41,6 +41,22 @@
       ]
     },
     {
+      "id": "article_version_of_record",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nmeth.3508.pdf; external archive nmeth.3508-springer-vor.pdf and .pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Cozen et al., Nature Methods 12:879–884, version of record published 3 August 2015, DOI 10.1038/nmeth.3508",
+      "prior_access": "The Nature-domain PDF URL returned a subscription preview. The exact SpringerLink publisher PDF was recovered and validated independently of the accepted manuscript.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Online Methods, Growth of yeast cells and RNA isolation, Treatment of RNA with AlkB, Size selection and preparation of RNA sequencing libraries, and Mapping of sequencing reads. External text 1144–1150, 1164–1173, 1188–1213; PDF page 7 deposit and SeqPrep links.",
+        "finding": "The selected source is endogenous bulk RNA from an independently grown S. cerevisiae BY4741 culture, with AlkB treatment and a storage-buffer control. The published Methods confirm MirVana enrichment, DNase treatment and RNA column cleanup before the named NEBNext Small RNA Library Prep Kit for Illumina. They confirm 18–120 nt insert gel selection, cleanup and concentration before a separate BioAnalyzer dilution, and paired-end MiSeq sequencing at UC Davis. The published original names no stock code or manual revision in this Methods section. It identifies project SRP056032 and reports index/adapter trimming, SeqPrep merging and subsequent analysis of merged reads corresponding to RNAs at least 15 nt long. It supplies no exact loaded primers, cycle counts, selected index or sample-resolved trimming products for the selected yeast preparations. The paper's separate primer-extension assay refers to Supplementary Table 5 for its oligos and supplies no library oligos."
+      },
+      "pass_2": null
+    },
+    {
       "id": "publisher_supplement",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/arm-seq__10.1038+nmeth.3508/nmeth.3508_41592_2015_BFnmeth3508_MOESM407_ESM.pdf.txt",
@@ -128,9 +144,9 @@
       "role": "vendor",
       "locator": "NEBNext Small RNA Library Prep Kit for Illumina historical manual, named in PMC4553111 line 105",
       "availability": "unread",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "article",
-      "reason": "The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Small RNA Library Prep standard kit; dated E7300 and combined-kit manuals already serve as authoritative vendor documents. Earlier: The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock.",
       "checkpoint_12780_candidate_match": "The mirrored NEBNext Small RNA manual at https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i... has an explicit Version 3.0, 11/15 footer (lines 1442–1443). It postdates the 3 August 2015 Nature Methods publication. The study Methods still give the family name only. The January 2013 E7300S/L v1.2 remains a period comparator and does not select the study set or primer orders.",
       "checkpoint_12780_model_scope": "Retained 3′-ligated RNA, SR RT primer site and blocked free adapter are propagated across the 5′ joining step in the same kit-family reference."
     },
@@ -156,22 +172,48 @@
         "locations": "NEB E7300S/L Set 1 instruction manual cover and Index 1–12 table, plus ARM defining JATS Methods line 105",
         "finding": "Each named Set 1 index is a vendor example. The selected cleaned yeast RNA branch identifies only the NEBNext Small RNA Illumina kit family. No index or exact variant can be assigned from this comparison."
       }
+    },
+    {
+      "id": "neb_e7300_v50_reference",
+      "role": "vendor",
+      "locator": "https://s3.amazonaws.com/pr-journal/77pfw26.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original NEB E7300S/L Set 1 instruction manual v5.0, May 2018",
+      "discovered_from": "article",
+      "inspection_scope": "Cover and p. 18 oligo table. Independently transcribed adapters, SR RT primer, SR PCR primer and common index-PCR arms agree with the January 2013 manual. Reagent settings and sample index assignments are revision- and preparation-specific."
     }
   ],
   "deferred": [
     "Applicable historical NEBNext Small RNA Library Prep Kit for Illumina vendor guide; identity/revision unresolved, source target not an asserted unavailable document.",
     "Supplementary Table5 primer-extension oligos and remaining figure panels/workbook sheets, MOESM409/410 not inspected.",
-    "Exact adapter/index/run-primer geometry and cycle counts; matched control branch.",
+    "Actual 2015 kit edition, selected sample indexes, loaded read-primer orders, index acquisition and cycle counts. Both library ends and both read entry sites are modelled as inferred E7300-family assignments.",
     "PANDORA defining original inheritance/citation statement not followed."
   ],
-  "proposed_status": "notes",
-  "model_scope": "Explicit unresolved terminal prevents sequencing publishability.",
+  "proposed_status": "documented",
+  "model_scope": "Both physical termini are concrete in the inferred NEBNext E7300-family library and its connected PCR/gel-selection route. Exact native oligo and run identity remain open.",
   "missing_claims": [],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Actual deferred source targets and unresolved identities are recorded in deferred; predecessor and vendor material not followed in this capped pass. No missing-information acceptance."
+    "notes": "Both original vendor manuals were checked for common oligo and reaction geometry. The author manuscript supplies the 2015 Methods. The publisher PDF is access-gated. No missing-information acceptance."
   },
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native matched AlkB-treated and control library paths, E7300-family oligo assignments, PCR-derived ends and paired sequencing readout.",
+      "locations": "PMC4553111 accepted manuscript JATS Methods lines 103–111. NEB E7300S/L v1.2 January 2013 pp. 4–6, 14–15, 18, 22 and 25. NEB E7300S/L v5.0 May 2018 p. 18.",
+      "findings": "2013 and 2018 manuals agree on both SR adapter bodies and terminal chemistries, SR RT primer, SR PCR primer and invariant outer arms of the index-PCR primer family. The inferred SR primer extends the retained first cDNA; the inferred variable index primer extends its reciprocal daughter. Both physical outer arms are computed from these copies and followed into the gel-selected DNA for both treatment paths. The diagram locates insert-adjacent read entry on each strand. The January 2013 heat-inactivation step is an optional stopping point, while both paths hand the RT mixture to PCR.",
+      "deferred": [
+        "Publisher Methods comparison needs the gated August 2015 Nature PDF. The accepted manuscript was available.",
+        "Exact 2015 kit edition, native sample index, loaded sequencing-primer orders and index acquisition remain open.",
+        "Matched SRP056032 reads were not sampled in this bounded pass. A read-through interval could check adapter-derived sequence once remaining procedural review is complete. Sequencing reads do not necessarily observe the complete flow-cell ends."
+      ],
+      "oligo_scraper": "Complete external ARM-seq source bundle scraped. Hits were substrate RNAs and validation-assay oligos. Vendor orders were verified directly in both manuals.",
+      "verification": "16 native checks, focused build, graph/pairing audit, source-review schema and both PCR primer assignments passed. Ends audit returns passes_ends_gate for the scoped kit-family model."
+    },
     {
       "round": "post-7780",
       "reviewer": "checkpoint_7780_source_reader",
@@ -230,6 +272,16 @@
       ],
       "verification": "Scoped source-review schema check; publication status unchanged.",
       "oligo_scraper": "Original primer bundle checked in this round."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "nebnext_small_rna_historical=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "unlinked_page_adjudication": {

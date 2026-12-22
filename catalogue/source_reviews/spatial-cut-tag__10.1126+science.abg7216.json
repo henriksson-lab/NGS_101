@@ -105,8 +105,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13651751/bin/NIHMS2146605-supplement-Supplementary_Data.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: Nat Protoc publisher MOESM1-2 on disk; PMC author-manuscript Supplementary_Data copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null
@@ -116,8 +116,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13651751/bin/NIHMS2146605-supplement-Supplementary_Information.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: Nat Protoc publisher MOESM1 on disk; PMC author-manuscript Supplementary_Information copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null
@@ -154,8 +154,8 @@
       "role": "linked_material",
       "locator": "https://github.com/dyxmvp/hsrChST-seq",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The 2021 preprint's Data and materials availability section links this raw-read processing repository. The original URL was checked by browser search and direct open but did not resolve; the later spatial-CUT-Tag repository is available and is separately cited in the notes. The original repository may have been renamed, but equivalence has not been established.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Raw-read processing code repository; not chemistry. Earlier: The 2021 preprint's Data and materials availability section links this raw-read processing repository. The original URL was checked by browser search and direct open but did not resolve; the later spatial-CUT-Tag repository is available and is separately cited in the notes. The original repository may have been renamed, but equivalence has not been established.",
       "discovered_from": "source_1",
       "pass_1": {
         "reviewer": "root",
@@ -307,6 +307,16 @@
         "The historical processing repository and exact executable pipeline remain open. No absence is accepted."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "manual_6=D; manual_7=D; linked_2021_code=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_3460": {

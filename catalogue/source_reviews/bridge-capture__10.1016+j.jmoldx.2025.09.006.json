@@ -9,7 +9,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "ActualpublishedmainretrievalHTTP403; no fullpreparationoriginalreceived/read; mandatoryscraper0readablefiles.",
-      "reason": "Actual exact published-main URL returned HTTP403; full source not received."
+      "reason": "Exact published-main ScienceDirect URL returned HTTP 403; the jmdjournal.org full text and the University of Turku repository copy now serve a Cloudflare challenge (2026-12-21, w4_01). The earlier published-PDF reading (published-pdf-followup) is not cached on disk, so the adapter/index PCR statements cannot be re-verified. Needs an interactive browser download into the source directory."
     },
     {
       "id": "published-pdf-followup",
@@ -56,6 +56,70 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "ClinVar variation 12580 supplies the exact c.38G>A change corresponding to the published specimen 1 protein variant."
+    },
+    {
+      "id": "published_mmc1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published-pdf-followup",
+      "pass_1": {
+        "reviewer": "w4_01",
+        "date": "2026-12-21",
+        "locations": "Whole file (text twin)",
+        "finding": "Figure only: per-cancer-type percentages; no oligo, reaction or read-layout content."
+      },
+      "pass_2": null,
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1525157825002491-mmc1.pdf",
+      "source_version": "Published supplementary figure (cancer-type significant-mutation coverage bar chart)"
+    },
+    {
+      "id": "published_mmc2_table_s1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published-pdf-followup",
+      "pass_1": {
+        "reviewer": "w4_01",
+        "date": "2026-12-21",
+        "locations": "Whole file (text twin)",
+        "finding": "Gene list with probe counts only; no probe, primer or index sequences."
+      },
+      "pass_2": null,
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1525157825002491-mmc2.docx",
+      "source_version": "Supplemental Table S1, composition of the 282-probe panel"
+    },
+    {
+      "id": "published_mmc3_table_s2",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published-pdf-followup",
+      "pass_1": {
+        "reviewer": "w4_01",
+        "date": "2026-12-21",
+        "locations": "Whole file (text twin)",
+        "finding": "Gene list with probe counts only; no probe, primer or index sequences."
+      },
+      "pass_2": null,
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1525157825002491-mmc3.docx",
+      "source_version": "Supplemental Table S2, composition of the 887-probe panel"
+    },
+    {
+      "id": "published_mmc4_table_s3",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published-pdf-followup",
+      "pass_1": {
+        "reviewer": "w4_01",
+        "date": "2026-12-21",
+        "locations": "Whole file (text twin)",
+        "finding": "Sample dilution design and expected variants; no oligo or chemistry content."
+      },
+      "pass_2": null,
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1525157825002491-mmc4.docx",
+      "source_version": "Supplemental Table S3, contrived CRC sample design"
     }
   ],
   "bounded_checks": [
@@ -113,6 +177,18 @@
         "No raw reads were sampled."
       ],
       "verification": "3 native checks, direct build, visible sequence and zero pairing findings. One graph source hold."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Retrieve and read published Supplemental Tables S1–S3; reassess the panel_and_run hold and the ends gate.",
+      "locations": "ars.els-cdn.com mmc1.pdf, mmc2.docx (Table S1), mmc3.docx (Table S2), mmc4.docx (Table S3), whole files.",
+      "findings": "The published supplements are now on disk and read: gene/probe-count panel inventories, a sample-design table and a coverage figure. None gives probe, bridge, primer or index sequences. Exact kit oligo orders are undisclosed proprietary components. The library-end geometry (adapter/index PCR) still depends on the main article text, which is not cached and is now behind a Cloudflare challenge at jmdjournal.org and utupub.fi.",
+      "deferred": [
+        "Published article PDF (doi:10.1016/j.jmoldx.2025.09.006) for re-verification of the indexing-PCR adapter description and final library ends."
+      ]
     }
   ],
   "linked_information": {
@@ -122,8 +198,8 @@
   "missing_claims": [],
   "pending_sources": [
     {
-      "url": "https://www.sciencedirect.com/science/article/pii/S1525157825002491",
-      "why": "Publisheddefiningmain403;actualpreparationandchemistrySIlinksneeded."
+      "url": "https://doi.org/10.1016/j.jmoldx.2025.09.006",
+      "why": "Published article PDF needed on disk to verify the adapter/index PCR description and library ends; Cloudflare challenge blocks automated retrieval (interactive browser download required)."
     }
   ],
   "conclusion": "Published original supports downstream library routing. Study-specific reaction geometry remains open."

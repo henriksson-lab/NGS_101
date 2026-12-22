@@ -27,6 +27,40 @@
         "locations": "Adapter preparationp7, validationpp13–14, TableS1pp17–18 including rendered originals",
         "finding": "Verified selected source components/version and boundaries; not a whole-document absence audit."
       }
+    },
+    {
+      "id": "vazyme_nd607_manual",
+      "role": "vendor",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "VAHTS Universal DNA Library Prep Kit for Illumina V3 (ND607) manual; study revision unassigned",
+      "inspection_scope": "Fig. 2 and End Preparation: blunt, 5'-phosphorylated, single 3' dA product (read in the 2026-12 bounded pass recorded in the notes). Standard end-prep chemistry; exact revision not required under the 2026-12-20 rule."
+    },
+    {
+      "id": "vazyme_index_primers",
+      "role": "vendor",
+      "locator": "Published Methods line 104: 'i5/i7 primers (2.5 µl each, Vazyme)'; no catalogue number",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "No catalogue number is given, so no specific document can be fetched. Drawn as standard TruSeq-type dual-index primers (P5-i5-Read 1 / P7-i7-Read 2), inferred under the 2026-12-20 standard-chemistry rule; index members and length are open values."
+    },
+    {
+      "id": "zenodo_v2_scripts",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.5281/zenodo.21493391",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Upstreamanalysis-v2/step1-9_UpstreamAnalysis_v1120.sh lines 185-187 and 498-500 (Read 1 forward-group flag; recorded in the notes). Declared as a SourceDiscrepancy against Methods line 116.",
+      "discovered_from": "article"
+    },
+    {
+      "id": "dobosy_2011_rhpcr",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1186/1472-6750-11-80",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Figure 1: RNase H2 cleaves 5' of the single ribonucleotide in an annealed blocked rhPrimer, releasing the blocked tail and leaving an extendable 3'-OH (recorded in the 2026-12-04 notes)."
     }
   ],
   "linked_information": {
@@ -68,6 +102,19 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed during closed preflight. ActualDePACETableS1p17/p18 images checked; rhP5wholemodifiedMain106 source fixture passes. No zero-hit absence inference.",
       "verification": "10focusedchecksPASS; existingDePACEprivatebuilder andtemporarym1Agraph renderPASS; combinedguard5exact0failed0exempt6unassembledinputs; no fullPCR/P7 geometry implied, chemistry36unresolved0contradictory/pairing0. Fullmolecular/sourcecompleteness notclaimed."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of holds native_terminal_assembly, capture_strand_partition and native_read_geometry.",
+      "locations": "Published main Methods lines 94-120 (PAB labelling, P5 ligation, EndoIV, enrichment, dual elution, L and R libraries, sequencing, AP-site coordinate rules); SI text lines 865-876 (Table S1 P5/P7/rhP5 orders, re-checked).",
+      "findings": "Assembly computed from Table S1: P5 top (5' C6 amino, = TruSeq Read 2 adapter end with 3' dT) and P5 bottom (5' P, 3' C3) join both dA-tailed ends, so every original strand ends in a 3' C3 block. EndoIV cut 5' of the PAB-AP leaves the Left fragment with a 3'-OH; NaOH releases it with the intact (C3-blocked) complementary strand while the biotin-PAB downstream fragment stays on the beads for formamide release. The P7 top (5' P; contains revcomp of TruSeq Read 1) is splint-ligated via the N6 of the P7 bottom to a free 3'-OH only. rhP5 anneals to the P5 end of the downstream fragment; RNase H2 cut 5' of rG and Q5 extension yield the Right strand ending next to the AP site. Index PCR with TruSeq-type i5/i7 primers gives P5-i5-Read1-insert-Read2-i7-P7; Read 1 starts at the base adjacent to the AP site, matching the Methods' coordinate rules for both libraries.",
+      "deferred": [
+        "Exact Vazyme index primer kit and members; base (if any) opposite the PAB-AP end; how the Right strand is exposed to the P7 splint without a stated denaturation; eluate carryover; index reads and platform per library (HiSeq 2000 or DNBSEQ-T7)."
+      ],
+      "verification": "Selftest 14/14, page build, pairing lint 0, ends gate passes, protocol.py audit 0 findings, PCR primer audit assigned 2, source oligos 3 checked 0 failed, require_publishable passes."
     }
   ],
   "checkpoint_12560_publication_check": {

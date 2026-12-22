@@ -175,23 +175,19 @@
       "id": "nextseq_custom_primer_2015",
       "role": "vendor",
       "discovered_from": "master_protocol",
-      "locator": "2017 Seq-Well Master Protocol p. 25 links Illumina NextSeq custom-primer guide 15057456-01, October 2015; https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20160803214717id_/http://support.illumina.com:80/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact historical PDF URL is inaccessible in the web reader and local network DNS is unavailable. The official 2020 v03 guide confirms a v01 revision dated October 2015 but is not the original-era content. Original v01 URL remained inaccessible on retry. The separately listed March 2020 revision preserves historical revision notes but is not the cited original. The exact historical filename was retried on the US, EMEA and China support hosts; none returned an inspectable original.",
       "pass_1": {
-        "reviewer": "audit_vendor_links",
-        "date": "2026-10-16",
-        "locations": "2017 original Master Protocol sequencing section and exact NextSeq URL; direct web open of 15057456-01 returned inaccessible; official 2020 15057456 v03 PDF revision history p. 6, web lines 141–174",
-        "finding": "The source links a concrete 2015 original; retrieval attempts failed. Later official guide confirms the v01 historical revision and custom-primer loading scope but cannot replace its version-specific instructions."
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed NextSeq 500/550 Custom Primers Guide 15057456 v01, October 2015, pp. 5–8, and archive CDX digest 2A3J7SSPS3ONSGXGJLIORTG2CNI2OWXL.",
+        "finding": "The cited v01 corroborates NextSeq custom Read 1 cartridge position 7 and run selection. Seq-Well primer bases come from the original Seq-Well Supplementary Table 1."
       },
-      "pass_2": {
-        "reviewer": "audit_sci_hic",
-        "date": "2026-10-16",
-        "locations": "Original 2017 Seq-Well Master Protocol NextSeq URL in sequencing section; independent direct web open of official 15057456-01 PDF failed; official Illumina 2020 15057456 v03 revision history (web search indexed) confirms October 2015 v01; search of exact filename produced no official original PDF",
-        "finding": "Exact 2015 NextSeq guide remains unavailable. A later official guide confirms v01 existed and concerns cartridge custom-primer loading, but cannot establish version-specific original instructions or primer sequences."
-      },
-      "inspection_scope": "2017 Seq-Well Master Protocol custom Read 1 primer section, printed p. 25. Rechecked the original literal v01 URL on the Illumina host. It still fails to open. The 2020 v03 remains separately documented."
+      "prior_access_checks": [
+        "audit_vendor_links (2026-10-16): The source links a concrete 2015 original; retrieval attempts failed. Later official guide confirms the v01 historical revision and custom-primer loading scope but cannot replace its version-specific instructions.",
+        "audit_sci_hic (2026-10-16): Exact 2015 NextSeq guide remains unavailable. A later official guide confirms v01 existed and concerns cartridge custom-primer loading, but cannot establish version-specific original instructions or primer sequences."
+      ]
     },
     {
       "id": "nextera_xt_rev_e",
@@ -296,7 +292,7 @@
       "evidence": "Original MOESM241 Table 4 ZIP member was streamed in full by both reviewers: 4,638 TBI sample columns and 9,381 gene rows of numeric expression values, with no chemistry or oligo fields. Seq-Well source-exact five oligos are in original Supplementary Table 1 (MOESM237 lines 264–300)."
     }
   ],
-  "conclusion": "The original Seq-Well oligos and period Nextera XT Rev. E guide have located readings. The exact 2015 NextSeq custom-primer guide and native sample N70X member remain open. No missing-information claim is accepted.",
+  "conclusion": "The original Seq-Well oligos and period Nextera XT Rev. E and NextSeq custom-primer v01 guides have located readings. The open route carries the representative library through final purification, split and denaturation, into NextSeq. The specimen-specific N70X index remains unassigned. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "post-7740",
@@ -446,6 +442,19 @@
         "Exact Illumina October 2015 15057456-01 PDF or a validated archived copy."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "2026-12-20-seq-well-visible-nextseq-endpoint",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected original HEK293 Seq-Well recommended multiplexed NextSeq library and loading route. No reads sampled.",
+      "locations": "Published Seq-Well Master Protocol v1.0 (2/13/2017), MOESM238 pp. 26–27; archived exact Illumina NextSeq Custom Primers Guide 15057456 v01, pp. 5–8.",
+      "findings": "The original 2017 Master Protocol specifies 0.6× SPRI, a separate 1 µL BioAnalyzer aliquot and continuation to sequencing. Its NextSeq 500 lead-in describes denaturation, neutralization and HT1 dilution. Original Illumina v01 describes a separate custom Read 1 cartridge position. The open graph now follows the retained strand to the NextSeq library and shows all three supported read contacts. The recommended cycle layout and exact sample-index uncertainty are preserved.",
+      "deferred": [
+        "Actual native N70X member and read acquisition for an individual sample remain unassigned."
+      ],
+      "verification": "Focused native graph/HTML, all three open read contacts, sequencing-end audit, pairing, PCR and source schema checks."
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

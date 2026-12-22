@@ -38,6 +38,26 @@
       "pass_2": null
     },
     {
+      "id": "chipdip_pipeline_paper_release",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.5281/zenodo.13952458",
+      "original": "https://zenodo.org/records/13952458/files/GuttmanLab/chipdip-pipeline-v1.0_publication.zip?download=1",
+      "source_version": "Nature Genetics 2024 paper release v1.0_publication, commit 1ce80cfc101b847efd15e9a10ca7a18eaa08fd28, archive MD5 553bb1bdc482216b34a3235f1a3dde8c",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "README, assets/dpm96.fasta and assets/bpm.fasta examples, and example_config.txt. DPM6A1 read-trimming interval is ten bases, BPM references are reverse complements of ordered reporters, and Read 2 starts with the Terminal region. Archive example FASTQs are simulated."
+    },
+    {
+      "id": "chipdip_author_lab_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2023/06/ChIP-DIP-protocol.docx",
+      "source_version": "Author-lab ChIP-DIP protocol linked from the lab protocols page, URL dated 2023/06, internal revision unspecified",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Bead oligo sample sequence and structure and Amplify samples to add sequencing index barcode. Confirms the same example oligo and i5/i7 roles, with a different example cycle program and post-PCR elution volume. The selected model follows the publication's Supplementary Information."
+    },
+    {
       "id": "sprite_2022",
       "role": "detailed_protocol",
       "locator": "https://doi.org/10.1038/s41596-021-00633-y",
@@ -81,6 +101,22 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native joint genomic and antibody reporter libraries from i5/i7 PCR through 100/200-cycle sequencing.",
+      "locations": "Published MOESM1 Supplementary Information, original color-coded oligo p. 26 and Library Preparation, Sequencing and Read Processing pp. 30–31. Author-lab ChIP-DIP protocol DOCX, oligo and indexing-PCR sections. Zenodo-pinned v1.0_publication README, example_config.txt and BPM/DPM FASTAs.",
+      "findings": "Rendered source confirms a 21-base i5 footprint followed by a nine-base spacer. The footprint exactly matches the reverse complement of the standard Read 1 arm's 3′ end. An inferred first reporter copy excludes the biotin spacer and yields antibody identity before its UMI, consistent with the pipeline's reverse-complement BPM references. The 10-base DPM6A1 is a sequencing-region example, and the Terminal-first Read 2 parser establishes adjacent tag direction. The selected published Methods says i5/i7 PCR adds the full Illumina adaptors, and the previously checked SPRITE protocol supplies the DPM-side and Terminal-side arm correspondence. Both retained ChIP-DIP products now include inferred dual-index P5/P7 termini and sequencing contacts. Actual run primer stocks, two selected indexes and actual read acquisition of the indexes remain open.",
+      "deferred": [
+        "Complete native ligation reagent orders, actual plate/tag membership, selected PCR and sequencing primer stocks and index cycle information remain open.",
+        "GEO GSE227773 contains the biological study data. Matched biological FASTQs were not sampled within this pass. The code release's FASTQ examples are explicitly simulated.",
+        "The original laboratory DOCX and DOI-pinned code archive returned verified public downloads. No outstanding access gate was verified."
+      ],
+      "oligo_scraper": "Complete external study bundle scraped. Antibody oligo sequence and modifications were verified in the original color-coded figure and matched study workbook. Coding references were checked in the publication-pinned archive.",
+      "verification": "15 native checks, build, graph/pairing and source-review schema checks passed. PCR audit records the inferred constant arms and explicit exception for unassigned indexes. Ends audit returns passes_ends_gate for both amplified product classes."
+    },
     {
       "round": "post-7500",
       "reviewer": "checkpoint_7500_source_reader",
@@ -176,13 +212,25 @@
       "deferred": [
         "The source does not establish a primer contact across the entire annotated handle-plus-spacer or the full source-ordered i5 and i7 primer footprints in each class."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Resolve the DPM adapter left 'unresolved' in the dpm_tag DetailView prose.",
+      "locations": "ChIP-DIP SI MOESM1 lines 505-515 (split-and-pool 'as previously described5'), line 1513 (ref. 5 = SPRITE Nat Protoc 2022); publication pipeline dpm96.fasta and example_config.txt; SPRITE 2022 Supplementary Table 2 (sprite source dir s41596-021-00633-y MOESM4 xlsx, DPM_Top_Plate6 A1, DPM_Bottom_Plate6 DPM6bot1).",
+      "findings": "DPM6 A1 strands from the cited SPRITE 2022 Table 2 now model the DPM stock, its cohesive dT/dA ligation, the DPM-ligated duplex, the tagged genomic strand and the i5 contact (StrandPCRGeometry on genomic and antibody-ID strands). Pipeline dpm96.fasta member names and identifiers match the Plate-6 set. Member per well not printed (representative, inferred).",
+      "deferred": [
+        "Odd/Even/Terminal tag strands: match pipeline identifiers (example_config ODD/EVEN/Y) to SPRITE 2022 Table 2 and draw representative duplexes."
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Published MOESM2 and other supplementary data remain unread/deferred; metadata selection of MOESM2 replaced before opening with directly cited oligo workbookMOESM4.; Cited SPRITE original/tag sources and complete run-specific primer/plate assignments remain ordinary unread originals; no inherited recipe. AssociatedAM and preprint excluded as alternate/superseded authorities."
+    "notes": "Bounded passes checked the published supplement, oligo workbook, cited SPRITE method, lab procedure and DOI-pinned study pipeline for scoped applicability. MOESM2 and other supplementary data remain deferred. Exact run-specific primer and plate assignments remain open."
   },
   "missing_claims": [],
   "conclusion": "Positive source-qualified notes/private partial graph; complete molecular inventory/whole products/linked source and absence audit remain unfinished.",

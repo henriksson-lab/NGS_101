@@ -1,6 +1,6 @@
 {
   "dir": "m1a-map__10.1016+j.molcel.2017.10.019",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "associated_article",
@@ -21,12 +21,18 @@
     {
       "id": "methods_s1",
       "role": "detailed_protocol",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5722686/bin/NIHMS915125-supplement-2.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/m1a-map__10.1016+j.molcel.2017.10.019/NIHMS915125-supplement-1.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC lists this attachment as detailed Methods S1. The authoritative BioStudies copy bearing that attachment name instead contains Figures S1–S6, as does publisher mmc1. The separate publisher mmc2 PDF route returned 404. The detailed protocol text was not recovered.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "disabled-protocol-repair",
+        "date": "2026-12-20",
+        "locations": "Whole document: section 1 m1A immunoprecipitation (a-h), section 2 demethylase treatment (a-e, mix table), section 3 library construction (a PNK, b 3' linker ligation and excess-linker removal, c RT with TGIRT and ExoI, d 5' adaptor ligation, e PCR, bead and 8% TBE gel recovery, sequencing).",
+        "finding": "Oligos verbatim identical to the associated Methods (RiL19 5'rAPP...3SpC3, RT primer, 5Phos N10 cDNA adaptor 3SpC3). Adds the IP procedure (IPP buffer, 5 ug anti-m1A, Protein A/G UltraLink resin, washes, two N1-methyladenosine elutions, phenol-chloroform), fragmentation 94 C 5 min, NEB High-Fidelity 2X master mix with NEB Universal and Index primers, 12-15 cycles, 1.8x XP beads, 160-300 bp gel band, TE elution and ethanol precipitation, HiSeq X10 PE150. Demethylation mix components sum to 20 ul while the printed total is 40 ul (declared discrepancy)."
+      },
+      "pass_2": null,
+      "original": "https://ftp.ebi.ac.uk/pub/databases/biostudies/S-EPMC/686/S-EPMC5722686/Files/NIHMS915125-supplement-1.pdf",
+      "source_version": "BioStudies S-EPMC5722686 PMC mirror of the author-manuscript supplement; titled 'm1A-MAP protocol'. PMC labels supplement-2 as Methods S1, but supplement-2 holds Figures S1-S6 and supplement-1 holds the protocol text."
     },
     {
       "id": "geo_gse102040_family",
@@ -93,6 +99,15 @@
       "relevance": "relevant",
       "discovered_from": "associated_article",
       "inspection_scope": "Molecular Cell supplemental cover and Figures S1–S6 headings. The BioStudies attachment bearing the PMC Methods S1 filename contains the same figure material. Neither was used as the detailed procedure."
+    },
+    {
+      "id": "li2016_ip_original",
+      "role": "predecessor",
+      "locator": "https://www.nature.com/articles/nchembio.2040",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "reason": "Online Methods are paywalled on the checked publisher route and the article is not in PMC/Europe PMC (checked 2026-12-20). Not needed for the modelled route: the study's own Methods S1 section 1 specifies every IP operation (antibody amount, buffers, resin, washes, competitive elution, recovery). The associated Methods cite Li et al. 2016 'as previously described', and Methods S1 supplies that description for m1A-MAP. The IP adds no sequence to the library.",
+      "discovered_from": "associated_article"
     }
   ],
   "linked_information": {
@@ -108,10 +123,6 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://www.nature.com/articles/nchembio.2040",
-      "scope": "Li et al. 2016a DOI 10.1038/nchembio.2040, explicitly cited in Methods line 178 for m1A immunoprecipitation. Publisher identity confirmed; inspectable Online Methods and exact inherited stocks remain unresolved."
-    },
-    {
       "locator": "VanNostrand2016 eCLIP original, directly cited by Methods180",
       "scope": "Modified library predecessor; no full-recipe or RT inheritance."
     },
@@ -120,14 +131,13 @@
       "scope": "Remaining in-article protein preparation and exact reagent characterization; no external disclosure document invented."
     },
     {
-      "locator": "Published version DOI10.1016/j.molcel.2017.10.019 and actual remaining supplementary originals in MANIFEST.tsv",
-      "scope": "Final-VOR applicability and source-complete checklist remain pending; not absence accepted."
+      "locator": "Published version DOI10.1016/j.molcel.2017.10.019 (www.cell.com full text)",
+      "scope": "Final-VOR main-text equivalence with the PMC author manuscript is not established; www.cell.com served a browser challenge on 2026-12-20 (host now in cool-down). Methods S1 and the figures supplement are the published supplementary originals; no difference in the library route is known."
     }
   ],
   "open_questions": [
-    "MethodsS1 and final-VOR procedural applicability.",
-    "Complete RNA/linker/cDNA/PCR/run-primer geometry,chemical sugar/end validation and full physical acquired-window geometry (computational Read2 N10 prefix is source-known).",
-    "Directly cited prior originals and independent full source/linked-material reading."
+    "Exact physical primer occupancy during PCR and index-read acquisition (not reported).",
+    "Why the deposited runs list HiSeq 2500 and a single mate when the Methods report HiSeq X Ten PE150 (declared discrepancy)."
   ],
   "bounded_checks": [
     {
@@ -269,9 +279,23 @@
       ],
       "verification": "18 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and note renders.",
       "oligo_scraper": "Mandatory source scraper ran. Published main-method oligos and exact archive metadata were checked. No detail was inferred from the figure attachment mislabel."
+    },
+    {
+      "round": "disabled-repair-2026-12-20",
+      "reviewer": "disabled-protocol-repair",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge detailed_source_and_geometry hold: Methods S1 and the cited IP original",
+      "locations": "BioStudies S-EPMC5722686 Files listing; NIHMS915125-supplement-1.pdf sections 1-3; nature.com/articles/nchembio.2040 (Online Methods not served); Europe PMC search DOI:10.1038/nchembio.2040 (not in PMC).",
+      "findings": "Methods S1 is supplement-1, not supplement-2. It confirms all oligos and adds IP, fragmentation, PCR mix/program, bead cleanup and gel window details now carried in the graph. Li 2016 Online Methods unavailable but superseded for this route by Methods S1 section 1.",
+      "oligo_scraper": "tools/scrape_primers.py run on the source directory; Methods S1 oligos verified against the original text.",
+      "deferred": [
+        "Li et al. 2016 Online Methods (paywalled; not needed for the modelled IP)."
+      ],
+      "verification": "Native suite 19 checks, page build, docgate emulation, ends gate, pairing lint, PCR primer audit, source-oligo guard, protocol audit."
     }
   ],
-  "conclusion": "Selected 3′ adapter ligation and PCR product geometry are derived from published manuscript oligos. Methods S1, prior IP protocol and exact acquisition remain open.",
+  "conclusion": "Methods S1 (supplement-1) recovered and read 2026-12-20. Its IP, demethylation and library steps and oligos agree with the modelled route; standard NEB Universal/Index PCR primers drawn per the 2026-12-20 vendor-chemistry rule. Source item detailed_source_and_geometry covered.",
   "superseded_sources": [
     {
       "doi": "10.1101/202747",

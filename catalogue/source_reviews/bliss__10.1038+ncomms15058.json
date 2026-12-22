@@ -1,6 +1,6 @@
 {
   "dir": "bliss__10.1038+ncomms15058",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -148,7 +148,7 @@
       "role": "linked_material",
       "locator": "/husky/henriksson/NGS101_papers/sources/bliss__10.1038+ncomms15058/17ba35a1-4de4-4f0a-8953-6004ecad1900.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "audit_a_h",
@@ -161,16 +161,17 @@
         "date": "2026-10-16",
         "locations": "Original Protocol Exchange v2 PDF text lines 89–110, 165–199 and 235–269",
         "finding": "Reagent list points to unavailable Supplementary Table 2 and says RA3/RTP/RP1/RPI were custom synthesized based on TruSeq Small RNA. Steps establish blunting, overnight in situ adapter ligation, T7 IVT, RA3 ligation with truncated T4 RNA ligase 2, RTP RT and PCR with RP1 plus a chosen RPI member. No universal RPI well named."
-      }
+      },
+      "reason": "Later 2019 Research Square revision v2. The defining article cites the 2017 v1 Protocol Exchange original; both that procedure and its own Supplementary Table 2 are available and used in the model."
     },
     {
       "id": "protocol_supp_table2",
       "role": "supplement",
       "locator": "Protocol Exchange v2 page nprot-5597 Supplementary_Table_2.xlsx (author-linked adapter list)",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "protocol_exchange",
-      "reason": "Protocol Exchange PDF line 91 cites Supplementary Table 2 and author-upload page lists the XLSX, but no original workbook URL/body was obtained. Publisher paper Supplementary Data 1 is readable but exact version identity is not proven. This availability limit is specific to v2. The cited v1 attachment has its own read checklist entry."
+      "reason": "Later 2019 Research Square revision v2. The defining article cites the 2017 v1 Protocol Exchange original; both that procedure and its own Supplementary Table 2 are available and used in the model."
     },
     {
       "id": "finishing_kit",
@@ -178,7 +179,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/bliss__10.1038+ncomms15058/illumina_TruSeq-SmallRNA.htm.txt",
       "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "protocol_exchange",
+      "discovered_from": "protocol_exchange_v1_primary",
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
@@ -244,7 +245,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
@@ -262,10 +263,10 @@
     {
       "claim": "The selected RPI index member and custom-synthesis RA3 end modifications for a particular original BLISS sample remain unresolved; the RA3/RTP/RP1/RPI sequence family and reaction order are published.",
       "disposition": "blocked",
-      "evidence": "Two independent reads of author Protocol Exchange and original Illumina sequence table. Separate Protocol Exchange Supplementary Table 2 remains unavailable, and no source selects one RPI member or specifies custom RA3 end modification for each sample."
+      "evidence": "The cited v1 Supplementary Table 2 has been recovered and identifies break adapters. Protocol Exchange v1 delegates finishing to the named Illumina family but does not choose a specific RPI member or give the custom RA3 oligo modification order. These remain open model inputs rather than accepted absence findings."
     }
   ],
-  "conclusion": "Historical independent passes are retained below. Current capped migration re-read article, published classic-adapter workbook and explicitly2019ProtocolExchangev2. Original revision/attachments, sample-specific RPI and custom-end assignments remain open; source absence is not accepted.",
+  "conclusion": "The BLISS classic A1 sequencing-boundary review repairs the full source-allowed TruSeq Small RNA finishing path using the article-cited 2017 Protocol Exchange revision and its verified workbook. Study-specific RPI members, custom oligo modifications and acquisition details remain open. The later v2 attachment is outside this version-specific review.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-07",
@@ -312,6 +313,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
       "verification": "Scoped source-review schema and existing protocol self-test."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Article-cited original BLISS procedure, classic A1 adapter and both sequencing-library boundaries.",
+      "locations": "Protocol Exchange v1 10.1038/protex.2017.018, Reagents lines 91–110 and Procedure pp. 6–9 (in situ through cleanup); v1 supplement_0.xlsx, Supplementary Table 2, Sheet1 A1 rows 4–5; manufacturer TruSeq Small RNA adapter table RA3, RTP, RP1 and generic RPI order.",
+      "findings": "The v1 workbook identifies its own revision and A1 sequences. The v1 workflow supports all retained production steps and names RA3/RTP/RP1/RPI. The compatible RTP order has a 5′ G beyond its 21-base RA3 contact. Successive RP1/RPI extensions carry proven complementary P5 and P7 ends into the AMPure-recovered DNA. Read 1 begins at the UMI, followed by the in-read A1 barcode; the six-base technical index remains a separate vendor-family window.",
+      "deferred": [
+        "Exact technical index member and custom RA3 modification order, loaded sequencing-primer oligo, run-dependent cycles and the opposite mate in preparations with paired reads. No matching reads were sampled."
+      ],
+      "verification": "Native selftest, protocol page build, sequencing boundary and primer-contact audits, presentation flow, PCR assignment, source oligo guard and duplex pairing.",
+      "oligo_scraper": "Ran the cached bundle through the primer scraper. Verified A1 in the v1 workbook and finishing orders in the official vendor sequence table."
     }
   ]
 }

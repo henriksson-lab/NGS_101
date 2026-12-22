@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7496172.1/PMC7496172.1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published final articlePDF: printedDOI,Methods2.1,2.5\u20132.11,Results3.2/3.4; original renderedp1672 confirms TP53 oligos. Extracted PDF columns interleave; independent split-fragment transcription checks only.",
+      "inspection_scope": "Published final articlePDF: printedDOI,Methods2.1,2.5–2.11,Results3.2/3.4; original renderedp1672 confirms TP53 oligos. Extracted PDF columns interleave; independent split-fragment transcription checks only.",
       "local_file": "/husky/henriksson/NGS101_papers/sources/xdrop__10.1002+humu.24063/humu.24063_PMC7496172.pdf",
       "md5": "d7778dab38fbb9576097a825f32e4335",
       "source_identity": "article PDF (PMC Cloud)"
@@ -46,7 +46,7 @@
       "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed pp. 21\u201323, end repair and blunt-end ligation, figs. 9\u201310. Contemporary kit-family topology supports the projection; exact study revision and 5 kb checklist remain open."
+      "inspection_scope": "Printed pp. 21–23, end repair and blunt-end ligation, figs. 9–10. Contemporary kit-family topology supports the projection; exact study revision and 5 kb checklist remain open."
     },
     {
       "id": "pacbio_2014_phosphate_and_checklist",
@@ -65,7 +65,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Bounded published-first local partial model; versions kept separate; not full source review",
-      "locations": "Published final article:Methods2.1,2.5\u20132.11;Results3.2/3.4; TP53 oligos verified; Breakpoint/validation-sequence context only; remaining supplement uninspected",
+      "locations": "Published final article:Methods2.1,2.5–2.11;Results3.2/3.4; TP53 oligos verified; Breakpoint/validation-sequence context only; remaining supplement uninspected",
       "findings": "Source-positive molecular mechanism, physical fates and explicit unknowns recorded in protocol note.",
       "deferred": [
         "Full supplied dMDA formulation and exact target/product geometry remain unassembled.",
@@ -81,8 +81,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Canonical published PDF only; not a full-source or absence review.",
-      "locations": "Canonical published non-AM PDF humu.24063_PMC7496172.pdf text335\u2013435; Methods2.8dMDA/2.9selectedTP53PacBio branch. ManifestURL/MD5qualified; orphan XML not authority. One original; other supplements/kit instructions not newly read.",
-      "findings": "3\u201310\u00b5lreleasedaqueous input entersfirstdMDA; about6\u00b5lfirstproduct enterssecond,30\u00b0C16h/65\u00b0C10min and20\u00b5lPicoBreak aftereach. TP53 selectedJurkat1\u00b5g makes5kbSMRTbell1.0library; oneSMRTcell/PacBioRSII/C4/P6/240minmovie. HPV18HeLa2kblibraries/Sequel are separate. Actual completevendor1.0instructions are cited but exactdocumentidentity/revision and applicability remain tocurate; do not importmodernSMRTbellrecipe. Detector amplicons and longDNA remain separate classes throughsorting/MDA; kitlibraryhandoff/inputstock/QC/loadingfates requireactualsource-qualified modelling.",
+      "locations": "Canonical published non-AM PDF humu.24063_PMC7496172.pdf text335–435; Methods2.8dMDA/2.9selectedTP53PacBio branch. ManifestURL/MD5qualified; orphan XML not authority. One original; other supplements/kit instructions not newly read.",
+      "findings": "3–10µlreleasedaqueous input entersfirstdMDA; about6µlfirstproduct enterssecond,30°C16h/65°C10min and20µlPicoBreak aftereach. TP53 selectedJurkat1µg makes5kbSMRTbell1.0library; oneSMRTcell/PacBioRSII/C4/P6/240minmovie. HPV18HeLa2kblibraries/Sequel are separate. Actual completevendor1.0instructions are cited but exactdocumentidentity/revision and applicability remain tocurate; do not importmodernSMRTbellrecipe. Detector amplicons and longDNA remain separate classes throughsorting/MDA; kitlibraryhandoff/inputstock/QC/loadingfates requireactualsource-qualified modelling.",
       "deferred": [
         "Source-qualified SMRTbell1.0 producer, transfer/stock/QC/loading, complete dMDA functional inputs and final library/topology/read geometry.",
         "Exact cited manufacturer-guide identity/revision and applicability; remaining supplement/direct source scope."
@@ -96,8 +96,8 @@
       "date": "2026-12-04",
       "documents": 3,
       "scope": "Human Jurkat TP53 downstream PacBio library topology only.",
-      "locations": "Published Madsen et al. \u00a72.9; PacBio SMRTbell Template Prep Kit 1.0 insert rev. 02, kit components; PacBio Template Preparation and Sequencing guide printed pp. 21\u201323, figs. 9\u201310.",
-      "findings": "Article identifies 1 \u00b5g enriched human Jurkat DNA and a 5 kb SMRTbell Kit 1.0 library. Contemporaneous vendor documents support a compatible blunt double-hairpin topology. Private topology view projects one closed continuous backbone with reciprocal insert intervals and two hairpins.",
+      "locations": "Published Madsen et al. §2.9; PacBio SMRTbell Template Prep Kit 1.0 insert rev. 02, kit components; PacBio Template Preparation and Sequencing guide printed pp. 21–23, figs. 9–10.",
+      "findings": "Article identifies 1 µg enriched human Jurkat DNA and a 5 kb SMRTbell Kit 1.0 library. Contemporaneous vendor documents support a compatible blunt double-hairpin topology. Private topology view projects one closed continuous backbone with reciprocal insert intervals and two hairpins.",
       "deferred": [
         "Exact manufacturer 5 kb checklist and revision, study adapter bases and primer landing, loading and exact sizing decisions.",
         "Enrichment and upstream reagent scope not part of this bounded downstream pass."
@@ -150,6 +150,11 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "blocking_condition": "Requiredunassembled_source remains. The graph now reaches the selected RS II acquisition with period kit-family duplex and hairpin geometry. The exact legacy 5 kb checklist, native loading contact and dMDA formulation remain open.",
-  "conclusion": "Bounded source/model hold; no accepted missing-information claim. Canonical published PDF remains authority."
+  "blocking_condition": "2026-12-20: unassembled_source discharged under the standard-vendor-chemistry rule (standard SMRTbell hairpins, Kit 1.0 named; no exact 5 kb checklist revision needed). Remaining open values, not blocking documents: Samplix dMDA formulation (proprietary, sequence-neutral) and the unprinted RS II sequencing primer. Earlier text: Requiredunassembled_source remains. The graph now reaches the selected RS II acquisition with period kit-family duplex and hairpin geometry. The exact legacy 5 kb checklist, native loading contact and dMDA formulation remain open.",
+  "conclusion": "Bounded source/model hold; no accepted missing-information claim. Canonical published PDF remains authority.",
+  "publication_review_2026_12_20": {
+    "hold": "unassembled_source",
+    "disposition": "modelled (rsii_loading_contribution): Kit 1.0 SMRTbell route with standard SMRTbell hairpins drawn as inferred under the 2026-12-20 vendor-chemistry rule; Dumbbell closure; RS II primer unprinted (loop contact); Samplix dMDA formulation proprietary and sequence-neutral.",
+    "model_change": "Long genomic insert carries the published TP53 detector primer sites."
+  }
 }

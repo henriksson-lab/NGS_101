@@ -3,6 +3,22 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "slac_inventor_us_continuation_fig2c",
+      "role": "linked_material",
+      "locator": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20250340864",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/slide-tags__10.1038+s41586-023-06837-4/uspto-us20250340864a1-slide-tags.pdf",
+      "source_version": "Official USPTO US 2025/0340864 A1, published 6 November 2025, continuation of PCT/US2023/085534, 119 pages, MD5 144982a47d4f00e5540223e0321fa07d.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "slac_inventor_patent_wo2024138050a1",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Official original cover and rendered Fig. 2B/2C on PDF pp. 4–5. Limited OCR companion for the cover and Figure 2C retains the source image as authority.",
+        "finding": "Figure 2C makes the P5-Truseq Hybrid and the fixed arms of the STAG_P70X_NEX family readable. P5 matches the exact known puck contact. The STAG row is drawn 3′→5′ with an N8 index. Reading the narrow I-shaped raster glyphs as T gives a full match to the Nextera Read 1 arm and P7 arm and 22 bases of pairing at the gel-bead handle. The reconstructed product is 252 bases, as printed in the figure. The original XML, exact P701 index and executed primer and trimming settings remain open."
+      }
+    },
+    {
       "id": "published_article",
       "role": "defining",
       "locator": "Russell et al. Nature 2023 doi:10.1038/s41586-023-06837-4; /husky/henriksson/NGS101_papers/sources/slide-tags__10.1038+s41586-023-06837-4/s41586-023-06837-4_PMC10764288.xml.txt and .pdf.txt",
@@ -498,6 +514,64 @@
       }
     },
     {
+      "id": "mouse_hippocampus_SCP2162_inventory",
+      "role": "other",
+      "locator": "https://singlecell.broadinstitute.org/single_cell/api/v1/site/studies/SCP2162",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official Broad Single Cell Portal SCP2162 study title, accession, eligibility, study_files, external_resources and directory_listings; archived broad_SCP2162_study_inventory.json",
+        "finding": "The public API resolves to Slide-tags snRNA-seq on mouse hippocampus and lists seven processed expression, matrix, cluster, coordinate and metadata files. The ancillary resource and directory lists are empty. This inventory provides no run sheet, PCR primer order or demultiplexing record for SRR26236607. No file listed in it was downloaded."
+      }
+    },
+    {
+      "id": "published_code_doi_disambiguation",
+      "role": "other",
+      "locator": "https://zenodo.org/api/records/2571615",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "published_article",
+      "reason": "The published Slide-tags Code Availability paragraph prints DOI 10.5281/zenodo.2571615 beside the GitHub link. The exact DOI resolves to a different study's archive, the 2019 Slide-seq V1.0 code.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Published Nature Code Availability paragraph and original Zenodo record 2571615 title, version, date, linked repository and file key; archived zenodo_2571615_record.json",
+        "finding": "The record title is broadchenf/Slideseq: Slide-seq 2019 Archive, published 18 February 2019, version V1.0. It names broadchenf/Slideseq-V1.0.zip and links github.com/broadchenf/Slideseq/tree/V1.0. It cannot establish the Slide-tags code revision, native SLAC reagents or study run parameters. The archive payload was not downloaded."
+      }
+    },
+    {
+      "id": "author_spatial_tree_archive",
+      "role": "other",
+      "locator": "https://api.github.com/repos/broadchenf/Slide-tags/git/trees/a2edb5418562b03269069276f65c010a8ccc542e",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_spatial_code",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Pinned author tree a2edb5418562b03269069276f65c010a8ccc542e; README, sb_processing.sh and cell_barcode_matcher.R lines 8–10, 32–34, 63–65 and 152–158; archived original GitHub tree response",
+        "finding": "The original public tree has five files covering the processing pipeline. The processing code has generic input names and inconsistent R1/R2 naming across stages. Its spatial slicing reaches base 32, so the 42-base SRR26236607 field could carry that segment while the 28-base field could carry the 16-base cell barcode and 12-base UMI. This length match remains conditional and cannot establish the physical mate assignment, trimming, primer orders or study run sheet."
+      }
+    },
+    {
+      "id": "neb_e6040_custom_primer_cycling_comparator",
+      "role": "other",
+      "locator": "https://www.neb.com/en/protocols/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "neb_m0541_pcr_guidance",
+      "reason": "The NEB E6040 custom-primer library is an independent manufacturer example of NGS thermal settings for the named mix. Slide-tags does not identify E6040 as its delegated protocol or supply an equivalent thermal program.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Indexed original NEB heading Protocol (E6040) for use with End User Supplied Primers and Adaptors, PCR Enrichment Adaptor Ligated DNA table and formulation note. Direct HTML and PDF export both returned verification-page HTTP 403.",
+        "finding": "The indexed original explicitly names NEBNext High-Fidelity 2X PCR Master Mix. Its thermal profile agrees with the older M0541S card, with E6040 specifying its own 4–8 cycles and template ranges. This corroborates a historical manufacturer NGS option independently of the SLAC study's ten cycles. It supplies neither an exact study revision nor the temperatures, holds or oligos actually used by the study. It does not require user retrieval."
+      }
+    },
+    {
       "id": "slideseqv2_predecessor",
       "role": "predecessor",
       "locator": "Stickels et al. Slide-seqV2 doi:10.1038/s41587-020-0739-1, PMC8606189 JATS; /husky/henriksson/NGS101_papers/sources/slide-seqv2__10.1038+s41587-020-0739-1/s41587-020-0739-1_PMC8606189.xml.txt",
@@ -537,6 +611,134 @@
         "locations": "Original Nature one-page publisher correction PDF doi:10.1038/s41586-023-06961-1, PDF lines 0–34; original Slide-tags article correction link",
         "finding": "Independently read entire publisher correction. Its sole correction changes the article licence to CC BY 4.0 and updates HTML/PDF accordingly; it supplies no reagent, oligo, molecular or read-layout amendment."
       }
+    },
+    {
+      "id": "published_vor_takara",
+      "role": "defining",
+      "locator": "https://www.takara.co.kr/file/manual/pdf/41586_2023_Article_6837.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "Publisher-layout pp. 10–12, bead synthesis, library preparation, sequencing and preprocessing.",
+        "finding": "Exact final PDF matches the existing PMC download byte for byte. Confirms the named SLAC PCR stocks, full modified Multiome PCR orders from cleaned §4.3 supernatant and general sequencing/preprocessing. The published SLAC z versus G source discrepancy survives."
+      }
+    },
+    {
+      "id": "mouse_bioproject_ena",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1022468&result=read_run&fields=run_accession,run_alias,experiment_alias,library_name,instrument_model,library_layout,read_count,base_count,fastq_ftp&format=tsv",
+      "discovered_from": "published_article",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "GSM7814155, SRR26236606 and SRR26236607, run aliases and paired layout/spot and base totals.",
+        "finding": "Exact matched NextSeq 1000 archive exports give 90 and 42 bases per spot. The archive totals provide neither per-mate lengths nor untrimmed index/terminal assignment. No raw FASTQs sampled."
+      }
+    },
+    {
+      "id": "marshall_slideseqv2_hybrid_comparison",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8971939/",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Comparison of a compatible local SLAC puck-side arm. The mouse Slide-seqV2 transcript library uses a different library preparation and does not establish a native SLAC oligo order, junction or amplicon orientation.",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "Key Resources oligonucleotide entry for Truseq-P5 hybrid constant oligo and STAR Methods library preparation.",
+        "finding": "The printed 58-base hybrid shares its terminal 22 bases with the SLAC puck heading. Native applicability is not established by matching this local interval."
+      }
+    },
+    {
+      "id": "neb_m0541_pcr_guidance",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/pcr-using-nebnext-high-fidelity-2x-pcr-master-mix-m0541",
+      "discovered_from": "published_article",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Verified the manufacturer's current guidance describes standard endpoint PCR and explicitly distinguishes NGS use. The study-era NGS cycling recommendation invoked for SLAC remains open."
+    },
+    {
+      "id": "mouse_hippocampus_GSM7814155_soft",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7814155&targ=self&form=text&view=full",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "Official GSM7814155 SOFT sample lines 2–19 and 32–36; original MOESM17 Table 14 hippocampus data row (published file manifest records identical archived CSV bytes).",
+        "finding": "Endogenous mouse hippocampus has a 3 mm SLAC array. Author deposition names ligated pucks and STAG_P701_NEX/P5-Truseq Hybrid, with M0541S and ten PCR cycles on cleaned supernatant, and links SRX21946874/SAMN37611745. Supplementary filenames are processed count files. The archive confirms custody without any exact primer order or handling of the terminal read intervals."
+      }
+    },
+    {
+      "id": "mouse_hippocampus_SRX21946874_sra_package",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "mouse_hippocampus_GSM7814155_soft",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=29847559&retmode=xml",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "Original NCBI experiment XML SRX21946874; both RUN records, SRAFiles and Statistics Read fields; exact SRX ENA filereport checked for comparison.",
+        "finding": "SRR26236607 names original M_S2 I1/R1/R2 and has fixed zero-standard-deviation fields 8, 42, 28 across 235,994,837 spots. SRR26236606 names slidetag_m_S1 I1/I2/R1/R2 and has fixed fields 10, 10, 28, 90 across 192,742,212 spots. ENA lists one generated FASTQ per run and no submitted file paths. Its 42/90-base per-spot summaries omit additional NCBI fields. SRR26236607 is the short single-index spatial candidate, with mate-to-field identities, source trimming and physical entry still open. No sequence text was analyzed."
+      }
+    },
+    {
+      "id": "neb_m0541_legacy_lot0011205",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.yumpu.com/en/document/view/9715939/datasheet-for-nebnextr-high-fidelity-2x-pcr-master-mix-m0541-",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "2-page lot-specific M0541S manufacturer data card, printed lot 0011205, code 001120513112 and expiry November 2013; p. 1 NGS application, routine PCR table and Illumina recommendation footnote. Full mirrored page text readable. The alternative Doczz binary URL returned HTTP 403, with readable matching page text.",
+        "finding": "The old M0541S data card includes Illumina library PCR guidance for the same catalog number. The publication does not identify this lot or edition and local custom primer orders are unknown. It establishes an older manufacturer option without assigning study-specific conditions. The alternate mirror binary is not needed to read this comparator."
+      }
+    },
+    {
+      "id": "neb_m0541_product_spec_2020",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Product quality-release specification; no NGS amplification instructions or oligo orders.",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/m/0/m0541s_l_v2.pdf?hash=0259211BA5A8E5F5D758FDF31C624AF7&rev=47e851a1114b46ad970cee76284c06f5",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-slide-tags",
+        "date": "2026-12-20",
+        "locations": "PS-M0541S/L v2.0, effective 12 February 2020, p. 1.",
+        "finding": "Official PDF identifies reagent and supplier release tests. The functional PCR control is not a library-preparation procedure and cannot supply the delegated thermal program."
+      }
+    },
+    {
+      "id": "slac_inventor_patent_wo2024138050a1",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/0c/ee/77/d8232a691d81b0/WO2024138050A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Published WO2024138050 A1, [0003], [0020], and facsimile PDF pages 75–77, Fig. 2A through C; scoped to the endogenous SLAC V4 library drawings.",
+        "finding": "The original drawing shows a SLAC V4 puck ligated to FB1, a short 178-bp barcode cDNA, and a 252-bp indexed spatial product. Fig. 2C places TruSeq-P5 Hybrid on the puck side and STAG_P70X_NEX on the gel-bead side. Bases in that raster are too faint for an exact order; the same-name P5 comparator supplies a positive candidate whose terminal 22 bases match the native puck handle."
+      }
+    },
+    {
+      "id": "slac_inventor_patent_st26_sequence_listing",
+      "role": "linked_material",
+      "locator": "https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2024138050",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "slac_inventor_patent_wo2024138050a1",
+      "reason": "WO2024138050 A1 [0003] incorporates BROD-5740WP_ST26.xml, 26,852 bytes, created December 21 2023; [0020] points to SEQ ID NOs. 13–21 for Fig. 2C. The WIPO dossier landing returned HTTP 403, and the EPO file list https://register.epo.org/application?number=EP23908583&lng=en&tab=doclist returned HTTP 403. No individual listing URL was verified. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     }
   ],
   "linked_information": {
@@ -571,7 +773,7 @@
       "evidence": "The defining paper cites Slide-seqV2 ref 20 for bead array preparation. Its PMC8606189 Methods lines 99-107 define J as split-pool-synthesized bead barcode bases shared across oligos on the same bead; the public page now says so."
     }
   ],
-  "conclusion": "Two independent readers checked the original article, individually inventoried supplements, exact vendor guides, author parser, cited Slide-seqV2 predecessor and publisher correction. The predecessor resolves J notation and supports the no-z precursor; the correction changes only the licence. The public graph now keeps the 3′ and Multiome routes separate before Tn5 and GEM processing, with the Multiome tag endpoint explicitly limited. Complete branch-specific junction and 15-printed-versus-14-parser barcode reconciliation remains open, so missing assertions stay blocked.",
+  "conclusion": "The exact 10x guides support both GEX and the inferred short TAGS route. The published Multiome spatial PCR orders establish both terminal intervals shown through the retained supernatant and PCR. The mouse hippocampus SLAC library follows the inferred puck–FB1 join through the short cDNA and checked opposite PCR contacts. The US continuation Fig. 2C fixes the puck-side P5 hybrid and corroborates the inferred gel-bead-side STAG family with an eight-base index. The reconstructed 252-base product and both outer arms pass the sequencing-end gate. The incorporated listing and exact P701 index, occupied sequencing primers, physical mate labels and trimming remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-18",
@@ -683,15 +885,119 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of physical library allocation and published acquisition scope.",
-      "locations": "Published PMC10764288 Methods, Sequencing and RNA/spatial barcode library sections, text 1767\u20131813.",
+      "locations": "Published PMC10764288 Methods, Sequencing and RNA/spatial barcode library sections, text 1767–1813.",
       "findings": "Independent RNA and spatial barcode library products share a reported acquisition platform class. Explicitly document NextSeq 1000 P2 and reported higher-depth NovaSeq S Prime resequencing while leaving precise allocations unassigned. No common pooled stock inferred for the modalities.",
       "deferred": [
         "Branch-specific cycle masks, co-pooling and resequenced set membership."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; build, pairing lint and source guard"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "slide_tags_boundary_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Published Supplementary Methods §1.5, 10x CG000317 Rev C Appendix pp. 71–72 and CG000338 Rev F §7.3–7.5 and Appendix p. 81.",
+      "scope": "Source-matched GEX and 3′ TAGS indexed products. Keep SLAC and Multiome spatial endpoints explicitly open until stronger evidence is obtained.",
+      "findings": "The guide’s bead-derived barcode and UMI precede the GEX insert, and the long ligated adapter yields the opposing template contact. Both printed TT primer families produce the fixed termini with ten-base sample index windows. The TAGS short fraction is amplified on a separate route with the documented NT family, anchored to the derived TAGS/feature copy. Both independently verified products precede the readout. The two unresolved study spatial variants appear as separate partial outputs.",
+      "deferred": [
+        "Ordered SLAC primers and native SLAC contact. Exact Multiome spatial puck design, capture junction and retained library species."
+      ],
+      "verification": "Nineteen native checks. PCR audit has five assigned reactions and six step-specific documented source limits. The ends audit flags the two unresolved custom-tag outputs only. Pairing lint and default visible workflow checks pass."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-slide-tags",
+      "reviewer": "round-sequencing-library-ends-slide-tags",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Final published library-preparation Methods, author paired-file processing and one candidate preparation comparison for endogenous spatial-tag libraries only. Checked ENA metadata separately for archive eligibility.",
+      "locations": "Final publisher-layout Methods pp. 10–12; author sb_processing.sh and cell_barcode_matcher.R; Marshall et al. printed hybrid; ENA PRJNA1022468 mouse hippocampus matched sample rows.",
+      "findings": "The exact Multiome custom PCR product inherits the two printed primer sequences at its outer ends. An inferred Index 1 primer contact has 21 paired bases; this is not an acquisition assignment. Shorter SLAC archive totals and a comparator puck-side contact cannot assign native physical termini.",
+      "deferred": [
+        "Resolve the historical M0541 NGS guidance and exact SLAC STAG_P701_NEX/P5-Truseq orders, then verify matched deposit and its trimming before sampling.",
+        "Resolve the Multiome spatial interior, occupied Read 1/Read 2 contacts and index cycles."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and verified the exact orders and modifications in the published Methods and already-archived supplementary original.",
+      "verification": "Native 23 checks, productive ends, candidate i7 geometrical contact, source schema, pairing lint and diff validation. SLAC remains the one readout ends gate."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-slide-tags-slac-followup",
+      "reviewer": "round-sequencing-library-ends-slide-tags",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse hippocampus SLAC only. Reused the complete original methods and directly cited 10x and bead-preparation records. Inspected same-catalog vendor guidance and official sample/experiment metadata. No read sequences analyzed.",
+      "locations": "GSM7814155 SOFT lines 2–19, 32–36, published Supplementary Table 14 hippocampus row and Supplementary Methods §1.5; SRX21946874 XML Statistics and SRAFiles; NEB M0541S old p. 1 procedural data card and PS-M0541S/L v2.0 quality-control release sheet; verified author parser and broader ENA sample context from prior pass.",
+      "oligo_scraper": "Ran on full scoped source bundle and checked published Supplementary Methods §1.3 and §1.5. Defining source prints the SLAC puck-side oligo and lists the two custom PCR stocks by name. It prints full oligo orders for the separate Multiome PCR.",
+      "findings": "Corrected the readout to show separate fixed deposited fields and index presence, independently of nominal sequencing recipes. Confirmed archived file inventory includes both original mate files. Neither this archive metadata nor the historical NEB cycling guidance identifies the exact native stocks, mate-to-field assignment, sample trimming or physical primer contacts.",
+      "deferred": [
+        "Find exact STAG_P701_NEX and P5-Truseq Hybrid documentation or an applicable original revealing stock and ligated junction.",
+        "Resolve the exact M0541S NGS cycling guidance invoked by the study and confirm trim/physical mate assignment before bounded technical read sampling. The old 2013 lot card cannot establish the exact study program."
+      ],
+      "verification": "Native 24 checks, source schema and manifest revalidation, focused readout checks and pairing. The SLAC terminal gate remains open."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-slide-tags-slac-capture",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse hippocampus spatial SLAC library. Original orders and native production only. No raw read sampling.",
+      "locations": "Published Supplementary Methods §§1.3,1.5, 10x CG000317 Rev C Appendix p. 71, Marshall et al. STAR Methods. Reused the separately reviewed GSM7814155, SRX21946874 and author processing records as metadata.",
+      "oligo_scraper": "Ran the original source bundle scraper. Checked the three published oligo strings, their orientations in §1.3, and the 10x feature-primer capture region against the named originals.",
+      "findings": "Only one pairing register consumes the 26-base printed SLAC splint, with 12 puck bases and 14 FB1 bases across the inferred join. The FB1 end is the exact 22-base Capture Sequence 1 complement. The inferred first copy carries the gel-bead primer and copies the native puck interval into the short retained material. J8, the 18-base linker, J7, N7 and VV form a 42-base candidate spatial field in the published oligo direction. The displayed partial PCR product retains that interval. Both PCR stock orders and physical mates remain unassigned. Exact primer-name searches returned the defining paper without orders; related Slide-seq primers remain comparators.",
+      "deferred": [
+        "Exact native P5-Truseq Hybrid and STAG_P701_NEX order and landing information.",
+        "Historical M0541S cycle program, occupied contacts, original read field assignment and trimming. No newly verified gated original."
+      ],
+      "verification": "Manifest source locations reused; native tests, PCR assignments, source oligo guard and schema, scratch open workflows, pairing, readout order and intended terminal gate checked."
+    },
+    {
+      "round": "2026-12-20-slide-tags-inventor-patent-and-slac-readout",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected endogenous mouse SLAC short spatial library, co-inventor source and the compatible public P5-TruSeq stock order. No raw read sampling.",
+      "locations": "WO2024138050 A1 [0003], [0020], Fig. 2A–C at PDF pp. 75–77; prior Marshall et al. STAR Methods Truseq-P5 hybrid order spot-checked.",
+      "oligo_scraper": "Original source bundle scraper rerun. WO facsimile read visually at original resolution for the molecular feature labels; the faint base lettering did not supply the ordered oligos.",
+      "findings": "The co-inventor drawing directly supports the puck-side P5 hybrid and opposite gel-bead-side STAG placement. The compatible P5 candidate joins through the printed 22-base native puck handle. The diagram adds the second strand of the recovered short cDNA and retains the cell barcode and UMI on the opposite side of the linked puck and FB1 payload. The historical STAG order and occupied sequencing contacts stay open; archived read fields remain candidate assignments.",
+      "deferred": [
+        "Exact incorporated ST.26 listing, likely source of physical primer orders; exact deployed stocks, occupied contacts, original physical mate labels and trimming. No reads were sampled."
+      ],
+      "verification": "External facsimile manifest, native tests, PCR and source guards, scratch pairing/readout/order and intended SLAC distal end hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Multiome ATAC transposome, ATAC index PCR primers, 10x kit PCR reagent labels",
+      "locations": "10x CG000338 Rev F Appendix ATAC library layout (.pdf.txt line 5831), Step 8 sequencing (lines 1360-1372), reagent tables (SI-PCR Primer B lines 319, 496, 3465)",
+      "findings": "Drew ATAC Enzyme B adapters as inferred s5/s7 mosaic-end adapters; gave SI-PCR Primer B (CG000209 Rev D PN-2000128 sequence) and a P7-N8-s7 Set A family as inferred states; removed the ATAC index-PCR primer exception; rewrote kit-reagent labels to state what 10x does not print. Moved split volumes into a condition input.",
+      "deferred": [
+        "Pre-Amp Primers PN-2000271, cDNA amplification primers and Amp Mix polymerase identity are not printed by 10x; the spatial tag copy in the mixed GEM material is not shown by the sources."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "slac_inventor_patent_st26_sequence_listing=A",
+      "documents": 1,
+      "deferred": [
+        "slac_inventor_patent_st26_sequence_listing: still needed (download requested)"
+      ]
     }
   ],
+  "sequencing_boundary_us_continuation_followup": {
+    "date": "2026-12-20",
+    "documents": 2,
+    "scope": "Native endogenous hippocampus SLAC spatial-tag PCR and open readout.",
+    "locations": "Russell et al., published Supplementary Methods §1.5; official US20250340864A1 Fig. 2C, PDF p. 5. Contrasted with the already reviewed WIPO facsimile.",
+    "finding": "The two fixed outer arms can be inferred for the selected representative preparation. Both 22-base PCR contacts on the short cDNA are computationally paired. The candidate TruSeq contact reaches J8 and opposite Nextera contact reaches the cell barcode. The archive identifies an eight-base I1 field without assigning its bases. Exact ordered P701 index, acquired mate labels and trimming remain open. No raw read sampling.",
+    "verification": "The original facsimile and figure were inspected. Native tests check the source length, outer sequences, PCR contacts and open sequencing-end gate. Source oligo scraper was rerun."
+  },
   "checkpoint_6340": {
     "sources_checked": "PMC10764288 Methods Sequencing lines 248–250; defining bundle scraper rerun.",
     "corrections": "Scope the NextSeq P2 and NovaSeq resequencing statements to the RNA and spatial barcode outputs. Give the Multiome ATAC panel its own unassigned study acquisition record.",

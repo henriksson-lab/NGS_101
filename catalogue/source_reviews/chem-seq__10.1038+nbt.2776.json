@@ -6,12 +6,17 @@
       "id": "published_main",
       "role": "defining",
       "locator": "https://www.nature.com/articles/nbt.2776.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Rechecked the publisher DOI route; full version of record remained inaccessible. Associated manuscript PMC4189815 identity and signed published supplement remain distinct.",
-      "inspection_scope": "Publishedtitle/DOIidentityfromselectedledger andfailedmainidentity/bodyattempt only; notchemistryauthority.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Online Methods: in vivo, in vitro (JQ1, AT7519) and psoralen Chem-seq; ChIP-seq paragraph; references 33 (Marson 2008) and 34 (Lee 2006).",
+      "pass_1": {
+        "reviewer": "recovered_sources_round_fork",
+        "date": "2026-12-20",
+        "locations": "nbt.2776.pdf.txt Methods lines ~1190-1275 and ref list 1371-1372",
+        "finding": "In vivo/in vitro capture, washes, elution (50 mM Tris pH 8, 10 mM EDTA, 10% SDS, 65 C 15 min), RNase/proteinase K and DNA purification (ref 34) match the manuscript. Library construction and sequencing are only cited to Marson 2008 (ref 33); no adapter, primer, cycle count or read layout is given in the article. No new oligo; scraper finds none in the article."
+      },
+      "pass_2": null,
+      "source_version": "Version of record, Nat Biotechnol 32:92-96; browser download 2026-12-20 (MANIFEST nbt.2776.pdf)"
     },
     {
       "id": "associated_am",
@@ -233,20 +238,15 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Reviewed the Lee workup, the Marson ChIP-seq original and publisher supplement, and the historical Illumina oligo table. The final Chem-seq Methods remain uninspected, so read sampling stays deferred.",
+    "notes": "Published Online Methods now read (2026-12-20) and agree with the associated manuscript; they delegate library construction to Marson 2008 (reviewed). Raw-read sampling of SRR675382 is still deferred; no second independent pass has been done.",
     "deferred_targets": [
-      "Full published Chem-seq Methods",
-      "Associated Chem-seq manuscript supplement scope beyond the previously reviewed ligand evidence"
+      "Bounded raw-read sampling of SRR675382 for adapter/index",
+      "Second independent reader pass"
     ]
   },
   "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://www.nature.com/articles/nbt.2776.pdf",
-      "why": "ActualdeclaredpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified."
-    }
-  ],
-  "conclusion": "Source-qualified public schematic with both adapter strands, both PCR primers and Read 1 placement under the stated legacy Solexa inference. The precise historical stocks, source version comparison and raw-read check remain open.",
+  "pending_sources": [],
+  "conclusion": "Source-qualified public schematic with both adapter strands, both PCR primers and Read 1 placement under the stated legacy Solexa inference. The precise historical stocks, raw-read check and second reader pass remain open.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round42",
     "date": "2026-10-30",

@@ -64,10 +64,10 @@
       "role": "supplement",
       "locator": "PMC3580294 NIHMS51847-supplement-SI.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC download gate; may duplicate Springer files but not verified.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): publisher MOESM304/MOESM305 supplements have been read (published version first). Earlier: PMC download gate; may duplicate Springer files but not verified.",
       "inspection_scope": "Original NIHMS51847 supplement endpoint, exact published article mirrored at ERIBA Figure 1c, and local publisher MOESM304 PDF. Canonical PMC supplement still inaccessible. Publisher figure identifies the six-base barcode; the declared seven-cycle custom index read is stated in Online Methods. The available Springer supplemental figures have their own locators."
     },
     {
@@ -153,6 +153,16 @@
       "deferred": [
         "Exact NIHMS supplement contents and relation to each Springer supplement remain unverified."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "pmc_supp=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

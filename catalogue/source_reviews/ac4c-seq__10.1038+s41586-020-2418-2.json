@@ -61,8 +61,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Data_1.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Data_1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -72,8 +72,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Information.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Information.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -83,8 +83,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_1.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -94,8 +94,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_2.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -105,8 +105,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_3.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -116,8 +116,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_4.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -127,8 +127,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_5.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -138,8 +138,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_6.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_6.docx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -149,8 +149,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_7.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_7.docx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -160,8 +160,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_8.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_8.docx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -171,8 +171,8 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_9.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8130014/bin/NIHMS1686616-supplement-Supplementary_Table_9.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS1686616) copy of a published Nature supplement; the published MOESM1-MOESM12 files are on disk and dispositioned individually, so this copy is superseded under the published-version-first rule. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -380,6 +380,23 @@
         "finding": "RefSeq C1842 and the flanking window give the exact representative parent and copied sequence."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/s41586-020-2418-2",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Nature 2020 version of record (Methods) not on disk; only the PMC8130014 author manuscript (read_1) is. Publisher PDF route resolves to the landing page and link.springer.com serves a client challenge (2026-12-21). Author manuscript cannot substitute (user decision 2026-12-20). Listed for user download."
+    },
+    {
+      "id": "published_nat_protoc",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1038/s41596-021-00501-9",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "read_1",
+      "reason": "Published Nature Protocols 2021 version of the detailed protocol (library preparation Steps 53-66) not on disk; only the PMC9103714 author manuscript (gamage_2021_native_human) is. Listed for user download."
     }
   ],
   "linked_information": {
@@ -561,6 +578,18 @@
         "Exact final VOR Methods unavailable on the routes tested. Native oligo orders, template release/workup, occupied PCR/read contacts and instrument cycle mask remain open. No raw reads sampled."
       ],
       "verification": "9 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence and 0 pairing findings. One authoritative hold."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_00",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of unavailable rows.",
+      "locations": "MANIFEST.tsv; source checklist rows blocked_0..blocked_10, read_1, gamage_2021_native_human.",
+      "findings": "The NIHMS supplement copies are superseded by the published supplements on disk. The published article and the published Nature Protocols detailed protocol are missing; the procedure on disk comes from author manuscripts only. Protocol stays disabled.",
+      "deferred": [
+        "Read https://doi.org/10.1038/s41586-020-2418-2 and https://doi.org/10.1038/s41596-021-00501-9 once supplied."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

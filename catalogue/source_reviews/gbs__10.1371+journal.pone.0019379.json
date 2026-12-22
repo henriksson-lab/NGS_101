@@ -164,7 +164,7 @@
     "Main105QIAquick versus Fig2size-exclusion wording;not proven same cartridge or publication-wide error.",
     "CTCC/CAG selected component equations are source-defined representatives,not unique study molecule/assignment."
   ],
-  "conclusion": "The Bentley supplement was recovered and checked. It supports a conditional PE1-compatible flow-cell preparation, and the GBS run retains its own reported single-read layout. Instrument manual identity and native surface details remain open.",
+  "conclusion": "Readout source hold discharged 2026-12-20 under the standard-vendor-chemistry rule: study-sourced PE1 contact and single-read mode, standard GAII surface drawn as inferred. Graph publishable; page carries the complete marker. No missing-information claim; remaining open items are scoped uncertainties shown on the page.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -237,6 +237,18 @@
       ],
       "verification": "17 native checks, direct private build and structured readout ahead of three visible reactions. Visible sequence and pairing pass. One source obligation remains.",
       "oligo_scraper": "Ran the 73-hit cached bundle scan. Existing orderings retained and no oligos inferred from the archive metadata."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "reenable_gbs_reader",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge the readout source hold under the 2026-12-20 standard-vendor-chemistry rule.",
+      "locations": "Elshire et al. PMC3087801 Figure 1b and Methods sequencing paragraph; recorded Bentley 2008 Experimental Methods (PMC2581791) single-read versus paired-read surfaces; prior record of 404 Illumina manual attachments.",
+      "findings": "PE1 contact and 86-base single-read mode are study-sourced. Flow-cell surface, linearization stock and Genome Analyzer operating-manual revision are standard, unmodified Illumina GAII chemistry; per the user rule they are drawn as inferred with the instrument named and no exact manual revision is queued. readout source item covered as modelled on loaded_library. Page now places the graph-driven readout after the open workflow and carries the complete-graph marker.",
+      "deferred": [],
+      "verification": "17 native checks pass; wrapper-free build and audit (0 graph findings, 0 pairing findings); ends gate passes; PCR primer audit assigned; source-oligo guard 3 checked 0 failed; flow screen 0 rows.",
+      "oligo_scraper": "Re-ran the cached bundle scan (93 TSV lines); no new oligos relevant to the readout."
     }
   ],
   "implementation_review": {

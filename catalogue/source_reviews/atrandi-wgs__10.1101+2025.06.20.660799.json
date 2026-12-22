@@ -45,9 +45,9 @@
       "role": "linked_material",
       "locator": "Atrandi Single-Microbe DNA Barcoding Kit protocol v1.3",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "preprint",
-      "reason": "Legacy audit named v1.3 without an original locator. Directly checked preprintv1 June2025 andv2 September2026 kit Methods: both nameCKP-BARK1 and an Atrandi manual, not v1.3. Local source notes already identify vendorV3. Do not infer equivalence or require an invented source; independent version-scope check still pending before retiring this historical identity issue.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): misflagged legacy identity: neither preprint version cites a v1.3 manual (both name CKP-BARK1 and an Atrandi manual); the vendor V3 kit manuals are on disk Earlier: Legacy audit named v1.3 without an original locator. Directly checked preprintv1 June2025 andv2 September2026 kit Methods: both nameCKP-BARK1 and an Atrandi manual, not v1.3. Local source notes already identify vendorV3. Do not infer equivalence or require an invented source; independent version-scope check still pending before retiring this historical identity issue.",
       "identity_check": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
@@ -198,6 +198,16 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 183 passed; page builds; pairing 0 problems; chemistry 1 established/0 conditional/17 unresolved/0 contradictory (16 steps); source guard 4 checked, 3 failed (ligation_adapter, p5_primer, i7_primer: vendor V3 txt excluded by locator filter, not declared in extra_sources.tsv; pre-existing; selftest verifies them against the V3 original); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "kit_protocol=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

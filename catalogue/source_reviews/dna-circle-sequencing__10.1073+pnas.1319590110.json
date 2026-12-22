@@ -1,6 +1,6 @@
 {
   "dir": "dna-circle-sequencing__10.1073+pnas.1319590110",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "main",
@@ -25,17 +25,30 @@
     {
       "id": "si",
       "role": "supplement",
-      "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1319590110/-/DCSupplemental",
+      "locator": "/husky/henriksson/NGS101_papers/sources/dna-circle-sequencing__10.1073+pnas.1319590110/user_dna_circ_seq_pnas.201319590si.pdf",
       "original": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1319590110/-/DCSupplemental",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact alternate official PMC attachment https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf identified from the defining article. It returns a browser challenge in this retrieval pass.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "SI Materials and Methods, Circle-Sequencing Biochemical Protocol: reagents A1–A29, equipment, steps 1–20; computational workflow and premature-adapter filter, pp. 1–3.",
+        "finding": "Supplies the shearing, PNK, CircLigase II, ExoI/ExoIII, SO181 primer, Phi29/UDG/Fpg RCA workup and a standard Illumina MiSeq TruSeq library (adaptor ligation per manufacturer, 0.6x Ampure, KAPA HiFi P5/P7 PCR 10 cycles, MiSeq 2x250). No study-specific oligos are printed; standard TruSeq parts drawn inferred under the 2026-12-20 rule."
+      },
+      "pass_2": null,
+      "source_version": "Published PNAS SI for Lou et al. 2013 (14 pp.), user browser download 2026-12-22 (MANIFEST moredocs6)"
+    },
+    {
+      "id": "schmitt_2012",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1208715109",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Main Methods cite Schmitt et al. 2012 only for preparing the barcoded comparison samples; the SI defines the circle-sequencing library itself as a standard TruSeq preparation, so the Duplex Sequencing route is outside the procedural scope of the modelled route."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
     "deferred_originals": [
@@ -56,7 +69,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Source-positive main-defined preparationprefix/privateincompletegraph,actualSIaccessblock;noacceptedabsence/publicpromotion.",
+  "conclusion": "Published article and published SI read. Full circle-sequencing route through a standard (inferred) TruSeq MiSeq library is modelled; per-sample index and index-read programme remain unreported. No missing-information claim asserted.",
   "bounded_checks": [
     {
       "round": "2026-12-10-first-reading-15160",
@@ -100,6 +113,28 @@
       "scope": "Bounded molecular topology review for the selected nonpathogenic yeast route.",
       "verification": "9 local graph checks passed",
       "oligo_scraper": "Bundle scrape run; no new oligo declarations."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Retry of the unavailable SI Materials and Methods routes",
+      "locations": "PMC Cloud prefix PMC3856802; Europe PMC REST PMC3856802/supplementaryFiles; PNAS DCSupplemental index",
+      "findings": "PMC Cloud returned no object. Europe PMC supplementaryFiles returned a non-archive response. The PNAS supplement index returns HTTP 403. The SI remains a needed but unobtained source; the pending hold stays and the protocol stays disabled.",
+      "deferred": [
+        "SI Materials and Methods / Fig S1: https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf (user download requested)"
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_D",
+      "date": "2026-12-22",
+      "documents": 1,
+      "scope": "User-supplied published SI; discharge of the pending SI hold",
+      "locations": "SI Materials and Methods steps 1–20, reagent list, computational workflow pp. 1–3",
+      "findings": "SI read; scraper run (no study oligos). Library steps 15–20 modelled with inferred standard TruSeq Y-adapter, P5/P7 PCR primers and TruSeq read primers; pending hold covered as modelled at library_pcr. Ends gate passes; protocol audit 0 findings.",
+      "deferred": []
     }
   ],
   "independent_implementation_recheck": {

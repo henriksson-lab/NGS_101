@@ -54,16 +54,16 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3111315/bin/supp_108_23_9530__index.html",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Publisher SI index is gated; linked-information inventory incomplete."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): SI index page only; its content is the SI PDF tracked as publisher_si Earlier: Publisher SI index is gated; linked-information inventory incomplete."
     },
     {
       "id": "capture_predecessor",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/nmeth.1343",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article Methods cite prior capture procedure (ref. 44); source not yet checked.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): capture procedure belongs to endogenous-UID capture libraries, which are not drawn (notes line 43) Earlier: Article Methods cite prior capture procedure (ref. 44); source not yet checked.",
       "discovered_from": "original"
     }
   ],
@@ -142,6 +142,18 @@
         "CTNNB1-specific read and index cycle settings remain open."
       ],
       "verification": "Scoped harness, fresh preview, source review structure, and pairing."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "publisher_si=A; si_index=D; capture_predecessor=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "publisher_si: download needed (PNAS SI with Table S4 oligos; PMC gated, not on disk)"
+      ]
     }
   ]
 }

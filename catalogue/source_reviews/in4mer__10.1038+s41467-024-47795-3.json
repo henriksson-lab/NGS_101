@@ -97,6 +97,19 @@
       ],
       "verification": "12 existing native checks passed. Cached page visible-sequence gate present, 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run. No sequence assignment or derivative protocol work."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Genomic PCR primer contacts and the [s] token prose (queue row prose).",
+      "locations": "Published PMC11055879 JATS Methods lines 251-261 (prototype and Inzolia genomic DNA preparation and sequencing); Supplementary Data 10 (MOESM13) xlsx text lines 1-19.",
+      "findings": "Prototype genomic primers printed in full; prototype genomic PCR now PCRGeometry.exact on an inferred integrated cassette (U6 3' end + custom Read1 pre-guide context + array + unprinted post-array placeholder + reverse site). Inzolia pRDA-550/052 forward primers print a literal [s] between TruSeq Read 1 and the U6 site; the paper does not define it or its length, so those primers stay without bases and geometry unavailable, with precise label text. DeWeirdt et al. 2021 (PMC7854777) could not be fetched (PMC browser check; Europe PMC timeout).",
+      "documents": 2,
+      "deferred": [
+        "DeWeirdt et al. 2021 doi:10.1038/s41587-020-0600-6 Methods (possible definition of GPP [s] stagger) - unavailable this pass",
+        "Broad GPP sequencing protocol for pRDA vectors - unread"
+      ]
     }
   ],
   "linked_information": {

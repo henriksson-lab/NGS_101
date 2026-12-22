@@ -41,8 +41,8 @@
       "role": "supplement",
       "locator": "NIHMS694804 supplementary files 2-15 including XLSX tables and figures",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplements are all manual in MANIFEST; chemistry-bearing contents uninspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): main-text references assign Tables S1-S6 to interaction counts/statistics and Supplemental Figures S1-S7 to results; published Cell mmc1 (Supplemental Experimental Procedures) is on disk. Earlier: Original Cell supplements are all manual in MANIFEST; chemistry-bearing contents uninspected.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -52,8 +52,8 @@
       "role": "linked_material",
       "locator": "Illumina paired-end adaptor/primer guide for exact chosen variant",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article only names Illumina adaptors and paired-end primers; source supplement and exact vendor variant unresolved.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina paired-end adapters/primers; Illumina adapter-sequences document v22 on disk. Earlier: Article only names Illumina adaptors and paired-end primers; source supplement and exact vendor variant unresolved.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -167,6 +167,36 @@
       ],
       "oligo_scraper": "Ran on the full local defining bundle after registering the publisher and vendor originals. Checked the matching source sections.",
       "verification": "109 native checks including source transcriptions and focused phosphate checks. Zero scoped chemistry contradictions. Graph and pairing verification."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the 'native left/right adapter junction unassigned' placeholders and unresolved adapter arms.",
+      "locations": "Supplemental Experimental Procedures §6A–E (mmc1.pdf.txt lines 100–160); Illumina Adapter Sequences v22 p. 100 (lines 22659–22676); ENA SRP057391 runs SRR1980064 (first 100,000 spots, both mates) and SRR1980054 (first 20,000 spots).",
+      "oligo_scraper": "Ran on the bundle; adapter bases only in the Illumina document; the supplement names the 3bp in-line barcoded adapter without sequence.",
+      "findings": "Barcoded Illumina PE Y adapter drawn inferred (A: PE adapter A + NNN + T; B: 5′P + nnn + A + PE adapter B). Primer pairing requires the barcode between the full arms and the insert; SRR1980064 47-nt mates start with T in 95% of reads (barcode removed). Ligation geometry cohesive known; PCR exact with PE1.0/PE2.0.",
+      "reads": {
+        "accession": "SRR1980064, SRR1980054 (GSE68016)",
+        "subset": "first 100,000 / 20,000 spots",
+        "method": "per-position base composition; read-through context of GATCGGAAGAGC",
+        "result": "SRR1980064: first base T 95% in both mates; SRR1980054: plain PE arms after insert-A, no barcode"
+      },
+      "deferred": [
+        "Inline barcode sequences (not printed)"
+      ],
+      "verification": "suite 110/110 (adds PE Adapters transcription), page build, pairing lint 0, PCR audit assigned, ends gate pass, flow screen no findings."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "other_supplements=D; illumina_adapter=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6300_renderer_check": {

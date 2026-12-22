@@ -1,6 +1,6 @@
 {
   "dir": "hmc-seal__10.1038+nbt.1732",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "illumina_chip_inventory",
@@ -97,8 +97,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3107705/bin/NIHMS295550-supplement-data.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant Original alias not inspected/equated to available publisher supplement.",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS295550) copy of the published Supplementary Information. The published supplement MOESM6 (doi:10.1038/nbt.1732 header) is on disk and read; under published-version-first the AAM copy is not chemistry authority. PMC3107705 is TDM-licensed and outside the PMC Cloud bucket. Reviewed 2026-12-21-disabled-wave4.",
       "pass_1": null,
       "pass_2": null
     },
@@ -107,8 +107,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3107705/bin/NIHMS295550-supplement-supplement_1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant Original alias not inspected/equated to available publisher supplement.",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS295550) 'Methods' file, i.e. the submitted Online Methods. The typeset published Online Methods (final_online_methods) were read; under published-version-first the AAM copy is not chemistry authority. Reviewed 2026-12-21-disabled-wave4.",
       "pass_1": null,
       "pass_2": null
     },
@@ -167,7 +167,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Incomplete graph and source notes; molecular/read geometry limits remain explicit. No public promotion or accepted absence conclusion.",
+  "conclusion": "Graph publishable after 2026-12-21 review: standard Illumina ChIP/genomic DNA chemistry drawn as inferred; genomic-only enrichment states carry no known bases by nature. No accepted absence conclusion.",
   "bounded_checks": [
     {
       "round": "13720",
@@ -237,6 +237,19 @@
       ],
       "verification": "16 native checks, private build and updated note render, 8 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_08",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge the 'pending' historical kit/oligo hold and the two PMC-gated supplement entries.",
+      "locations": "PMC3107705 JATS supplementary-material list (SD1 'Methods', SD2 'Data'); published SI MOESM6 identity header; Illumina 11257047 Rev. A pp. 7-13 (already read); Illumina 1000000002694 p. 29 genomic DNA oligos (already read); Pierce MAN0011221 Rev. B p. 2.",
+      "findings": "The two NIHMS files are AAM copies of the published Online Methods and published SI, both already read in their published form. The ChIP adapter, primers 1.1/2.1 and genomic Read 1 primer are standard Illumina chemistry; drawn as inferred (2026-12-20 rule). Adapter oligo 1 now concrete in the ligation product; Read 1 primer declared on the final library. Pierce kit revision does not change the drawn molecules. 'pending' covered as modelled.",
+      "deferred": [
+        "Exact occupied PCR contacts remain conditional (PCRGeometry.unavailable)."
+      ],
+      "verification": "Native selftest 15/15, page build, pairing 0, PCR primer audit assigned, protocol audit 0 graph findings, ends gate passes, flow screen 0 rows."
     }
   ],
   "unlinked_page_adjudication": {

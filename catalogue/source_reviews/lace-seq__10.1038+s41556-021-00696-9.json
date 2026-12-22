@@ -1,299 +1,313 @@
 {
-  "dir": "lace-seq__10.1038+s41556-021-00696-9",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "article",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/s41556-021-00696-9.html.txt",
-      "original": "https://www.nature.com/articles/s41556-021-00696-9",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round21",
-        "date": "2026-10-30",
-        "locations": "Accessible abstract/reference/availability and selectedextendedcaptions only; fullMethods inaccessible",
-        "finding": "Positive inspected scope only; no complete chemistry or absence audit."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5040",
-        "date": "2026-12-06",
-        "locations": "Nature publisher page line 1369, versioned Protocol Exchange reference",
-        "finding": "The published reference identifies Protocol Exchange v1 as a direct protocol source. This publisher view does not expose complete defining Methods."
-      },
-      "inspection_scope": "Publisher identity and referral to Protocol Exchange v1; full defining Methods checked in the version-of-record text reproduced by ResearchGate. See checkpoint_11120_scope."
-    },
-    {
-      "id": "tables",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/s41556-021-00696-9_41556_2021_696_MOESM2_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41556-021-00696-9/MediaObjects/41556_2021_696_MOESM2_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round21",
-        "date": "2026-10-30",
-        "locations": "TableS1 lines1–17;selectedTableS10 headers/rows33563–33670",
-        "finding": "Positive inspected scope only; no complete chemistry or absence audit."
-      },
-      "pass_2": {
-        "reviewer": "independent checkpoint 8520 source review",
-        "date": "2026-12-06",
-        "locations": "Published Supplementary Table 10, converted lines 33563–33572 and 33658–33670.",
-        "finding": "The source explicitly labels the listed entries in these ranges as qPCR, SELEX or genotyping reagents. Their partial similarity to the low-input library oligos does not establish a selected library index member."
-      }
-    },
-    {
-      "id": "protocol_v1",
-      "role": "detailed_protocol",
-      "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
-      "original": "https://doi.org/10.21203/rs.3.pex-1499/v1",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-model-review",
-        "date": "2026-12-03",
-        "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
-        "finding": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5040",
-        "date": "2026-12-06",
-        "locations": "Exact printed DOI 10.21203/rs.3.pex-1499/v1, Oligos lines 117–121; low-input steps 46–55 lines 254–272",
-        "finding": "Read exact P7/P5-index primer orders, distinct RT and PCR contributions, 130–300 bp gel recovery, Qubit and single-end sequencing. Molecular RT/PCR termini and read cycle choices remain unresolved."
-      },
-      "source_version": "Exact cited Protocol Exchange revision 1, mirrored PDF title leaf verified"
-    },
-    {
-      "id": "geo_gse137925_series",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE137925",
-      "source_version": "Su et al. original GEO series GSE137925; series metadata and file names only",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "article",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5300",
-        "date": "2026-12-06",
-        "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
-        "finding": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "qubit_rna_hs_q32852",
-      "role": "vendor",
-      "availability": "read",
-      "relevance": "relevant",
-      "locator": "https://tools.qa.thermofisher.com/content/sfs/manuals/Qubit_RNA_HS_Assay_UG.pdf",
-      "source_version": "MAN0002327 A.0, Q32852",
-      "reason": "Original manufacturer user guide verifies the named IVT RNA assay scope. Actual study guide revision and kit lot remain unassigned.",
-      "pass_1": {
-        "reviewer": "checkpoint 5680 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
-        "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
-      }
-    },
-    {
-      "id": "qubit_dsdna_hs_q32851",
-      "role": "vendor",
-      "availability": "read",
-      "relevance": "relevant",
-      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/Qubit_dsDNA_HS_Assay_UG.pdf",
-      "source_version": "MAN0002326 C.0, Q32851",
-      "reason": "Original manufacturer user guide verifies the named final library dsDNA assay scope. Actual study guide revision and kit lot remain unassigned.",
-      "pass_1": {
-        "reviewer": "checkpoint 5680 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
-        "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
-      }
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": null,
-    "pass_2": null
-  },
-  "missing_claims": [],
-  "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
-  "bounded_checks": [
-    {
-      "round": "post-7320",
-      "reviewer": "checkpoint_7320_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native analytical low-input downstream library provenance hold",
-      "locations": "Su et al. defining Nature Cell Biology version-of-record landing and current Supplementary Table 10 listing; explicitly cited Protocol Exchange 10.21203/rs.3.pex-1499/v1 pp. 9–10 Steps 45–55",
-      "findings": "The cited version positively describes the low-input library finish. Update the hold to identify enduring defining Methods and study-specific geometry gaps. The article’s full Methods do not render on the publisher route checked.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Original VOR procedural details, local exceptions, assigned indexes and occupied primer sites."
-      ],
-      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
-    },
-    {
-      "round": "post-6580",
-      "reviewer": "checkpoint_6580_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native low-input mouse RNA library acquisition handoff",
-      "locations": "Nature Protocol Exchange v1 low-input LACE-seq protocol step 55, source_pdf_e38dad7d0011c07c4fd1.pdf.txt line 272",
-      "findings": "Track retained library on acquisition instrument and qualify the two reported single-end instrument choices.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Selected instrument, cycles, raw indexing and unresolved precursor geometry remain open."
-      ],
-      "verification": "Targeted suite and private page built."
-    },
-    {
-      "round": "post-6560",
-      "reviewer": "checkpoint_6560_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Separate RNA and DNA Qubit measurements",
-      "locations": "Detailed Protocol Exchange LACE-seq v1, low-input steps 45 and 54, extracted lines 253–254 and 271",
-      "findings": "Show the independent measured IVT RNA and gel-recovered library DNA aliquots in the private preview.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "DNA QC withdrawal amount and native read geometry remain open."
-      ],
-      "verification": "Local suite, graph, rendered view and pairing checks"
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-21",
-      "reviewer": "coordinator_round21",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Defining publisher HTML and actual published supplementary workbook; exact directly cited protocol attempted as third original, inaccessible.",
-      "locations": "HTML686,984–991,1369,1608–1622; workbookTableS1 lines1–17 and selectedTableS10 headers/rows33563–33670.",
-      "findings": "On-bead fragmentation/ligation,IVT,streptavidincDNApurification and duplicate randomers source-supported comparison-table facts; not a full ordered recipe. SELEX T7 primer not reassigned to LACE.",
-      "deferred": [
-        "Full published Methods",
-        "Exact cited Protocol Exchange revision1 original",
-        "Complete library oligo/end and read-layout inventory; other source data unreviewed"
-      ],
-      "oligo_scraper": "Mandatory rerun after all acquisition:96candidate hits/oneworkbook; selected source rows followed. No absence conclusion.",
-      "verification": "Notes/ref only; no fabricated molecular graph."
-    },
-    {
-      "round": "2026-12-03-lace-first-strand-transfer",
-      "reviewer": "bounded-source-model-review",
-      "date": "2026-12-03",
-      "documents": 1,
-      "scope": "Low-input mouse RNA library, first-strand release and capture only.",
-      "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
-      "findings": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR.",
-      "deferred": [
-        "Defining full Methods and remaining downstream reaction/read geometry."
-      ],
-      "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5′ biotin were verified in original Oligos section.",
-      "verification": "5 focused checks including exact external source ordering, private preview/pairing, docs and scope review."
-    },
-    {
-      "round": "post-5100",
-      "reviewer": "checkpoint_5100_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Published MOESM2 workbook, Table S10 lines 33563–33663. Check the header, qPCR and reporter rows, and distinct SELEX primer subtable against the native RNA library branch.",
-      "findings": "The table assigns the oligos reviewed here to separate named assays. It does not justify using the qPCR or SELEX primers as the selected sequencing-stock RT, PCR, or instrument primers. Preserve the explicitly stated library read type and leave those assignments open.",
-      "deferred": [
-        "Native library sample-to-index assignment, actual read setup and demonstrated binding sites for the Protocol Exchange v1 library."
-      ],
-      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
-      "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5300",
-      "reviewer": "bounded-source-review-5300",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
-      "findings": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation.",
-      "deferred": [
-        "Select a matched native sample and establish actual sequencing cycle metadata and library index geometry."
-      ],
-      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "2026-12-06-source-curation-5680",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 3,
-      "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions.",
-      "deferred": [
-        "Defining full local Methods, actual analytical reagent lots and complete library/read geometry."
-      ],
-      "verification": "5 local checks passed; source review schema validated."
-    },
-    {
-      "round": "post-6080",
-      "reviewer": "checkpoint_6080_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
-      "locations": "Exact Protocol Exchange v1 low-input steps 44–46 and 53–55, source PDF pp. 9–10",
-      "findings": "Anchor the actual IVT RNA withdrawal to step 45 and the inferred final DNA withdrawal to the Qubit assessment after gel recovery.",
-      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
-      "deferred": [
-        "Native VN and IVT endpoint geometry, final QC volume and assigned sequencing footprints remain open; disabled gate retained."
-      ],
-      "verification": "Private suite and preview; direct graph check"
-    },
-    {
-      "round": "16460",
-      "reviewer": "round16460_spatial",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Final P7 annealing and connected IVT-to-library route",
-      "locations": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, low-input steps 31–55 at extracted lines 223–272; exact GSM4094532 SRX6895031 / SRR10173387 record and read statistics.",
-      "findings": "P7 annealing is an explicit conditional contact before final RT. The same primer remains in the reaction, and the newly added dNTPs are tracked. The default readout scopes 58 bases to the archive and now follows tailing, promoter-supported IVT, recovered RNA, reverse transcription and indexed DNA in a single route.",
-      "deferred": [
-        "Keep disabled. Native VN landing, occupied post-IVT contacts, selected P5 index member and exact acquired sequencing cycle mask remain open. Delegated vendor workup remains prior to any raw-read analysis. No reads sampled."
-      ],
-      "verification": "9 native checks passed, private build and audit with three graph findings and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
-      "oligo_scraper": "Mandatory scraper ran. The verified P7 stock is from the cited exact source. No newly assigned sample index."
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "independent_targeted_reader_round21",
+ "dir": "lace-seq__10.1038+s41556-021-00696-9",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/s41556-021-00696-9.html.txt",
+   "original": "https://www.nature.com/articles/s41556-021-00696-9",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round21",
     "date": "2026-10-30",
-    "scope": "Selected comparison TableS1 lines1–17 and TableS10 headers/SELEX rows; notes/access boundary only, not a full original/linked-source absence audit.",
-    "finding": "Positive table preparation facts consistent; no ordered recipe or LACE library oligo identity can be supplied by the separate SELEX primer. Keeping uncollected and without invented graph matches inspected scope."
+    "locations": "Accessible abstract/reference/availability and selectedextendedcaptions only; fullMethods inaccessible",
+    "finding": "Positive inspected scope only; no complete chemistry or absence audit."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5040",
+    "date": "2026-12-06",
+    "locations": "Nature publisher page line 1369, versioned Protocol Exchange reference",
+    "finding": "The published reference identifies Protocol Exchange v1 as a direct protocol source. This publisher view does not expose complete defining Methods."
+   },
+   "inspection_scope": "Publisher identity and referral to Protocol Exchange v1; full defining Methods checked in the version-of-record text reproduced by ResearchGate. See checkpoint_11120_scope."
   },
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/s41556-021-00696-9",
-      "scope": "Full definitive Methods, selected specimen applicability and remaining downstream molecular library plan."
-    }
-  ],
-  "checkpoint_5040_scope": "Extended the private native low-input RNA library from purified IVT RNA through reported single-end acquisition. Original complete molecular geometry and publication scope remain open.",
-  "checkpoint_6480": {
-    "sources_checked": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, Oligos 2–5 and low-input steps 32–45; defining bundle scraper rerun.",
-    "corrections": "Derive the promoter-complete DNA region from the conditional Primer A extension. Carry its duplex through soluble recovery and show the released RNA handle aligned to its coding interval.",
-    "deferred": "Native VN landing, precise initiation and termination coordinates, and complete final library remain open.",
-    "verification": "Six local checks and private build passed; pairing lint found zero invalid duplexes."
+  {
+   "id": "tables",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/s41556-021-00696-9_41556_2021_696_MOESM2_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41556-021-00696-9/MediaObjects/41556_2021_696_MOESM2_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round21",
+    "date": "2026-10-30",
+    "locations": "TableS1 lines1–17;selectedTableS10 headers/rows33563–33670",
+    "finding": "Positive inspected scope only; no complete chemistry or absence audit."
+   },
+   "pass_2": {
+    "reviewer": "independent checkpoint 8520 source review",
+    "date": "2026-12-06",
+    "locations": "Published Supplementary Table 10, converted lines 33563–33572 and 33658–33670.",
+    "finding": "The source explicitly labels the listed entries in these ranges as qPCR, SELEX or genotyping reagents. Their partial similarity to the low-input library oligos does not establish a selected library index member."
+   }
   },
-  "checkpoint_11120_scope": {
-    "reviewer": "checkpoint_11120_source_reader",
-    "date": "2026-12-07",
-    "locator": "https://www.researchgate.net/publication/352263048_Global_profiling_of_RNA-binding_protein_target_sites_by_LACE-seq",
-    "scope": "Version-of-record DOI and volume/pages; Methods, Reverse transcription on beads through RT, PCR barcoding and deep sequencing; LACE-seq data mapping; reference 45. Compared exact Protocol Exchange v1 steps 23–24 and 46–55.",
-    "finding": "Exonuclease I treatment precedes the RNase H release. Published P7 and five-base-index P5 class, 130–300 bp gel selection and HiSeq 2500 single-end run at Novogene are confirmed. NextSeq 500 is an option in the linked protocol, without an assignment to the defining run. The indexed P5 leg and subsequent P7 contact can be modeled locally on the conditional complete copy.",
-    "remaining": "Selected index member, occupied native ends, actual acquired cycles, sequencing-primer landing and full remaining independent source review."
+  {
+   "id": "protocol_v1",
+   "role": "detailed_protocol",
+   "locator": "/husky/henriksson/NGS101_papers/sources/lace-seq__10.1038+s41556-021-00696-9/source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
+   "original": "https://doi.org/10.21203/rs.3.pex-1499/v1",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-model-review",
+    "date": "2026-12-03",
+    "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
+    "finding": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5040",
+    "date": "2026-12-06",
+    "locations": "Exact printed DOI 10.21203/rs.3.pex-1499/v1, Oligos lines 117–121; low-input steps 46–55 lines 254–272",
+    "finding": "Read exact P7/P5-index primer orders, distinct RT and PCR contributions, 130–300 bp gel recovery, Qubit and single-end sequencing. Molecular RT/PCR termini and read cycle choices remain unresolved."
+   },
+   "source_version": "Exact cited Protocol Exchange revision 1, mirrored PDF title leaf verified"
   },
-  "checkpoint_11140_scope": {
-    "reviewer": "checkpoint_11140_source_reader",
-    "date": "2026-12-07",
-    "locations": "Published Methods, RT, PCR barcoding and deep sequencing, LACE-seq data mapping and Data availability; Protocol Exchange v1; GEO GSE137925 record for GSM4094532 / SRX6895031.",
-    "finding": "The study deposit identifies the Ddx4 single-oocyte replicate. The Methods distinguish adapter and poly(A) removal during analysis from the single-end run acquisition.",
-    "remaining": "Exact run-specific mask, selected P5 index and native occupied primer sites. No FASTQ was sampled: study-era manufacturer AMPure XP and RNA Clean workup instructions cited by the defining Methods remain unreviewed. ENA run-metadata endpoint did not return a usable response in this pass."
+  {
+   "id": "geo_gse137925_series",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE137925",
+   "source_version": "Su et al. original GEO series GSE137925; series metadata and file names only",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "article",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5300",
+    "date": "2026-12-06",
+    "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
+    "finding": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "qubit_rna_hs_q32852",
+   "role": "vendor",
+   "availability": "read",
+   "relevance": "relevant",
+   "locator": "https://tools.qa.thermofisher.com/content/sfs/manuals/Qubit_RNA_HS_Assay_UG.pdf",
+   "source_version": "MAN0002327 A.0, Q32852",
+   "reason": "Original manufacturer user guide verifies the named IVT RNA assay scope. Actual study guide revision and kit lot remain unassigned.",
+   "pass_1": {
+    "reviewer": "checkpoint 5680 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+    "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
+   }
+  },
+  {
+   "id": "qubit_dsdna_hs_q32851",
+   "role": "vendor",
+   "availability": "read",
+   "relevance": "relevant",
+   "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/Qubit_dsDNA_HS_Assay_UG.pdf",
+   "source_version": "MAN0002326 C.0, Q32851",
+   "reason": "Original manufacturer user guide verifies the named final library dsDNA assay scope. Actual study guide revision and kit lot remain unassigned.",
+   "pass_1": {
+    "reviewer": "checkpoint 5680 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+    "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
+   }
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": null,
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
+ "bounded_checks": [
+  {
+   "round": "post-7320",
+   "reviewer": "checkpoint_7320_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native analytical low-input downstream library provenance hold",
+   "locations": "Su et al. defining Nature Cell Biology version-of-record landing and current Supplementary Table 10 listing; explicitly cited Protocol Exchange 10.21203/rs.3.pex-1499/v1 pp. 9–10 Steps 45–55",
+   "findings": "The cited version positively describes the low-input library finish. Update the hold to identify enduring defining Methods and study-specific geometry gaps. The article’s full Methods do not render on the publisher route checked.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Original VOR procedural details, local exceptions, assigned indexes and occupied primer sites."
+   ],
+   "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+  },
+  {
+   "round": "post-6580",
+   "reviewer": "checkpoint_6580_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native low-input mouse RNA library acquisition handoff",
+   "locations": "Nature Protocol Exchange v1 low-input LACE-seq protocol step 55, source_pdf_e38dad7d0011c07c4fd1.pdf.txt line 272",
+   "findings": "Track retained library on acquisition instrument and qualify the two reported single-end instrument choices.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Selected instrument, cycles, raw indexing and unresolved precursor geometry remain open."
+   ],
+   "verification": "Targeted suite and private page built."
+  },
+  {
+   "round": "post-6560",
+   "reviewer": "checkpoint_6560_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Separate RNA and DNA Qubit measurements",
+   "locations": "Detailed Protocol Exchange LACE-seq v1, low-input steps 45 and 54, extracted lines 253–254 and 271",
+   "findings": "Show the independent measured IVT RNA and gel-recovered library DNA aliquots in the private preview.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "DNA QC withdrawal amount and native read geometry remain open."
+   ],
+   "verification": "Local suite, graph, rendered view and pairing checks"
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-21",
+   "reviewer": "coordinator_round21",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Defining publisher HTML and actual published supplementary workbook; exact directly cited protocol attempted as third original, inaccessible.",
+   "locations": "HTML686,984–991,1369,1608–1622; workbookTableS1 lines1–17 and selectedTableS10 headers/rows33563–33670.",
+   "findings": "On-bead fragmentation/ligation,IVT,streptavidincDNApurification and duplicate randomers source-supported comparison-table facts; not a full ordered recipe. SELEX T7 primer not reassigned to LACE.",
+   "deferred": [
+    "Full published Methods",
+    "Exact cited Protocol Exchange revision1 original",
+    "Complete library oligo/end and read-layout inventory; other source data unreviewed"
+   ],
+   "oligo_scraper": "Mandatory rerun after all acquisition:96candidate hits/oneworkbook; selected source rows followed. No absence conclusion.",
+   "verification": "Notes/ref only; no fabricated molecular graph."
+  },
+  {
+   "round": "2026-12-03-lace-first-strand-transfer",
+   "reviewer": "bounded-source-model-review",
+   "date": "2026-12-03",
+   "documents": 1,
+   "scope": "Low-input mouse RNA library, first-strand release and capture only.",
+   "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
+   "findings": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR.",
+   "deferred": [
+    "Defining full Methods and remaining downstream reaction/read geometry."
+   ],
+   "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5′ biotin were verified in original Oligos section.",
+   "verification": "5 focused checks including exact external source ordering, private preview/pairing, docs and scope review."
+  },
+  {
+   "round": "post-5100",
+   "reviewer": "checkpoint_5100_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Published MOESM2 workbook, Table S10 lines 33563–33663. Check the header, qPCR and reporter rows, and distinct SELEX primer subtable against the native RNA library branch.",
+   "findings": "The table assigns the oligos reviewed here to separate named assays. It does not justify using the qPCR or SELEX primers as the selected sequencing-stock RT, PCR, or instrument primers. Preserve the explicitly stated library read type and leave those assignments open.",
+   "deferred": [
+    "Native library sample-to-index assignment, actual read setup and demonstrated binding sites for the Protocol Exchange v1 library."
+   ],
+   "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
+   "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5300",
+   "reviewer": "bounded-source-review-5300",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
+   "findings": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation.",
+   "deferred": [
+    "Select a matched native sample and establish actual sequencing cycle metadata and library index geometry."
+   ],
+   "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "2026-12-06-source-curation-5680",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 3,
+   "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions.",
+   "deferred": [
+    "Defining full local Methods, actual analytical reagent lots and complete library/read geometry."
+   ],
+   "verification": "5 local checks passed; source review schema validated."
+  },
+  {
+   "round": "post-6080",
+   "reviewer": "checkpoint_6080_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+   "locations": "Exact Protocol Exchange v1 low-input steps 44–46 and 53–55, source PDF pp. 9–10",
+   "findings": "Anchor the actual IVT RNA withdrawal to step 45 and the inferred final DNA withdrawal to the Qubit assessment after gel recovery.",
+   "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+   "deferred": [
+    "Native VN and IVT endpoint geometry, final QC volume and assigned sequencing footprints remain open; disabled gate retained."
+   ],
+   "verification": "Private suite and preview; direct graph check"
+  },
+  {
+   "round": "16460",
+   "reviewer": "round16460_spatial",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Final P7 annealing and connected IVT-to-library route",
+   "locations": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, low-input steps 31–55 at extracted lines 223–272; exact GSM4094532 SRX6895031 / SRR10173387 record and read statistics.",
+   "findings": "P7 annealing is an explicit conditional contact before final RT. The same primer remains in the reaction, and the newly added dNTPs are tracked. The default readout scopes 58 bases to the archive and now follows tailing, promoter-supported IVT, recovered RNA, reverse transcription and indexed DNA in a single route.",
+   "deferred": [
+    "Keep disabled. Native VN landing, occupied post-IVT contacts, selected P5 index member and exact acquired sequencing cycle mask remain open. Delegated vendor workup remains prior to any raw-read analysis. No reads sampled."
+   ],
+   "verification": "9 native checks passed, private build and audit with three graph findings and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
+   "oligo_scraper": "Mandatory scraper ran. The verified P7 stock is from the cited exact source. No newly assigned sample index."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_lace",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge native_copy_occupancy, selected_sample_index and sequencing_acquisition holds.",
+   "locations": "Protocol Exchange v1 source_pdf_e38dad7d0011c07c4fd1.pdf.txt Oligos lines 104–121 and steps 46–55 (lines 254–272); published Methods (RT, PCR barcoding and deep sequencing) in the version-of-record text; SRX6895031 SRA XML read statistics.",
+   "oligo_scraper": "Run on the source bundle; Protocol Exchange oligo hits at lines 106–120 verified against the text.",
+   "findings": "P5 index primer carries NNNNN and the full TruSeq Read 1 site; single-end HiSeq 2500 (Methods) or NextSeq 500 (Protocol Exchange). Standard Read 1 primer drawn as inferred vendor chemistry; index window kept as a placeholder; per-sample index, index read and cycle count not reported and shown open. Native copy occupancy covered by a labelled representative product.",
+   "deferred": [
+    "Per-sample P5 index member, index-read mode and acquired cycle count are not reported; shown open on the page. No reads sampled."
+   ],
+   "verification": "9 native checks, graph publishable, ends gate passes, protocol audit 0 findings."
+  }
+ ],
+ "independent_implementation_recheck": {
+  "reviewer": "independent_targeted_reader_round21",
+  "date": "2026-10-30",
+  "scope": "Selected comparison TableS1 lines1–17 and TableS10 headers/SELEX rows; notes/access boundary only, not a full original/linked-source absence audit.",
+  "finding": "Positive table preparation facts consistent; no ordered recipe or LACE library oligo identity can be supplied by the separate SELEX primer. Keeping uncollected and without invented graph matches inspected scope."
+ },
+ "pending_linked_targets": [
+  {
+   "locator": "https://doi.org/10.1038/s41556-021-00696-9",
+   "scope": "Full definitive Methods, selected specimen applicability and remaining downstream molecular library plan."
+  }
+ ],
+ "checkpoint_5040_scope": "Extended the private native low-input RNA library from purified IVT RNA through reported single-end acquisition. Original complete molecular geometry and publication scope remain open.",
+ "checkpoint_6480": {
+  "sources_checked": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, Oligos 2–5 and low-input steps 32–45; defining bundle scraper rerun.",
+  "corrections": "Derive the promoter-complete DNA region from the conditional Primer A extension. Carry its duplex through soluble recovery and show the released RNA handle aligned to its coding interval.",
+  "deferred": "Native VN landing, precise initiation and termination coordinates, and complete final library remain open.",
+  "verification": "Six local checks and private build passed; pairing lint found zero invalid duplexes."
+ },
+ "checkpoint_11120_scope": {
+  "reviewer": "checkpoint_11120_source_reader",
+  "date": "2026-12-07",
+  "locator": "https://www.researchgate.net/publication/352263048_Global_profiling_of_RNA-binding_protein_target_sites_by_LACE-seq",
+  "scope": "Version-of-record DOI and volume/pages; Methods, Reverse transcription on beads through RT, PCR barcoding and deep sequencing; LACE-seq data mapping; reference 45. Compared exact Protocol Exchange v1 steps 23–24 and 46–55.",
+  "finding": "Exonuclease I treatment precedes the RNase H release. Published P7 and five-base-index P5 class, 130–300 bp gel selection and HiSeq 2500 single-end run at Novogene are confirmed. NextSeq 500 is an option in the linked protocol, without an assignment to the defining run. The indexed P5 leg and subsequent P7 contact can be modeled locally on the conditional complete copy.",
+  "remaining": "Selected index member, occupied native ends, actual acquired cycles, sequencing-primer landing and full remaining independent source review."
+ },
+ "checkpoint_11140_scope": {
+  "reviewer": "checkpoint_11140_source_reader",
+  "date": "2026-12-07",
+  "locations": "Published Methods, RT, PCR barcoding and deep sequencing, LACE-seq data mapping and Data availability; Protocol Exchange v1; GEO GSE137925 record for GSM4094532 / SRX6895031.",
+  "finding": "The study deposit identifies the Ddx4 single-oocyte replicate. The Methods distinguish adapter and poly(A) removal during analysis from the single-end run acquisition.",
+  "remaining": "Exact run-specific mask, selected P5 index and native occupied primer sites. No FASTQ was sampled: study-era manufacturer AMPure XP and RNA Clean workup instructions cited by the defining Methods remain unreviewed. ENA run-metadata endpoint did not return a usable response in this pass."
+ }
 }

@@ -27,6 +27,24 @@
       "relevance": "not_relevant",
       "reason": "Printed UBMTA implementing letter identity/header inspected; administrative document, not molecular chemistry evidence. Counts toward three-original cap.",
       "inspection_scope": "Document identity/header only; not a whole-document absence review."
+    },
+    {
+      "id": "tscan2019",
+      "role": "linked_material",
+      "discovered_from": "main",
+      "locator": "Kula et al. 2019 Cell doi:10.1016/j.cell.2019.07.009 (ref. 13; NGS library preparation delegate)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Version of record HTTP 403 at cell.com; only an author manuscript with gated supplements exists in PMC (see the T-Scan source review)."
+    },
+    {
+      "id": "tscan2",
+      "role": "linked_material",
+      "discovered_from": "main",
+      "locator": "Dezfulian et al. 2023 Cell doi:10.1016/j.cell.2023.10.024 (ref. 15; TScan-II NGS library preparation delegate)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not inspected in this pass."
     }
   ],
   "bounded_checks": [
@@ -72,6 +90,21 @@
       ],
       "verification": "9 native checks, direct graph audit 5 findings, research-note render and pairing audit passed. No schematic entry point.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 0,
+      "scope": "Triage of the 'pending' hold and missing page builder.",
+      "locations": "Methods 280 delegation re-checked in the notes.",
+      "findings": "Antigen-library NGS preparation is delegated to T-Scan 2019 and TScan-II 2023; T-Scan 2019 version of record is unavailable, so the hold stays and no page builder was written.",
+      "deferred": [
+        "T-Scan 2019 Cell version of record",
+        "TScan-II 2023 Cell library-preparation Methods"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "linked_information": {
@@ -80,8 +113,8 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Actual unreviewed XLSB supplemental originals; directly cited TScan2019/TScanII2023 selected NGS preparation and circuit-stock construction",
-    "Unreviewed remaining sections and final-main comparison where explicitly operating from AM"
+    "T-Scan 2019 Cell doi:10.1016/j.cell.2019.07.009 version of record (unavailable)",
+    "TScan-II 2023 Cell doi:10.1016/j.cell.2023.10.024 library-preparation Methods (unread)"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round23",

@@ -311,6 +311,16 @@
         "Historical CD adapter choice and selected index members, exact PPC orders and platform-specific acquisition."
       ],
       "verification": "10 focused tests, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-b02-B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: adapter-core bases, PPC primers and read-spec wording.",
+      "locations": "Illumina TruSeq Stranded mRNA Reference Guide 1000000040498 v00 (adapter ligation and PCR sections, PPC); Illumina Adapter Sequences 1000000002694 v22 TruSeq CD templates.",
+      "findings": "The adapter reagent is now drawn as the complete v22 TruSeq CD forked adapter (P5-i5-Read 1 strand ending in 3' T, 12-nt stem with the Read 2-side-i7-P7-complement strand), inferred. PPC is drawn as the standard P5/P7 amplification primers (inferred, 2026-12-20 rule) with the P7 contact checked on the ligated antisense strand. Read-spec and caption wording now describes per-library D5xx/D7xx choices instead of 'unassigned'.",
+      "deferred": []
     }
   ],
   "checkpoint_5340_scope": "Show the reference analytical sample dilution on its own branch. Normalization uses the estimate, with selected run platform and member open."

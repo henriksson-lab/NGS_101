@@ -1,137 +1,212 @@
 {
-  "dir": "adductseq__10.1073+pnas.1907860116",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "published_main",
-      "role": "defining",
-      "locator": "https://www.pnas.org/doi/full/10.1073/pnas.1907860116",
-      "original": "https://doi.org/10.1073/pnas.1907860116",
-      "availability": "unavailable",
-      "reason": "Standardfetch0originals; EuropePMC HTTP500,PMC host challengecooldown, DOI noopenfulltext. Existing officialCloudPMC6883822 fallback also0usablefiles. No claim that all legitimate article routes were exhausted.",
-      "relevance": "relevant",
-      "source_version": "Published2019 defining article identity only; no preparation sections read.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "published_yale_pdf",
-      "role": "defining",
-      "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PNAS typeset Latest Articles paper, Figure 1 and Methods AdductSeq; matching title and DOI. The issue pagination is not printed in this mirror."
-    },
-    {
-      "id": "supplementary_methods",
-      "role": "supplement",
-      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact PDF named in PMC supplement listing; publisher supplement route could not be opened.",
-      "discovered_from": "published_yale_pdf"
-    },
-    {
-      "id": "yale_publisher_pdf",
-      "role": "defining",
-      "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published PNAS Latest Articles PDF, Yale-hosted mirror",
-      "pass_1": {
-        "reviewer": "post_1600_reader",
-        "date": "2026-12-04",
-        "locations": "Page 2, Fig. 1B–E caption and Methods",
-        "finding": "The UV-induced cyclobutane pyrimidine dimer route separates primer extension from A-extension, followed by adaptor tagging before shearing."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "adductseq__10.1073+pnas.1907860116",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "published_main",
+   "role": "defining",
+   "locator": "https://www.pnas.org/doi/full/10.1073/pnas.1907860116",
+   "original": "https://doi.org/10.1073/pnas.1907860116",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published2019 defining article identity only; no preparation sections read.",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "Same published article read as the Yale-hosted publisher PDF (published_yale_pdf)."
   },
-  "pending_linked_targets": [
-    "Exact Supplementary Methods title and filename are identified. Publisher, PMC and BioStudies routes have not supplied a valid PDF."
-  ],
-  "missing_claims": [],
-  "conclusion": "Published Figure 1 and Methods support the selected lesion-tagging workflow. The exact linker, sealed junction and downstream preparation remain blocked by the inaccessible Supplementary Methods.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-27",
-      "reviewer": "dna_round27",
-      "date": "2026-10-30",
-      "documents": 0,
-      "scope": "Exact manifest-selected originals counted before opening in/tmp/round27-dna-original-counts.tsv; combined-reader cap MASD3/RADD2/adduct0, no overrun. No source glob/admin reads.",
-      "locations": "Published2019 defining article identity only; no preparation sections read.",
-      "findings": "No original/preparation read; specific retrieval failures only.",
-      "deferred": [
-        "Publishedmain acquisition and identification of any relevant supplement; no filename guesses."
-      ],
-      "oligo_scraper": "Mandatory bundle scraper: MASD18hits/2representations;RADD0hits/0files;adduct0hits/emptybundle. Zero hits are not absence evidence.",
-      "verification": "38focusedchecks(21MASD/17RADD)pass;guard4exact0fail1independentlyverifiedmodifiedhairpinformattingexemption0unassembledinputstates;chemistry2narrowestablished2conditional46unresolved0contradictory. No adductgraph/fullvalidation."
-    },
-    {
-      "round": "2026-12-03-molecular-transition-post-660",
-      "reviewer": "root",
-      "date": "2026-12-03",
-      "documents": 1,
-      "locations": "Published PNAS Figure 1B–E and Methods, checked version-of-record PDF and supplement listing",
-      "findings": "Trace lesion-end processing, marking before shearing and subsequent enrichment of linker-bearing DNA.",
-      "deferred": [
-        "Original Supplementary Methods, exact primers and linker geometry and sequencing library assembly"
-      ],
-      "scope": "Bounded conventional human lesion-mapping library handoff.",
-      "verification": "3 focused checks, private build and pairing passed",
-      "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or accepted absence claim."
-    },
-    {
-      "round": "2026-12-04-molecular-transition-post-1600",
-      "reviewer": "post_1600_reader",
-      "date": "2026-12-04",
-      "documents": 1,
-      "scope": "Selected published lesion-tagging route and ligation-ready termini; no reads sampled.",
-      "locations": "Published PNAS final PDF p. 2 Fig. 1B–E and Methods.",
-      "findings": "Native lesion-derived 5′ phosphate remains opposite the copied 3′ dA on the substrate entering ligation.",
-      "deferred": [
-        "Exact linker strands and seal, semirandom primer orders and downstream preparation in the unread SI"
-      ],
-      "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
-      "verification": "Three protocol checks, private page build and pairing lint passed."
-    },
-    {
-      "round": "15240",
-      "reviewer": "checkpoint_15240_source_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected native fibroblast capture linker and library sequencing acquisition.",
-      "locations": "Published PNAS final PDF, Fig. 1D–E and Methods. Cited freqSeq repository revision 3a5b1db74817dfeb5169d5486eac9ecdcfa12090, README and Python/findLinkers.py. SRR10096344 and SRR10096362 complete run metadata support the acquisition boundary.",
-      "findings": "Figure 1D–E labels NotI on the tagged and captured strand. The inferred local paired recognition interval is visible through capture. The parser identifies a commented L17 motif for SP12L17 and SP13L17 only and explains linker-end mate renaming. Both selected SP33 runs have two 76-base reads with zero reported length variation.",
-      "deferred": [
-        "Exact Supplementary Methods, ordered L17 strands and site position, retention of the complete NotI motif after library-end preparation, instrument cycle mask and native occupied library contacts. No raw reads were sampled."
-      ],
-      "verification": "7 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
-      "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
-    },
-    {
-      "round": "16740",
-      "reviewer": "checkpoint_16740_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected primary human fibroblast analytical lesion-boundary library.",
-      "locations": "Published PNAS Latest Articles PDF Yale mirror, Figure 1B–E and Methods AdductSeq; final issue PDF text indexed as PNAS 116(48):24196; carried exact SRR10096344 and SRR10096362 metadata and the study’s findLinkers behavior.",
-      "findings": "Pairs the selected library’s copied linker-junction and retained pyrimidine interval with its reciprocal strand, while the possible original tagged template remains separate. Places exact two-mate stored lengths and end assignments above the connected route.",
-      "deferred": [
-        "Exact pnas.1907860116.sapp.pdf still inaccessible by verified routes. Native linker orders and seals, persistence of the complete NotI motif, PCR and sequencing contacts and acquired mate identity remain open. No reads were sampled."
-      ],
-      "verification": "Eight native checks and private build pass. Structured readout precedes four visible reactions. Visible sequence and pairing pass. One graph source hold remains.",
-      "oligo_scraper": "No source-like candidates in defining cache scan. Original Figure 1 and existing archive metadata establish the scoped points."
-    }
-  ],
-  "checkpoint_6020": {
-    "source": "Yale-hosted published PNAS article, p. 2 Methods and Fig. 1A–E. Retried exact PMC and publisher supplement endpoints without a readable PDF.",
-    "finding": "Now shows source dephosphorylation of pre-existing breaks before lesion incision, keeping the newly generated 5′ phosphate distinct. Figure 1A and Results restrict pre-dephosphorylation USER treatment to its described context.",
-    "remaining": "Exact Supplementary Methods, linker order and distal library steps remain open. No reads were sampled."
+  {
+   "id": "published_yale_pdf",
+   "role": "defining",
+   "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PNAS typeset Latest Articles paper, Figure 1 and Methods AdductSeq; matching title and DOI. The issue pagination is not printed in this mirror."
+  },
+  {
+   "id": "supplementary_methods",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/adductseq__10.1073+pnas.1907860116/user_pnas.1907860116.sapp.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "published_yale_pdf",
+   "original": "https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf",
+   "source_version": "Published PNAS SI Appendix (user browser download, MANIFEST moredocs6, md5 2268a1cb36b85f964a6f1aae10a2e5f9)",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "SI Appendix pp. 1-5: UV sources/exposure; adductSeq Method (DNA isolation through Covaris shearing, biotin pull-down, NotI release and sequencing); freqSeq bioinformatics; Datasets S1-S4 checked (no chemistry)",
+    "finding": "Prints L17 (L25-TB-NotI with 5′ biotin, NotI cut mark, 3′ T; L11(15)-NotI, 5′ OH), semi-random decamers, Vent exo- extension, Klenow exo- A-tailing, T4 DNA ligase, AMPure, Covaris 250-300 bp, streptavidin capture, NotI release from beads, 75 bp PE HiSeq2500 at YCGA. Library kit not named."
+   }
+  },
+  {
+   "id": "yale_publisher_pdf",
+   "role": "defining",
+   "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published PNAS Latest Articles PDF, Yale-hosted mirror",
+   "pass_1": {
+    "reviewer": "post_1600_reader",
+    "date": "2026-12-04",
+    "locations": "Page 2, Fig. 1B–E caption and Methods",
+    "finding": "The UV-induced cyclobutane pyrimidine dimer route separates primer extension from A-extension, followed by adaptor tagging before shearing."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "geo_sp33",
+   "role": "linked_material",
+   "locator": "/husky/henriksson/NGS101_papers/sources/adductseq__10.1073+pnas.1907860116/sra-SRR10096344-full.xml.txt ; /husky/henriksson/NGS101_papers/sources/adductseq__10.1073+pnas.1907860116/sra-SRR10096362-full.xml.txt",
+   "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4073616",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "published_yale_pdf",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "Extraction protocol, characteristics (linker L17), instrument",
+    "finding": "Library steps: Bioanalyzer, size selection, end repair, barcoded Illumina adapter ligation, PCR; HiSeq 2500; kit not named."
+   }
+  },
+  {
+   "id": "freqseq_parser",
+   "role": "linked_material",
+   "locator": "/husky/henriksson/NGS101_papers/sources/adductseq__10.1073+pnas.1907860116/gh_findLinkers.py",
+   "original": "https://github.com/sameetmehta/freqseq/blob/3a5b1db74817dfeb5169d5486eac9ecdcfa12090/Python/findLinkers.py",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "supplementary_methods",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "linker settings lines 4-8; checkLinker",
+    "finding": "L17 read string GGCCGCGATCTGAATTCT matches the NotI-cut, filled linker remnant."
+   }
+  },
+  {
+   "id": "ycga_library_kit",
+   "role": "vendor",
+   "locator": "Yale Center for Genome Analysis Illumina library preparation (kit not named in SI or GEO)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "Standard Illumina adapter/primer chemistry; drawn as inferred TruSeq under the 2026-12-20 user rule. No study-specific modification is described."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "md6_A",
+   "date": "2026-12-22",
+   "locations": "Published article, SI Appendix, Datasets S1-S4, GEO SP33 records, freqSeq parser",
+   "finding": "All lesion-tagging chemistry printed in the SI; downstream core library is standard Illumina. No missing-information claim."
+  },
+  "pass_2": null
+ },
+ "pending_linked_targets": [],
+ "missing_claims": [],
+ "conclusion": "SI Appendix read 2026-12-22 (user download). L17 linker, NotI release and SI conditions modelled; core library drawn as inferred TruSeq chemistry. require_publishable passes.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-27",
+   "reviewer": "dna_round27",
+   "date": "2026-10-30",
+   "documents": 0,
+   "scope": "Exact manifest-selected originals counted before opening in/tmp/round27-dna-original-counts.tsv; combined-reader cap MASD3/RADD2/adduct0, no overrun. No source glob/admin reads.",
+   "locations": "Published2019 defining article identity only; no preparation sections read.",
+   "findings": "No original/preparation read; specific retrieval failures only.",
+   "deferred": [
+    "Publishedmain acquisition and identification of any relevant supplement; no filename guesses."
+   ],
+   "oligo_scraper": "Mandatory bundle scraper: MASD18hits/2representations;RADD0hits/0files;adduct0hits/emptybundle. Zero hits are not absence evidence.",
+   "verification": "38focusedchecks(21MASD/17RADD)pass;guard4exact0fail1independentlyverifiedmodifiedhairpinformattingexemption0unassembledinputstates;chemistry2narrowestablished2conditional46unresolved0contradictory. No adductgraph/fullvalidation."
+  },
+  {
+   "round": "2026-12-03-molecular-transition-post-660",
+   "reviewer": "root",
+   "date": "2026-12-03",
+   "documents": 1,
+   "locations": "Published PNAS Figure 1B–E and Methods, checked version-of-record PDF and supplement listing",
+   "findings": "Trace lesion-end processing, marking before shearing and subsequent enrichment of linker-bearing DNA.",
+   "deferred": [
+    "Original Supplementary Methods, exact primers and linker geometry and sequencing library assembly"
+   ],
+   "scope": "Bounded conventional human lesion-mapping library handoff.",
+   "verification": "3 focused checks, private build and pairing passed",
+   "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or accepted absence claim."
+  },
+  {
+   "round": "2026-12-04-molecular-transition-post-1600",
+   "reviewer": "post_1600_reader",
+   "date": "2026-12-04",
+   "documents": 1,
+   "scope": "Selected published lesion-tagging route and ligation-ready termini; no reads sampled.",
+   "locations": "Published PNAS final PDF p. 2 Fig. 1B–E and Methods.",
+   "findings": "Native lesion-derived 5′ phosphate remains opposite the copied 3′ dA on the substrate entering ligation.",
+   "deferred": [
+    "Exact linker strands and seal, semirandom primer orders and downstream preparation in the unread SI"
+   ],
+   "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
+   "verification": "Three protocol checks, private page build and pairing lint passed."
+  },
+  {
+   "round": "15240",
+   "reviewer": "checkpoint_15240_source_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected native fibroblast capture linker and library sequencing acquisition.",
+   "locations": "Published PNAS final PDF, Fig. 1D–E and Methods. Cited freqSeq repository revision 3a5b1db74817dfeb5169d5486eac9ecdcfa12090, README and Python/findLinkers.py. SRR10096344 and SRR10096362 complete run metadata support the acquisition boundary.",
+   "findings": "Figure 1D–E labels NotI on the tagged and captured strand. The inferred local paired recognition interval is visible through capture. The parser identifies a commented L17 motif for SP12L17 and SP13L17 only and explains linker-end mate renaming. Both selected SP33 runs have two 76-base reads with zero reported length variation.",
+   "deferred": [
+    "Exact Supplementary Methods, ordered L17 strands and site position, retention of the complete NotI motif after library-end preparation, instrument cycle mask and native occupied library contacts. No raw reads were sampled."
+   ],
+   "verification": "7 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
+   "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
+  },
+  {
+   "round": "16740",
+   "reviewer": "checkpoint_16740_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected primary human fibroblast analytical lesion-boundary library.",
+   "locations": "Published PNAS Latest Articles PDF Yale mirror, Figure 1B–E and Methods AdductSeq; final issue PDF text indexed as PNAS 116(48):24196; carried exact SRR10096344 and SRR10096362 metadata and the study’s findLinkers behavior.",
+   "findings": "Pairs the selected library’s copied linker-junction and retained pyrimidine interval with its reciprocal strand, while the possible original tagged template remains separate. Places exact two-mate stored lengths and end assignments above the connected route.",
+   "deferred": [
+    "Exact pnas.1907860116.sapp.pdf still inaccessible by verified routes. Native linker orders and seals, persistence of the complete NotI motif, PCR and sequencing contacts and acquired mate identity remain open. No reads were sampled."
+   ],
+   "verification": "Eight native checks and private build pass. Structured readout precedes four visible reactions. Visible sequence and pairing pass. One graph source hold remains.",
+   "oligo_scraper": "No source-like candidates in defining cache scan. Original Figure 1 and existing archive metadata establish the scoped points."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_00",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Wave-4 triage of unavailable rows.",
+   "locations": "1907860116_full.pdf.txt (PNAS Latest Articles, Yale mirror) lines 96-150 SI Appendix references; MANIFEST.tsv.",
+   "findings": "The main text delegates the nick-tagging, linker ligation, library and freqSeq procedures to the SI Appendix Supplementary Methods, which remains unobtainable. Protocol stays disabled.",
+   "deferred": [
+    "Read https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf once supplied."
+   ]
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_A",
+   "date": "2026-12-22",
+   "documents": 4,
+   "scope": "User-supplied SI Appendix and datasets; GEO records and parser re-checked",
+   "locations": "user_pnas.1907860116.sapp.pdf(.txt) pp. 1-5 and freqSeq section; user_*.sd01-sd04; sra-SRR10096344/62 records; gh_findLinkers.py",
+   "findings": "L17 strands printed; NotI cleaves DNA off the streptavidin beads (biotin not carried into the library); released linker remnant GGCCGCGATCTGAATTCT matches the parser L17 string; 75 bp PE HiSeq2500.",
+   "oligo_scraper": "tools/scrape_primers.py run on the source directory; L17 hits verified in the SI text.",
+   "deferred": [],
+   "verification": "adductseq selftest 8/8; protocol.py audit 0 findings; audit_pcr_primers assigned; ends gate passes; source oligo guard exempts the caret-printed linker with selftest transcription checks."
+  }
+ ],
+ "checkpoint_6020": {
+  "source": "Yale-hosted published PNAS article, p. 2 Methods and Fig. 1A–E. Retried exact PMC and publisher supplement endpoints without a readable PDF.",
+  "finding": "Now shows source dephosphorylation of pre-existing breaks before lesion incision, keeping the newly generated 5′ phosphate distinct. Figure 1A and Results restrict pre-dephosphorylation USER treatment to its described context.",
+  "remaining": "Exact Supplementary Methods, linker order and distal library steps remain open. No reads were sampled."
+ },
+ "open_questions": [
+  "Library kit of the Yale core not named; TruSeq adapters, P5/P7 PCR primers and dA-tailing are drawn as inferred standard chemistry."
+ ]
 }

@@ -26,8 +26,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Table S1 and figures are behind PMC download gate; exact source-version oligo strings still need direct comparison."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM supplement-1 is Figures S1-S5 plus Methods S1; the published Document S1 counterpart has been read (published version first). Earlier: Original Table S1 and figures are behind PMC download gate; exact source-version oligo strings still need direct comparison. Published-version counterpart (Elsevier Document S1 and Table S1) read 2026-12-20; see published_table_s1/published_document_s1."
     },
     {
       "id": "expanded_protocol",
@@ -54,40 +54,40 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM supplement-3 is Table S1 (oligos); the published Table S1 (els_mmc2) has been read (published version first). Earlier: Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "original_supp_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S2: data summary and MAPS interaction lists (JATS caption). Earlier: Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "original_supp_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S3: public genomic datasets list (JATS caption). Earlier: Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "original_supp_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-6.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S4: active/poised interactions (JATS caption). Earlier: Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "original_supp_7",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8934281/bin/NIHMS1778216-supplement-7.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S5: GO enrichment gene lists (JATS caption). Earlier: Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "zymoclean_d4002_v121",
@@ -96,6 +96,66 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Cover/product list and Protocol, p.3 (PDF p.4), gel dissolution through Zymo-Spin wash and elution. Defining 2022 Step 5 names D4002 but does not state its manual revision. Reference workup only."
+    },
+    {
+      "id": "published_table_s1",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hicar__10.1016+j.molcel.2022.01.023/j.molcel.2022.01.023_els_mmc2.xlsx.txt",
+      "original_url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc2.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "unresolved_primer_round",
+        "date": "2026-12-20",
+        "locations": "Sheet1 rows 1-6 and 80-81 (HiCAR oligos and sequencing primers)",
+        "finding": "Published Table S1 prints BfaI-truseqR1-pmeI-nextera7 /5Phos/TAAGATCGGAAGAGCGTCGTGTttaaaCGGAGATGTGTATAAGAGACAG, Tn5MErev /5Phos/CTGTCTCTTATACACATCT, TruseqR1 splint ACACGACGCTCTTCCGATCT, NEB i501 and Nextera-pcr-i7-10-L. The splint is the reverse complement of adapter bases 3-22; the adapter carries the PmeI site GTTTAAAC. This differs from the later 2023 HiCAR7-iN family, which the page no longer draws."
+      }
+    },
+    {
+      "id": "published_document_s1",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hicar__10.1016+j.molcel.2022.01.023/j.molcel.2022.01.023_els_mmc1.pdf.txt",
+      "original_url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "unresolved_primer_round",
+        "date": "2026-12-20",
+        "locations": "Detailed HiCAR protocol steps 9-45 (text lines ~1390-1553)",
+        "finding": "Step 18 adds 1 uL 20 uM TruseqR1 splint with CviQI; step 42 states that PmeI digests the Tn5 adaptor and linearizes the circularized DNA; step 44 names Table S1 Nextera-pcr-i7-10-L and NEB primer i501 for PCR."
+      }
+    },
+    {
+      "id": "published_mmc3",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc3.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Published Table S2-type workbook: sequencing summary; no library chemistry (header and first rows inspected 2026-12-20)."
+    },
+    {
+      "id": "published_mmc4",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc4.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Published Table S3-type workbook: public dataset list; no library chemistry (header and first rows inspected 2026-12-20)."
+    },
+    {
+      "id": "published_mmc5",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc5.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Published Table S4-type workbook: interaction compartment calls; no library chemistry (header and first rows inspected 2026-12-20)."
+    },
+    {
+      "id": "published_mmc6",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522000983-mmc6.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Published Table S5-type workbook: GO enrichment; no library chemistry (header and first rows inspected 2026-12-20)."
     }
   ],
   "linked_information": {
@@ -120,7 +180,7 @@
       "evidence": "Original supplement is unavailable; source-version equivalence and second independent pass remain blocked."
     }
   ],
-  "conclusion": "Original supplement is unavailable; source-version equivalence and second independent pass remain blocked.",
+  "conclusion": "Published Table S1 and Document S1 were retrieved from the Elsevier CDN and read 2026-12-20; adapter, splint and PCR primers are now study-printed. PMC-gated rows retained as history; a second independent pass on the published supplements is still needed before closing.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -151,6 +211,31 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check and public build; pairing and oligo guards"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_round",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Elsevier published mmc2.xlsx Table S1; mmc1.pdf Document S1 detailed protocol steps 9-45",
+      "oligo_scraper": "Table S1 oligos transcribed from the xlsx text twin and checked against the original workbook rows.",
+      "findings": "Replaced the unresolved TruseqR1 splint placeholder with the printed splint and drew it on the adapter flank. Replaced the later HiCAR7-i0 representative with the defining BfaI-truseqR1-pmeI-nextera7/Tn5MErev adapter. PmeI step now linearizes each circle at the adapter (step 42), and the PCR has exact inward Table S1 primer sites on the linearized contact. Final library carries the adapter TA flank and the NlaIII circularization junction between the genomic regions.",
+      "deferred": [
+        "Exact NlaIII junction bases and CviQI partner reconstitution are not drawn at base level",
+        "Index acquisition and per-mate cycles"
+      ],
+      "verification": "selftest 6/6, page build, pairing 0, PCR audit assigned, readout ends gate pass, source oligo guard 5/0",
+      "scope": "2026-12-20-unresolved-primers"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "original_table_s1=D; original_supp_3=D; original_supp_4=D; original_supp_5=D; original_supp_6=D; original_supp_7=D",
+      "documents": 6,
+      "deferred": []
     }
   ],
   "checkpoint_6380_mapped_readout": {

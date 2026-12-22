@@ -131,7 +131,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded CAGEscan source-local chemistry correction complete; original eight primers, source-specific route and actual apparent unit issue independently checked. Full audit remains in_progress for actual linked materials and unfinished assembly/study questions; no missing-information claim accepted.",
+  "conclusion": "The displayed CAGEscan class has source-supported outer PCR arms and both full custom read-primer sites inferred from the inward adapter-replacement product. The broader linked-source review remains in progress.",
   "history": [
     {
       "date": "2026-10-16",
@@ -159,7 +159,7 @@
     }
   ],
   "open_model_questions": [
-    "Native final forward PCR occupancy remains unresolved. The conditional inward product has two exact sequencing-primer contacts.",
+    "The inward PCR product explains the reported arm replacement and paired reads. Relative occupancy of the two forward-primer registers and the exact template-switch junction remain open.",
     "DRX000214 supplies the I75 barcode and archive read split. Other barcode assignments, the physical origin of the adapter-labelled interval and the instrument cycle mask remain open.",
     "Transfer of any necessary historical cleanup or RT details requires inspection of the original cited revisions."
   ],
@@ -197,6 +197,21 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "cagescan-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original paired-end CAGEscan library with the two custom sequencing primers.",
+      "locations": "PMC2906222 JATS Results lines 111–115 and Fig. 1 caption; NIHMS207200 Online Methods pp. 17–18 and paired-read analysis text lines 224–235; publisher-corrected MOESM315 Supplementary Table 8, PDF p. 26.",
+      "oligo_scraper": "Source bundle scraper run. All eight input orders checked against original Table 8, including N6 and rGrGrG.",
+      "findings": "The inward 15-/18-base final PCR primer contacts explain both full custom sequencing sites, replacement of the semi-suppressive reverse end and the cap-to-downstream paired reads. The same-orientation 16-base alternative for the forward primer remains visible as a competing contact. Both outer arms are represented on the adapter PCR output and carried through cleanup, QC aliquoting and loading. The existing I75 archive split remains separate from physical library and instrument cycles.",
+      "deferred": [
+        "Relative primer occupancy, exact switch-junction bases, other barcode assignments and instrument cycle mask.",
+        "Historical kit instructions and earlier RT method scope remain in the linked-source queue. No raw read sampling or access-blocked original required to resolve the displayed outer arms."
+      ],
+      "verification": "Native test suite, local render, concrete output check, paired-strand lint, sequencing end and contact audits, PCR primer audit and source ledger validation."
+    },
     {
       "round": "post-7580",
       "reviewer": "checkpoint_7580_source_reader",

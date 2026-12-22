@@ -62,6 +62,16 @@
       "relevance": "relevant",
       "source_version": "As-filed WO2014165770A1 brochure",
       "inspection_scope": "Rendered Table 1 on PDF p. 49, SEQ ID NOs. 15–16; §§212 and 215, genomic comparison and subsequent library preparation. Applicability to the published Figure 6 library is inferred."
+    },
+    {
+      "id": "published_vor_main",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.cell.2013.04.001 (Cell 153, 678-691, 2013)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Cell 2013 version of record (Cell Press open archive)",
+      "inspection_scope": "Not cached: only the PMC author manuscript PMC3657391/NIHMS463944 and its supplements are on disk. Automated routes www.cell.com and api.elsevier.com are in fetcher block (verified prior challenge/429); retrieval needs an interactive browser. The accepted manuscript cannot substitute (user rule 2026-12-20).",
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "linked_information": {
@@ -147,6 +157,18 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes, pairing lint reports zero and note expansion passes. Source oligo guard checks four exact inputs; the native finishing contact hold precludes restoration.",
       "oligo_scraper": "Fifteen bundle candidates, 24 from recovered supplement 01 and zero from graphical supplement 02. Read the actual Table S6 and Figure S6 alongside the caption in supplement 01."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "disabled-wave3",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Hold finishing_contacts; source availability check.",
+      "locations": "MANIFEST and cached bundle; fetcher block markers.",
+      "findings": "The finishing NEBNext ChIP-Seq adapters/primers are standard vendor chemistry and could be drawn inferred under the 2026-12-20 rule, but the published version of record has not been read, so the hold stays and the protocol stays disabled.",
+      "deferred": [
+        "Published version of record: https://doi.org/10.1016/j.cell.2013.04.001 (interactive browser retrieval needed)."
+      ]
     }
   ],
   "checkpoint_3620": {

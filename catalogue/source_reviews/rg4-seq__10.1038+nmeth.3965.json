@@ -1,775 +1,809 @@
 {
-  "dir": "rg4-seq__10.1038+nmeth.3965",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome (final typeset Nature Methods mirror)",
-      "original": "https://doi.org/10.1038/nmeth.3965",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-03",
-        "date": "2026-12-03",
-        "locations": "Version metadata and final Online Methods “rG4-seq library preparation”, “Sequencing data mapping and alignment” and reference 28.",
-        "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM352_ESM.xls.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM352_ESM.xls",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7800_source_reader",
-        "date": "2026-12-06",
-        "locations": "MOESM352 Sheet1 panels c, d and e",
-        "finding": "Category/percentage statistics for plotted motifs and their result comparisons."
-      },
-      "pass_2": null,
-      "reason": "Category/percentage statistics for plotted motifs and their result comparisons.",
-      "source_version": "Original published supplement",
-      "inspection_scope": "MOESM352 Sheet1 panels c, d and e"
-    },
-    {
-      "id": "source_3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM353_ESM.xls.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM353_ESM.xls",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7800_source_reader",
-        "date": "2026-12-06",
-        "locations": "MOESM353 Sheet1 panels b and d",
-        "finding": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff."
-      },
-      "pass_2": null,
-      "reason": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff.",
-      "source_version": "Original published supplement",
-      "inspection_scope": "MOESM353 Sheet1 panels b and d"
-    },
-    {
-      "id": "source_4",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM354_ESM.xls.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM354_ESM.xls",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins",
-        "finding": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders."
-      },
-      "pass_2": null,
-      "reason": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders.",
-      "inspection_scope": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins"
-    },
-    {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM355_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM355_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round09_reader",
-        "date": "2026-10-29",
-        "locations": "Fig1/2workflow/copydirection; Notes2/3in-vitro and coverage limits",
-        "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked."
-      },
-      "pass_2": null,
-      "source_version": "Published SI"
-    },
-    {
-      "id": "source_6",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round09_reader",
-        "date": "2026-10-29",
-        "locations": "Library3adapter/RTprimer/5adapter/PCRrows, exact5rApp/5phosphate/3C3modifications; controlRNArows only as assay context",
-        "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked."
-      },
-      "pass_2": null,
-      "source_version": "Published oligoTable1 original"
-    },
-    {
-      "id": "source_7",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM357_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM357_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5560",
-        "date": "2026-12-06",
-        "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
-        "finding": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_8",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM358_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM358_ESM.xlsx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns",
-        "finding": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks."
-      },
-      "pass_2": null,
-      "reason": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks.",
-      "inspection_scope": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns"
-    },
-    {
-      "id": "source_9",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM359_ESM.xls.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM359_ESM.xls",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns",
-        "finding": "This file reports GO enrichment results and does not identify a native sequencing preparation step."
-      },
-      "pass_2": null,
-      "reason": "This file reports GO enrichment results and does not identify a native sequencing preparation step.",
-      "inspection_scope": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns"
-    },
-    {
-      "id": "source_10",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM360_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM360_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_3660_source_reader",
-        "date": "2026-12-06",
-        "locations": "Li_hits.lm.plus.sorted.only.bed sheet labels and columns",
-        "finding": "The workbook enumerates analyzed reverse-transcription stops; the listed coordinates do not identify structural primers."
-      },
-      "pass_2": null,
-      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
-      "source_version": "Published rG4-seq MOESM360 workbook"
-    },
-    {
-      "id": "source_11",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM.zip",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7140_source_reader",
-        "date": "2026-12-06",
-        "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
-        "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
-      },
-      "pass_2": null,
-      "reason": "Exact publication-linked source inspected for the stated scope."
-    },
-    {
-      "id": "source_12",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RNAstructure_analysis.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RNAstructure_analysis.txt",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7600_source_reader",
-        "date": "2026-12-06",
-        "locations": "Supplementary Software RNAstructure script lines 1–22",
-        "finding": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff."
-      },
-      "pass_2": null,
-      "reason": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff.",
-      "source_version": "Published Supplementary Software MOESM361"
-    },
-    {
-      "id": "source_13",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_minus_4reps_inds_seq.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_minus_4reps_inds_seq.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7140_source_reader",
-        "date": "2026-12-06",
-        "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
-        "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
-      },
-      "pass_2": null,
-      "reason": "Exact publication-linked source inspected for the stated scope."
-    },
-    {
-      "id": "source_14",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_plus_4reps_inds_seq.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_plus_4reps_inds_seq.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5480",
-        "date": "2026-12-06",
-        "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
-        "finding": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_15",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_feature_distance.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_feature_distance.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint 9020 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation.",
-        "finding": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence."
-      },
-      "pass_2": null,
-      "reason": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence.",
-      "inspection_scope": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation."
-    },
-    {
-      "id": "source_16",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_rG4s_motif_analysis.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_rG4s_motif_analysis.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint 9020 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis.",
-        "finding": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry."
-      },
-      "pass_2": null,
-      "reason": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry.",
-      "inspection_scope": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis."
-    },
-    {
-      "id": "source_17",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_utr_plots.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_utr_plots.txt",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_11020_source_reader",
-        "date": "2026-12-07",
-        "locations": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member",
-        "finding": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff."
-      },
-      "pass_2": null,
-      "reason": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff.",
-      "source_version": "Published MOESM361 Supplementary Software",
-      "inspection_scope": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member"
-    },
-    {
-      "id": "protocol_exchange_2016",
-      "role": "detailed_protocol",
-      "locator": "https://www.researchsquare.com/article/nprot-5051/latest.pdf (archived author original DOI 10.1038/protex.2016.060)",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source_1",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-03",
-        "date": "2026-12-03",
-        "locations": "Title, DOI, and experimental steps 5–32.",
-        "finding": "Details Qiagen/Zymo/Ambion preparation, cDNA workup, two adapters, PCR, qPCR and single-end sequencing. Some referenced manufacturer originals remain follow-up targets."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "oxford_accepted_manuscript",
-      "role": "other",
-      "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-03",
-        "date": "2026-12-03",
-        "locations": "Title and human-library Methods pp. 11–13.",
-        "finding": "Independently accessible accepted-manuscript Methods confirm the selected final Methods trajectory; no distinct manuscript-specific claims imported."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "kapa_universal_technical_data",
-      "role": "vendor",
-      "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_TDS.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "KAPA Library Quantification Kits technical data sheet, institutional mirror",
-      "pass_1": {
-        "reviewer": "checkpoint_3700_source_reader",
-        "date": "2026-12-06",
-        "locations": "Product description and Illumina KK4824 component table",
-        "finding": "The Universal reference kit supplies the primer premix and SYBR FAST mix separately. This establishes comparator stock structure; study formulation and primer orders remain open."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "oxford_accepted_library",
-      "role": "defining",
-      "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned. Checkpoint 16580 reviewed recovered exact PDF Oxford_rG4_manuscript_mfa064c5.pdf at p. 13, lines 396–410, one mixture with both primers and ReadyMix, and pp. 13–14 normalized coverage-drop analysis."
-    },
-    {
-      "id": "genejet_rev_b",
-      "role": "vendor",
-      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Thermo Fisher GeneJET K0691/K0692 MAN0012661 Rev. B, April 2025",
-      "inspection_scope": "Revision history and methods for agarose dissolution and recovery. Identifies the kit-family method and October 2015 baseline, while exact study guide remains open.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "kapa_kr0405_v614_universal",
-      "role": "vendor",
-      "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf",
-      "source_version": "KR0405 v6.14, July 2014",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "rg4_2022_author_comparator",
-      "role": "other",
-      "availability": "read",
-      "relevance": "relevant",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9661767/",
-      "source_version": "Published rG4-seq 2.0 original, PMC9661767 (2022)",
-      "reason": "Later version comparison only; no later procedure transplanted into the defining 2016 route.",
-      "pass_1": {
-        "reviewer": "checkpoint 5700 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
-        "finding": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details."
-      }
-    },
-    {
-      "id": "zymo_2015_2016_catalogue",
-      "role": "vendor",
-      "locator": "https://files.zymoresearch.com/literature/pdf/2015-2016-zymo-catalog.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "2015–2016 Zymo Research catalogue",
-      "inspection_scope": "RNA Clean-up available formats and product table establish contemporary Zymo-Spin IC and the kit variants supplied with and without DNase. Study product code and cDNA cleanup instructions remain open."
-    },
-    {
-      "id": "zymo_rcc5_revision_3_1_3",
-      "role": "vendor",
-      "locator": "https://files.zymoresearch.com/protocols/_r1013_r1014_r1015_r1016_rna_clean_concentrator-5.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Rev. 3.1.3, 12 December 2023",
-      "inspection_scope": "Product Contents p. 1 and cDNA Clean-Up following RT p. 8. Later kit-family reference distinguishes cDNA workup from the standard RNA procedure. Applicability of the revised instructions to the 2016 study is unverified."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "rna_round09_reader",
-      "date": "2026-10-29",
-      "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked. Directly named originals deferred at source cap; no independent second pass."
-    },
-    "pass_2": null
+ "dir": "rg4-seq__10.1038+nmeth.3965",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_1",
+   "role": "defining",
+   "locator": "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome (final typeset Nature Methods mirror)",
+   "original": "https://doi.org/10.1038/nmeth.3965",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-03",
+    "date": "2026-12-03",
+    "locations": "Version metadata and final Online Methods “rG4-seq library preparation”, “Sequencing data mapping and alignment” and reference 28.",
+    "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nmeth.3965",
-      "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
-    }
-  ],
-  "open_questions": [
-    "Exact main preparation/workups, enzyme conditions/strand/end assembly and acquisition/run geometry. Later2.0oroptimization procedures not substituted."
-  ],
-  "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
-  "bounded_checks": [
-    {
-      "round": "post-7800",
-      "reviewer": "checkpoint_7800_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native RNA result workbook provenance",
-      "locations": "Published MOESM352 and MOESM353 legacy XLS, Sheet1 cells rendered through xls2csv",
-      "findings": "Reclassified reviewed figure-source workbooks as result summaries, including motif-class enrichment and feature density; these do not supply library adapters or junctions",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact study chemistry and remaining data/code scope"
-      ],
-      "verification": "Source audit and targeted graph verification"
-    },
-    {
-      "round": "post-7600",
-      "reviewer": "checkpoint_7600_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native rG4 acquisition and delegated prep gate",
-      "locations": "Kwok et al. published MOESM361 Supplementary Software RNAstructure script lines 1–22",
-      "findings": "Verified script reads processed condition coordinates and feature tables to export sequences for folding analysis. It is downstream of library preparation and supplies no eligible reagent or precursor evidence.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact historical kit editions and study-specific stocks/indices remain open."
-      ],
-      "verification": "Cached and empty-source focused tests and builds."
-    },
-    {
-      "round": "post-7140",
-      "reviewer": "checkpoint_7140_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native human library versus downstream analysis inputs",
-      "locations": "Published MOESM361 ZIP and its RTSscoring_minus_4reps_inds_seq member lines 17–48",
-      "findings": "The archive contains analysis software. The read member maps Li, K and K+PDS to four table columns each. Register that as computational grouping evidence without assigning input tube identities or instrument indexes.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Complete final Online Methods, kit scope and run-to-index assignment still remain open."
-      ],
-      "verification": "Cached and empty-source focused tests and builds."
-    },
-    {
-      "round": "post-6740",
-      "reviewer": "checkpoint_6740_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Native selected cDNA and DNA5′ adapter handoff",
-      "locations": "Nature Methods nmeth.3965 defining Fig. 1 and published Supplementary Fig. 1 and Table 1",
-      "findings": "Build the cDNA ligation-ready view and sealed product from the retained cDNA and adapter components.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "PCR index member assignment and transient ligation pairing remain open."
-      ],
-      "verification": "10 checks and built preview."
-    },
-    {
-      "round": "post-6460",
-      "reviewer": "checkpoint_6460_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "native folded RNA–adapter RT contact",
-      "locations": "Published nmeth.3965 Supplementary Table 1 original MOESM356 lines 18–20; existing source review tracks accepted library Methods separately",
-      "findings": "Build the pre-copy primer-contact view from the actual retained, folded RNA and actual table primer. Preserve the same template segments in the selected RNA/cDNA product.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "RNA structure occupancy, insert and full copy extent remain unassigned."
-      ],
-      "verification": "Local suite, graph, private rendering and source check"
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-09",
-      "reviewer": "rna_round09_reader",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Fig1/2workflow/copydirection; Notes2/3in-vitro and coverage limits; Library3adapter/RTprimer/5adapter/PCRrows, exact5rApp/5phosphate/3C3modifications; controlRNArows only as assay context",
-      "findings": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked.",
-      "deferred": [
-        "https://doi.org/10.1038/nmeth.3965"
-      ],
-      "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
-      "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
-    },
-    {
-      "round": "2026-12-03-final-and-detailed-protocol",
-      "reviewer": "bounded-curator-2026-12-03",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Original human HeLa library route, representative K+ display and source publication hold.",
-      "locations": "Final article mirror Online Methods human library and Ref. 28; Oxford accepted manuscript pp. 11–13; archived original Protocol Exchange steps 5–32.",
-      "findings": "Restored sequential human library chemistry, physical workups, both ssDNA/RNA adapter joins, computed illustrative I2 PCR and source single-end 150-base acquisition. Main Methods now reviewed. Required source hold remains on delegated kits and study-specific condition/replicate and index inventory.",
-      "oligo_scraper": "Reran source-bundle primer scrape, verified known Table 1 strings and final and detailed source orderings.",
-      "deferred": [
-        "Exact indexed run setup and I2-to-condition assignment, full producer inventory and cited RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals.",
-        "No public reads sampled and no new absence claim accepted."
-      ],
-      "verification": "Private preview builds; 13 visible sequence-bearing steps; 10 checks pass; zero duplex lint issues."
-    },
-    {
-      "round": "2026-12-05-read1-footprint",
-      "reviewer": "bounded-curator-2026-12-05",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Published final Supplementary Figure 3 and Table 1; representative Read 1 primer compatibility.",
-      "locations": "Supplementary narrative Fig. 3 caption, text lines 26–31; Supplementary Table 1 oligo rows and color key, text lines 18–27 and 37.",
-      "findings": "The standard TruSeq Read 1 primer matches the whole site on the Table 1 forward PCR oligo and its computed footprint begins RNA-sense insert copying. Supplementary Fig. 3 states four independent biological replicates per condition across the three conditions. The calculated primer footprint is conditional; actual loaded primer, physical index acquisition and sample assignments remain open.",
-      "oligo_scraper": "Scanned the cached bundle; inspected the Table 1 forward and indexed reverse primer rows directly.",
-      "deferred": [
-        "Actual loaded sequencing primer identity and index mask, condition-to-index allocation, and RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals. Existing final Methods review retained; the current web rendering of the typeset mirror did not expose a searchable run-method section. No public reads sampled."
-      ],
-      "verification": "Private page build validates the standard Read 1 footprint; protocol suite passes all 10 checks and duplex lint reports zero problems."
-    },
-    {
-      "round": "2026-12-05-molecular-transition-post-2840",
-      "reviewer": "rg4_source_reader",
-      "date": "2026-12-05",
-      "documents": 1,
-      "scope": "Physical allocation of adapter-ligated RNA to the three folding conditions.",
-      "locations": "Final typeset article mirror, Online Methods under human library preparation, extracted lines 2059–2077.",
-      "findings": "The cleaned ligation mixture is explicitly divided among Li+, K+ and K+/PDS. Each condition graph now takes its own aliquot at this split.",
-      "deferred": [
-        "Delegated kit work, condition-to-index assignments and exact run geometry remain open. No public reads sampled."
-      ],
-      "oligo_scraper": "Ran the acquired bundle scraper.",
-      "verification": "10 tests, private build, zero duplex lint and explicit graph allocation checks across all three conditions. Private schematic already meets the visible-sequence gate."
-    },
-    {
-      "round": "post-4600",
-      "reviewer": "checkpoint_4600_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Published Kwok et al. (2016) Fig. 1 and previously reviewed final Online Methods human library sequencing",
-      "findings": "Give the quantified and pooled material a traced NextSeq 500 submission handoff for its single-end 150-base acquisition.",
-      "deferred": [
-        "Native index layout and sample assignments, and original kit scope for the study-specific library operations"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-4700",
-      "reviewer": "checkpoint_4700_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of the source provenance boundary in the private route.",
-      "locations": "Oxford archival manuscript Online Methods p. 13; Thermo Scientific GeneJET MAN0012661 Rev. B, revision history and methods pp. 7–8",
-      "findings": "Identify the later GeneJET kit-family workup and dated 2015 baseline revision without treating the 2025 manual as the study revision. Keep physical gel excision and recovery distinct.",
-      "deferred": [
-        "Exact historical GeneJET revision and other cited kit originals, condition/replicate inventory and study-specific index assignments"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "10 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-4920",
-      "reviewer": "checkpoint_4920_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
-      "findings": "The period Universal sheet identifies separate primer premix and SYBR FAST stocks, both verified contact orders and independent calibration wells. The guide pair lands on one modeled intact I2 duplex, while the actual lot and occupied assay population remain open.",
-      "deferred": [
-        "Establish the exact study kit revision, actual index sample assignment and occupied assay population."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5480",
-      "reviewer": "bounded-source-review-5480",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
-      "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
-      "findings": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries.",
-      "deferred": [
-        "Exact study stock and full index layout, including occupied PCR and sequencing primer sites."
-      ],
-      "verification": "all 10 checks passed; visible sequence gate passes; publication marker absent",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "post-5560",
-      "reviewer": "bounded-source-review-5560",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
-      "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
-      "findings": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane.",
-      "deferred": [
-        "Exact commercial stock and assay-specific oligo and run assignment including full occupied PCR and sequencing footprints."
-      ],
-      "verification": "all 10 checks passed; visible sequence gate passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "2026-12-06-source-curation-5700",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details.",
-      "deferred": [
-        "Exact historical kit editions and applicable 2016 downstream stock details."
-      ],
-      "verification": "10 local checks passed; source review schema validated."
-    },
-    {
-      "round": "post-5960",
-      "reviewer": "checkpoint_5960_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Named publication gate for the selected native analytical library.",
-      "locations": "Kwok published Supplementary Table 1 and Fig. 1; directly cited Protocol Exchange 10.1038/protex.2016.060 steps 28–32",
-      "findings": "Identify KK4824 directly from step 31 on the quantitative control branch, separate from the preparative KAPA HiFi PCR.",
-      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
-      "deferred": [
-        "Original Online Methods, complete run-specific sample/index inventory and kit coverage. Verifier blocked_main."
-      ],
-      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
-    },
-    {
-      "round": "post-5980",
-      "reviewer": "checkpoint_5980_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
-      "locations": "Published source supplement software 361, RTSscoring_minus_4reps_inds_seq lines 41–48 and 51–58; Protocol Exchange step 31 retained from prior round",
-      "findings": "Separate the four Li and four K+PDS analysis columns from a physical sequencing sample, index or run manifest.",
-      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
-      "deferred": [
-        "Original Online Methods, complete run assignments and study index members. Keep disabled."
-      ],
-      "verification": "Private suite/build and pairing lint, current gate and source-review schema"
-    },
-    {
-      "round": "6160",
-      "reviewer": "checkpoint_6160_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Original Nature Methods nmeth.3965 published supplement MOESM355, Supplementary Notes and comparative scope.",
-      "findings": "The supplementary analytical comparisons do not supply a historical stock revision or assign primer contacts. Continued to distinguish defined original native RNA conditions from unrelated modern recipe revisions. Existing historical and replicate-assignment hold remains.",
-      "deferred": [
-        "Version-matched purification and other required historical kit guides, study-specific indexes, and physical run assignment."
-      ],
-      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
-      "verification": "10 focused checks; private build and pairing lint; visible sequence passes; blocked_main source graph gate open"
-    },
-    {
-      "round": "post-6620",
-      "reviewer": "bounded-source-review-6620",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
-      "locations": "Published analysis supplement RTSscoring_minus_4reps_inds_seq and existing reviewed Protocol Exchange DOI 10.1038/protex.2016.060 step 31 source anchor",
-      "findings": "The negative-strand scoring script uses condition-specific processed alignment inputs. The quantification comparator and sequencing plan now both derive from the retained physical library class. The script does not identify a study index.",
-      "deferred": [
-        "Study index acquisition and historical assay population remain open."
-      ],
-      "verification": "Scoped suite and private render pass; publication remains blocked.",
-      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
-    },
-    {
-      "round": "2026-12-06-molecular-transition-post-7300",
-      "reviewer": "root",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Published Supplementary Table 1, MOESM356 lines 18–27; Protocol Exchange 10.1038/protex.2016.060 author archive, steps 28–32 and Anticipated Results.",
-      "oligo_scraper": "Ran bundle scraper; checked published adapter modifications and indexed PCR orders against the workbook. Those orders are not the qPCR primer stock.",
-      "findings": "The KAPA analytical aliquot stays library DNA through physical allocation. The detailed original links qPCR to pooling and separately confirms NextSeq 500 single-end acquisition.",
-      "deferred": [
-        "Visible reaction gate passes. Native qPCR assay population, kit revision and instrument index assignment remain open."
-      ],
-      "scope": "Bounded native analytical route and visible sequence check.",
-      "verification": "Empty-source focused suite and private render passed. No pairing problems."
-    },
-    {
-      "round": "15620",
-      "reviewer": "root",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "The human K⁺ reference library, isolated quantification aliquot, and exact deposited K⁺ replicate.",
-      "locations": "KAPA KR0405 v6.14, product description and Universal KK4824 component table; KAPA Illumina quantification technical data sheet, compatible primer sequences; original SRA SRX1549460 title, platform, and four per-run Read statistics. The earlier published Table 1 and production protocol scopes are reused.",
-      "oligo_scraper": "Complete cached source bundle searched; native suite tests whole orders from the published workbook and both printed KAPA oligos.",
-      "findings": "Shows six steps from retained RNA through both adapter joins, RT, PCR and library recovery. Replaces the analytical qPCR fallback with two conditional checked contacts on the actual aliquot and tracks the assay interval separately. The matching NextSeq 500 archive contains variable lengths in four K⁺ replicate runs.",
-      "deferred": [
-        "Actual KAPA lot and assay population, complete historical kit review, exact study index assignment and cycles, and the cause of the acquisition-to-archive length discrepancy.",
-        "No raw reads sampled."
-      ],
-      "verification": "14 native checks, direct private build, qualifying visible sequence, one graph finding and zero pairing findings."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16580",
-      "reviewer": "round16580-library-reader",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
-      "locations": "Oxford accepted manuscript rG4-seq library preparation p. 13, Data normalization and scoring pipeline pp. 13–14; original SRX1549460 full XML; previously validated published Table 1 orders retained",
-      "findings": "Carry both primers and ReadyMix enzyme from the modeled first copy into continued amplification of the same PCR. Explain the coverage-drop comparison of the K⁺ and Li⁺ libraries.",
-      "deferred": [
-        "Remaining delegated vendor originals, selected index member, loaded read/index contacts and acquisition-to-variable stored length relation remain open. No raw read sampling."
-      ],
-      "verification": "15 native checks, private build, structured readout ahead of 6 open reactions, 1 graph finding, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan rerun on recovered Oxford manuscript and original checks against the published source table retained."
-    }
-  ],
-  "unlinked_page_adjudication": {
-    "date": "2026-10-30",
-    "result": "blocked_source_model_scope",
-    "documents": 2,
-    "source_scopes": [
-      {
-        "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM355_ESM.pdf",
-        "version": "Published defining SI",
-        "sections": "Actual PDFp1 Fig1 inspected/render /tmp/unlinked-multi25-rg4-fig1.png; text1–33(Fig1–3captions) and180–196Notes2/3",
-        "scope": "Actual ligation/folding/RT/cDNA-ligation/PCR/NGS overview; in-vitro/coverage limits; Fig3 four independent biological replicates per condition, no complete Methods recipe."
-      },
-      {
-        "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx",
-        "version": "Published SupplementaryTable1 original",
-        "sections": "Original XLSX sheet1XML header/rows1–18; text18–37 remaininglibrary/PCRrows and controlRNA/context footnote",
-        "scope": "Whole DNA3adapter/RTprimer/DNA5adapter and PCRforward/reverse source orderings, C3 nonnucleotideblockers; no full RNA molecular producer or studyindex assignment."
-      }
-    ],
-    "scope": "Known PCR primer bodies/unassigned sampleindex and actualPDS contributor; original blocked_main scope remains uncovered.",
-    "missing_claims": [],
-    "normal_gate": [
-      "authoritative source item 'blocked_main' is not accounted for",
-      "graph input/step 'adapter3' has no source-inventory item",
-      "graph input/step 'adapter5' has no source-inventory item",
-      "graph input/step 'fold' has no source-inventory item",
-      "graph input/step 'fold_condition' has no source-inventory item",
-      "graph input/step 'forward' has no source-inventory item",
-      "graph input/step 'library' has no source-inventory item",
-      "graph input/step 'ligase3' has no source-inventory item",
-      "graph input/step 'ligase5' has no source-inventory item",
-      "graph input/step 'ligate3' has no source-inventory item",
-      "graph input/step 'ligate5' has no source-inventory item",
-      "graph input/step 'pcr' has no source-inventory item",
-      "graph input/step 'polymerase' has no source-inventory item",
-      "graph input/step 'reverse' has no source-inventory item",
-      "graph input/step 'rna' has no source-inventory item",
-      "graph input/step 'rt' has no source-inventory item",
-      "graph input/step 'rt_enzyme' has no source-inventory item",
-      "graph input/step 'rt_primer' has no source-inventory item"
-    ],
-    "verification": "rG4-seq10PASS/G4RP-seq10PASS; combinedsourceguard4checked0failed1unassigned-index input without exactstate,0exceptions; chemistry6+13unresolved0contradictory. No PAGE_FILE/builders; no failing builder introduced."
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM352_ESM.xls.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM352_ESM.xls",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7800_source_reader",
+    "date": "2026-12-06",
+    "locations": "MOESM352 Sheet1 panels c, d and e",
+    "finding": "Category/percentage statistics for plotted motifs and their result comparisons."
+   },
+   "pass_2": null,
+   "reason": "Category/percentage statistics for plotted motifs and their result comparisons.",
+   "source_version": "Original published supplement",
+   "inspection_scope": "MOESM352 Sheet1 panels c, d and e"
   },
-  "checkpoint_3500": {
-    "source": "Final published Nature Methods Online Methods “rG4-seq library preparation,” mirrored typeset article lines 2077–2098.",
-    "finding": "Both selected single-strand cDNA gel steps now distinguish excision from published crushed-slice TEN 250 extraction and cleanup. Exact sequence and index obligations remain open.",
-    "scope": "Private human analytical route, native and adaptor-ligated cDNA physical workup. No sequencing reads sampled."
+  {
+   "id": "source_3",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM353_ESM.xls.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM353_ESM.xls",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7800_source_reader",
+    "date": "2026-12-06",
+    "locations": "MOESM353 Sheet1 panels b and d",
+    "finding": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff."
+   },
+   "pass_2": null,
+   "reason": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff.",
+   "source_version": "Original published supplement",
+   "inspection_scope": "MOESM353 Sheet1 panels b and d"
+  },
+  {
+   "id": "source_4",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM354_ESM.xls.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM354_ESM.xls",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins",
+    "finding": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders."
+   },
+   "pass_2": null,
+   "reason": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders.",
+   "inspection_scope": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins"
+  },
+  {
+   "id": "source_5",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM355_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM355_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round09_reader",
+    "date": "2026-10-29",
+    "locations": "Fig1/2workflow/copydirection; Notes2/3in-vitro and coverage limits",
+    "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked."
+   },
+   "pass_2": null,
+   "source_version": "Published SI"
+  },
+  {
+   "id": "source_6",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round09_reader",
+    "date": "2026-10-29",
+    "locations": "Library3adapter/RTprimer/5adapter/PCRrows, exact5rApp/5phosphate/3C3modifications; controlRNArows only as assay context",
+    "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked."
+   },
+   "pass_2": null,
+   "source_version": "Published oligoTable1 original"
+  },
+  {
+   "id": "source_7",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM357_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM357_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5560",
+    "date": "2026-12-06",
+    "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
+    "finding": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source_8",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM358_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM358_ESM.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns",
+    "finding": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks."
+   },
+   "pass_2": null,
+   "reason": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks.",
+   "inspection_scope": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns"
+  },
+  {
+   "id": "source_9",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM359_ESM.xls.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM359_ESM.xls",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns",
+    "finding": "This file reports GO enrichment results and does not identify a native sequencing preparation step."
+   },
+   "pass_2": null,
+   "reason": "This file reports GO enrichment results and does not identify a native sequencing preparation step.",
+   "inspection_scope": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns"
+  },
+  {
+   "id": "source_10",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM360_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM360_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_3660_source_reader",
+    "date": "2026-12-06",
+    "locations": "Li_hits.lm.plus.sorted.only.bed sheet labels and columns",
+    "finding": "The workbook enumerates analyzed reverse-transcription stops; the listed coordinates do not identify structural primers."
+   },
+   "pass_2": null,
+   "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+   "source_version": "Published rG4-seq MOESM360 workbook"
+  },
+  {
+   "id": "source_11",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM.zip",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7140_source_reader",
+    "date": "2026-12-06",
+    "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
+    "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
+   },
+   "pass_2": null,
+   "reason": "Exact publication-linked source inspected for the stated scope."
+  },
+  {
+   "id": "source_12",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RNAstructure_analysis.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RNAstructure_analysis.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7600_source_reader",
+    "date": "2026-12-06",
+    "locations": "Supplementary Software RNAstructure script lines 1–22",
+    "finding": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff."
+   },
+   "pass_2": null,
+   "reason": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff.",
+   "source_version": "Published Supplementary Software MOESM361"
+  },
+  {
+   "id": "source_13",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_minus_4reps_inds_seq.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_minus_4reps_inds_seq.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7140_source_reader",
+    "date": "2026-12-06",
+    "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
+    "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
+   },
+   "pass_2": null,
+   "reason": "Exact publication-linked source inspected for the stated scope."
+  },
+  {
+   "id": "source_14",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_plus_4reps_inds_seq.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_plus_4reps_inds_seq.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5480",
+    "date": "2026-12-06",
+    "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
+    "finding": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source_15",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_feature_distance.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_feature_distance.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint 9020 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation.",
+    "finding": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence."
+   },
+   "pass_2": null,
+   "reason": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence.",
+   "inspection_scope": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation."
+  },
+  {
+   "id": "source_16",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_rG4s_motif_analysis.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_rG4s_motif_analysis.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint 9020 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis.",
+    "finding": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry."
+   },
+   "pass_2": null,
+   "reason": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry.",
+   "inspection_scope": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis."
+  },
+  {
+   "id": "source_17",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_utr_plots.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_utr_plots.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_11020_source_reader",
+    "date": "2026-12-07",
+    "locations": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member",
+    "finding": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff."
+   },
+   "pass_2": null,
+   "reason": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff.",
+   "source_version": "Published MOESM361 Supplementary Software",
+   "inspection_scope": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member"
+  },
+  {
+   "id": "protocol_exchange_2016",
+   "role": "detailed_protocol",
+   "locator": "https://www.researchsquare.com/article/nprot-5051/latest.pdf (archived author original DOI 10.1038/protex.2016.060)",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source_1",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-03",
+    "date": "2026-12-03",
+    "locations": "Title, DOI, and experimental steps 5–32.",
+    "finding": "Details Qiagen/Zymo/Ambion preparation, cDNA workup, two adapters, PCR, qPCR and single-end sequencing. Some referenced manufacturer originals remain follow-up targets."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "oxford_accepted_manuscript",
+   "role": "other",
+   "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-03",
+    "date": "2026-12-03",
+    "locations": "Title and human-library Methods pp. 11–13.",
+    "finding": "Independently accessible accepted-manuscript Methods confirm the selected final Methods trajectory; no distinct manuscript-specific claims imported."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "kapa_universal_technical_data",
+   "role": "vendor",
+   "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_TDS.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "KAPA Library Quantification Kits technical data sheet, institutional mirror",
+   "pass_1": {
+    "reviewer": "checkpoint_3700_source_reader",
+    "date": "2026-12-06",
+    "locations": "Product description and Illumina KK4824 component table",
+    "finding": "The Universal reference kit supplies the primer premix and SYBR FAST mix separately. This establishes comparator stock structure; study formulation and primer orders remain open."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "oxford_accepted_library",
+   "role": "defining",
+   "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned. Checkpoint 16580 reviewed recovered exact PDF Oxford_rG4_manuscript_mfa064c5.pdf at p. 13, lines 396–410, one mixture with both primers and ReadyMix, and pp. 13–14 normalized coverage-drop analysis."
+  },
+  {
+   "id": "genejet_rev_b",
+   "role": "vendor",
+   "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Thermo Fisher GeneJET K0691/K0692 MAN0012661 Rev. B, April 2025",
+   "inspection_scope": "Revision history and methods for agarose dissolution and recovery. Identifies the kit-family method and October 2015 baseline, while exact study guide remains open.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "kapa_kr0405_v614_universal",
+   "role": "vendor",
+   "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf",
+   "source_version": "KR0405 v6.14, July 2014",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "rg4_2022_author_comparator",
+   "role": "other",
+   "availability": "read",
+   "relevance": "relevant",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9661767/",
+   "source_version": "Published rG4-seq 2.0 original, PMC9661767 (2022)",
+   "reason": "Later version comparison only; no later procedure transplanted into the defining 2016 route.",
+   "pass_1": {
+    "reviewer": "checkpoint 5700 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
+    "finding": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details."
+   }
+  },
+  {
+   "id": "zymo_2015_2016_catalogue",
+   "role": "vendor",
+   "locator": "https://files.zymoresearch.com/literature/pdf/2015-2016-zymo-catalog.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "2015–2016 Zymo Research catalogue",
+   "inspection_scope": "RNA Clean-up available formats and product table establish contemporary Zymo-Spin IC and the kit variants supplied with and without DNase. Study product code and cDNA cleanup instructions remain open."
+  },
+  {
+   "id": "zymo_rcc5_revision_3_1_3",
+   "role": "vendor",
+   "locator": "https://files.zymoresearch.com/protocols/_r1013_r1014_r1015_r1016_rna_clean_concentrator-5.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Rev. 3.1.3, 12 December 2023",
+   "inspection_scope": "Product Contents p. 1 and cDNA Clean-Up following RT p. 8. Later kit-family reference distinguishes cDNA workup from the standard RNA procedure. Applicability of the revised instructions to the 2016 study is unverified."
+  },
+  {
+   "id": "qiagen_rneasy_plus_hb0405",
+   "role": "vendor",
+   "locator": "https://www.qiagen.com/en-US/resources/download/kitHandbookAndProtocol/hb-0405-005-hb-rny-plus-0920-ww",
+   "source_version": "RNeasy Plus Mini Handbook HB-0405-005, September 2020 (later than the study)",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "oxford_accepted_library",
+   "inspection_scope": "Principle and procedure: gDNA Eliminator column then RNeasy column; RNA longer than 200 nt isolated."
+  },
+  {
+   "id": "ambion_polya_purist_am1916",
+   "role": "vendor",
+   "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_059317.pdf",
+   "source_version": "Poly(A)Purist Kit AM1916 protocol (undated Applied Biosystems edition)",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "oxford_accepted_library",
+   "inspection_scope": "Overview and procedure: oligo(dT) cellulose binding, wash and poly(A) RNA elution; optional second selection round."
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": {
+   "reviewer": "rna_round09_reader",
+   "date": "2026-10-29",
+   "locations": "Selected exact source sections above and protocol notes",
+   "finding": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked. Directly named originals deferred at source cap; no independent second pass."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [
+  {
+   "locator": "https://doi.org/10.1038/nmeth.3965",
+   "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
+  }
+ ],
+ "open_questions": [
+  "Exact main preparation/workups, enzyme conditions/strand/end assembly and acquisition/run geometry. Later2.0oroptimization procedures not substituted."
+ ],
+ "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
+ "bounded_checks": [
+  {
+   "round": "post-7800",
+   "reviewer": "checkpoint_7800_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native RNA result workbook provenance",
+   "locations": "Published MOESM352 and MOESM353 legacy XLS, Sheet1 cells rendered through xls2csv",
+   "findings": "Reclassified reviewed figure-source workbooks as result summaries, including motif-class enrichment and feature density; these do not supply library adapters or junctions",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact study chemistry and remaining data/code scope"
+   ],
+   "verification": "Source audit and targeted graph verification"
+  },
+  {
+   "round": "post-7600",
+   "reviewer": "checkpoint_7600_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native rG4 acquisition and delegated prep gate",
+   "locations": "Kwok et al. published MOESM361 Supplementary Software RNAstructure script lines 1–22",
+   "findings": "Verified script reads processed condition coordinates and feature tables to export sequences for folding analysis. It is downstream of library preparation and supplies no eligible reagent or precursor evidence.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact historical kit editions and study-specific stocks/indices remain open."
+   ],
+   "verification": "Cached and empty-source focused tests and builds."
+  },
+  {
+   "round": "post-7140",
+   "reviewer": "checkpoint_7140_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native human library versus downstream analysis inputs",
+   "locations": "Published MOESM361 ZIP and its RTSscoring_minus_4reps_inds_seq member lines 17–48",
+   "findings": "The archive contains analysis software. The read member maps Li, K and K+PDS to four table columns each. Register that as computational grouping evidence without assigning input tube identities or instrument indexes.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Complete final Online Methods, kit scope and run-to-index assignment still remain open."
+   ],
+   "verification": "Cached and empty-source focused tests and builds."
+  },
+  {
+   "round": "post-6740",
+   "reviewer": "checkpoint_6740_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Native selected cDNA and DNA5′ adapter handoff",
+   "locations": "Nature Methods nmeth.3965 defining Fig. 1 and published Supplementary Fig. 1 and Table 1",
+   "findings": "Build the cDNA ligation-ready view and sealed product from the retained cDNA and adapter components.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "PCR index member assignment and transient ligation pairing remain open."
+   ],
+   "verification": "10 checks and built preview."
+  },
+  {
+   "round": "post-6460",
+   "reviewer": "checkpoint_6460_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "native folded RNA–adapter RT contact",
+   "locations": "Published nmeth.3965 Supplementary Table 1 original MOESM356 lines 18–20; existing source review tracks accepted library Methods separately",
+   "findings": "Build the pre-copy primer-contact view from the actual retained, folded RNA and actual table primer. Preserve the same template segments in the selected RNA/cDNA product.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "RNA structure occupancy, insert and full copy extent remain unassigned."
+   ],
+   "verification": "Local suite, graph, private rendering and source check"
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-09",
+   "reviewer": "rna_round09_reader",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Defining/chemistry originals first, no recursive source chase",
+   "locations": "Fig1/2workflow/copydirection; Notes2/3in-vitro and coverage limits; Library3adapter/RTprimer/5adapter/PCRrows, exact5rApp/5phosphate/3C3modifications; controlRNArows only as assay context",
+   "findings": "Exact modified adapters and source-known preparation order through PCR/NGS; separate condition graphs, no sequence-based fold/activity guarantees. Full main blocked.",
+   "deferred": [
+    "https://doi.org/10.1038/nmeth.3965"
+   ],
+   "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
+   "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
+  },
+  {
+   "round": "2026-12-03-final-and-detailed-protocol",
+   "reviewer": "bounded-curator-2026-12-03",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Original human HeLa library route, representative K+ display and source publication hold.",
+   "locations": "Final article mirror Online Methods human library and Ref. 28; Oxford accepted manuscript pp. 11–13; archived original Protocol Exchange steps 5–32.",
+   "findings": "Restored sequential human library chemistry, physical workups, both ssDNA/RNA adapter joins, computed illustrative I2 PCR and source single-end 150-base acquisition. Main Methods now reviewed. Required source hold remains on delegated kits and study-specific condition/replicate and index inventory.",
+   "oligo_scraper": "Reran source-bundle primer scrape, verified known Table 1 strings and final and detailed source orderings.",
+   "deferred": [
+    "Exact indexed run setup and I2-to-condition assignment, full producer inventory and cited RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals.",
+    "No public reads sampled and no new absence claim accepted."
+   ],
+   "verification": "Private preview builds; 13 visible sequence-bearing steps; 10 checks pass; zero duplex lint issues."
+  },
+  {
+   "round": "2026-12-05-read1-footprint",
+   "reviewer": "bounded-curator-2026-12-05",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Published final Supplementary Figure 3 and Table 1; representative Read 1 primer compatibility.",
+   "locations": "Supplementary narrative Fig. 3 caption, text lines 26–31; Supplementary Table 1 oligo rows and color key, text lines 18–27 and 37.",
+   "findings": "The standard TruSeq Read 1 primer matches the whole site on the Table 1 forward PCR oligo and its computed footprint begins RNA-sense insert copying. Supplementary Fig. 3 states four independent biological replicates per condition across the three conditions. The calculated primer footprint is conditional; actual loaded primer, physical index acquisition and sample assignments remain open.",
+   "oligo_scraper": "Scanned the cached bundle; inspected the Table 1 forward and indexed reverse primer rows directly.",
+   "deferred": [
+    "Actual loaded sequencing primer identity and index mask, condition-to-index allocation, and RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals. Existing final Methods review retained; the current web rendering of the typeset mirror did not expose a searchable run-method section. No public reads sampled."
+   ],
+   "verification": "Private page build validates the standard Read 1 footprint; protocol suite passes all 10 checks and duplex lint reports zero problems."
+  },
+  {
+   "round": "2026-12-05-molecular-transition-post-2840",
+   "reviewer": "rg4_source_reader",
+   "date": "2026-12-05",
+   "documents": 1,
+   "scope": "Physical allocation of adapter-ligated RNA to the three folding conditions.",
+   "locations": "Final typeset article mirror, Online Methods under human library preparation, extracted lines 2059–2077.",
+   "findings": "The cleaned ligation mixture is explicitly divided among Li+, K+ and K+/PDS. Each condition graph now takes its own aliquot at this split.",
+   "deferred": [
+    "Delegated kit work, condition-to-index assignments and exact run geometry remain open. No public reads sampled."
+   ],
+   "oligo_scraper": "Ran the acquired bundle scraper.",
+   "verification": "10 tests, private build, zero duplex lint and explicit graph allocation checks across all three conditions. Private schematic already meets the visible-sequence gate."
+  },
+  {
+   "round": "post-4600",
+   "reviewer": "checkpoint_4600_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of the acquisition boundary in the private route.",
+   "locations": "Published Kwok et al. (2016) Fig. 1 and previously reviewed final Online Methods human library sequencing",
+   "findings": "Give the quantified and pooled material a traced NextSeq 500 submission handoff for its single-end 150-base acquisition.",
+   "deferred": [
+    "Native index layout and sample assignments, and original kit scope for the study-specific library operations"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-4700",
+   "reviewer": "checkpoint_4700_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of the source provenance boundary in the private route.",
+   "locations": "Oxford archival manuscript Online Methods p. 13; Thermo Scientific GeneJET MAN0012661 Rev. B, revision history and methods pp. 7–8",
+   "findings": "Identify the later GeneJET kit-family workup and dated 2015 baseline revision without treating the 2025 manual as the study revision. Keep physical gel excision and recovery distinct.",
+   "deferred": [
+    "Exact historical GeneJET revision and other cited kit originals, condition/replicate inventory and study-specific index assignments"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "10 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-4920",
+   "reviewer": "checkpoint_4920_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
+   "findings": "The period Universal sheet identifies separate primer premix and SYBR FAST stocks, both verified contact orders and independent calibration wells. The guide pair lands on one modeled intact I2 duplex, while the actual lot and occupied assay population remain open.",
+   "deferred": [
+    "Establish the exact study kit revision, actual index sample assignment and occupied assay population."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5480",
+   "reviewer": "bounded-source-review-5480",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+   "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
+   "findings": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries.",
+   "deferred": [
+    "Exact study stock and full index layout, including occupied PCR and sequencing primer sites."
+   ],
+   "verification": "all 10 checks passed; visible sequence gate passes; publication marker absent",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "post-5560",
+   "reviewer": "bounded-source-review-5560",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+   "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
+   "findings": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane.",
+   "deferred": [
+    "Exact commercial stock and assay-specific oligo and run assignment including full occupied PCR and sequencing footprints."
+   ],
+   "verification": "all 10 checks passed; visible sequence gate passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "2026-12-06-source-curation-5700",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details.",
+   "deferred": [
+    "Exact historical kit editions and applicable 2016 downstream stock details."
+   ],
+   "verification": "10 local checks passed; source review schema validated."
+  },
+  {
+   "round": "post-5960",
+   "reviewer": "checkpoint_5960_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Named publication gate for the selected native analytical library.",
+   "locations": "Kwok published Supplementary Table 1 and Fig. 1; directly cited Protocol Exchange 10.1038/protex.2016.060 steps 28–32",
+   "findings": "Identify KK4824 directly from step 31 on the quantitative control branch, separate from the preparative KAPA HiFi PCR.",
+   "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+   "deferred": [
+    "Original Online Methods, complete run-specific sample/index inventory and kit coverage. Verifier blocked_main."
+   ],
+   "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+  },
+  {
+   "round": "post-5980",
+   "reviewer": "checkpoint_5980_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+   "locations": "Published source supplement software 361, RTSscoring_minus_4reps_inds_seq lines 41–48 and 51–58; Protocol Exchange step 31 retained from prior round",
+   "findings": "Separate the four Li and four K+PDS analysis columns from a physical sequencing sample, index or run manifest.",
+   "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+   "deferred": [
+    "Original Online Methods, complete run assignments and study index members. Keep disabled."
+   ],
+   "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+  },
+  {
+   "round": "6160",
+   "reviewer": "checkpoint_6160_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+   "locations": "Original Nature Methods nmeth.3965 published supplement MOESM355, Supplementary Notes and comparative scope.",
+   "findings": "The supplementary analytical comparisons do not supply a historical stock revision or assign primer contacts. Continued to distinguish defined original native RNA conditions from unrelated modern recipe revisions. Existing historical and replicate-assignment hold remains.",
+   "deferred": [
+    "Version-matched purification and other required historical kit guides, study-specific indexes, and physical run assignment."
+   ],
+   "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+   "verification": "10 focused checks; private build and pairing lint; visible sequence passes; blocked_main source graph gate open"
+  },
+  {
+   "round": "post-6620",
+   "reviewer": "bounded-source-review-6620",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+   "locations": "Published analysis supplement RTSscoring_minus_4reps_inds_seq and existing reviewed Protocol Exchange DOI 10.1038/protex.2016.060 step 31 source anchor",
+   "findings": "The negative-strand scoring script uses condition-specific processed alignment inputs. The quantification comparator and sequencing plan now both derive from the retained physical library class. The script does not identify a study index.",
+   "deferred": [
+    "Study index acquisition and historical assay population remain open."
+   ],
+   "verification": "Scoped suite and private render pass; publication remains blocked.",
+   "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+  },
+  {
+   "round": "2026-12-06-molecular-transition-post-7300",
+   "reviewer": "root",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Published Supplementary Table 1, MOESM356 lines 18–27; Protocol Exchange 10.1038/protex.2016.060 author archive, steps 28–32 and Anticipated Results.",
+   "oligo_scraper": "Ran bundle scraper; checked published adapter modifications and indexed PCR orders against the workbook. Those orders are not the qPCR primer stock.",
+   "findings": "The KAPA analytical aliquot stays library DNA through physical allocation. The detailed original links qPCR to pooling and separately confirms NextSeq 500 single-end acquisition.",
+   "deferred": [
+    "Visible reaction gate passes. Native qPCR assay population, kit revision and instrument index assignment remain open."
+   ],
+   "scope": "Bounded native analytical route and visible sequence check.",
+   "verification": "Empty-source focused suite and private render passed. No pairing problems."
+  },
+  {
+   "round": "15620",
+   "reviewer": "root",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "The human K⁺ reference library, isolated quantification aliquot, and exact deposited K⁺ replicate.",
+   "locations": "KAPA KR0405 v6.14, product description and Universal KK4824 component table; KAPA Illumina quantification technical data sheet, compatible primer sequences; original SRA SRX1549460 title, platform, and four per-run Read statistics. The earlier published Table 1 and production protocol scopes are reused.",
+   "oligo_scraper": "Complete cached source bundle searched; native suite tests whole orders from the published workbook and both printed KAPA oligos.",
+   "findings": "Shows six steps from retained RNA through both adapter joins, RT, PCR and library recovery. Replaces the analytical qPCR fallback with two conditional checked contacts on the actual aliquot and tracks the assay interval separately. The matching NextSeq 500 archive contains variable lengths in four K⁺ replicate runs.",
+   "deferred": [
+    "Actual KAPA lot and assay population, complete historical kit review, exact study index assignment and cycles, and the cause of the acquisition-to-archive length discrepancy.",
+    "No raw reads sampled."
+   ],
+   "verification": "14 native checks, direct private build, qualifying visible sequence, one graph finding and zero pairing findings."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16580",
+   "reviewer": "round16580-library-reader",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+   "locations": "Oxford accepted manuscript rG4-seq library preparation p. 13, Data normalization and scoring pipeline pp. 13–14; original SRX1549460 full XML; previously validated published Table 1 orders retained",
+   "findings": "Carry both primers and ReadyMix enzyme from the modeled first copy into continued amplification of the same PCR. Explain the coverage-drop comparison of the K⁺ and Li⁺ libraries.",
+   "deferred": [
+    "Remaining delegated vendor originals, selected index member, loaded read/index contacts and acquisition-to-variable stored length relation remain open. No raw read sampling."
+   ],
+   "verification": "15 native checks, private build, structured readout ahead of 6 open reactions, 1 graph finding, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan rerun on recovered Oxford manuscript and original checks against the published source table retained."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_rg4",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge blocked_main: delegated kit originals, physical index assignment and index program.",
+   "locations": "Oxford author manuscript Oxford_rG4_manuscript_mfa064c5.pdf.txt lines 870–950 (Online Methods, rG4-seq library preparation); QIAGEN RNeasy Plus Mini Handbook HB-0405-005 09/2020 Principle and procedure (text lines 215–240); Poly(A)Purist AM1916 protocol sections I.A and II (text lines 90–115).",
+   "oligo_scraper": "Previously run on the bundle; the vendor kit guides add no oligo used in the library.",
+   "findings": "Kits named in the Methods retain or quantify material and do not alter drawn sequence, ends or junctions; covered under the 2026-12-20 standard-vendor rule. The reverse primer is printed as 'e.g. index 2'; the page shows that example and keeps the per-replicate index and the index-read setting open.",
+   "deferred": [
+    "Per-replicate index member and instrument index-read setting are not reported; shown as open on the page."
+   ],
+   "verification": "15 native checks, three condition graphs publishable, ends gate passes, protocol audit 0 findings."
+  }
+ ],
+ "unlinked_page_adjudication": {
+  "date": "2026-10-30",
+  "result": "blocked_source_model_scope",
+  "documents": 2,
+  "source_scopes": [
+   {
+    "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM355_ESM.pdf",
+    "version": "Published defining SI",
+    "sections": "Actual PDFp1 Fig1 inspected/render /tmp/unlinked-multi25-rg4-fig1.png; text1–33(Fig1–3captions) and180–196Notes2/3",
+    "scope": "Actual ligation/folding/RT/cDNA-ligation/PCR/NGS overview; in-vitro/coverage limits; Fig3 four independent biological replicates per condition, no complete Methods recipe."
+   },
+   {
+    "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx",
+    "version": "Published SupplementaryTable1 original",
+    "sections": "Original XLSX sheet1XML header/rows1–18; text18–37 remaininglibrary/PCRrows and controlRNA/context footnote",
+    "scope": "Whole DNA3adapter/RTprimer/DNA5adapter and PCRforward/reverse source orderings, C3 nonnucleotideblockers; no full RNA molecular producer or studyindex assignment."
+   }
+  ],
+  "scope": "Known PCR primer bodies/unassigned sampleindex and actualPDS contributor; original blocked_main scope remains uncovered.",
+  "missing_claims": [],
+  "normal_gate": [
+   "authoritative source item 'blocked_main' is not accounted for",
+   "graph input/step 'adapter3' has no source-inventory item",
+   "graph input/step 'adapter5' has no source-inventory item",
+   "graph input/step 'fold' has no source-inventory item",
+   "graph input/step 'fold_condition' has no source-inventory item",
+   "graph input/step 'forward' has no source-inventory item",
+   "graph input/step 'library' has no source-inventory item",
+   "graph input/step 'ligase3' has no source-inventory item",
+   "graph input/step 'ligase5' has no source-inventory item",
+   "graph input/step 'ligate3' has no source-inventory item",
+   "graph input/step 'ligate5' has no source-inventory item",
+   "graph input/step 'pcr' has no source-inventory item",
+   "graph input/step 'polymerase' has no source-inventory item",
+   "graph input/step 'reverse' has no source-inventory item",
+   "graph input/step 'rna' has no source-inventory item",
+   "graph input/step 'rt' has no source-inventory item",
+   "graph input/step 'rt_enzyme' has no source-inventory item",
+   "graph input/step 'rt_primer' has no source-inventory item"
+  ],
+  "verification": "rG4-seq10PASS/G4RP-seq10PASS; combinedsourceguard4checked0failed1unassigned-index input without exactstate,0exceptions; chemistry6+13unresolved0contradictory. No PAGE_FILE/builders; no failing builder introduced."
+ },
+ "checkpoint_3500": {
+  "source": "Final published Nature Methods Online Methods “rG4-seq library preparation,” mirrored typeset article lines 2077–2098.",
+  "finding": "Both selected single-strand cDNA gel steps now distinguish excision from published crushed-slice TEN 250 extraction and cleanup. Exact sequence and index obligations remain open.",
+  "scope": "Private human analytical route, native and adaptor-ligated cDNA physical workup. No sequencing reads sampled."
+ }
 }

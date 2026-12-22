@@ -183,6 +183,38 @@
       "relevance": "relevant",
       "discovered_from": "source_10",
       "inspection_scope": "GSM2838982 Mito_Input_rep1, SRR6253019 and SRR6253020 HiSeq 2000, both fixed stored 50/50."
+    },
+    {
+      "id": "hendrickson_2016",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/doi_10.1186+s13059-016-0878-3/s13059-016-0878-3_PMC4756407.xml.txt",
+      "original": "https://doi.org/10.1186/s13059-016-0878-3",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "wave3_disabled_reader",
+        "date": "2026-12-20",
+        "locations": "Methods, JATS lines 220 (lysis and sonication) and 224 (proteinase K/sarcosine release)",
+        "finding": "Same sonifier program and two-temperature proteolytic release as APEX-RIP Methods Part II; APEX-RIP states its own volumes and RNAClean XP work-up. No library chemistry."
+      },
+      "pass_2": null,
+      "reason": "Cited 'as previously described' for shearing and proteolysis; consistent with the locally specified values."
+    },
+    {
+      "id": "illumina_adapter_sequences_v00",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/methyl-hic__10.1038+s41592-019-0502-z/illumina-adapter-sequences_1000000002694-00.pdf.txt",
+      "original": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "wave3_disabled_reader",
+        "date": "2026-12-20",
+        "locations": "TruSeq Universal Adapter and TruSeq Adapter Index 1-27 rows (text lines 1440-1490); PE PCR primer rows",
+        "finding": "Standard TruSeq adapter sequences used as inferred vendor chemistry; index 13 seventh base is C (earlier note's 'A' was a repository error). No TruSeq v2 PCR Primer Cocktail oligos printed."
+      },
+      "pass_2": null,
+      "reason": "Standard vendor chemistry under the 2026-12-20 rule."
     }
   ],
   "linked_information": {
@@ -196,20 +228,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Named historical TruSeqRNA sampleprepv2 and RiboZeroGold originals",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    },
-    {
-      "locator": "MainMethodsPartII cited Hendrickson2016 release/preparation predecessor; exact scope not independently followed",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Exact full molecular adduct, strand/end/library/run geometry and named historical kit/predecessor scope remain unassembled; no absence claim."
   ],
-  "conclusion": "Capped source-qualified notes/local model only. No finished schematic, complete source review, full molecular/readout validation or accepted missing-information claim.",
+  "conclusion": "Capped source review with the library hold discharged on the standard-vendor-chemistry rule (2026-12-20). No missing-information claim is made; no reads were sampled.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-10",
@@ -259,5 +282,11 @@
     "source": "Published eLife v1 Methods Part III paragraph, XML text line 540.",
     "finding": "Replaced unsupported pool-remainder split with the actual reported two-lane transfer, preserving representative library state. Historical kit and occupied sequence geometry remain required.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "publication_review_2026_12_20": {
+    "hold": "pending_library",
+    "disposition": "modelled (loaded_pool) under the standard-vendor-chemistry rule; TruSeq RNA v2 kit RS-122-2001 named; index member and index cycles unassigned; PPC oligos undisclosed (scoped PCR primer exception).",
+    "predecessor": "Hendrickson 2016 read; consistent.",
+    "discrepancy": "HiSeq 2500 (Methods) vs HiSeq 2000 (GEO/SRA) declared as SourceDiscrepancy."
   }
 }

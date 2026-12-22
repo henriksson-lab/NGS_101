@@ -65,7 +65,7 @@
       "locator": "Reference 31, Kozarewa and Turner 96-plex molecular barcoding for Illumina Genome Analyzer, cited from NAR line 153",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Cited barcoding scheme not independently read in this pass; exact selected primer pair unresolved.",
+      "reason": "Cited barcoding scheme not independently read in this pass; exact selected primer pair unresolved. Still needed (2026-12-20 triage): Kozarewa & Turner 2011 Methods Mol Biol 96-plex barcoding chapter; cited for the barcoding/index primers; paywalled chapter.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "nar_article"
@@ -126,6 +126,18 @@
       ],
       "oligo_scraper": "Cached bundle scanned and relevant source oligos checked directly.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "barcoding_31=A",
+      "documents": 1,
+      "deferred": [
+        "barcoding_31: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "checkpoint_6900_copy_templates": {

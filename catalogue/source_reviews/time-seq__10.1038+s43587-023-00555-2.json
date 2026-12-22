@@ -220,10 +220,10 @@
       "id": "pmc_manuscript_methods",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11332592/bin/NIHMS2011027-supplement-Supplementary_Note__Detailed_Supplementary_Methods.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "Original NIH manuscript JATS lines 313–317 links Supplementary Note: Detailed Supplementary Methods; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/time-seq__10.1038+s43587-023-00555-2/43587_2023_555_MOESM1_ESM.pdf. publisher MOESM1 detailed methods on disk; verify correspondence; needs reading. Earlier: Original NIH manuscript JATS lines 313–317 links Supplementary Note: Detailed Supplementary Methods; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Exact PMC11332592 NIHMS2011027 supplemental-note and table endpoints and original Springer MOESM1 PDF title blocks. Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope."
@@ -232,10 +232,10 @@
       "id": "pmc_manuscript_table1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11332592/bin/NIHMS2011027-supplement-Supplementary_Table_1.xlsx",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "Original NIH manuscript JATS lines 313–317 links Supplementary Table 1; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/time-seq__10.1038+s43587-023-00555-2/43587_2023_555_MOESM3_ESM.xlsx. publisher MOESM3 Table 1 on disk; verify correspondence; needs reading. Earlier: Original NIH manuscript JATS lines 313–317 links Supplementary Table 1; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Exact PMC11332592 NIHMS2011027 supplemental-note and table endpoints and original Springer MOESM1 PDF title blocks. Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope."
@@ -355,6 +355,19 @@
       "findings": "Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope.",
       "deferred": [
         "The gated manuscript note and workbook remain distinct sources. Content equivalence remains unverified."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "pmc_manuscript_methods=C; pmc_manuscript_table1=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "pmc_manuscript_methods: read /husky/henriksson/NGS101_papers/sources/time-seq__10.1038+s43587-023-00555-2/43587_2023_555_MOESM1_ESM.pdf",
+        "pmc_manuscript_table1: read /husky/henriksson/NGS101_papers/sources/time-seq__10.1038+s43587-023-00555-2/43587_2023_555_MOESM3_ESM.xlsx"
       ]
     }
   ],

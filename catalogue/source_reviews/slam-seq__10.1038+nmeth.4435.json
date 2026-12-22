@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC5712218, SLAM-seq library preparation and analysis, and stated QuantSeq family",
           "finding": "The study couples alkylation-mediated diagnostic pairing to QuantSeq acquisition. A read-level T-to-C event remains distinct from chemical substitution of the original RNA."
+        },
+        {
+          "reviewer": "sequencing-library-ends-slam",
+          "date": "2026-12-19",
+          "locations": "Published PMC5712218 JATS lines 134–138 and 166, SLAM-seq in mESCs, RNA library preparation and QuantSeq analysis.",
+          "finding": "Published procedure has 10 mM IAA and named Lexogen QuantSeq. SR50 general and SR100 Fig. 3 sequenced on HiSeq 2500. Source specifies barcode demultiplexing and analysis-only adapter clipping, 12-base 5′ trim and removal of trailing poly(A)."
         }
       ]
     },
@@ -104,19 +110,25 @@
         "locations": "Independently read original authored six-page archive PDF: title, authors and DOI p.1; reagent list pp.2–3 (PDF lines 38–55); s4U/IAA procedure pp.3–4 (lines 82–140); library and sequencing pp.4–5 (lines 138–151); separate table pointer and archive attachment list pp.5–6 (lines 170–175 and 196–201). Ran the local SLAM-seq source-bundle oligo scraper first.",
         "finding": "The authored protocol specifies Lexogen QuantSeq FWD catalog 015, an mESC 100 µM s4U example, IAA incubation at 50 °C for 15 min, and a single-read 100 recommendation. It refers the reaction mix to separate Table 4, while the archive PDF lists only image attachments; the table and kit oligo bases remain unverified."
       },
-      "reason": "Original authored six-page PDF read through archive web viewer; local get_sources download returned curl error 6 (DNS/network restriction) on 2026-10-16. Linked Tables 1–4 are separate and still unavailable.",
+      "reason": "Original authored Protocol Exchange PDF is accessible through the Research Square archive and the public migrated protocols.io v1 PDF. The latter prints DOI 10.1038/protex.2017.105 and integer ID 116161.",
       "discovered_from": "paper"
     },
     {
       "id": "protex_tables",
       "role": "supplement",
-      "locator": "Protocol Exchange DOI 10.1038/protex.2017.105 supplementary Tables 1–4 (Table 4 IAA reaction setup)",
-      "availability": "unavailable",
+      "locator": "https://content.protocols.io/files/scjycicn7.jpg",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-slam",
+        "date": "2026-12-19",
+        "locations": "Original Table 4 image: +IAA/−IAA columns and RNA/stock footnotes.",
+        "finding": "Confirms 10 mM IAA, 50 mM phosphate pH 8 and 50% DMSO; the no-IAA control replaces the ethanolic IAA-stock volume with absolute ethanol. The footnote lists 500 ng typical for QuantSeq. Tables 1–3 document separate nucleoside digestion/HPLC standards and are outside the selected production route."
+      },
       "pass_2": null,
-      "reason": "Original archived six-page PDF p.5 states Tables 1–4 are in supplementary file section, but archive only exposes supplement2.jpg through supplement5.jpg figure attachments; table files not yet recovered. Nature DOI redirects to protocols.io migrated page and does not expose table download in accessible text.",
-      "discovered_from": "protex"
+      "reason": "The PDF labels Supplement_5.Jpg as Table 4. The v1 public metadata identifies its matching CDN URL. Contents were verified in the original image, which is byte-identical to the accessible Research Square regional asset.",
+      "discovered_from": "protex",
+      "source_version": "Original Protocol Exchange Table 4, Supplement_5.Jpg, migrated v1 / integer 116161"
     },
     {
       "id": "lexogen_fwd_2018",
@@ -145,11 +157,19 @@
         "date": "2026-12-06",
         "locations": "Original Lexogen QuantSeq 015UG009V0220, cover, §5.1 First Strand cDNA Synthesis, RNA Removal and Second Strand Synthesis, pp. 12–13",
         "finding": "The contemporaneous FWD stock degrades the RNA template after first-strand copying. Independent first cDNA proceeds to random-primed synthesis with an Illumina-compatible linker. The guide does not assign exact historical ordered oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-slam",
+          "date": "2026-12-19",
+          "locations": "Original 015UG009V0220 §5.1–5.2, steps 24–27, Appendix H and Appendix I p. 29 FWD with i7.",
+          "finding": "The 015 FWD appendix prints both complete physical arms, six-base i7 and primer orders. Read 1 is RNA-sense from the random-primer side. An optional i5 add-on exists. Finished library and PCR fate are established for the reference; underlying ordered manufacturing oligos and the exact study kit batch remain open."
+        }
+      ]
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_m3_astar",
       "date": "2026-10-16",
@@ -161,16 +181,11 @@
       "date": "2026-10-16",
       "locations": "Herzog 2017 published JATS Online Methods lines 90–112 and 134–142; original bioRxiv supplement PDF Supplementary Table 3 lines 44–63; publisher MOESM1 figures 1–12; PMC supplementary Tables 1–3; independently followed the detailed DOI to its original authored archive PDF pp.1–6, especially PDF lines 38–55, 82–151 and 170–201, after rerunning the local oligo scraper",
       "finding": "The accessible original detailed protocol resolves Lexogen QuantSeq FWD catalog 015 and recommended SR100, while its linked Tables 1–4 are separate and the accessible archive lists only image attachments. Table 4 and version-matched kit oligo sources remain unavailable, so related missing-information claims stay blocked."
-    }
+    },
+    "notes": "Historical unavailable Table 4 has been recovered from two authenticated original-source mirrors. Tables 1–3 identify separate HPLC analytical controls. The 2017 Lexogen catalog 015 guide p. 29 gives complete finished library strands and read contacts."
   },
-  "missing_claims": [
-    {
-      "claim": "Exact oligo/library variant for the defining SLAM-seq experiments",
-      "evidence": "Defining article and original authored Protocol Exchange PDF identify QuantSeq FWD catalog 015 and recommend SR100; neither prints kit adapter bases. Protocol Exchange separately linked Table 4 is inaccessible, so the full detailed IAA mix cannot be checked. Exact kit oligos require a version-matched vendor guide.",
-      "disposition": "blocked"
-    }
-  ],
-  "conclusion": "The 2017 Protocol Exchange original establishes FWD catalog 015. The 2018 vendor trial manual supports the poly(A)/oligo(dT) pairing window used in the workflow. The exact 2017 manual revision, kit oligos, study index allocation and separate protocol tables remain open. No public sequencing reads analyzed and no absence claim accepted.",
+  "missing_claims": [],
+  "conclusion": "The published SLAM-seq preparation and exact Protocol Exchange Table 4 identify the treatment mix. Contemporary Lexogen catalog 015 Appendix I supplies a compatible QuantSeq FWD library with complete P5/P7 termini and RNA-sense Read 1. Exact study stock oligos and selected index configuration remain open.",
   "bounded_checks": [
     {
       "round": "post-7480",
@@ -309,6 +324,20 @@
         "Study stock revision, exact acquired index layout and primer orders remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-slam",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Herzog 2017 published Methods and QuantSeq analysis; Lexogen 015UG009V0220 Appendix I and §§5.1–5.2; exact Protocol Exchange Table 4 image.",
+      "scope": "Defining mESC QuantSeq FWD preparation, finished kit boundary and original treatment table.",
+      "findings": "Recovered actual Table 4 after identifying it in revision-verified PDF and public metadata. The catalog 015 FWD manufacturer appendix prints both final arms and Read 1/i7 primers. The library graph now carries its inferred product through recovery; pre-PCR partial handle identities and full PCR primer orders remain open.",
+      "deferred": [
+        "Exact historical kit lot, primer orders and index selections. Raw read-visible insert content cannot resolve the upstream ordered primer ends or undisclosed index stock."
+      ],
+      "oligo_scraper": "Ran defining source-bundle primer scraper and checked the manufacturer Appendix I base strings directly.",
+      "verification": "5 native checks, both terminal ends and visible Read 1/candidate i7 contacts, one source-scoped PCR primer exception, notes and source review checks."
     }
   ],
   "checkpoint_5280_scope": "Show the same first cDNA and separate RNA degradation products at the vendor-defined handoff. Exact historically supplied oligos remain unresolved."

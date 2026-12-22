@@ -1,193 +1,230 @@
 {
-  "dir": "click-code-seq__10.1021+jacs.8b03715",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "defining_article",
-      "role": "defining",
-      "locator": "https://doi.org/10.1021/jacs.8b03715",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Publisher article request returned HTTP 403. The Academia.edu mirror shows the 28-page published supplement under the article title. The original article body remains unread. Distinct later implementations are outside the selected scope."
-    },
-    {
-      "id": "supporting_information",
-      "role": "supplement",
-      "locator": "https://ndownloader.figshare.com/files/12533270?format=pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "original": "https://doi.org/10.1021/jacs.8b03715.s001",
-      "source_version": "Published ACS Supporting Information, Figshare file 12533270",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-05",
-        "date": "2026-12-05",
-        "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
-        "finding": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture."
-      }
-    },
-    {
-      "id": "roche_extraction_v09",
-      "role": "vendor",
-      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/195/967/11814770001.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Roche 11814770001 version 09, September 2017",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-05",
-        "date": "2026-12-05",
-        "locations": "Cover and pp. 12–13, Procedure for Isolation of DNA from Gram-negative Bacteria or Yeast",
-        "finding": "The yeast instructions describe the retained lysate and DNA-bearing supernatant, protein precipitation, and DNA alcohol recovery. The defining yeast method names the matching kit without a catalogue number or revision and reports antioxidant additions. This period guide supports the inferred workup classes. Exact edition and local reagent allocation remain open."
-      }
-    },
-    {
-      "id": "study_geo",
-      "role": "other",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected.",
-      "inspection_scope": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected."
-    },
-    {
-      "id": "wu_thesis_appendix_b",
-      "role": "other",
-      "locator": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/fe0b5a2c-bab8-40ca-93f3-b5f677f1b61b/content",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "source_version": "ETH doctoral thesis no. 26118, 2019, repository public front matter",
-      "reason": "The repository PDF viewed publicly exposes only the front matter. The English abstract identifies Chapter 2 as the yeast comparison and names Appendix B as the step-by-step library-preparation protocol. The actual appendix must be obtained and applicability to the original 2018 preparation checked.",
-      "pass_1": {
-        "reviewer": "checkpoint_3740_source_reader",
-        "date": "2026-12-06",
-        "locations": "ETH library cover and English abstract pp. v–vi",
-        "finding": "Chapter 2 is the yeast genome study. Appendix B is named as the detailed Click-code-seq library-preparation protocol. Text of the appendix is beyond the available front matter."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "expansion_dna_round06",
-      "date": "2026-10-29",
-      "locations": "Original sources and specific sections listed above; no recursive source chase.",
-      "finding": "Direct relevant source targets remain deferred; no confirmed absence or full two-reader review."
-    }
+ "dir": "click-code-seq__10.1021+jacs.8b03715",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "defining_article",
+   "role": "defining",
+   "locator": "https://doi.org/10.1021/jacs.8b03715",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "reason": "Publisher article request returned HTTP 403. The Academia.edu mirror shows the 28-page published supplement under the article title. The original article body remains unread. Distinct later implementations are outside the selected scope. Retried 2026-12-20: get_sources.py publisher route again HTTP 403; PMC ID converter reports the DOI is not in PMC; Europe PMC (PMID 29944356), OpenAlex and Semantic Scholar list no open or repository full text; no interactive browser session was available. Hold 'library_completion' stays."
   },
-  "missing_claims": [],
-  "conclusion": "The private preview now follows selected lesion processing and locator attachment through the yeast MiSeq library route. Full defining methods, preparative details and complete physical geometry remain open. No missing-information claim accepted.",
-  "bounded_checks": [
-    {
-      "round": "post-7300",
-      "reviewer": "checkpoint_7300_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native yeast analytical release, indexing and second PCR",
-      "locations": "Wu et al. published ACS SI 10.1021/jacs.8b03715.s001 pp. S6–S7, text 152–191 and Table S1; exact ACS DOI landing page",
-      "findings": "The defining supplement supports separate first indexing and second PCR and reports the MiSeq single-end recipe. Its list of allowed primer members does not identify which member entered a particular library; the full VOR cannot settle remaining native contacts on the tested route.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Full VOR library Methods and actual assigned first-index primer, assembled native template and occupied run contacts."
-      ],
-      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-06",
-      "reviewer": "expansion_dna_round06",
-      "date": "2026-10-29",
-      "documents": 0,
-      "scope": "Published-first bounded source pass; accepted-manuscript status preserved where applicable.",
-      "locations": "No chemistry originals inspected.",
-      "findings": "Identity-only blocked entry; no chemistry model justified.",
-      "deferred": [
-        "Published2018 article and its exact supporting-information original; attachment identity and actual availability unresolved.",
-        "All chemical states, reaction order, oligos, platform/readout and lineage require source reading."
-      ],
-      "oligo_scraper": "0hits/0files, explicitly only an availability observation.",
-      "verification": "Identity-only notes/review schema and note rendering checked. Mandatory scraper0hits/0files records unavailable cache only. No chemistry original read, model/suite/build/chemical-validation claim or collected-protocol claim."
-    },
-    {
-      "round": "2026-12-04-click-code-indexing",
-      "reviewer": "indexing_handoff_review",
-      "date": "2026-12-04",
-      "documents": 2,
-      "scope": "Downstream yeast analytical library only.",
-      "locations": "Author-posted Supporting Information, yeast genomic DNA Methods, Table S1, Figure S7; original GEO GSE112212 family record and GSM3061025 sample.",
-      "findings": "The first indexing PCR is followed by SPRIselect cleanup before a separate Q5 PCR. Table S1 supplies exact shorter second primers and indexing primer ends. The private model reconstructs the cognate terminal sites and routes the purified product into the second PCR.",
-      "deferred": [
-        "Defining full text and local supplement cache.",
-        "Earlier adapter ligation and indexing geometry, sample index assignment, final cleanup and sequencing primer binding."
-      ],
-      "oligo_scraper": "0 hits/0 files in local cache; supplement sequences verified in browser-rendered original Table S1.",
-      "verification": "Three focused checks passed; private page built and linted without duplex problems; local transcription guard skipped unavailable extracted supplement."
-    },
-    {
-      "round": "2026-12-05-lesion-marking",
-      "reviewer": "bounded-curator-2026-12-05",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Selected BY4741 genomic material from preblocked DNA through lesion processing and locator attachment.",
-      "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
-      "findings": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture.",
-      "oligo_scraper": "Reran the source bundle scan (21 hits); retained the selected published Table S1 locator.",
-      "deferred": [
-        "Full defining article still inaccessible on the checked ACS route, Roche extraction and exact preparative front-end, post-click purification implementation, actual occupied products and MiSeq index/primer binding. No public sequencing reads sampled."
-      ],
-      "verification": "3 checks, private page, zero duplex lint issues, notes build, and source review validation. Direct publication gate retains uncovered library_completion."
-    },
-    {
-      "round": "12840",
-      "reviewer": "checkpoint_12840_native_source_reader",
-      "date": "2026-12-07",
-      "documents": 2,
-      "scope": "Ordinary BY4741 yeast Click-code-seq inferred index contact",
-      "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S7, Table S1 and Fig. S7; original ACS landing and visible abstract.",
-      "findings": "The printed P7 primer orders support the candidate standard Index 1 contact and all six index positions on the same duplex as the already modeled locator Read 1. Narrow the source finding to full-text coverage. Exact index member and acquisition remain declared open assignments rather than requirements for the inferred sequence view.",
-      "deferred": [
-        "The defining main article body remains gated. The separate ETH thesis appendix and actual replicate assignment remain unverified. No raw read sampling before defining-source completion."
-      ],
-      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
-      "verification": "3 self-tests, private page build, pairing lint and scoped source validation."
-    },
-    {
-      "round": "15920",
-      "reviewer": "checkpoint_15920_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected yeast BY4741 genomic 8-oxoG sequencing route and WT.oxoG.rep2 acquisition.",
-      "locations": "Published Supporting Information pp. S6–S8 and Table S1, yeast genomic DNA click/ligation, indexing and Analysis; original GSE112212 family record GSM3061026 sample extraction and processing; original SRR6879696 SRA XML.",
-      "findings": "Follows the coded yeast strand through locator attachment, affinity recovery, opposite adapter attachment, and the two PCR stages. The fixed eight-base lesion locator is checked at positions 1–8 of the inferred Read 1 entry. The separate six-base P7 index interval remains an inferred candidate physical feature. The SI reports SE150 and the matched WT replicate stores one fixed 151-base read; both values remain visible.",
-      "deferred": [
-        "Defining article body, assigned L-P5/L19 and sample index member, occupied sequencing sites and exact index acquisition remain open. The selected GEO record calls the oligo L19, while the SI mentions both names and prints the biotinylated L-P5 order.",
-        "No reads were sampled. Genuine delegated library scope remains incomplete."
-      ],
-      "verification": "Three native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The library_completion source hold remains open. Research note computed expressions expand successfully.",
-      "oligo_scraper": "Twenty-one candidates in the published Supporting Information bundle. Table S1 and yeast Methods support the selected order and separate conditional read contacts."
-    },
-    {
-      "round": "16760",
-      "reviewer": "checkpoint_16760_readout",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Selected endogenous BY4741 genomic oxidative-lesion analytical branch, focusing on local end and read parsing.",
-      "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S8 (genomic library and analysis), Fig. S7 and Table S1 L-P7-c; official SRR6879696 XML Statistics; prior GEO name discrepancy retained.",
-      "findings": "One continuous five-position genomic contact window follows the ligated product into the released strand and indexed duplex. The local opposite-base contact persists until denaturation. After trimming the eight-base code, the mapped strand-facing end locates the lesion. Original run stores 151 bases and the SI reports SE150.",
-      "deferred": [
-        "Full defining 2018 Methods and exact thesis Appendix B remain unverified. Actual five genomic bases, splint member, replicate L-P5/L19, occupied sequencing sites and P7 index assignment/acquisition stay open. No reads sampled."
-      ],
-      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
-      "verification": "4 native tests, direct private build, structured readout before 5 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
-    }
-  ],
-  "integration_verification": {
-    "date": "2026-10-29",
-    "source_collected": false,
-    "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
-    "result": "Identity-only excluded from collected count;no graph/test fabricated."
+  {
+   "id": "supporting_information",
+   "role": "supplement",
+   "locator": "https://ndownloader.figshare.com/files/12533270?format=pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "original": "https://doi.org/10.1021/jacs.8b03715.s001",
+   "source_version": "Published ACS Supporting Information, Figshare file 12533270",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-05",
+    "date": "2026-12-05",
+    "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
+    "finding": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture."
+   }
   },
-  "checkpoint_3620": {
-    "source": "Author-posted published SI 12533270, Table S1 and yeast genomic library paragraph, PDF text 181–190.",
-    "finding": "Replaced second-PCR geometry fallback with the verified conditional precursor already carried from the first PCR and cleanup. Full source and study-run gate remains.",
-    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  {
+   "id": "roche_extraction_v09",
+   "role": "vendor",
+   "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/195/967/11814770001.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Roche 11814770001 version 09, September 2017",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-05",
+    "date": "2026-12-05",
+    "locations": "Cover and pp. 12–13, Procedure for Isolation of DNA from Gram-negative Bacteria or Yeast",
+    "finding": "The yeast instructions describe the retained lysate and DNA-bearing supernatant, protein precipitation, and DNA alcohol recovery. The defining yeast method names the matching kit without a catalogue number or revision and reports antioxidant additions. This period guide supports the inferred workup classes. Exact edition and local reagent allocation remain open."
+   }
+  },
+  {
+   "id": "study_geo",
+   "role": "other",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected.",
+   "inspection_scope": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected."
+  },
+  {
+   "id": "wu_thesis_appendix_b",
+   "role": "other",
+   "locator": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/fe0b5a2c-bab8-40ca-93f3-b5f677f1b61b/content",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "source_version": "ETH doctoral thesis no. 26118, 2019, repository public front matter",
+   "reason": "The repository PDF viewed publicly exposes only the front matter. The English abstract identifies Chapter 2 as the yeast comparison and names Appendix B as the step-by-step library-preparation protocol. The actual appendix must be obtained and applicability to the original 2018 preparation checked.",
+   "pass_1": {
+    "reviewer": "checkpoint_3740_source_reader",
+    "date": "2026-12-06",
+    "locations": "ETH library cover and English abstract pp. v–vi",
+    "finding": "Chapter 2 is the yeast genome study. Appendix B is named as the detailed Click-code-seq library-preparation protocol. Text of the appendix is beyond the available front matter."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "published_article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/click-code-seq__10.1021+jacs.8b03715/user_click_code_seq_ja8b03715.pdf.txt",
+   "original": "https://doi.org/10.1021/jacs.8b03715 (user browser download 2026-12-20)",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published JACS communication",
+   "pass_1": {
+    "reviewer": "disabled_repair_reader",
+    "date": "2026-12-20",
+    "locations": "Abstract; Labeling and Amplifying 8-oxoG; yeast genome paragraph (txt 148-160); Figure 1 legend",
+    "finding": "Route agrees with the modelled SI procedure; MiSeq; library steps delegated to SI Figure S7 and Methods."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "publisher_si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/click-code-seq__10.1021+jacs.8b03715/user_click_code_ja8b03715_si_001.pdf.txt",
+   "original": "ACS ja8b03715_si_001.pdf (user browser download 2026-12-20)",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Publisher Supporting Information",
+   "pass_1": {
+    "reviewer": "disabled_repair_reader",
+    "date": "2026-12-20",
+    "locations": "Experimental section (yeast DNA, library preparation); Table S1 (scrape_primers hits lines 485-600)",
+    "finding": "All Table S1 orders identical to the Academia.edu copy previously read."
+   },
+   "pass_2": null
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": {
+   "reviewer": "expansion_dna_round06",
+   "date": "2026-10-29",
+   "locations": "Original sources and specific sections listed above; no recursive source chase.",
+   "finding": "Direct relevant source targets remain deferred; no confirmed absence or full two-reader review."
+  }
+ },
+ "missing_claims": [],
+ "conclusion": "The private preview now follows selected lesion processing and locator attachment through the yeast MiSeq library route. Full defining methods, preparative details and complete physical geometry remain open. No missing-information claim accepted.",
+ "bounded_checks": [
+  {
+   "round": "post-7300",
+   "reviewer": "checkpoint_7300_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native yeast analytical release, indexing and second PCR",
+   "locations": "Wu et al. published ACS SI 10.1021/jacs.8b03715.s001 pp. S6–S7, text 152–191 and Table S1; exact ACS DOI landing page",
+   "findings": "The defining supplement supports separate first indexing and second PCR and reports the MiSeq single-end recipe. Its list of allowed primer members does not identify which member entered a particular library; the full VOR cannot settle remaining native contacts on the tested route.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Full VOR library Methods and actual assigned first-index primer, assembled native template and occupied run contacts."
+   ],
+   "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-06",
+   "reviewer": "expansion_dna_round06",
+   "date": "2026-10-29",
+   "documents": 0,
+   "scope": "Published-first bounded source pass; accepted-manuscript status preserved where applicable.",
+   "locations": "No chemistry originals inspected.",
+   "findings": "Identity-only blocked entry; no chemistry model justified.",
+   "deferred": [
+    "Published2018 article and its exact supporting-information original; attachment identity and actual availability unresolved.",
+    "All chemical states, reaction order, oligos, platform/readout and lineage require source reading."
+   ],
+   "oligo_scraper": "0hits/0files, explicitly only an availability observation.",
+   "verification": "Identity-only notes/review schema and note rendering checked. Mandatory scraper0hits/0files records unavailable cache only. No chemistry original read, model/suite/build/chemical-validation claim or collected-protocol claim."
+  },
+  {
+   "round": "2026-12-04-click-code-indexing",
+   "reviewer": "indexing_handoff_review",
+   "date": "2026-12-04",
+   "documents": 2,
+   "scope": "Downstream yeast analytical library only.",
+   "locations": "Author-posted Supporting Information, yeast genomic DNA Methods, Table S1, Figure S7; original GEO GSE112212 family record and GSM3061025 sample.",
+   "findings": "The first indexing PCR is followed by SPRIselect cleanup before a separate Q5 PCR. Table S1 supplies exact shorter second primers and indexing primer ends. The private model reconstructs the cognate terminal sites and routes the purified product into the second PCR.",
+   "deferred": [
+    "Defining full text and local supplement cache.",
+    "Earlier adapter ligation and indexing geometry, sample index assignment, final cleanup and sequencing primer binding."
+   ],
+   "oligo_scraper": "0 hits/0 files in local cache; supplement sequences verified in browser-rendered original Table S1.",
+   "verification": "Three focused checks passed; private page built and linted without duplex problems; local transcription guard skipped unavailable extracted supplement."
+  },
+  {
+   "round": "2026-12-05-lesion-marking",
+   "reviewer": "bounded-curator-2026-12-05",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Selected BY4741 genomic material from preblocked DNA through lesion processing and locator attachment.",
+   "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
+   "findings": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture.",
+   "oligo_scraper": "Reran the source bundle scan (21 hits); retained the selected published Table S1 locator.",
+   "deferred": [
+    "Full defining article still inaccessible on the checked ACS route, Roche extraction and exact preparative front-end, post-click purification implementation, actual occupied products and MiSeq index/primer binding. No public sequencing reads sampled."
+   ],
+   "verification": "3 checks, private page, zero duplex lint issues, notes build, and source review validation. Direct publication gate retains uncovered library_completion."
+  },
+  {
+   "round": "12840",
+   "reviewer": "checkpoint_12840_native_source_reader",
+   "date": "2026-12-07",
+   "documents": 2,
+   "scope": "Ordinary BY4741 yeast Click-code-seq inferred index contact",
+   "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S7, Table S1 and Fig. S7; original ACS landing and visible abstract.",
+   "findings": "The printed P7 primer orders support the candidate standard Index 1 contact and all six index positions on the same duplex as the already modeled locator Read 1. Narrow the source finding to full-text coverage. Exact index member and acquisition remain declared open assignments rather than requirements for the inferred sequence view.",
+   "deferred": [
+    "The defining main article body remains gated. The separate ETH thesis appendix and actual replicate assignment remain unverified. No raw read sampling before defining-source completion."
+   ],
+   "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+   "verification": "3 self-tests, private page build, pairing lint and scoped source validation."
+  },
+  {
+   "round": "15920",
+   "reviewer": "checkpoint_15920_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected yeast BY4741 genomic 8-oxoG sequencing route and WT.oxoG.rep2 acquisition.",
+   "locations": "Published Supporting Information pp. S6–S8 and Table S1, yeast genomic DNA click/ligation, indexing and Analysis; original GSE112212 family record GSM3061026 sample extraction and processing; original SRR6879696 SRA XML.",
+   "findings": "Follows the coded yeast strand through locator attachment, affinity recovery, opposite adapter attachment, and the two PCR stages. The fixed eight-base lesion locator is checked at positions 1–8 of the inferred Read 1 entry. The separate six-base P7 index interval remains an inferred candidate physical feature. The SI reports SE150 and the matched WT replicate stores one fixed 151-base read; both values remain visible.",
+   "deferred": [
+    "Defining article body, assigned L-P5/L19 and sample index member, occupied sequencing sites and exact index acquisition remain open. The selected GEO record calls the oligo L19, while the SI mentions both names and prints the biotinylated L-P5 order.",
+    "No reads were sampled. Genuine delegated library scope remains incomplete."
+   ],
+   "verification": "Three native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The library_completion source hold remains open. Research note computed expressions expand successfully.",
+   "oligo_scraper": "Twenty-one candidates in the published Supporting Information bundle. Table S1 and yeast Methods support the selected order and separate conditional read contacts."
+  },
+  {
+   "round": "16760",
+   "reviewer": "checkpoint_16760_readout",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Selected endogenous BY4741 genomic oxidative-lesion analytical branch, focusing on local end and read parsing.",
+   "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S8 (genomic library and analysis), Fig. S7 and Table S1 L-P7-c; official SRR6879696 XML Statistics; prior GEO name discrepancy retained.",
+   "findings": "One continuous five-position genomic contact window follows the ligated product into the released strand and indexed duplex. The local opposite-base contact persists until denaturation. After trimming the eight-base code, the mapped strand-facing end locates the lesion. Original run stores 151 bases and the SI reports SE150.",
+   "deferred": [
+    "Full defining 2018 Methods and exact thesis Appendix B remain unverified. Actual five genomic bases, splint member, replicate L-P5/L19, occupied sequencing sites and P7 index assignment/acquisition stay open. No reads sampled."
+   ],
+   "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+   "verification": "4 native tests, direct private build, structured readout before 5 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
+  }
+ ],
+ "integration_verification": {
+  "date": "2026-10-29",
+  "source_collected": false,
+  "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
+  "result": "Identity-only excluded from collected count;no graph/test fabricated."
+ },
+ "checkpoint_3620": {
+  "source": "Author-posted published SI 12533270, Table S1 and yeast genomic library paragraph, PDF text 181–190.",
+  "finding": "Replaced second-PCR geometry fallback with the verified conditional precursor already carried from the first PCR and cleanup. Full source and study-run gate remains.",
+  "scope": "Private selected analytical workflow. No sequencing reads sampled."
+ },
+ "checkpoint_20261220_publisher_review": {
+  "assessment": "library_completion covered (not applicable: article read, delegates to SI; SI identical). Page restructured to graph workflow + SequencingReadout; marker added.",
+  "open": "Per-replicate P7 index member; index read; run mask. No further paper needed.",
+  "verification": "selftest 4/4, require_publishable, ends gate, PCR/source-oligo/protocol audit clean."
+ }
 }

@@ -145,10 +145,10 @@
       "discovered_from": "music_tools_readme",
       "locator": "https://github.com/Zhong-Lab-UCSD/MUSIC-docker (article JATS line 456; fork of https://github.com/Irenexzwen/MUSIC-docker) and http://sysbiocomp.ucsd.edu/public/wenxingzhao/MUSIC_docker/intro.html (linked from author MUSIC-tools README)",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Raw-read parser/configuration source not cached or inspected; may constrain exact barcode/read boundaries."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): analysis pipeline code Earlier: Raw-read parser/configuration source not cached or inspected; may constrain exact barcode/read boundaries."
     }
   ],
   "linked_information": {
@@ -212,6 +212,16 @@
         "Complete prior construct and opposite-strand sealing at each round",
         "Bst 3.0 molecular action and full 10x configuration remain outside this audit"
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "music_docker_pipeline=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

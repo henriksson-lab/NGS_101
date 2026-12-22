@@ -264,6 +264,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published version, Small RNA cloning section. After its own size selection, explicitly delegates to Goh 2014. Study-specific size selection and HiSeq SE36/76 do not apply to m6ACE."
+    },
+    {
+      "id": "illumina_truseq_small_rna_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v00, October 2015",
+      "discovered_from": "original_1",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original p. 18 TruSeq Small RNA RA5, RA3, RTP, RP1 and RPI family. The named source kit order and printed assay adapters support the inferred footprint. Specific study stock and sample index are unassigned."
     }
   ],
   "linked_information": {
@@ -288,11 +298,26 @@
     }
   ],
   "open_questions": [
-    "Exact historical TruSeq PCR/index primers and acquired read geometry; upstream adapter ligations; m6Am cap boundary; spike 5′end preparation; calibration and crosslink remnants."
+    "Actual TruSeq stock orders, i7 member and loaded sequencing oligos; m6Am cap boundary; spike 5′-end preparation; calibration and crosslink remnants."
   ],
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
-  "conclusion": "One capped source-reading/model pass. Notes status; graph partial; no confirmed missing-information claim, second pass or completed read plan.",
+  "conclusion": "The displayed input and enriched libraries now have inferred TruSeq Small RNA outer ends and compatible paired read contacts derived from the published adapters and vendor RP1/RPI orders. Actual study stocks, acquired index and other chemistry remain open. No absence claim accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "m6ace-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected published RNA protection event and independent input/enriched library architecture.",
+      "locations": "Published PMC6904561 version-of-record PDF, m6ACE-seq library Methods and data analysis, extracted lines 1996–2017; published Supplementary Data 1 MOESM4 oligo rows; original Illumina #1000000002694 v00 October 2015, p. 18, https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18.",
+      "oligo_scraper": "Ran cached source bundle scraper. Verified the full modified DNA3 order, N7B-bearing RNA5 order and RT primer in Supplementary Data 1. Complete compatible RP1 and RPI family checked in the original vendor table.",
+      "findings": "The named TruSeq PCR family pairs to the published source adapters. RP1 introduces P5 while its daughter copies the original terminal ddC position. RPI pairs upstream of that copied C, places P7 and the sample index and defines the opposite boundary. Both loaded duplexes retain the inferred outer arms. The Read 1 contact enters N7B and the modeled enriched insert retains its protected A. The Read 2 contact enters the opposite insert interval.",
+      "deferred": [
+        "Actual loaded sequencing oligos, i7 assignment/acquisition and complete specimen-specific products. Downstream Malone delegation and Poly(A)Purist instruction identity remain deferred.",
+        "No raw reads sampled. The M0201 NEB product URL that failed in the old manifest resolves through the ordinary browser route and is not a user download blocker."
+      ],
+      "verification": "Native test suite, local render, graph audit, concrete output and order checks, sequencing ends/contacts, PCR assignment, pairing lint and source ledger validation."
+    },
     {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "rna_round05_reader",
@@ -300,7 +325,7 @@
       "documents": 3,
       "scope": "Defining originals/chemistry supplements first; source-qualified local molecular relations only",
       "locations": "Results39–44, discussion130, Methods168–170; original non-manuscript provenance; Sheet1 methylated spike and library adapter/RT-primer rows; all source modifications checked; Opening source-file index identifying Supplementary Data1 oligo workbook",
-      "findings": "Exact historical TruSeq PCR/index primers and acquired read geometry; upstream adapter ligations; m6Am cap boundary; spike 5′end preparation; calibration and crosslink remnants.",
+      "findings": "Actual TruSeq stock orders, i7 member and loaded sequencing oligos; m6Am cap boundary; spike 5′-end preparation; calibration and crosslink remnants.",
       "deferred": [
         "https://doi.org/10.1093/nar/gky1104"
       ],

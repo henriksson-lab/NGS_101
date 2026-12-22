@@ -105,8 +105,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5862073/bin/NIHMS950173-supplement-Supplemental_table_5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "JATS supplementary entry SD1 explicitly identifies this file as Supplemental Table 5. The PMC delivery did not expose the workbook; publisher MOESM5 provides the study table with PCR and tagmentation oligo sheets and custom sequencing primer rows. This resolves the original Table 5 role without assuming byte identity or dispositions of the separately listed PDF figures.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): published MOESM5 Supplementary Table 5 has been read (published version first). Earlier: JATS supplementary entry SD1 explicitly identifies this file as Supplemental Table 5. The PMC delivery did not expose the workbook; publisher MOESM5 provides the study table with PCR and tagmentation oligo sheets and custom sequencing primer rows. This resolves the original Table 5 role without assuming byte identity or dispositions of the separately listed PDF figures.",
       "pass_2": null,
       "discovered_from": "article"
     },
@@ -231,6 +231,16 @@
       "deferred": [
         "The separate MiSeq alternative does not establish a second acquisition for the main graph stock."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "pmc_mirrors=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

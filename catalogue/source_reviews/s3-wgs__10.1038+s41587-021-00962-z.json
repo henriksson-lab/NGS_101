@@ -542,13 +542,26 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
-      "locations": "Defining Mulqueen et al. PMC8678206, s3-WGS Methods and analysis across library types, JATS lines 129\u2013144 and 154.",
+      "locations": "Defining Mulqueen et al. PMC8678206, s3-WGS Methods and analysis across library types, JATS lines 129–144 and 154.",
       "findings": "Distinguish the calculated Read 2 genomic entry at cycle 29 from the unassigned exact trimming mask. State the reported cell-identifier assignment before paired genomic alignment and preserve the source-described acquired roles.",
       "deferred": [
         "Exact s3-WGS Read 2 processing clip and sample-specific barcode members."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "author_oligos_original=A; gcc_example_sci_tn5_original=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "author_oligos_original: download needed (protocols.io attachment s3_oligos.xlsx not retrieved)",
+        "gcc_example_sci_tn5_original: download needed (protocols.io attachment Example_sciTn5_Oligos.xlsx not retrieved)"
+      ]
     }
   ],
   "checkpoint_6300_renderer_check": {

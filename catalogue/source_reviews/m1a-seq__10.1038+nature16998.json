@@ -319,6 +319,20 @@
       "inspection_scope": "Defining Nature author manuscript m1A-seq subsection and ref. 51; cited protocol pp. 178 and 182–183, Procedure steps 13–28. Read the cited predecessor’s immunoprecipitation, competitive elution and library sections. Its kit procedure begins at first-strand synthesis after IP, and describes 36-cycle GAIIx acquisition. The defining m1A paper specifies its own antibody handling, library kit choices and acquisition; the precursor kit and run do not establish the study geometry.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "nature_vor_2016",
+      "role": "defining",
+      "locator": "Dominissini et al., Nature 530, 441-446 (2016), doi:10.1038/nature16998; publisher PDF https://www.nature.com/articles/nature16998.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Single request to the publisher PDF URL returned the HTML article page with subscription/institutional access prompts, not a PDF.",
+        "finding": "Version of record still not obtained. Under the 2026-12-20 rule the PMC4842015 author manuscript cannot substitute for the paywalled published Methods, so pending_vor and the dependent kit/adapter item stay held."
+      },
+      "reason": "Publisher PDF URL returns the subscription/institutional-access HTML page; the PMC author manuscript cannot substitute (2026-12-20 rule)."
     }
   ],
   "linked_information": {

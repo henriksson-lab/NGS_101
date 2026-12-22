@@ -90,8 +90,23 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The original supplement establishes a study-wide single-end 50-base setting and names two permitted library branches. The selected kit branch, deployed oligos and delegated workups remain open. No absence claim accepted.",
+  "conclusion": "The displayed AlkAniline-seq NEBNext branch has inferred source-supported outer arms and an N+1 Read 1 contact. The study supplement permits NEB E7330S or an Illumina equivalent and does not tie the depicted sample to a specific kit edition. Broader linked workup sources remain unread, and no absence claim has been accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "alkaniline-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original cleavage-to-library boundary, published read layout and a representative NEBNext library branch.",
+      "locations": "Marchand 2018 author-hosted article, Fig. 1 and text lines 172–194; original Supporting Information, printed p. 2, lines 22–53; NEB E7300S/L May 2018 v5.0 companion guide, pp. 6–9 and 18–20. Existing 2025 E7330 source review and exact-oligo fixtures provide corroboration.",
+      "oligo_scraper": "Ran cached source bundle scraper. Compared complete kit oligos, order modifications and the six-base index family with the companion kit evidence and existing named-kit fixtures.",
+      "findings": "Supplement names NEB E7330S or an Illumina equivalent and a 50-base single-end Illumina read. The inferred NEBNext branch carries both adapters from RNA ligation into first-strand cDNA, successive SR and index primer contacts, both P5/P7 outer arms and a compatible R1 footprint immediately before N+1. The i7 member is not assigned. The source name Antarctic Phosphatase is visible in the graph and the multiplexed pool preserves the selected library.",
+      "deferred": [
+        "Hydrolysis-stop and aniline workup delegates remain unread in the source checklist. The exact deployed kit, index member, loaded read-primer order, separate index acquisition and sample instrument remain open.",
+        "Original 2018 supplement was verified in its author-hosted copy. No download request required for the Wiley mirror. No reads were sampled."
+      ],
+      "verification": "Native test suite, local render, concrete output check, sequencing end and contact audits, PCR primer audit, pairing lint and source ledger validation."
+    },
     {
       "round": "first-reading-15120",
       "reviewer": "checkpoint_15120",
@@ -160,6 +175,31 @@
       "date": "2026-10-18",
       "scope": "Capped source-qualified migration, not full validation or an absence audit. Later kit comparators do not establish original historical identity.",
       "oligo_scraper": "Whole cached bundle scraper run; exact source passages and relevant comparator oligo hits read directly. Empty or nonmatching results do not establish absence."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-b02-B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: kit, index member and loaded sequencing-primer wording on the published page.",
+      "locations": "Marchand 2018 Supporting Information p. 2 lines 36-44 (library kit, HiSeq 1000/MiSeq 50-bp SR); NEB E7300/E7330 manual v5.0 oligo tables and component list (ProtoScript II RT).",
+      "findings": "The oligo model was already fully inferred NEBNext (adapters, RT primer, SR and index PCR primers). The supplement names E7330S or an Illumina equivalent and reports neither the per-sample i7 index primer nor the loaded Read 1 primer; the NEB manual prints no sequencing-primer sequence. Visible text now states exactly that; RT input renamed to the kit's ProtoScript II.",
+      "deferred": [
+        "Illumina small-RNA sequencing-primer documentation (vendor) not checked; the page keeps the 26-nt 5' SR adapter contact as the Read 1 site."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "hydrolysis_stop_delegate=A; aniline_workup_delegate=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "hydrolysis_stop_delegate: download needed (Delegated method chapter (Methods Mol Biol 2017) for the hydrolysis/stop step; not on disk anywhere)",
+        "aniline_workup_delegate: download needed (Delegated 1985 Eur J Biochem aniline cleavage method; not on disk anywhere)"
+      ]
     }
   ]
 }

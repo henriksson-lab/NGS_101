@@ -61,6 +61,31 @@
         "Pooled ligase identity, full template PCR coordinates and acquisition cycle assignments"
       ],
       "verification": "10 local checks,7 source-exact input oligos and pairing pass; chemistry16 steps:18 established,9 conditional,13 unresolved,0 contradictory; shared1334,catalogue83,source226 pass. Source-free local suite passes7 checks with the source-dependent group skipped. Full site410/410 diagrams,409 public schematics and every relative link pass. Published schematic/browser bundle bytes match the current root; published note content matches apart from expected publication navigation."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "combigem-readout-ends",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Analytical barcode readout from the study plasmid and recovered genomic DNA libraries.",
+      "locations": "PMC4785103, Online Methods, Sample preparation for barcode sequencing, text twin lines 129–135. Verified the full printed barcode PCR orders and custom sequencing primer orders after the mandatory bundle scraper.",
+      "findings": "The written PCR orders identify the whole known outer terminal spans of both sample classes. The open graph now follows both products through recovery and concentration into the submitted pool and shows both primer-landed readout views. The 20-base index-primer footprint is carried by the reverse PCR order.",
+      "deferred": [
+        "Sample-specific barcodes/index values, cycle counts, complete internal vector interval and the distal 15-base index-primer extension are outside this model; existing assembly source tasks remain in the review."
+      ],
+      "verification": "Native molecular tests, pairing, direct rendered production continuity and the sequencing-end gate checked."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Barcode PCR primer geometry and custom index-primer contact.",
+      "locations": "Wong 2015 PMC4785103 Online Methods lines 133-135 (barcode PCR forward/reverse, qPCR primers, custom barcode and index sequencing primers).",
+      "findings": "All PCR and sequencing primers are printed. The custom index primer ends with the reverse complement of the reverse PCR site; its 15-base 5-prime portion GTGGCGTGGTGTGCA is now an inferred vector segment adjacent to that site. Barcode PCR now has exact geometry on the plasmid (read from the active BamHI site) and on an inferred integrated genomic cassette. The vector interval between barcode tract and these sites is not printed.",
+      "deferred": [
+        "Destination-vector map to verify the inferred 15-base index-primer site and fill the internal vector interval (not inspected this round)."
+      ]
     }
   ],
   "linked_information": {

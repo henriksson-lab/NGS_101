@@ -24,28 +24,28 @@
     {
       "id": "s1",
       "role": "supplement",
-      "locator": "pnas.1508825112.sd01.xlsx; MANIFEST.tsv",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4475933/bin/pnas.1508825112.sd01.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC instance supplement endpoint gated.",
+      "relevance": "not_relevant",
+      "reason": "Historical PMC download gate. The original workbook legend identifies mapping, annotated content, coverage and genomic features of candidate circles (published SI lines 102–121); outside library-preparation scope.",
       "pass_2": null
     },
     {
       "id": "s2",
       "role": "supplement",
-      "locator": "pnas.1508825112.sd02.xlsx; MANIFEST.tsv",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4475933/bin/pnas.1508825112.sd02.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC instance supplement endpoint gated.",
+      "relevance": "not_relevant",
+      "reason": "Historical PMC download gate. The original workbook legend identifies gene-count results across populations (published SI lines 127–131); outside library-preparation scope.",
       "pass_2": null
     },
     {
       "id": "s3",
       "role": "supplement",
-      "locator": "pnas.1508825112.sd03.xlsx; MANIFEST.tsv",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4475933/bin/pnas.1508825112.sd03.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC instance supplement endpoint gated.",
+      "relevance": "not_relevant",
+      "reason": "Historical PMC download gate. The original workbook legend identifies repeats and coordinates at putative junctions (published SI lines 133–142); outside library-preparation scope.",
       "pass_2": null
     },
     {
@@ -67,15 +67,38 @@
       "id": "apollo",
       "role": "vendor",
       "locator": "https://content.equisolve.net/_7bd488182130a75dc1279b6a60757317/wafergen/db/221/1560/file/Apollo324_PrepX-ILM_Protocol_P037482_Rev.-A130.pdf",
+      "source_version": "IntegenX PrepX ILM DNA Library P037482 Rev. A January 2013, original manufacturer PDF, 36 pages, MD5 e962ee5257c2b77e9e52d58419309e8c. The printed overview names 400044 (p. 1) and the reagent-kit inventory names 400040 (p. 3).",
+      "cached_file": "Apollo324_PrepX-ILM_Protocol_P037482_Rev.-A130.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Original January 2013 manufacturer guide inspected as a comparison. The article does not select the PrepX kit revision or compatible adapter option.",
-      "pass_2": null,
+      "reason": "Original January 2013 manufacturer guide inspected as a comparison. This is a separate manual from the October 2012 Harvard mirror of 500002 Rev. B. The article does not select the PrepX kit revision or compatible adapter option.",
+      "pass_2": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Cover and revision page, printed pp. 1–3, 7–9 and 25–26, Preparing the Fragmented Sample, Using Indexing Adapters and PCR Enrichment Recommendations.",
+        "finding": "The identical original calls the kit 400044 in its overview and 400040 in its reagent-kit inventory. Its 15 µL input and concentration range accommodate the yeast study's 300 ng at 20 ng/µL. Indexed adapter preparation points to the exact 2012-09-18 Illumina letter and allows both user-ordered and TruSeq adapters. Its optional enrichment recommendations depend on the adapter choice and sample. The study stock selection and physical 5′ boundary remain open."
+      },
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5540",
         "date": "2026-12-06",
         "locations": "Original IntegenX PrepX ILM workflow P037482 Rev A January 2013, pp. 2 and 7–9",
         "finding": "The guide order supports an independently identified instrument workflow and the entry concentration range. Its indexed-adapter stage permits both user-ordered and TruSeq variants and therefore cannot identify the study adapter or assembly."
+      },
+      "inspection_scope": "Original IntegenX PrepX ILM workflow P037482 Rev. A, January 2013, pp. 1–3, 7–9 and 25–26, Workflow, Reagent Kit, Preparing the Fragmented Sample, Using Indexing Adapters and PCR Enrichment Recommendations. Input volume and concentration fit the reported load. The robot ligates supplied adapters. The guide prints different kit numbers in the overview and reagent inventory, and the sample-specific downstream amplification and index stock remain open."
+    },
+    {
+      "id": "moller_2018_circle_seq_successor",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5852086/pdf/#page=9",
+      "source_version": "Møller et al. Nature Communications 9:1069 (2018), doi:10.1038/s41467-018-03369-8, published original.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Independent procedure evidence from the same lab's explicitly related successor. Applicability limited to evaluating a kit-family candidate for the original yeast workflow.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Printed p. 9, Circle-Seq and EccDNA sequencing from blood replicates for Circle-Seq.",
+        "finding": "This successor explicitly builds on the original budding-yeast Circle-Seq and names WaferGen PrepX ILM for its own B6A–D/B14A–D libraries. The named method uses the same Covaris LE220, approximately 300-nucleotide fragments, 300-ng Apollo 324 input at 20 ng/µL and six-base barcode labels. These were separate human paired-end libraries. The matching workflow supports PrepX ILM as a candidate for the earlier yeast chemistry and does not assign that kit to the selected study, a native stock or an opposed 5′ arm."
       }
     },
     {
@@ -97,6 +120,129 @@
         "locations": "Published PNAS original, Sequencing, text lines 779–785, cross-checked against PMC4475933 Methods",
         "finding": "Postsonication DNA is concentration-adjusted and only the stated mass advances to the Apollo instrument. Neither the article nor its companion methods assign a specific kit workflow revision."
       }
+    },
+    {
+      "id": "illumina_2012_09_18_letter",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20131202232833id_/http://supportres.illumina.com/documents/myillumina/6378de81-c0cc-47d0-9281-724878bb1c30/2012-09-18_illuminacustomersequenceletter.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Exact 2012-09-18_IlluminaCustomerSequenceLetter.pdf. The printed letter is dated September 7, 2012.",
+      "discovered_from": "apollo",
+      "original_locator": "https://supportres.illumina.com/documents/myillumina/6378de81-c0cc-47d0-9281-724878bb1c30/2012-09-18_illuminacustomersequenceletter.pdf",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Verified archive original SHA-1 base32 3RVRN6LBS6HOQUEGDN4FUSMFYQJS3IJB, MD5 ff66dbd637a954a26c809da8ee517bd4. Cover and TruSeq DNA v1/v2/LT and RNA/ChIP section, printed pp. 1, 5–6.",
+        "finding": "Apollo names the exact support file. It prints the matching single-index TruSeq family including both flow-cell arms and six-base indexes. The original paper names Apollo and six-base barcode oligos without a kit or index assignment. The guide allows the printed TruSeq family or separately ordered custom adapters."
+      }
+    },
+    {
+      "id": "ena_prjeb6368",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB6368&result=read_run&fields=run_accession,run_alias,experiment_alias,library_name,instrument_model,library_layout,read_count,base_count,fastq_ftp,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "ENA PRJEB6368 paired metadata columns for original submitted single-end HiSeq 2000 file, R1#02, R1#03, Z4#02 and Z4#03 and first-lane records.",
+        "finding": "Independent lane-resolved archives for the author’s named long-read samples exist. R1#02 ERR525230 and Z4#03 ERR525438 average 225 called bases, whereas corresponding early-run records generally average 142. Article analysis mentions 215/141. Exact instrument recipe, first-lane processing and preserved outer adapter material require separate observation."
+      }
+    },
+    {
+      "id": "ena_ERR525438_run_xml",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERR525438",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_prjeb6368",
+      "source_version": "Official ENA ERR525438 run XML, HTTP 200 validated, MD5 2dbc5612692b3833d6f5035f06989e52",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "RUN TITLE, EXPERIMENT_REF, DATA_BLOCK/FILES and ENA-BASE-COUNT/ENA-SPOT-COUNT attributes",
+        "finding": "Links ERX490673 and lists submitted FASTQ filename Galaxy3-[Z4_Lane2].fastqsanger.gz. Reports 5,135,698,575 bases and 22,825,327 spots, averaging 225 bases per spot. The archive leaves the physical instrument lane and instrument cycles unassigned. No read files were opened."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_ERX490673_experiment_xml",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERX490673",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_ERR525438_run_xml",
+      "source_version": "Official ENA ERX490673 experiment XML, HTTP 200 validated, MD5 7a5684c655db69c3e702fa7d7c2367c0",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Study reference PRJEB6368/ERP005892, Sample descriptor ERS471287/SAMEA2730361, Library descriptor, Platform and empty Processing element",
+        "finding": "Confirms the depositor's Z4#03 genomic DNase-selected single-end library and Illumina HiSeq 2000. Library construction is described generically as eccDNA purification. The #03 library suffix does not identify a physical sequencing lane. The original XML does not state the index acquisition, preprocessing, native Apollo kit program or actual Read 1-side primer."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "moller_2016_jove",
+      "role": "other",
+      "locator": "https://backend.orbit.dtu.dk/ws/portalfiles/portal/139800892/BEFO_jove_protocol_54239_genome_wide_purification_extrachromosomal_circular_dna_from.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "JoVE 110, e54239 (2016), DOI 10.3791/54239, published version mirrored by DTU with repository cover, MD5 b5a25dd7e7c328a6d92c801598328d5f.",
+      "cached_file": "JoVE_54239_DTU.pdf",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published pp. 2–3, Protocol steps 3 and 5, Representative Results; p. 6, Discussion; Materials.",
+        "finding": "The restriction step can also target susceptible eccDNAs. The authors demonstrate 141-base single-end reads on distinct CEN.PK C1, C2 and C4 populations. Adapter and index addition is described generically, and the materials list Apollo 324 without naming stock."
+      }
+    },
+    {
+      "id": "ncbi_z4_experiment_package",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=1500470&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_ERR525438_run_xml",
+      "cached_file": "ncbi_ERX490673_ERR525438.xml",
+      "source_version": "NCBI mirrored archive ExperimentPackage for Z4#03 ERX490673/ERR525438, 11129 bytes, MD5 a9644b2eb8c0447d6e9a449b49897d10.",
+      "inspection_scope": "LIBRARY_DESCRIPTOR, PLATFORM, RUN/SRAFiles and RUN/Statistics. The single original Galaxy3-[Z4_Lane2].fastqsanger.gz has submitted checksum 46946156354f55b828e4a4059e60be76. The run title uses Z4_Lane2 and Statistics declares one 225-base read per spot with zero length standard deviation for 22825327 spots. These fields describe deposited records. Physical lane, acquisition cycles, preprocessing and exact primer geometry remain open. No reads loaded."
+    },
+    {
+      "id": "moller_2014_print_dissertation",
+      "role": "other",
+      "locator": "https://soeg.kb.dk/permalink/45KBDK_KGL/1pioq0f/alma99122737863005763",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "source_version": "Henrik Devitt Møller, Extrachromosomal Circular DNA in Saccharomyces cerevisiae, 2014 doctoral thesis, University of Copenhagen Department of Biology, 129 pp., Royal Danish Library MMS 99122737863005763.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): physical-loan thesis that could only add sample/analysis metadata; not a procedural source for the drawn Circle-seq chemistry. Earlier: Exact first-author thesis from the study period. The text could identify the preparation program, lab or analytical metadata for the matching yeast work. The original catalogue documents a physical loan copy at KB Victor Albecks Vej, Aarhus, call number 2-138-2186. No electronic service is listed. The thesis text was not inspected."
+    },
+    {
+      "id": "moller_2014_dissertation_royal_library_pnx",
+      "role": "linked_material",
+      "locator": "https://soeg.kb.dk/primaws/rest/pub/pnxs/L/alma99122737863005763?vid=45KBDK_KGL%3AKGL&lang=en&search_scope=MyInst_and_CI",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "moller_2014_print_dissertation",
+      "cached_file": "kb_moller_2014_thesis_99122737863005763_pnx.json",
+      "source_version": "Royal Danish Library official public Primo PNX for MMS 99122737863005763, HTTP 200, 6300 bytes, MD5 b297a7c5b1e46416fd1226b79ce24531.",
+      "inspection_scope": "pnx.display, delivery.electronicServices, delivery.deliveryCategory, delivery.holding and delivery.GetIt1. The record establishes the exact title, author, year, page count and physical call number. It lists a loan collection and no electronic service for this holding."
+    },
+    {
+      "id": "moller_2020_methods_chapter",
+      "role": "other",
+      "locator": "https://doi.org/10.1007/978-1-0716-0323-9_15",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Methods in Molecular Biology 2119, chapter 15 (2020), author-hosted printed pages viewed as a PDF through the search viewer.",
+      "original_locator": "https://www.researchgate.net/profile/Henrik-Moller-9/publication/338850553_Circle-Seq_Isolation_and_Sequencing_of_Chromosome-Derived_Circular_DNA_Elements_in_Cells/links/5f9bfd81299bf1b53e514e20/Circle-Seq-Isolation-and-Sequencing-of-Chromosome-Derived-Circular-DNA-Elements-in-Cells.pdf",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published pp. 173–174, sections 3.7–3.8; p. 179, Note 30; p. 180, references 3–4.",
+        "finding": "The later protocol gives the same Apollo load and concentration as examples, with generic adapters and barcode labels. It explicitly allows other kits and describes paired-end acquisition. It cites the defining 2015 yeast and separate 2018 human studies; it does not identify the native 2015 Z4 stock, junction, or cycles."
+      }
     }
   ],
   "linked_information": {
@@ -107,7 +253,8 @@
       "locations": "Paper Methods cite four linked supplemental files and an Apollo 324 vendor workflow; all remain unavailable in local source bundle.",
       "finding": "First-pass linked-material inventory recorded in source_checklist; unresolved items remain pending independent review."
     },
-    "pass_2": null
+    "pass_2": null,
+    "notes": "Original PNAS article and SI, the period Apollo guide and its exact Illumina letter are available. PNAS SI describes the three tabular supplements as analysis outputs outside library assembly scope."
   },
   "missing_claims": [
     {
@@ -118,10 +265,10 @@
     {
       "claim": "Apollo 324 adapter bases and selected six-base sample indexes",
       "disposition": "blocked",
-      "evidence": "Named in Methods; SI Appendix read 2026-10-17 (no adapter/index information); Apollo 324 vendor guide and Datasets S1-S3 still unavailable; one reader only."
+      "evidence": "The matched R1 and Z4 single-end reads establish the six-base words and immediately adjacent P7-side sequence. The Read 1-side universal P5/Read 1 arm is drawn inferred from standard Illumina chemistry. The archive lacks the two-base flanks printed for the similarly numbered TruSeq oligos, so the native stock and route remain unassigned."
     }
   ],
-  "conclusion": "Validation primers source-backed; sequencing adapter composition blocked by supplements/vendor. Independent pass 2 pending; no missing claim accepted.",
+  "conclusion": "The exact Apollo-cited letter and two yeast read archives now support the P7-side interval in the selected Z4 and R1 libraries. The archive spacers differ from the printed numbered stock orders, so actual stock and upstream 5′ boundary remain open. The exact ENA metadata identifies the selected Z4#03 library within ERR525438 as single-end HiSeq 2000. Its submitted file uses a Lane2 label. The actual physical lane, instrument program and complete processing trail remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-10",
@@ -217,6 +364,139 @@
         "Exact Apollo kit revision, adapter and index oligos, and PCR geometry."
       ],
       "verification": "The local check passed. The page builds and passes the visible-sequence gate and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-end-source-pass",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Conventional-input yeast Circle-Seq, retained topology before and after sonication and historical Apollo candidate workflow.",
+      "locations": "Published PNAS VOR, Methods Amplification of eccDNA and Sequencing lines 769–788 and Fig. 1; published Supporting Information Dataset S1–S3 descriptions lines 102–142; original Apollo PrepX ILM guide P037482 Rev. A pp. 1–2 and 7–9.",
+      "findings": "The native input is circular, the phi29 products are sheared to roughly 300 nt, and the instrument receives a 300 ng aliquot of the resulting linear DNA. The open sonication and instrument stages retain the same linear insert. The 2013 Apollo guide gives a compatible input and explicitly permits TruSeq as well as custom indexed adapters. It places possible PCR after the instrument. No exact native adapter stock or terminal bases can be assigned.",
+      "deferred": [
+        "Exact September 18 Illumina adapter letter cited by the historical candidate guide (download request 198).",
+        "Study-specific Apollo adapter/primer selection, physical index placement and cycle acquisition. No public reads sampled before procedural source review."
+      ],
+      "verification": "Five native checks and local notes and schematic builds pass; zero open-flow and duplex pairing findings. Sequencing-end gate remains open because the source-backed linear library termini lack assigned bases.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Its source pointers for validation primers and the accepted oligo lengths are scoped separately from sequencing-library orders."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Published PNAS methods Sequencing and Mapping reads pp. E3124–E3125; Apollo PrepX P037482 Rev A Preparing Adapter Solution and indexed workflow; exact linked Illumina letter TruSeq DNA v1/v2/LT and RNA v1/v2/LT and ChIP, pp. 5–6. PNAS SI dataset dispositions were checked in earlier recorded passes.",
+      "findings": "The paper and relevant delegated library sources were checked before sampling. The actual Apollo stock is unspecified but the period guide’s TruSeq LT option and exact delegated letter establish positive comparison arms. The library on the instrument is separately sonicated linear yeast DNA. The ENA submitted-file metadata identifies the author’s named long-read libraries and separately provides lane-specific lengths. The primary-source analytical tables describe candidate circles, functional categories or junction coordinates and supply no procedural library delegate.",
+      "scope": "Selected endogenous yeast libraries and single-end technical termini only. Sample-specific library kit and instrument cycles remain open.",
+      "deferred": [
+        "Selected native library stock and sample index."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "locations": "PRJEB6368 ENA submitted single-end libraries ERR525230 (R1, second lane) and ERR525438 (Z4, third lane), in the source-scoped long-read subset.",
+      "findings": "Used two HTTP 206 queries for the first 4,194,304 compressed bytes per run. Parsed 22,047 R1 and 24,255 Z4 complete 225-base reads. Searched for the exact 34-base reverse complement of the standard Read 2 arm at offset at least 20, and counted the next six bases and complete 24-base P7 complement. Matching complete P7 sequences occurred in 1,120 and 2,203 reads. With at least 12 exact contiguous P7 bases and all six index positions Q20 or greater, the dominant exact words were AGTCAA (1,154 R1) and ACTGAT (2,748 Z4). The named words immediately precede ATCTCGT… in the dominant observations. No matching 20-base Read 1-arm reverse-complement occurred. After the complete P7 region, evaluable additional base calls begin with eight As in 700/715 and 1,440/1,511 reads across the two runs; this supports the observed boundary without assigning the origin of those extra calls. The period letter lists the matching six-base words as indexes 13 and 25 but adds CA or AT after them. Those extra bases are not supported in these matched archive intervals. Full stock identity, 5′ Read 1 arm and index cycles remain open.",
+      "deferred": [
+        "Native 5′ Read 1-side junction and full adapter order."
+      ],
+      "scope": "Endogenous yeast Circle-Seq library evidence, reporting only technical motifs and counts; single-end observations do not expose the upstream Read 1 boundary."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Yeast Circle-Seq production selection, deposited Z4 readout and later same-author follow-up methods.",
+      "locations": "Published PNAS VOR, Methods Digestion of remaining linear DNA, Sequencing and Mapping of Reads. JoVE e54239 Protocol sections 3 and 5, Representative Results and Discussion. Møller 2020 published chapter sections 3.7–3.8 and Note 30.",
+      "findings": "Shows the NotI selection against susceptible circles on the open route. Distinguishes the native 141- and 215-base reported classes, the 225-base Z4 deposit, and the reported barcode filtering from the unknown index acquisition layout. The later JoVE and Methods chapter do not identify orders for the 2015 Z4 run. No new read sampling was conducted.",
+      "deferred": [
+        "Exact Z4 Apollo stock and period run/primer record assigning the 5′ Read 1-side junction and acquisition. No verified public locator for that specific stock or run sheet."
+      ],
+      "verification": "Seven native checks passed, and the schematic rendered. Physical terminal evidence remains open.",
+      "oligo_scraper": "Ran source-bundle scraper again after archiving the JoVE paper. Source pointers for validation primers and Illumina stock families were kept scoped separately from Z4 adapter identity."
+    },
+    {
+      "round": "2026-12-20-circle-seq-z4-archive-lineage",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Native endogenous yeast Z4 analytical library and metadata only.",
+      "locations": "Published PNAS Methods Sequencing and Mapping of Reads; original linked ENA run ERR525438 and experiment ERX490673 XML, file labels, layout and processing fields.",
+      "findings": "Shows the verified library-to-HiSeq handoff using the retained Apollo-prepared representative. Corrects the inferred lane number and separates the paper's 141/215 reported read classes, archive 225-base aggregate and unknown acquisition cycles. No additional read or kit evidence established the upstream physical library arm or exact native PCR/adapter composition.",
+      "oligo_scraper": "Mandatory source scraper rerun and exact printed six-base barcode reagent description checked; no new native stock order assigned.",
+      "deferred": [
+        "No exact public period run sheet, selected Apollo kit revision or native Read 1-side contact was identified. No new actionable gated original and no raw reads sampled."
+      ],
+      "verification": "Native and scratch build checks, pairing and readout order, schema/oligo/PCR audits and expected open physical-end gate."
+    },
+    {
+      "round": "2026-12-20-circle-seq-historical-apollo-catalog-and-handoff",
+      "date": "2026-12-20",
+      "reviewer": "char_seq",
+      "documents": 3,
+      "scope": "Endogenous yeast Circle-Seq DNA for the Z4#03 library, with no read sampling.",
+      "locations": "Published PNAS VOR, Methods Digestion of remaining linear DNA, Amplification of eccDNA and Sequencing; exact Apollo P037482 Rev. A, pp. 1–3, 7–9 and 25–26; original ENA experiment ERX490673, library, platform and processing fields.",
+      "findings": "The PNAS Methods separately heat-treat the NotI digest before exonuclease treatment, then heat-inactivate DNase before taking the 1% phi29 aliquot. The open view and graph now show those handoffs. The Apollo guide gives conflicting catalog numbers 400044 and 400040 and uses customer-selected adapter and enrichment primer combinations. ERX490673 explicitly declares single-end HiSeq 2000 and has an empty processing element. The existing distal read-through interval is retained. The source subset leaves the native 5′ Read 1-side arm, occupied primer and separate index acquisition open.",
+      "oligo_scraper": "Reran on the cached originals. The 2013 guide's indexing section points to the exact previously recovered Illumina letter and accepts both TruSeq and customer-ordered stocks.",
+      "deferred": [
+        "Exact Z4 Apollo stock and program, occupied Read 1-side contact and actual acquisition/processing record. No new independently identifiable access-blocked original."
+      ],
+      "verification": "Eleven native checks pass. Scratch readout contact and pairing checks, zero split flows, three existing role-only production outputs and the expected 5′/3′ evidence hold."
+    },
+    {
+      "round": "2026-12-20-circle-seq-b99-fixed-z4-deposit-and-print-thesis",
+      "date": "2026-12-20",
+      "reviewer": "char_seq",
+      "documents": 3,
+      "scope": "Selected yeast Z4 endogenous circular-DNA analytical library and period source identities. No new read sampling.",
+      "locations": "Original NCBI Z4 full ExperimentPackage (UID 1500470), original Royal Danish Library MMS 99122737863005763 holdings metadata, and Møller et al. G3 10.1534/g3.115.025858 printed p. 455 Strains and eccDNA datasets (verified publication PDF via PMC4751563, MD5 02ce3f85c4ab54709af002d877e96178).",
+      "findings": "The NCBI package independently states one 225-base stored read per spot with zero length variance and exactly one original FASTQ. The readout now distinguishes those deposited records from the study's reported analysis read classes and unassigned instrument cycles. The same-author G3 paper specifically reused R1, R3, Z1, Z3, S1 and S2 from PRJEB6368. That scope leaves the selected Z4 library undetermined. Royal Danish Library metadata identifies a print holding of the first-author thesis at Aarhus. The thesis contents remain uninspected.",
+      "oligo_scraper": "Reran on the existing bundle and scoped G3 comparison. The readout retains the previously established distal archive interval.",
+      "deferred": [
+        "Consult identified print thesis (2014, KB Aarhus call no. 2-138-2186) for matching study preparation or lab provenance. No exact online download is listed.",
+        "Native Read 1-side junction, primer and Apollo stock/program or matched physical-run settings. No new exact gated online original identified."
+      ],
+      "verification": "13 native checks, source and PCR/oligo guards, scratch render pairing and readout. Zero split flows, three existing role-only outputs and expected incomplete-end finding."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "standard-illumina-inference",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Z4 Read 1-side library end; standard-vendor-chemistry inference under the 2026-12-20 user decision. No additional reads sampled.",
+      "locations": "IntegenX Apollo 324 PrepX ILM Guide P037482 Rev. A workflow and indexing-adapter sections (as recorded in notes); Illumina 1000000002694 v22 TruSeq universal adapter and Index Adapter 25 orders; existing Z4 ERR525438 read-through finding.",
+      "oligo_scraper": "Not rerun; no new study source.",
+      "findings": "Drew the Read 1-side end as the inferred Illumina universal P5/Read 1 arm, shared by TruSeq and customer-supplied Y adapters and by the universal primer of PCR-indexing designs, and complementary at its 3′ core to the observed TruSeq Read 2-side arm. The TruSeq Read 1 site is computed. The Apollo step remains an unresolved boundary because the observed ACTGAT abuts P7 without the two-base spacer of TruSeq Index Adapter 25, leaving full indexed adapter versus PCR-added index open. Sequencing-ends gate passes.",
+      "deferred": [
+        "Native Apollo stock or program and route (indexed adapter versus PCR-added index), acquisition cycles and index read; the identified 2014 print thesis remains uninspected."
+      ],
+      "verification": "Native selftest (13), page build, pairing lint, PCR primer audit, sequencing-ends gate (passes), readout contact audit, source-oligo guard and flow presentation audit (no findings)."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: native Apollo adapter stock and join; P5/Read 1 arm.",
+      "locations": "Illumina customer sequence letter 2012-09-18 line 453 (TruSeq LT adapter with ACTGAT); Apollo 324 PrepX ILM P037482 Rev. A adapter options.",
+      "oligo_scraper": "--find ACTGAT context in the bundle.",
+      "findings": "Paper prints no Apollo adapter sequences or ligation chemistry; observed ACTGAT abuts P7 without the TruSeq LT AT spacer, so the printed TruSeq LT adapter is excluded and a PCR-added index remains possible. Text rewritten to state exactly what is not printed.",
+      "deferred": [
+        "P5-side adapter needs read-through from the other end; the deposit is single-end."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "moller_2014_print_dissertation=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5540_scope": "Native yeast eccDNA readout. Modeled explicitly selected Apollo DNA input and retained source uncertainty about remaining stock and adapter identity."

@@ -63,11 +63,11 @@
       "id": "picelli2014",
       "role": "predecessor",
       "locator": "Picelli et al 2014 Tn5 preparation method cited at paper ref41",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Article cites purification/loading precedent; original not yet read for exact loading geometry.",
+      "reason": "Available unread (2026-12-20 triage): fetched 2026-12-20 via pmccloud:PMC4248319. Path: /husky/henriksson/NGS101_papers/sources/sherry__10.1073+pnas.1919800117/PMC4248319_PMC4248319.xml.txt. Earlier: Article cites purification/loading precedent; original not yet read for exact loading geometry.",
       "discovered_from": "paper"
     },
     {
@@ -222,6 +222,30 @@
         "Exact bulk primers/index members and original instrument index cycles. Physical distribution of products and full gap geometry. Prior source-checklist holds remain open."
       ],
       "verification": "Three native checks, direct build, visible sequence and zero pairing findings. Closed assembled site and links checked."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b07_h3",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose queue: bulk index-PCR primer orders and contacts.",
+      "locations": "Published SI pnas.1919800117.sapp.pdf p.3-4 (SHERRY library preparation and sequencing, text lines 135-165) and Fig. S2 legend.",
+      "findings": "SI names the scSHERRY index primers as Vazyme TD202 'indexed common primers' and uses the same phrase for the bulk 200-ng route. Declared inferred standard Nextera-type N5xx/N7xx primers (P5-i5-S5, P7-i7-S7; 8-nt windows per Fig. S2) with the kit named; N7xx S7 contact verified on the copied Read 2-ME region of the selected cDNA. PCR primer audit now assigned.",
+      "deferred": [
+        "Per-sample index members and index read cycles are not printed; no public reads sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "picelli2014=C",
+      "documents": 1,
+      "deferred": [
+        "picelli2014: available, unread (/husky/henriksson/NGS101_papers/sources/sherry__10.1073+pnas.1919800117/PMC4248319_PMC4248319.xml.txt)"
+      ]
     }
   ]
 }

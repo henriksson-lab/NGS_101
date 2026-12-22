@@ -26,8 +26,8 @@
       "role": "linked_material",
       "locator": "Illumina Paired-End DNA Sample Prep Kit PE-930-1001 cited in Methods",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Kit PCR primer and adapter-end geometry documentation not independently checked.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Paired-End DNA Sample Prep standard kit; Illumina PE oligo table inspected. Earlier: The original PE-930-1001 kit guide remains inaccessible through the tested mirrors. Marbouty et al. does not state the study revision. The separately inspected Illumina PE oligo table supports candidate local contacts.",
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null
@@ -35,13 +35,44 @@
     {
       "id": "three_c_predecessor",
       "role": "linked_material",
-      "locator": "Dekker 2002/Oza 2009 3C methods cited at line 356",
-      "availability": "unavailable",
+      "locator": "Dekker et al. 2002, Capturing chromosome conformation, https://doi.org/10.1126/science.1067799. Cited in defining Methods line 356.",
+      "availability": "unread",
       "relevance": "relevant",
-      "reason": "Inherited 3C steps not independently reviewed.",
+      "reason": "Available unread (2026-12-20 triage): Dekker et al. 2002 publisher reprint is on disk in this bundle. Path: /husky/henriksson/NGS101_papers/sources/meta3c__10.7554+eLife.03318/Dekker-2002-science.1067799-VOR.pdf. Earlier: Inherited 3C steps not independently reviewed.",
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "oza_2009_three_c",
+      "role": "linked_material",
+      "locator": "https://www.umassmed.edu/globalassets/peterson-lab/documents/oza-p-jaspersen-sl-miele-a-dekker-j-peterson-cl.-mechanisms-that-regulate-localization-of-a-dna-double-strand-break-to-the-nuclear-periphery.-genes-dev.-2009-apr-15-238-912-27.-pmid--19390086..pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The defining Methods cite the original for the procedural 3C ancestry. Its yeast 3C template and locus-specific PCR do not establish meta3C library adapters.",
+      "discovered_from": "paper",
+      "source_version": "Published Genes & Development 23:912–927, DOI 10.1101/gad.1782209. Cache Oza-2009-gad.1782209-VOR.pdf, 16 pages, MD5 2da9eeb186d6799d2bfb034d70ed1476.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original Results p. 913 and Materials and Methods, 3C template generation and 3C interaction mapping, pp. 923 and 925.",
+        "finding": "Oza establishes procedural ancestry through an EcoRI yeast 3C template and locus-specific PCR readout. Its directions defer to Dekker 2002. The defining meta3C Methods supply their own restriction enzyme choices and sequencing finish."
+      }
+    },
+    {
+      "id": "illumina_pe_oligo_reference_v22",
+      "role": "linked_material",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_pe_kit",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22, obsolete PE DNA section. Cache illumina_OligoSeqsPairedEndDNA-v22.htm, 18,006 bytes, MD5 a8f0f6c848c0141c86db0eae94cedb9f.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Obsolete PE DNA table, PE adapters, PE PCR Primer 1.0/2.0 and PE Read 1/2 sequencing primer orders. Defining eLife Table 1 and Illumina sequencing and Processing of PE reads subsections.",
+        "finding": "Read 1 reference matches the complement of the printed MM77 candidate contact in 33 positions. The terminal 33 bases of the 37-base Read 2 reference match MM76. Stock identity, four outer Read 2 positions and the two distal PCR arms are unassigned."
+      }
     }
   ],
   "linked_information": {
@@ -66,7 +97,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent readers verified the defining meta3C article and its exact custom adapter oligos. Original linked 3C predecessor methods and PE-930-1001 kit documentation remain unreviewed; no remaining absence claim is accepted.",
+  "conclusion": "The defining article and current historical PE oligo reference support local candidate contacts. The reviewed Oza original establishes procedural 3C ancestry. The study kit revision, original Dekker 2002 and production PCR orders remain open. No absence finding is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -116,6 +147,31 @@
       ],
       "oligo_scraper": "Ran the bundle scraper and checked hits against published Table 1.",
       "verification": "Protocol construction suite, local page build, pairing lint, visible reaction sequence gate and source-review checker."
+    },
+    {
+      "round": "sequencing-library-ends-b103",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Analytical library endpoint and reference contacts. No raw reads.",
+      "locations": "Defining published eLife Illumina sequencing, Table 1 and Processing of PE reads. Official Illumina obsolete PE DNA oligo table v22. Oza 2009, Results p. 913 and 3C template and interaction sections pp. 923 and 925.",
+      "findings": "The open retained route carries MM77/MM76 through ligation, size selection, PCR and MinElute. The physical ligation register and outer PCR tails are open. Computed reference match uses 33 Read 1 and 33 Read 2 positions. Oza documents delegated 3C ancestry in yeast and locus-specific PCR. It does not assign the sequencing adapter for the meta3C analytical route.",
+      "deferred": [
+        "Period PE-930-1001 guide 1005063. Caltech Rev B link failed certificate validation, Berkeley Rev B HTTPS redirect gave 404 and the Rev E mirror gave HTTP 403. The study guide revision is unassigned.",
+        "Original procedural Dekker 2002 and complete sequencing-primer occupancy."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "illumina_pe_kit=B; three_c_predecessor=C",
+      "documents": 2,
+      "deferred": [
+        "three_c_predecessor: available, unread (/husky/henriksson/NGS101_papers/sources/meta3c__10.7554+eLife.03318/Dekker-2002-science.1067799-VOR.pdf)"
+      ]
     }
   ]
 }

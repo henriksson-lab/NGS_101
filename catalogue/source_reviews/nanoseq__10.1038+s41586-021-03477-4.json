@@ -187,6 +187,19 @@
       "deferred": [
         "Native NanoPCR occupied primer sites and complete end geometry remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Model review against previously recorded VOR Methods (NanoPCR1/2), Protocol Exchange v1 Reagents (UDI arms) and AM read-processing Methods (NNNTCA read starts).",
+      "findings": "Replaced the xGen adapter-arm placeholders, the final-library unresolved spans and the qPCR amplicon-interior placeholder with INFERRED TruSeq Read 1/Read 2 arms, justified by the NanoPCR primers, the UDI primer arms and the reads starting at the barcode. Adapter drawn as a TruSeq-type Y with 13-base stems.",
+      "deferred": [
+        "Exact IDT xGen 1080799 strands and modifications (not printed by IDT in the sources read)",
+        "UDI index widths and member"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
     }
   ],
   "checkpoint_5720_scope": "Added both confirmed mate lengths to the plan and removed unresolved index cycles from the acquired-read table while retaining verified barcode handling.",

@@ -134,6 +134,39 @@
       ],
       "verification": "23 native checks, private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
+    },
+    {
+      "round": "disabled-holds-2026-12-20",
+      "reviewer": "disabled_holds_reviewer_2026_12_20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Attempted discharge of the 'unassembled' graph hold for the HER2 fixed-cell PADSE-seq page; hold retained.",
+      "locations": "PMC12012555 main text delegations; SI Methods lines 120-135 (origami/fixed-cell NGS PCR and Sangon hand-off); ENA filereport SRX26723271 and first 4,000 Read 1 records of SRR31346286.",
+      "findings": "No source discloses the Sangon library additions. Read 1 starts at FP142s and reads through the RPcel complement into a TruSeq small-RNA 3' adapter motif (TGGAATTCTCGGGTGCCAAGG) plus AACTCCAGTCAC and an index-like window; 768/4000 carry the BPcel-1 HER1 field. Observation recorded, not yet assigned as a physical junction; CRE/DRE group mapping to the selected route remains open. Hold kept; no completion marker.",
+      "attempted_routes": [
+        "SI and main-text delegation search",
+        "ENA byte-range Read 1 sample of SRR31346286 (deleted after counting)"
+      ],
+      "deferred": [
+        "Map PRJNA1185922 CRE/DRE groups to the article's HER2 fixed-cell experiments.",
+        "Inspect Read 2 for the opposite provider junction and decide a scoped provider-adapter inference.",
+        "Whole reporter SDA/nick product assembly beyond local interfaces."
+      ],
+      "oligo_scraper": "Existing bundle scan reused; Table S1 image-verified orders unchanged."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Publication hold 'unassembled': provider library ends",
+      "locations": "Published SI NGS Methods lines 124-132 (re-read); notes record of the 2026-12-20 bounded Read 1 check of SRR31346286",
+      "findings": "The SI ends at the 5 ng transfer to Sangon and cites no kit or adapter. The recorded Read 1 motif (RPcel complement + TGGAATTCTCGGGTGCCAAGG + AACTCCAGTCAC + index window) matches the TruSeq Small RNA RA3/RPI structure on the RPcel end, but the 5' (FP142s-end) adapter and Read 1 primer are not observed (Read 1 starts at base 2), so candidate Read 1 primer chemistries (standard TruSeq vs small-RNA RA5) cannot be distinguished. Hold kept; protocol stays disabled.",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "Read 2 of SRR31346286 (bounded sample, outside repo) to observe the FP142s-end adapter; no read downloads permitted in this round",
+        "Mapping of PRJNA1185922 CRE/DRE groups to the selected HER2 fixed-cell route"
+      ]
     }
   ],
   "independent_implementation_recheck": {

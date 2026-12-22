@@ -316,7 +316,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "In progress: actual Picelli main/supplement and historical protocols.io identities recovered. Exact loaded adapter triplet enters local graph; bulk universal-i5 and source-allowed i7 family are separated from unassigned selected primers. Article versus v1 extraction routes shown publicly. Pending linked-source inventory remains explicit; no missing-information claim accepted.",
+  "conclusion": "The sequencing-boundary review repairs the published bulk A/B route with a conditional source-allowed Buenrostro PCR library. Exact study primer and index members remain open. The broader linked-source review is in progress.",
   "missing_claim_history": [
     {
       "claim": "Particular sample-specific i7 index chosen per CUT&Tag library",
@@ -328,7 +328,7 @@
     {
       "question": "Exact bulk universal-i5 oligo, selected source-allowed i7 family/member, sample-to-index mapping and acquired run primers",
       "status": "unassigned",
-      "reason": "Positive source family and universal-vs-variable distinction retained. Unassigned model fields do not establish publication-wide absence."
+      "reason": "The visible conditional Buenrostro branch has reconstructed P5/P7 ends and two compatible sequencing footprints. Its same i5 window is shared across the bulk pool. The article and v1 protocol do not identify the study-selected i5 and i7 stock/member or actual loaded read and index acquisitions."
     }
   ],
   "pending_linked_targets": [
@@ -409,6 +409,42 @@
         "Exact selected indices and independently applicable sequencing configuration for each branch."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published original bulk library boundaries and open A/B production/readout path.",
+      "locations": "Published PMC6488672 JATS Methods lines 128–148; bench-top wnufdew v1 (ID 18868) materials p. 5 and PCR step 40; Buenrostro 2015 MOESM36 workbook Sheet1 v2_Ad1 and v2_Ad2 full primer blocks.",
+      "findings": "The v1 footnote explicitly permits the cited workbook primer families. The full v2_Ad1 orders share P5 and S5 plus ten mosaic-end bases; v2_Ad2 shares P7 and S7 plus seven mosaic-end bases. Both contain an eight-base family window. One shared i5 member and variable i7 members give a source-supported conditional library. Two PCR contacts and reciprocal extension confirm its termini; both Nextera-compatible mate footprints end at the A/B genomic junctions. The visible route now ends at the AMPure-retained library. Existing K562 archive statistics remain separate from acquired-cycle claims.",
+      "deferred": [
+        "Selected primer stocks/member values, sample-to-i7 mapping, exact loaded run primers and bulk index acquisition. The source-permitted alternative Nextera primer family remains a distinct candidate. No reads were sampled."
+      ],
+      "verification": "Native selftest, protocol page build, sequencing boundary and primer-contact audits, PCR assignment, source oligo guard, duplex lint and source review validation.",
+      "oligo_scraper": "Ran the bundled primer scraper, then checked the full cited workbook primer blocks and original Methods. The previously identified 27 MB peak-result workbook was skipped by the default scraper."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_A",
+      "date": "2026-12-20",
+      "scope": "Visible 'member unassigned' PCR primer inputs and condition text in the PCR mix label",
+      "documents": 3,
+      "locations": "Kaya-Okur et al. 2019 published Methods (PMC6488672) library amplification; Buenrostro 2015 MOESM36 primer workbook; GSE124557 family SOFT sample records",
+      "findings": "Fixed parts of both primer families are printed (Buenrostro MOESM36) and drawn; the article does not name the universal i5 member or the per-sample i7 barcode, and GEO sample records do not list them. Labels rewritten to say so; 25 µL master-mix volume moved to a CONDITION input.",
+      "deferred": [
+        "Per-sample i5/i7 members are not reported in the article, its supplements or GEO records."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Bounded public-read attempt for the unreported i5/i7 primer members",
+      "locations": "GSE124557 / SRR8383483 first ~100 reads of mate 1 via ENA fastq",
+      "findings": "ENA fastq has renamed read headers (no index sequence) and 25-base paired reads; with 25 bases a fragment cannot read through to the i7 index, so the per-sample i5/i7 members cannot be recovered from the deposit. They stay named as unreported in the article and GEO.",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_3440": {

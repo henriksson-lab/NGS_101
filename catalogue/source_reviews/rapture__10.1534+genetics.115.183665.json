@@ -1,6 +1,6 @@
 {
   "dir": "rapture__10.1534+genetics.115.183665",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source1",
@@ -13,10 +13,11 @@
     {
       "id": "unavailable_si1",
       "role": "supplement",
-      "locator": "https://www.genetics.org/lookup/suppl/doi%3A10.1534/genetics.115.183665/-/DC1/FileS1.xls",
-      "availability": "unavailable",
+      "locator": "https://oup.silverchair-cdn.com/oup/backfile/Content_public/Journal/genetics/202/2/10.1534_genetics.115.183665/11/files1.xls",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual directly linked original failed primarybrowser cache retrieval; no document read, no absence conclusion. Standard ePMC/PMC/officialCloud routes supplied no usable cached article/SI."
+      "source_version": "Published Genetics File S1, linked from the OUP version-of-record page https://academic.oup.com/genetics/article/202/2/389/5930231",
+      "inspection_scope": "Both sheets read in full (\"New RAD\" 96 biotinylated well adapters; \"Traditional RAD\" 96 P1 adapters). Earlier genetics.org locator returned HTTP 403."
     },
     {
       "id": "published_genetics_pdf",
@@ -26,6 +27,33 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Figure 1, p. 391, Rapture Methods pp. 398–399 and File S1/S2 pointers; identifies RNA bait chemistry and prints both universal primers. The workbook remains inaccessible via the identified publisher and PMC routes."
+    },
+    {
+      "id": "published_file_s2",
+      "role": "supplement",
+      "locator": "https://oup.silverchair-cdn.com/oup/backfile/Content_public/Journal/genetics/202/2/10.1534_genetics.115.183665/11/files2.xls",
+      "source_version": "Published Genetics File S2 via https://academic.oup.com/genetics/article/202/2/389/5930231",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "500 Rapture bait sequences; used only as the capture reagent identity."
+    },
+    {
+      "id": "published_file_s3",
+      "role": "supplement",
+      "locator": "https://oup.silverchair-cdn.com/oup/backfile/Content_public/Journal/genetics/202/2/10.1534_genetics.115.183665/11/files3.xls",
+      "source_version": "Published Genetics File S3 via https://academic.oup.com/genetics/article/202/2/389/5930231",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "All 288 rows: plate barcodes (TruSeq AGTCAA/AGTTCC/ATGTCA) and inline well read starts; all agree with File S1 New RAD barcodes."
+    },
+    {
+      "id": "nebnext_ultra_standard",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf",
+      "source_version": "Any authoritative NEBNext Ultra (E7370) / NEBNext adaptor and index primer document; exact 2015 revision not required (user rule 2026-12-20)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Standard NEBNext hairpin adaptor, USER opening, universal and TruSeq-style index primer sequences from lib/illumina.py; study states the kit was used without modification."
     }
   ],
   "bounded_checks": [
@@ -85,17 +113,28 @@
       ],
       "verification": "Eight native checks and the private build pass. Structured readout precedes five visible reactions, with qualifying sequence and zero pairing findings. A missing graph inventory link is resolved, with one authentic source hold remaining.",
       "oligo_scraper": "Three candidates in one unique archived published PDF. The guard checks both complete final capture primers."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "disabled_reenable",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge the 'pending' hold: File S1/S2/S3 and historical NEBNext/MYbaits kit originals.",
+      "locations": "OUP version-of-record page https://academic.oup.com/genetics/article/202/2/389/5930231 supplementary data: File S1 (both sheets), File S2, File S3 (all rows); published PDF New RAD Protocol p. 397, Rapture and sequencing pp. 398-399.",
+      "findings": "File S1 A01 new RAD adapter /5Biosg/GTACGTCCTGCAGGACAAGCTATGCA + /5Phos/TAGCTTGTCCTGCAGGACGTAC: 3' TGCA pairs the SbfI 3' TGCA; release cuts the adapter SbfI site leaving GG-barcode-TGCAGG, matching File S3 inline read starts for all 288 samples. Plate index is TruSeq-style i7 (File S3). NEBNext Ultra used unmodified: standard adaptor, end prep and index primers drawn as inferred vendor chemistry. Universal post-capture primers match P5/P7 ends; exact PCR geometry. MYbaits is a standard hybridization selection.",
+      "deferred": [
+        "Index read acquisition for the plate index is not described; left as unassigned role. No reads sampled."
+      ],
+      "verification": "Selftest 8/8 (incl. File S1/S3 transcription); require_publishable passes; ends gate passes; lint_pairing 0; audit 0 findings; source-oligo guard 4/0.",
+      "oligo_scraper": "File S1/S3 are XLS; read in full via doctext twins rather than relying on the scraper."
     }
   ],
   "linked_information": {
-    "result": "blocked",
-    "notes": "Actual linked sources remain deferred or unavailable as listed; no recursive follow-up, preprint substitution or confirmed missing-information claim."
+    "result": "enumerated",
+    "notes": "File S1-S3 retrieved from the OUP version of record and read; NEBNext Ultra/MYbaits are standard vendor chemistry (2026-12-20 rule). No missing-information claim."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "https://www.genetics.org/lookup/suppl/doi%3A10.1534/genetics.115.183665/-/DC1/FileS1.xls",
-    "Whole linkedhistoricalkit/component/source-geometry review; ordinary unreviewed scope is not confirmed absence."
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round24",
     "date": "2026-10-30",

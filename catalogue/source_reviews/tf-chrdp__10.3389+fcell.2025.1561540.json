@@ -62,6 +62,48 @@
         "locations": "Defining PMC11925928 reagent entry 181 and Methods 415–437 and 477–485. Vazyme TD202 V5.1 manufacturer insert, Contents of Kit.",
         "finding": "Registered the exact versioned original already used for the schematic's representative N501 substring. The guide separates N5XX/i5 and N7XX/i7 components, with no TF-chRDP sample association. This is a shared PCR-stock family across separate DNA and RNA-derived libraries and provides no evidence of an actual pooled precursor."
       }
+    },
+    {
+      "id": "yang_same_stock_tn5_cmp",
+      "role": "linked_material",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11901021.1/PMC11901021.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "tf-chrdp-end-curation",
+        "date": "2026-12-19",
+        "locations": "Published PMC11901021 original materials, §§4.3–4.4 and Table 1 ME, ME_A and ME_B rows.",
+        "finding": "Names the same BGI LS-EZ-E-00009O enzyme and demonstrates separately loaded S5/ME and S7/ME substrates. Fluorescent adducts and preparation conditions are specific to the probe study; only shared sequence compatibility informs this inference."
+      }
+    },
+    {
+      "id": "vazyme_td202_v24_1",
+      "role": "vendor",
+      "locator": "https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/TD202.pdf?timestamp=20260128",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "tf-chrdp-end-curation",
+        "date": "2026-12-19",
+        "locations": "Printed v24.1 Components, Notes and Library Structure and Sequences.",
+        "finding": "Named kit supplies eight-base i5 and i7 families and differing sample-sheet orientations. The old N501 is absent from the updated list; neither revision or member is assigned to TF-chRDP."
+      }
+    },
+    {
+      "id": "vazyme_s603_td202_compatible",
+      "role": "vendor",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/S603_Hyperactive_pA-Tn5_Transposase_for_CUT%26Tag.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "tf-chrdp-end-curation",
+        "date": "2026-12-19",
+        "locations": "Printed v9.1 indexed PCR N5/N7 order rows and note b.",
+        "finding": "The primer sequence families share the same S5/S7 handles and carry the P5/P7 termini. The guide explicitly recommends TD202–207 with its compatible designs. No transfer of its alternate Tn5 stock, workflow or sample settings."
+      }
     }
   ],
   "bounded_checks": [
@@ -159,6 +201,21 @@
       "round": "checkpoint-9060",
       "reviewer": "checkpoint-9060-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "tf-chrdp-end-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Yang et al. PMC11901021 materials, §§4.3–4.4 and Table 1; Vazyme TD202 v24.1 component/structure tables; Vazyme S603 v9.1 indexed primer note.",
+      "scope": "Same-stock endogenous comparator and named indexing kit family, excluding fluorophores and distinct workflows.",
+      "findings": "S5/S7 and ME source compatibility plus named TD202 primer family support inferred productive copies. Show both 9-nt gaps, productive copy completion in the 72 °C PCR hold and computed P5/P7 products for DNA and RNA-derived routes. Keep example N501 only as historical context.",
+      "deferred": [
+        "Actual TF-chRDP loading chemistry, lot-specific orders and selected index members/reads remain open.",
+        "Data availability names no archive accession. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Rerun over refreshed originals; exact comparator orders were verified in article Table 1 and vendor primer rows.",
+      "verification": "55 native checks, current source schema, four PCR steps with explicit orders, duplex pairing and scoped readout and ends audits."
     }
   ],
   "linked_information": {

@@ -1,119 +1,165 @@
 {
-  "dir": "noir-sequencing__10.1093+dnares+dsv010",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/PMC4535617.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition",
-      "pass_1": {
-        "reviewer": "bounded-precursor-source-check-5680",
-        "date": "2026-12-06",
-        "locations": "Published PMC4535617 Massively parallel sequencing Methods lines 91–93",
-        "finding": "Ion Proton uses a bead-based template preparation and named version alternatives. The independent MiSeq acquisition has single-end reads. No study-wide kit version combination or read schedule follows from the reported options."
-      }
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/supp_dsv010_dsv010supp.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped"
-    },
-    {
-      "id": "drr027510_run_metadata",
-      "role": "linked_material",
-      "discovered_from": "source1",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR027510&rettype=full&retmode=xml; sra-DRR027510-full.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint-15900-first-reading",
-        "date": "2026-12-10",
-        "locations": "Original experiment READ_SPEC, PLATFORM and Run Statistics",
-        "finding": "Selected TK102U MiSeq 5 ng. Forward Application Read mean 138.98 bases and SD 17.37. The additional Statistics field has zero bases."
-      }
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-6960",
-      "reviewer": "checkpoint_6960_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native human Illumina library precursor after linear copy and workup",
-      "locations": "Kukita et al., PMC4535617 Methods lines 85–87 and published Supplementary Methods pp. 1–2 and Table S3",
-      "findings": "Confirmed that linear-copy products supply the retained template and Table S3 supports local conditional contacts. No evidence identifies whole native occupied precursor or promotes the inferred duplex.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Retain the other end and native Illumina acquisition questions."
-      ],
-      "verification": "Cached and empty-source focused tests and builds."
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-20",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Cappedpublished-firstselectedoriginalreading;source-localprivateincompletegraph,notabsenceaudit",
-      "locations": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition; PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped",
-      "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1–2/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
-      "deferred": [
-        "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
-        "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
-        "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
-      ],
-      "verification": "32localchecks11SiMSen/10NOIR/11Cypherpass;3privatebuilds/schema/pairing0problems pass;sourceguard7checked0failed0exempt12unassembledinputs,notfullsequencevalidation;chemistry0established73unresolved0contradictory. Coordinatorindependentcriticalreviewclosed2026-10-29;noconsequentialsourceflow/chemistrydefect,notabsenceaudit. Cypherupfrontcloningroutewordingcorrectedtoreflectunassignedroute;actualgraphunchanged.",
-      "oligo_scraper": "Mandatorybundle scraper:SiMSen76candidates/NOIR47/Cypher17; selectedoriginalpointersandmodificationsverified,notabsenceevidence."
-    },
-    {
-      "round": "15900",
-      "reviewer": "checkpoint-15900-first-reading",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected endogenous human TK102U 5 ng MiSeq library and distinct technical index",
-      "locations": "Published PMC4535617 Methods §§2.3–2.4, Results §3.3 and Data Availability; published supplement Methods pp. 1–2, Fig. S5 and Table S3; exact DRA002833 run DRR027510 XML, READ_SPEC, platform and run Statistics",
-      "findings": "Readout follows the source 15-base constrained molecule barcode independently of the six-base sample index. A compatible TruSeq primer computed on the graph-owned loaded duplex gives molecular barcode positions 6–20; actual occupancy remains open. Two visible reactions follow the retained copy and selected library. Exact 5 ng DRR027510 has one forward application read of variable stored length, mean 138.98 and SD 17.37; the zero-count technical field has no stored bases. Nominal 150-base spots describe a different metadata field.",
-      "deferred": [
-        "Native ligation registers and occupied first-copy contacts, selected sample index, cycle mask, technical index acquisition, and independent Ion and heteroduplex graph branches. No public raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/noir-sequencing__10.1093+dnares+dsv010-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
-      "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16520",
-      "reviewer": "round16520-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
-      "locations": "Published PMC4535617 §§2.3–2.4; complete dsv010 supplement, Supplementary Methods pp. 1–2 and ordering tables; archived DRR027510 full XML",
-      "findings": "Replace generic digestion, barcode ligation and linear copy operations with typed transitions and carry actual stock contributions through the post-mix bead removal. Explain what genomic bases in the barcode-bearing read supply.",
-      "deferred": [
-        "Native cohesive seals, loaded primer/index contacts, independent double-strand validation and platform graph scope remain open. No raw read sampling."
-      ],
-      "verification": "13 native checks, private build, structured readout ahead of 2 open reactions, graph findings reduced from 15 to 5, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Directsource-linkedpredecessorsandhistoricalkitdetailsdeferredwithordinaryavailableunreadscope;no recursivechase oracceptedabsence. Sharedprimers/computedstem similaritydonotauthorizeancestryorrecipereuse."
+ "dir": "noir-sequencing__10.1093+dnares+dsv010",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/PMC4535617.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition",
+   "pass_1": {
+    "reviewer": "bounded-precursor-source-check-5680",
+    "date": "2026-12-06",
+    "locations": "Published PMC4535617 Massively parallel sequencing Methods lines 91–93",
+    "finding": "Ion Proton uses a bead-based template preparation and named version alternatives. The independent MiSeq acquisition has single-end reads. No study-wide kit version combination or read schedule follows from the reported options."
+   }
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/supp_dsv010_dsv010supp.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped"
+  },
+  {
+   "id": "drr027510_run_metadata",
+   "role": "linked_material",
+   "discovered_from": "source1",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR027510&rettype=full&retmode=xml; sra-DRR027510-full.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint-15900-first-reading",
+    "date": "2026-12-10",
+    "locations": "Original experiment READ_SPEC, PLATFORM and Run Statistics",
+    "finding": "Selected TK102U MiSeq 5 ng. Forward Application Read mean 138.98 bases and SD 17.37. The additional Statistics field has zero bases."
+   }
+  },
+  {
+   "id": "ucsc_hg19_tk102u",
+   "role": "other",
+   "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7576940;end=7577140",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "hg19 chr17:7,576,941-7,577,140 plus strand, retrieved 2026-12-21. Places the Table S1 TK102U coordinates: Alw26I GTCTC at 7,576,985 and 7,577,095; TK102U region-primer arm matches 7,576,995-7,577,014; CCCA at 7,577,101-7,577,104 pairs with the A11T01/ILMadA11 5'-CCCA overhang. Reference placement only, not a study source."
+  },
+  {
+   "id": "ucsc_hg19_tk103d",
+   "role": "other",
+   "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7577440;end=7577700",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "hg19 chr17:7,577,441-7,577,700 plus strand, retrieved 2026-12-21. Places the Table S1 TK103D coordinates: AlwNI CAGNNNCTG at 7,577,556 (3' overhang GAA at 7,577,559-61, matching the S01 3'-GAA end); Alw26I GAGAC at 7,577,653 bounds the fragment; trP1PE_TK103D arm GCSCACTGGCCTCATCTTG matches the minus strand at 7,577,628-46 with S=G. Reference placement only."
+  },
+  {
+   "id": "kato_background_refs",
+   "role": "predecessor",
+   "discovered_from": "source1",
+   "locator": "Refs 21-24 of PMC4535617: doi:10.1186/1471-2164-8-206; doi:10.1093/nar/25.22.4694; doi:10.1093/nar/gki117; doi:10.1093/nar/23.18.3685",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "Results 3.1 cites these for the group's earlier adaptor-to-restriction-site PCR and type IIS cohesive-end ligation as attribution. NOIR's Supplementary Methods give the complete procedure, enzymes and every oligo for the drawn routes, so no step is delegated to them."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "post-6960",
+   "reviewer": "checkpoint_6960_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native human Illumina library precursor after linear copy and workup",
+   "locations": "Kukita et al., PMC4535617 Methods lines 85–87 and published Supplementary Methods pp. 1–2 and Table S3",
+   "findings": "Confirmed that linear-copy products supply the retained template and Table S3 supports local conditional contacts. No evidence identifies whole native occupied precursor or promotes the inferred duplex.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Retain the other end and native Illumina acquisition questions."
+   ],
+   "verification": "Cached and empty-source focused tests and builds."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-20",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Cappedpublished-firstselectedoriginalreading;source-localprivateincompletegraph,notabsenceaudit",
+   "locations": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition; PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped",
+   "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1–2/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
+   "deferred": [
     "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
     "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
     "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
-  ],
-  "checkpoint_5680_scope": "Native extracted human DNA library and acquisition scope. Distinct platform options and exact selection remain open.",
-  "checkpoint_6460_retained_primer_contact": {
-    "source_scope": "Published PMC4535617 Illumina human scope and Supplementary Methods pp. 1–2 and Table S3, TK102U and ILMPCR1.",
-    "assessment": "The first primer detail is attached to the actual retained representative strand after bead removal; the second index primer remains on a conditional daughter.",
-    "open": "Native target assignment, exact linear traversal and selected sample-index member remain unresolved.",
-    "verification": "Focused selftest and private workflow rendering passed."
+   ],
+   "verification": "32localchecks11SiMSen/10NOIR/11Cypherpass;3privatebuilds/schema/pairing0problems pass;sourceguard7checked0failed0exempt12unassembledinputs,notfullsequencevalidation;chemistry0established73unresolved0contradictory. Coordinatorindependentcriticalreviewclosed2026-10-29;noconsequentialsourceflow/chemistrydefect,notabsenceaudit. Cypherupfrontcloningroutewordingcorrectedtoreflectunassignedroute;actualgraphunchanged.",
+   "oligo_scraper": "Mandatorybundle scraper:SiMSen76candidates/NOIR47/Cypher17; selectedoriginalpointersandmodificationsverified,notabsenceevidence."
+  },
+  {
+   "round": "15900",
+   "reviewer": "checkpoint-15900-first-reading",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected endogenous human TK102U 5 ng MiSeq library and distinct technical index",
+   "locations": "Published PMC4535617 Methods §§2.3–2.4, Results §3.3 and Data Availability; published supplement Methods pp. 1–2, Fig. S5 and Table S3; exact DRA002833 run DRR027510 XML, READ_SPEC, platform and run Statistics",
+   "findings": "Readout follows the source 15-base constrained molecule barcode independently of the six-base sample index. A compatible TruSeq primer computed on the graph-owned loaded duplex gives molecular barcode positions 6–20; actual occupancy remains open. Two visible reactions follow the retained copy and selected library. Exact 5 ng DRR027510 has one forward application read of variable stored length, mean 138.98 and SD 17.37; the zero-count technical field has no stored bases. Nominal 150-base spots describe a different metadata field.",
+   "deferred": [
+    "Native ligation registers and occupied first-copy contacts, selected sample index, cycle mask, technical index acquisition, and independent Ion and heteroduplex graph branches. No public raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/noir-sequencing__10.1093+dnares+dsv010-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+   "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16520",
+   "reviewer": "round16520-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+   "locations": "Published PMC4535617 §§2.3–2.4; complete dsv010 supplement, Supplementary Methods pp. 1–2 and ordering tables; archived DRR027510 full XML",
+   "findings": "Replace generic digestion, barcode ligation and linear copy operations with typed transitions and carry actual stock contributions through the post-mix bead removal. Explain what genomic bases in the barcode-bearing read supply.",
+   "deferred": [
+    "Native cohesive seals, loaded primer/index contacts, independent double-strand validation and platform graph scope remain open. No raw read sampling."
+   ],
+   "verification": "13 native checks, private build, structured readout ahead of 2 open reactions, graph findings reduced from 15 to 5, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+  },
+  {
+   "round": "2026-12-20-disabled-reenable",
+   "reviewer": "disabled-reenable-noir-fork",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the 'unassembled' publication hold for the Illumina MiSeq TK102U preparation and restrict the connected graph to that preparation.",
+   "locations": "Published PMC4535617 Methods 2.3-2.4 (no cited procedural predecessor for library construction); supplement dsv010supp.pdf Supplementary Methods pp. 1-2, Table S1 p. 13 (TK102U: BcoDI/Alw26I Set1, chr17:7577015-7577100, adapter at chr17:7577101), Table S3 p. 14 (ILMadS00, ILMadA11, ILMGSP_TK102Up, ILMPCR1, ILMPCRidx1-4; rendered layout shows no modifications); UCSC hg19 interval.",
+   "findings": "Every oligo of the Illumina TK102U route is printed. The Alw26I GTCTC(1/5) cut leaves a minus-strand 5'-TGGG end that pairs with the ILMadA11 5'-CCCA overhang, consistent with the Table S1 adapter position. The graph now draws digestion, cohesive ligation (ILMadS00 sealed to the minus strand; A11 nick left open because no 5' phosphate is printed), linear copy, ILMPCR1/indexed PCR, two 1.0x AMPure cleanups and MiSeq Read 1 with an inferred standard TruSeq Read 1 contact. The Ion Proton and double-strand-labelling libraries are independent preparations from separate DNA; they are recorded as excluded source items and described in the notes. require_publishable passes. No published discrepancy found. No raw reads sampled.",
+   "deferred": [],
+   "oligo_scraper": "tools/scrape_primers.py on the source bundle: 47 candidates; TK102U Illumina and Ion hits verified at Table S2/S3 lines.",
+   "verification": "protocol.py test 12/12; protocol.py audit 0 graph findings; lint_pairing 0; audit_pcr_primers assigned; selftest_source_oligos 5 checked 0 failed; audit_sequencing_readouts --ends passes; presentation flow queue 0 matches; readout after reactions."
+  },
+  {
+   "round": "2026-12-21-large-rebuild",
+   "reviewer": "large-rebuild-noir",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Rebuild the graph and page with all three published preparations: the main Ion Proton linear-copy route, the double-strand-labelling Ion route and the Illumina MiSeq route (user rejected the earlier Illumina-only scope).",
+   "locations": "PMC4535617 Methods 2.1-2.5, Results 3.1-3.4, Fig. 1-4 legends; dsv010supp.pdf Supplementary Methods pp. 1-2, Fig. S1-S6 legends, Tables S1-S4 (Table S2 pp. 12-13 Ion adapters/primers incl. trP1a and T_PCR_A; Table S3 p. 14); hg19 windows for TK102U and TK103D.",
+   "findings": "Every oligo of all three routes is printed. Ion: S00T24 + A11T01 adapter (antisense carries filler GTAGT instead of the index, footnote c), trP1PE_TK102U linear primer, final PCR with the universal T_PCR_A and trP1a; Alw26I 5'-TGGG end pairs with A11 5'-CCCA. DS: Fig. 4 excludes TK102U, so TK103D is drawn (AlwNI 3'-TTC end pairs with S01 3'-GAA); Pyrococcus GB-D extends the minus strand from the open nick through the adapter at 72 C, then T_PCR_A + region primer PCR. Illumina: ILMadS00/A11, ILMGSP_TK102Up, ILMPCR1 + ILMPCRidx1. Ion OneTouch templating and Ion/TruSeq sequencing primers drawn as standard vendor chemistry (2026-12-20 rule). Published discrepancy: MIA PaCa-2 mutation R280W (Methods 2.1, Fig. S1) vs R248W (Fig. S3, Table S4); mixing ratio 100:1 vs 99:1 (Table S4 note). Declared as SourceDiscrepancy. Refs 21-24 are attribution only. require_publishable passes. No raw reads sampled.",
+   "deferred": [],
+   "oligo_scraper": "tools/scrape_primers.py run on the bundle (47 candidates); all modelled oligos verified at Table S2/S3 lines; selftest checks 13 printed strings.",
+   "verification": "protocol.py test 22/22; protocol.py audit 0 graph findings, 0 pairing; lint_pairing 0; audit_sequencing_readouts --ends passes; audit_pcr_primers assigned; selftest_source_oligos 11 checked 0 failed; presentation flow: no split flows, no placeholder outputs."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Directsource-linkedpredecessorsandhistoricalkitdetailsdeferredwithordinaryavailableunreadscope;no recursivechase oracceptedabsence. Sharedprimers/computedstem similaritydonotauthorizeancestryorrecipereuse."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "checkpoint_5680_scope": "Native extracted human DNA library and acquisition scope. Distinct platform options and exact selection remain open.",
+ "checkpoint_6460_retained_primer_contact": {
+  "source_scope": "Published PMC4535617 Illumina human scope and Supplementary Methods pp. 1–2 and Table S3, TK102U and ILMPCR1.",
+  "assessment": "The first primer detail is attached to the actual retained representative strand after bead removal; the second index primer remains on a conditional daughter.",
+  "open": "Native target assignment, exact linear traversal and selected sample-index member remain unresolved.",
+  "verification": "Focused selftest and private workflow rendering passed."
+ },
+ "conclusion": "All three published preparations (Ion Proton linear-copy route on TK102U, double-strand-labelled Ion route on TK103D, Illumina MiSeq route on TK102U) modelled from printed Table S1-S3 oligos and hg19 placement; publication hold discharged. No absence claim."
 }

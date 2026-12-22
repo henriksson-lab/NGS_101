@@ -44,6 +44,19 @@
       "inspection_scope": "MethylSaferSeqS PMC10104560 Methods l. 400; SaferSeqS PMC8627329 Methods l. 125; SaferSeqS Supplementary Note p. 10, molecular barcode assembly.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "saferseqs_published_article",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/saferseqs__10.1038+s41587-021-00900-z/PMC8627329_PMC8627329.xml.txt",
+      "original": "https://doi.org/10.1038/s41587-021-00900-z",
+      "source_version": "Cohen et al., Nat Biotechnol 2021, published PMC8627329",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Methods 'Library preparation' (line 125: USER pretreatment, Accel-NGS 2S with custom 3'/5' adapters, SPRI ratios), Fig. 1a legend (line 505) and Supplementary Table 7 (3' adapter oligo #2). Delegated by MethylSaferSeqS Methods line 400.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -52,8 +65,22 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive selected-source preparation/private incomplete graph. No complete linked-source/absence audit or public promotion.",
+  "conclusion": "Paired LA/LM WGS route modelled from the published article, SI Table S1 and the delegated SaferSeqS methods; standard TruSeq sequencing primers inferred. No accepted missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "large-rebuild-2026-12-21",
+      "reviewer": "rebuild_rb00",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Full rebuild of the paired LA/LM WGS route with the delegated SaferSeqS library construction.",
+      "locations": "Published PMC10104560 lines 398-410; SI Table S1 p. 4; SaferSeqS PMC8627329 Methods line 125, Fig. 1a legend, Supplementary Note 'Library construction' pp. 9-10, Supplementary Table 7.",
+      "findings": "Both ends of each fragment modelled through ligation 1 (methylated oligo #1 + SaferSeqS oligo #2) and ligation 2 (5' adapter copies UID and constant, sealed). Single-primer copy, streptavidin capture and two heat releases separate originals (LM) from copies (LA). LM conversion applied to unmethylated genomic C, UIDs and polymerase-copied UID/constant; 5mC adapter arms intact so LM2/LM1 contacts are exact. LA USER release and LA1 contact exact. WGS PCR exact on both libraries; final libraries carry P5/P7 ends; TruSeq sequencing primers inferred (standard). Index-read cycles unreported (unassigned roles). No published discrepancy found.",
+      "oligo_scraper": "Reran on the SI; Table S1 orders matched in normalized text (selftest).",
+      "deferred": [
+        "Accel-NGS 2S proprietary reagent compositions are not disclosed; named as catalysts with SaferSeqS-described molecular effects. Targeted 48-amplicon and hemi-nested LM validation branches are separate and not drawn."
+      ],
+      "verification": "Native self-test 28/28, build, protocol audit 0 findings, ends gate passes, PCR primer audit 4 assigned, source-oligo guard 0 failed, pairing lint 0."
+    },
     {
       "round": "13780",
       "reviewer": "checkpoint_13780_source_reader",

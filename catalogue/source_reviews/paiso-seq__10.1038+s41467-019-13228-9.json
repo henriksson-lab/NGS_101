@@ -1,7 +1,76 @@
 {
   "dir": "paiso-seq__10.1038+s41467-019-13228-9",
-  "status": "reviewed",
+  "status": "in_progress",
   "source_checklist": [
+    {
+      "id": "pacbio_101_070_200_02_2017_sequel_isoseq",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20171030235150id_/http://www.pacb.com:80/wp-content/uploads/Procedure-Checklist-Iso-Seq-Template-Preparation-Sequel-Systems.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "pacbio-101-070-200-02-2017-sequel-isoseq.pdf",
+      "source_version": "Printed PN 101-070-200-02, ©2017; PDF dated February 24, 2017; 13 pages, 335166 bytes, MD5 eef522e2751434cdf7846b734cd6cc99.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 10–13, blunt ligation, cleanup, annealing and binding, and sequencing.",
+        "finding": "The original Sequel Iso-Seq procedure uses an annealed blunt adapter and recommends MagBead loading. It delegates annealing and binding settings to its Binding Calculator and names a separate procedure for MagBead preparation. This is a period comparator and leaves the study adapter identity and occupied register open."
+      }
+    },
+    {
+      "id": "pacbio_101_070_200_v06_2018_sequel_isoseq",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20200211124114id_/https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Template-Preparation-for-Sequel-Systems.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "pacbio-101-070-200-v06-2018-09-sequel-isoseq.pdf",
+      "source_version": "Printed PN 101-070-200 Version 06 September 2018; 31 pages, 501017 bytes, MD5 191eba8bf89494400a05b252e50c4f61.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 14, 17, 30 and 31, blunt ligation, downstream loading and revision history.",
+        "finding": "Uses blunt ligation for both size-selected and non-size-selected library workflows. Version 06 explicitly changes the loading recommendation from MagBead to diffusion. Pp. 30–31 separately bind selected and nonselected libraries before pooling. The 2019 PAIso-seq paper pools its selected cDNA before closure and explicitly uses MagBeads. Do not use the historical conventional Iso-Seq procedure to assign its study kit, loading details or sequences."
+      }
+    },
+    {
+      "id": "pacbio_magbead_preparation_comparator_delegate",
+      "role": "linked_material",
+      "locator": "Pacific Biosciences Procedure & Checklist – Preparing MagBeads for Sequencing, https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-Preparing-MagBeads-for-Sequencing.pdf",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "pacbio_101_070_200_02_2017_sequel_isoseq",
+      "reason": "The early PacBio comparator assigns this procedure to its MagBead preparation. The 2019 study did not identify this document for its bulk GV libraries, and no reaction conditions from the comparator delegate are used in the native graph."
+    },
+    {
+      "id": "pacbio_smrt_link_v4_magbead_transport",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20240513151434id_/http://www.pacb.com/wp-content/uploads/SMRT-Link-Getting-Started-Guide-v4.0.0.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/paiso-seq__10.1038+s41467-019-13228-9/pacbio-smrt-link-v4.0.0-2017.pdf",
+      "source_version": "PacBio SMRT Link Getting Started Guide v4.0.0, copyright 2017, PDF creation August 2018, 29 pages, MD5 4e67f2e477db9f7414770fccaa913e62",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The original guideline documents the Sequel MagBead loading mode named by the 2019 study. The current vendor path returns HTTP 404. The 2024 archive restores the complete indexed vendor document. The 2022 capture is truncated at 1 MiB.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "Cover, Creating a New Run Design steps 10 and 17 on pp. 5–6, copyright page.",
+        "finding": "The station uses a magnet to bring the MagBead-bound SMRTbell template into a zero-mode waveguide for acquisition. The guide supports the selected assay's reported mode and final handoff but does not assign that run's timing, primer stock, first copied base or hairpin sequence."
+      }
+    },
+    {
+      "id": "pacbio_bam_format_51_period_comparator",
+      "role": "vendor",
+      "locator": "https://www.umassmed.edu/globalassets/deep-sequencing-core/pbce/bam-format-specification-for-pacbio--pacbiofileformats-5.1.0-documentation.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original PacBioFileFormats v5.1.0 printout, dated 11 March 2020, BAM specification pb:3.0.5. UMass Medical School sequencing core mirror, 7 pp., 198,690 bytes, MD5 6b59c377c4099eda2b04ae7edd9c90d2. Cached as pacbio-file-formats-5.1.0-bam-specification-20200311.pdf.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Title and BAM version p. 1, BAM filename conventions p. 2 and @RG header fields pp. 2–3.",
+        "finding": "The period original distinguishes complete ZMW reads, analysis-ready subreads, excised adapters in scraps and computed CCS. Native headers can identify movie, READTYPE, binding kit, sequencing kit and basecaller. These are run identifiers and do not give a standard library-preparation stock field, exact adapter bases or the occupied primer register. The study's public original CCS FASTQ files lack those BAM fields. No sequence payloads were accessed."
+      }
+    },
     {
       "id": "paper",
       "role": "defining",
@@ -138,7 +207,15 @@
         "date": "2026-10-16",
         "locations": "Independently read author-uploaded original 2022 Nature Protocols full text on ResearchGate, Table 2 web lines 912–1054, TSO mechanism lines 1124–1154, SMRTbell steps 29–30 lines 2659–2669; ran source-bundle oligo scraper first. Direct author-lab PDF attempted and returned 502.",
         "finding": "The 2022 method explicitly prints a 5′ iCiGiC and 3′ /NH2-C3/ blocked TSO with rGrG+G, and specifies SMRTbell template prep kit 1.0-SPv3 for downstream library construction. These are later-version details; they do not identify the 2019 experiment’s kit revision or justify assigning the later TSO modifications to its original library."
-      }
+      },
+      "additional_checks": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-19",
+          "locations": "Publisher-formatted 2022 PDF pp. 1991–1992, example data acquisition; p. 2005, Data availability; Materials and steps 29–30.",
+          "finding": "The data examples explicitly designate CRR352157 as GV_rep2.subreads.bam and CRR352158 as SCGV.subreads.bam, newly depositing the insert subreads of previously published samples. The later Materials identify kit 1.0-SPv3 (100-991-900). The example data provenance does not assign that kit to the historical preparation."
+        }
+      ]
     },
     {
       "id": "supplement_ancillary_content",
@@ -243,6 +320,64 @@
         "locations": "Publisher Mishima and Tomari 2016, Experimental Procedures indexed lines 903–907, printed p. 883. PAIso PMC6876564 lines 58, 88–90 and 154–156.",
         "finding": "Independently confirmed targeted PAT validation for Fig. 3c and its distinct product, including the boundary with the cited paper's adjacent RNA-sequencing subsection. No operation from this validation chain enters the principal PAIso PacBio library."
       }
+    },
+    {
+      "id": "c2_legacy_guide_2014",
+      "role": "linked_material",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf",
+      "discovered_from": "smrtbell_kit",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Legacy vendor blunt-cap and MagBead primer comparison. Does not determine the 2019 Sequel stock.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "PN 000-710-821-13 (2014), printed pp. 4 and 31, Figs. 5–6 visually checked.",
+        "finding": "Prints the 45-base phosphorylated blunt cap and C2 primer. The underlined 15-base contact has nine red 2′-methoxy positions (paired positions 2–10). The poly(A) tail supports MagBead loading in this historical system."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_bulk_gv_rep2_run_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR9130368&result=read_run&fields=run_accession,instrument_model,nominal_length,read_count,base_count,submitted_ftp,submitted_format,sra_ftp,fastq_ftp&format=tsv",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Matched metadata-only assessment for bulk endogenous mouse GV rep.2.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "ENA official SRR9130368 read-run TSV; instrument, read count, submitted-file, FASTQ and SRA link columns.",
+        "finding": "Sequel, 227902 archived reads, no submitted-file format or link, one ENA-generated subreads-labeled FASTQ link. No associated adapter scraps or complete polymerase trace is identified. No sequence files loaded."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ncbi_bulk_gv_rep2_srx5904192",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=7930170&retmode=xml",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original NCBI experiment package SRX5904192, submission SRA890649, run SRR9130368, 9351 bytes, MD5 551f15e0cc20e7eaaf957831fad73e76.",
+      "pass_1": {
+        "reviewer": "char-seq",
+        "date": "2026-12-20",
+        "locations": "SRA experiment DESIGN_DESCRIPTION, platform instrument, library name, run alias, SRAFiles and Statistics.",
+        "finding": "The original mouse GV rep.2 metadata explicitly state 28 PCR cycles and Pure PB/BluePippin selection, while the published bulk protocol details only the separate bead thresholds and their pooled contributions. The BluePippin order and cutoff are unassigned. The submitter run alias names CCS; file inventory has FASTQ, normalized SRA and Lite, with no identified unsegmented polymerase reads or adapter scraps. It does not specify the native kit revision, primer stock, caps or occupied contact. No raw files examined."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pacbio_sequencing_primer_v3_2019_sds",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/SDS-Sequencing-Primer-v3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio SDS 101-004-000 Rev02, 29 April 2019, MD5 0333f35f6cd615899fac2bff47f18774.",
+      "inspection_scope": "Sections 1.1–1.2 and 3.1–3.2 identify Sequel kit 100-970-100 and v3 primer stock 101-374-000.",
+      "reason": "Historical candidate stock. The SDS supplies neither the exact order nor an assignment to the native bulk BC3 library."
     }
   ],
   "linked_information": {
@@ -308,7 +443,7 @@
       "evidence": "Withdrawn as a publication-absence assertion. The page now states that the exact 2019 kit and hairpin junction are unassigned in this model; original main-library oligos and author read orientation are positively available. This correction supplies neither undisclosed bases nor proof of publication absence."
     }
   ],
-  "conclusion": "Two independent readings confirmed the cited PAT procedure belongs to an orthogonal targeted validation output. Neither PAT nor its references supplies a molecular or computational step to the primary PacBio PAIso library. Completed the source review for that library scope. The exact 2019 SMRTbell kit and hairpin junction remain unassigned in the model. The prior absence assertion was withdrawn.",
+  "conclusion": "The principal 2019 source review remains complete for the identified originals. The later protocol newly identifies native insert subread deposits from the original GV_rep2 and SCGV samples. Their run records list no adapter-scraps or unsegmented polymerase files. The 2019 kit revision, both physical hairpin junctions and exact primer footprint remain unassigned. Figure 1a supports the closed two-cap topology and depicts TSO-side entry schematically. No missing-information claim is asserted. The reported MagBead mode makes PacBio primer v3 a supported compatibility candidate. No evidence establishes the exact deployed primer, hairpin lot, or the two native seams.",
   "previous_missing_claims": [
     {
       "claim": "Any asserted absence of exact oligo, reagent, reaction detail or read-layout information",
@@ -317,9 +452,82 @@
     }
   ],
   "open_model_questions": [
-    "Which physical SMRTbell kit revision and hairpin were used in the 2019 experiments, and how to assemble that source-qualified junction?"
+    "The exact 2019 SMRTbell kit revision, chemistry and bases at both covalent hairpin-to-insert junctions, and the occupied native sequencing-primer footprint remain open. Resolve these with an identified study-specific kit/reagent record or matched adapter-bearing records. The GSA BAMs are insert subreads."
   ],
   "bounded_checks": [
+    {
+      "round": "b99-paiso-native-gv-run-metadata-custody",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "2019 endogenous mouse bulk GV preparation and period run-format reference.",
+      "locations": "Defining publication Methods and Data availability, original SRX5586921 SRA fields, original period PacBio BAM specification pp. 1–3.",
+      "findings": "The original bulk rep1 file is CCS FASTQ and no public original CCS BAM or polymerase trace was identified. The already reviewed rep2 GSA BAM is an insert subread dataset. The defining publication offers other data on request. The newly verified period specification identifies technical metadata fields that might constrain the instrument chemistry, separately from biological-library stock and physical occupancy.",
+      "deferred": [
+        "Verified study-specific original movie metadata, adapter-bearing acquisition file or identified stock order. No exact new access-blocked file URL found. No sequencing payloads acquired or analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-bulk-bc3-acquisition",
+      "reviewer": "bounded_paiso_bulk_bc3_physical_end_review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous 2019 bulk mouse GV BC3, physical library finishing and readout.",
+      "locations": "Liu et al. 2019 defining PDF p. 3, Fig. 1a and JATS lines 144, 160 and Data Availability; PacBio SMRTbell Template Prep Kit 1.0 insert Rev02, p. 1; PacBio Sequencing Primer v3 Insert 100-997-400 Rev02, p. 1. The existing matched ENA and GSA metadata findings are carried forward.",
+      "oligo_scraper": "External source bundle scraper rerun. Fig. 1a checked as a rendered published original. The vendor inserts specify named components and compatibility.",
+      "findings": "The original Fig. 1a labels PCR amplification and cleanup before size selection. The graph now carries cleaned cDNA into both Pure PB selections required in the bulk Methods, with cleanup method and excluded composition unspecified. Fig. 1a models TSO-side primer entry and traversal through a closed two-cap template before insert subreads and CCS. The PacBio 1.0 insert names blunt adapter PN 100-348-100, while the separate period v3 insert names 101-374-000 for Sequel MagBead loading as an alternate to v2. These do not identify the study stock. The open page distinguishes the author's reported SRA CCS data, ENA's derived filename and the later GSA insert subreads.",
+      "deferred": [
+        "Study-specific cap–insert junctions and exact native primer register remain open. No matched adapter-scraps file or complete polymerase trace is identified in the checked records. No new required access-blocked original, and no reads sampled."
+      ],
+      "verification": "Focused original-oligo, native production and visible readout checks. The native circular junction gate remains open."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-magbead-followup",
+      "reviewer": "library-ends-paiso-magbead",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native endogenous 2019 bulk mouse GV BC3 only. Defined PAIso publication and two stock compatibility comparators; pinned author analysis sources already reviewed.",
+      "locations": "Published PMC6876564 Fig. 1a and Methods lines 144 and 160; original PacBio Primer v3 Insert 100-997-400 Rev02 p. 1; January 2019 Express 2.0 101-693-800 Version 01 p. 19. Cross-reference existing pinned author README steps 1–3 and trim.py.",
+      "oligo_scraper": "Reran original PAIso bundle scraper. Checked original Supplementary Table 1 transcription and author-pinned analysis target using the source-oriented guide and copied RT handle; no hairpin-cap sequence inherited.",
+      "findings": "The original PAIso preparation loaded the annealed and polymerase-bound library with MagBeads on Sequel. Manufacturer v3 documentation supports a candidate, while the bundled Express v4 is diffusion-only. The main workflow now shows the actual RT-primer landing on the copied DNA extension and carries the same closed duplex through MagBead loading. Its BC3 trimming example includes GTACTC from the RT-derived handle in the displayed orientation; the paper instead labels the adjacent six bases as TSO. The analysis cutoff is distinct from initial CCS generation.",
+      "deferred": [
+        "Find a source uniquely identifying the 2019 prep stock, native caps and occupied sequencing-primer geometry. The already reviewed insert-only archives cannot distinguish the physical cap and primer candidates. No newly required original is access-blocked and no raw reads were sampled."
+      ],
+      "verification": "16 native checks, scoped render, duplex lint, source-review schema and visible reaction outputs pass. Both unresolved hairpin junctions continue to trigger the end gate. Archived and revalidated the period Primer v3 insert at the official URL (MD5 5915994200d04c12f89a0572d39f6057).",
+      "comparative_sources": [
+        {
+          "id": "pacbio_2019_primer_v3_100997400_rev02",
+          "locator": "https://www.pacb.com/wp-content/uploads/Insert-Sequencing-Primer-v3-new.pdf",
+          "availability": "read",
+          "discovered_from": "paper",
+          "inspection_scope": "Original one-page PacBio product insert PN 100-997-400 Rev02, description, kit component table and 2019 copyright; local verified PDF MD5 5915994200d04c12f89a0572d39f6057.",
+          "finding": "Primer v3 stock 101-374-000 is a compatible alternate to v2 and the insert identifies Sequel MagBead loading. No reagent is assigned retrospectively to the historical PAIso library from compatibility."
+        },
+        {
+          "id": "pacbio_jan_2019_express_v4_101693800_v01",
+          "locator": "https://public-pages-files-2025.frontiersin.org/articles/705973/file/data_sheet_1.pdf/705973_supplementary-materials_datasheets_1_pdf/1#page=19",
+          "availability": "read",
+          "discovered_from": "express2_overview_comparator",
+          "inspection_scope": "Cached vendor-authored January 2019 PacBio checklist 101-693-800 v01, p. 19, Anneal and Bind SMRTbell Library Templates.",
+          "finding": "Packaged Primer v4 is diffusion-only. The default Express 2.0 sequencing combination is inconsistent with the reported Sequel MagBead route. The document does not resolve actual study manufacturing geometry."
+        }
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-archive-followup",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Archived native mouse GV insert subreads and whether they can establish the 2019 PacBio hairpin junctions",
+      "locations": "2022 published companion protocol pp. 1991–1992 and 2005; GSA CRA005547 original run records CRR352157 and CRR352158 as paired metadata for the deposit; PacBio SubreadsBAM specification, filename conventions and how to annotate scrap reads. Checked claims against recorded 2019 Methods and Fig. 1a.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper. Distinguished the 2019 Table 1 TSO from the later blocked TSO; did not assign any assembler or motor oligo.",
+      "findings": "New archival evidence positively identifies native bulk and single-oocyte insert subreads. The archive does not list the removed adapter segments. Positive circle topology and the schematic TSO-side priming in Fig. 1a are unchanged. The later 1.0-SPv3 specification applies to the 2022 procedure.",
+      "deferred": [
+        "A study-specific 2019 precursor or kit record identifying both cap junctions and native sequencing-primer footprint.",
+        "Adapter-bearing raw or scrap files, if any are identified through the author or sequencing provider. No exact missing download URL is known."
+      ],
+      "verification": "Checked both official original run records and the exact printed example filenames against the PacBio file-format roles. No read sequences were obtained, sampled or analyzed."
+    },
     {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
@@ -493,6 +701,136 @@
       ],
       "oligo_scraper": "Ran the full local defining bundle and cited Smart-seq2 protocol text, then checked the relevant original sections.",
       "verification": "Four native transcription checks, graph/pairing, no scoped chemistry contradictions and closed assembled readout review."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "paiso_boundary_curator",
+      "date": "2026-12-19",
+      "scope": "Guide alignment, cDNA continuity, retained SMRTbell topology and polymerase acquisition in the original bulk preparation.",
+      "documents": 3,
+      "locations": "Liu et al. 2019 original article Fig. 1a original PDF p. 3, Methods JATS 144 and 158–160, Data Availability line 225. Original Supplementary Information Table 1, BC3/TSO/RT/PCR rows. Article-linked analysis repo ed419f406c35eb6812df10531348631892f85361 README Steps 1–3 and trim.py.",
+      "oligo_scraper": "Ran cached source bundle and verified the guide, TSO, RT, PCR and library-structure results against the originals.",
+      "findings": "Figure 1a supports guide contact and USER separation, the terminal C interval before TSO copying, and native acquisition from a dual-hairpin closed template. A representative 18-base all-A pairing register uses both Table 1 dU/T tracts and stays identified as an example through cDNA. Biochemical end processing and junction sequences stay unresolved. The figure illustrates priming on the TSO-side cap and traversal through both strands. The analysis repository supports BC3 and RT-side trimming orientation and a TSO-side ATGGG recognition motif. The representative BC3 duplex and both actual cap positions now appear after retained production. The defining article and study supplement are accessible. Existing reviewed kit comparators remain distinct from the 2019 unversioned stock.",
+      "deferred": [
+        "Identify the exact 2019 SMRTbell kit and both insert–adapter junctions, the sequencing primer order and its occupied footprint. No new required access-blocked original identified.",
+        "Previously checked matching SRA accession descriptions identify CCS. A raw polymerase trace would be needed to examine both caps. No reads were sampled in this pass."
+      ],
+      "verification": "Nine native checks, local page build, pairing lint, PCR primer/source oligo and source review checks. Focused boundary audit correctly retains unresolved hairpin junction sequences."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-paiso-2019-patent-and-sequel-source-check",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "2019 native bulk mouse GV library, physical SMRTbell topology, and distinction between polymerase read and the insert consensus.",
+      "locations": "Defining paper Methods and Figure 1a revisited. Contemporaneous original CN110499356A Example 1 [0108], [0114]–[0124], Example 2 mouse GV and Figure 1. PacBio 2019 Vierra PAG poster Figure 1.",
+      "oligo_scraper": "Ran the original bundle scraper before inspecting the independent author patent and vendor comparator. Figure 1 checked visually for both hairpins and the raw/subread/CCS progression.",
+      "findings": "Terminates the native production route in a two-hairpin closed molecule and identifies the raw polymerase read as containing the traversed adapters, with the consensus generated from insert subreads. The patent corroborates the TSO-side illustrative polymerase entry and the native paper-defined 200-bp and 2-kb selection routes. It supplies no exact cap or primer stock. Same-period manufacturer Sequel chemistry includes the distinctly named Express v2 preparation and does not settle the native kit.",
+      "deferred": [
+        "Exact historical native kit revision and hairpin orders remain unassigned. No polymerase reads or adapter scraps specific to the study have been identified.",
+        "Previously reviewed native insert subread BAMs do not resolve the two hairpin seams. No raw inserts sampled or added to the download list."
+      ],
+      "verification": "Draft source schema, native suite, page rendering and pairing; hold retained for both exact cap junctions.",
+      "additional_originals": [
+        {
+          "id": "authors_2019_cn110499356a",
+          "role": "other",
+          "locator": "https://patentimages.storage.googleapis.com/35/89/ca/f0b45a30d05bc1/CN110499356A.pdf",
+          "availability": "read",
+          "relevance": "relevant",
+          "inspection_scope": "Original 19-page CN110499356A, filed 2019-09-05, published 2019-11-26. Example 1 paragraphs [0108], [0114]–[0124], Example 2 mouse GV scope and original Figure 1 PDF p. 15.",
+          "finding": "The adjacent same-author original corroborates one PCR-primer species when both arms share the sequence, two size fractions combined equimolarly, and a circular two-hairpin template. Figure 1 depicts the TSO-side primer, both polymerase directions across the duplex, adapter-containing polymerase read, separated insert subreads and a later consensus in either orientation. The method repeats an unversioned PacBio SMRTbell Template Prep Kit. The diagram does not identify the cap order, precursor end treatment or the loaded primer footprint. Paragraph [0108] refers to 5′ C addition while the drawing and defining Nature Communications paper place it at the extension end; the model follows the original 2019 Nature Communications paper."
+        },
+        {
+          "id": "pacbio_2019_sequel_transcript_comparator",
+          "role": "vendor",
+          "locator": "https://www.pacb.com/wp-content/uploads/Vierra-PAG-2019-Library-prep-and-bioinformatics-improvements-for-full-length-transcript-sequencing-on-the-PacBio-Sequel-System.pdf",
+          "availability": "read",
+          "relevance": "relevant",
+          "inspection_scope": "PacBio PAG 2019 poster by Vierra et al., Figure 1 Iso-Seq V2 Workflow and its kit identifier.",
+          "finding": "The same period and Sequel instrument are compatible with a different transcript library that explicitly uses Express Template Prep Kit v2 after A-tailing. This contrast restricts the inference from instrument and time alone. The stock and chemistry belong to the separate PacBio V2 preparation."
+        }
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "PMC6876564 Methods line 144 (RT similarly to Smart-seq2; KAPA HiFi; SMRTbell Template Prep Kit; sequencing primer annealing; MagBeads) and Results line 100 (SuperScript II); PacBio template preparation and sequencing guide Figures 5-6 (C2 primer and loop contact); Sequencing Primer v3 insert (no sequence).",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Unresolved-primer prose review: Sequel sequencing primer, hairpin footprint, RT enzyme and PCR cycle text.",
+      "findings": "The sequencing primer input now carries the standard PacBio primer (C2 order: A18TT tail plus the 15-base loop contact shared by C2/v4) as inferred standard chemistry, annealed to the TSO-side standard hairpin in the primer-annealed state. The RT enzyme is named SuperScript II from the Results. The PCR cycle number and the 2019 kit/primer revisions are not printed; labels now say so.",
+      "deferred": [
+        "Exact 2019 Sequel Primer v3 bases (PacBio does not print them; user rule makes standard footprint sufficient)."
+      ]
     }
-  ]
+  ],
+  "magbead_loading_followup": {
+    "date": "2026-12-20",
+    "scope": "Native 2019 bulk mouse GV library, physical delivery of the retained closed and primed SMRTbell.",
+    "documents": 2,
+    "locations": "Liu et al. 2019 Methods, PAIso-seq library construction and Sequel acquisition; PacBio SMRT Link v4.0.0 pp. 5–6.",
+    "finding": "The open route now follows the same closed template onto its Sequel sequencing well. Adapter and primer orders, the occupied register and historic run settings remain unassigned.",
+    "verification": "The 2024 archive reproduces the full vendor guide. The original bundle scraper was rerun. No public sequencing reads sampled."
+  },
+  "archive_boundary_followup": {
+    "date": "2026-12-19",
+    "study_source": "Liu et al. 2022, DOI 10.1038/s41596-022-00704-8, pp. 1991–1992 and 2005",
+    "reads_examined": false,
+    "runs": [
+      {
+        "alias": "GV_rep2",
+        "run": "CRR352157",
+        "experiment": "CRX303069",
+        "record": "https://ngdc.cncb.ac.cn/gsa/browse/CRA005547/CRR352157",
+        "listed_bam": "https://download.cncb.ac.cn/gsa/CRA005547/CRR352157/CRR352157.bam",
+        "listed_size_mb": 28179.41,
+        "file_type": "PacBio Sequel insert subreads, assigned by the author protocol and corroborated by the archive run record",
+        "header_attempt": "Bytes 0–32767 requested with a size cap; curl 7 connection to HTTPS port 443 failed before HTTP headers."
+      },
+      {
+        "alias": "SCGV",
+        "run": "CRR352158",
+        "experiment": "CRX303070",
+        "record": "https://ngdc.cncb.ac.cn/gsa/browse/CRA005547/CRR352158",
+        "listed_bam": "https://download.cncb.ac.cn/gsa/CRA005547/CRR352158/CRR352158.bam",
+        "listed_size_mb": 23708.23,
+        "file_type": "PacBio Sequel insert subreads, assigned by the author protocol and corroborated by the archive run record",
+        "header_attempt": "Bytes 0–32767 requested with a size cap; curl 7 connection to HTTPS port 443 failed before HTTP headers."
+      }
+    ],
+    "alternate_access": "GV_rep2 archive-listed Qtrans URL returned HTTP 404 on HEAD. The listed FTP route failed during response reading. No native BAM header was independently inspected.",
+    "vendor_format": "https://pacbiofileformats.readthedocs.io/en/13.1/SubreadsBAM.html",
+    "disposition": "Each run lists one insert BAM and no adapter-scraps or unsegmented polymerase file. PacBio documents excised adapter sequence in scraps and only classifier bits for flanking adapter hits in subreads. The listed BAMs do not resolve native cap seams, so no download request was added and no unlisted scraps URL was inferred."
+  },
+  "checkpoint_b106_sequel_isoseq_revision_comparison": {
+    "scope": "Native bulk GV analytical library, with historical conventional Sequel Iso-Seq only as a finishing comparator.",
+    "documents": 3,
+    "locations": "Liu et al. 2019 Methods PAIso-seq library construction and Fig. 1a; PacBio 101-070-200-02 pp. 10–13; PacBio 101-070-200 v06 September 2018 pp. 14, 17, 30–31.",
+    "findings": "Both historical checklists use blunt ligation in their own workflows. The earlier checklist recommends MagBeads and the later version switches to diffusion. These instructions do not identify the native PAIso-seq stock or its first copied base. The open production view now visibly accounts for both bead-selected bulk cDNA populations entering the source-defined equimolar pool before ligation.",
+    "oligo_scraper": "Reran on defining manufacturer bundle and inspected the original printed historical sections. No new oligo assignment.",
+    "outstanding": "Native cap-junction sequences and exact occupied sequencing-primer register remain open. No reads were sampled or new verified access-blocked original found."
+  },
+  "checkpoint_b92_paiso_replicate1_and_period_spv3_bundle": {
+    "scope": "Native endogenous original bulk GV replicate 1 and exact historical Sequel-compatible kit inventory. Existing replicate-2 construction evidence remains scoped to replicate 2.",
+    "locations": "Official ENA filereport for SRR8798075 identity; original NCBI experiment SRX5586921 metadata https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=7537878&retmode=xml (7828 bytes, MD5 fb983011e109bd10ab8074ab3656c930), EXPERIMENT, DESIGN_DESCRIPTION, RUN and SRAFiles; PacBio order acknowledgement dated 22 May 2018, p. 1, contract registry https://smlouvy.gov.cz/smlouva/soubor/7692687/RS_Potvrzeni%20objednavky%20c.%201800000254.pdf (2 pp., 66390 bytes, MD5 7a8178f1c0c889ed090006c0992c5859).",
+    "findings": "The original first bulk replicate identifies Sequel and 63732 stored spots, with run alias and original FASTQ filename both GV-100ng.CCS.fastq.gz. Its design description gives only the method name. The previously verified 28 cycles and BluePippin references remain scoped to replicate 2. PacBio's distinct Charles University kit order identifies the exact 100-991-900 supply in 2018 as the 1.0-SPv3 bundle with Sequencing Primer v2 for RS II and Primer v3 for Sequel. This places the later explicitly named bundle within the period but does not show that Liu et al. used it. No cap order or occupied footprint is disclosed.",
+    "verification": "Validated the original catalogue-order PDF and NCBI XML identity, reran source-bundle oligo tool. No new required access-blocked original and no raw reads examined."
+  },
+  "checkpoint_b81_paiso_bulk_selection_and_primer_identity": {
+    "scope": "Native endogenous 2019 bulk mouse GV BC3 only.",
+    "originals": [
+      "Liu et al. 2019 published Methods PMC6876564 JATS text line 144, bulk PAIso-seq library construction",
+      "Original Supplementary Table 1, BC3, RT primer, TSO and PCR primer; source-bundle oligo scraper rerun",
+      "PacBio Sequencing Primer v3 SDS 101-004-000 Rev. 02, revised 29 Apr 2019, sections 1.1–1.2 and 3.1–3.2, https://www.pacb.com/wp-content/uploads/SDS-Sequencing-Primer-v3.pdf"
+    ],
+    "finding": "Two independent bead selection inputs now show 1× Pure PB for cDNA above 200 bp and 0.4× for cDNA above 2 kb. Equal molar portions enter the retained pooled duplex. The size ranges overlap. The PacBio SDS identifies kit 100-970-100 and v3 stock 101-374-000 in the historical period for Sequel use. It supplies no primer sequence or evidence of stock use in the 2019 study.",
+    "outstanding": "Both native seams, exact stock and the occupied register stay open. No new required access blocker or matching adapter-retaining material was identified. No raw reads examined."
+  },
+  "checkpoint_sequencing_ends_paiso_followup": {
+    "scope": "2019 source-matched bulk mouse germinal-vesicle oocyte PAIso-seq and historical ordinary MagBead comparator.",
+    "evidence": "Rechecked defining paper and matched ENA metadata. The 2014 000-710-821-13 original discloses a specific C2 blunt-cap contact. The 2019 v3 insert identifies Sequel compatibility without an exact order; the two primer identities stay distinct.",
+    "outstanding": "Both 2019 native cap junctions and the occupied register remain unassigned. Original run records identify no suitable adapter-retaining acquisition. No new required access blocker."
+  }
 }

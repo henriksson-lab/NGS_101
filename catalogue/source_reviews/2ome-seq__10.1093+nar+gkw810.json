@@ -93,6 +93,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Published PMC5388417 Method 1 and preprocessing, JATS lines 70–74, and Figure 1; published supplement File006 Method 2 (separate route); Illumina v22 TruSeq Small RNA RP1 and RPI rows. Earlier scoped review establishes matched GSM1881613/GSM1881614 and CIRS-seq relationship.",
+      "scope": "Source-backed inference for both high/low Method 1 branches, physically distinct before the equimolar pool.",
+      "oligo_scraper": "Ran local source bundle scraper. Verified both full Method 1 orders, the written 15-cycle TruSeq finish and the separate Method 2 scope.",
+      "findings": "The original reverse-RA5 ligation and printed reverse-RA3 RT handle can supply both standard TruSeq Small RNA PCR sites in successive copies. Draw both outer products after the source PCR, recover them independently, and place the candidate Read 1 contact at the RT-stop end of the pool library. The six-base i7 family is a vendor reference, and no index acquisition role is inferred.",
+      "deferred": [
+        "Actual study kit orders/index member/width and instrument cycles. The legacy RSF 1.1.0 code homepage linked by the published study, http://rsf.hugef-research.org, does not open through the web reader. This is a downstream analysis implementation dependency, not a blocker for the molecular route."
+      ],
+      "verification": "Native self-test, rendered pairing lint, PCR primer audit and sequencing end/contact audit."
+    },
+    {
       "round": "post-6840",
       "reviewer": "checkpoint_6840_source_reader",
       "date": "2026-12-06",

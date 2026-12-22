@@ -62,8 +62,8 @@
       "role": "linked_material",
       "locator": "ONT historical ligation sequencing kit referenced in Methods",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact kit revision/adapter guide not present.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT ligation sequencing kit adapter (proprietary) Earlier: Exact kit revision/adapter guide not present.",
       "discovered_from": "article",
       "pass_1": null,
       "pass_2": null
@@ -176,6 +176,39 @@
       "deferred": [
         "Single representative NB50 phase; exact motor-adapter assignment remains open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "ONT sequencing-adapter DNA for the SQK-LSK110 ligation step",
+      "locations": "ONT Chemistry Technical Document CHTD_500 v1 rev AV, section 15 Adapter sequences (chemistry-technical-document.html.txt lines 2069-2087, cached under oxford-nanopore-ligation-sequencing-v14)",
+      "findings": "Drew the printed current-kit adapter strands (LA top with 3' dT, LA bottom) as the inferred DNA part of the study's SQK-LSK110 AMX-F under the 2026-12-20 standard-vendor rule; known cohesive dA/dT geometry and both sealed junctions now modelled.",
+      "deferred": [
+        "ONT does not print separate AMX-F strands or disclose the motor protein and its loading; not drawn."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "ont_kit=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The page already drew the CHTD section 15 LA strands, inferred for SQK-LSK110 AMX-F; the CCTG start is now also cited to ONT's Dorado LSK110 template (class b) and the wording states precisely what ONT does not publish. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

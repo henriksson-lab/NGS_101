@@ -663,8 +663,8 @@
       "role": "linked_material",
       "locator": "https://github.com/gpratt/gatk/releases/tag/2.3.2 (author code link in defining JATS Code availability line 157)",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original GitHub release metadata (https://github.com/gpratt/gatk/releases/tag/2.3.2 lines 173–208) was read: release titled encode 1.1, dated 16 Feb 2016, and described as runtime/genome updates. The linked tag tree is a fork of broadgsa/gatk; GitHub code-tree subpages failed to load, so actual eCLIP barcode/read-layout scripts remain uninspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Analysis code (GATK fork release) linked under Code availability; not library chemistry. Earlier: Original GitHub release metadata (https://github.com/gpratt/gatk/releases/tag/2.3.2 lines 173–208) was read: release titled encode 1.1, dated 16 Feb 2016, and described as runtime/genome updates. The linked tag tree is a fork of broadgsa/gatk; GitHub code-tree subpages failed to load, so actual eCLIP barcode/read-layout scripts remain uninspected.",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "eclip_second",
@@ -875,6 +875,29 @@
         "Occupied analytical qPCR primer sites"
       ],
       "verification": "Focused suite, source-oligo guard, public build and pairing"
+    },
+    {
+      "documents": 2,
+      "scope": "Visible 'unassigned' prose: free RNA adapter fate, index-read cycles, archive adapter variant; analytical qPCR primer identity",
+      "locations": "Van Nostrand 2016 Online Methods (PMC4887338 JATS line 123); Supplementary Protocol 1 oligo list (supplement-2 text lines 349-368) and Day 4 qPCR (lines 1180-1188)",
+      "findings": "Methods ligate on-bead 'to allow washing away unincorporated adapter'; no residual amount is reported, so the discard now states that instead of 'unassigned'. The qPCR well uses a 'qPCR-grade D5x/D7x mix'; the printed D501/D502 and D701/D702 orders share constant P5/Read 1 and P7/binding arms, so the qPCR primers are drawn as that family with the 8-base index variable (audit: assigned). Index-read cycles and the GSM2055432 adapter version are stated as not reported by the sources.",
+      "deferred": [
+        "Index pair used in the analytical qPCR mix (not stated in the SOP)"
+      ],
+      "verification": "selftest, page build, lint_pairing, audit_pcr_primers (2 assigned), ends gate pass, source-oligo guard",
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose pass",
+      "date": "2026-12-20"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "gpratt_pipeline=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6240": {

@@ -63,10 +63,22 @@
       "id": "eastburn2013",
       "role": "predecessor",
       "locator": "https://doi.org/10.1021/ac402057q",
-      "availability": "unavailable",
+      "original": "https://www.dropbox.com/s/x574rlsfy0uq7iz/eastburn_analytical%20chemistry%202013.pdf?dl=1",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher preview identifies the native mammalian droplet RT-PCR predecessor, but the original Methods/PDF did not return. Abseq delegates the protease-droplet handling scope; reverse transcription from the predecessor is not inferred for the antibody-tag library.",
-      "inspection_scope": "ACS original landing/abstract for DOI 10.1021/ac402057q and direct PDF endpoint; Abseq references 33–34"
+      "source_version": "Analytical Chemistry 85(16), 8016–8021 (2013), version of record hosted by the Abate Lab",
+      "reason": "The ACS PDF remains purchase-gated. The exact original PDF was recovered, verified and cached via the Abate Lab's publication link.",
+      "inspection_scope": "Methods, Operation of Microfluidic Devices, p. 8017, and Results and Discussion/Fig. 1, p. 8018. Abseq refers to earlier in-droplet proteolysis and heat inactivation and specifies its own times and temperatures. Eastburn's later dilution, picoinjection and RT-PCR belong to its own RNA assay."
+    },
+    {
+      "id": "neb_e7630_library_quant_manual",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7630_e7642.pdf?rev=4fad034fc7504f0294e783e312e88286",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "New England Biolabs E7630S/L Library Quant Kit for Illumina manual v8.0, June 2023",
+      "discovered_from": "article",
+      "inspection_scope": "Cover and Introduction. The named analytical kit measures molecules containing P5 and P7 library-adapter regions. This later vendor guide supports target classes without assigning the study's quantitation oligos, bulk-PCR orders, exact terminal bases or primer positions."
     },
     {
       "id": "archived_figure_5",
@@ -80,9 +92,35 @@
         "locations": "Original PMC5349531 archived Figure 5f JPG, opened visually, and Article Figure 5 legend and Methods Bioinformatics.",
         "finding": "The archived figure demonstrates ten-base example cell barcode labels. The Methods displays eight N characters and the Results says ten bases. Exact molecule width remains unassigned. Other archived figures remain outside this scoped review."
       }
+    },
+    {
+      "id": "kim_2022_author_methods",
+      "role": "detailed_protocol",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9122841.1/PMC9122841.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NIHMS1801644, PMC9122841.1; Methods Mol Biol 2386 (2022), 101–111; doi:10.1007/978-1-0716-1771-7_7",
+      "original": "https://escholarship.org/content/qt2gb706tx/qt2gb706tx.pdf",
+      "inspection_scope": "Author manuscript pp. 2–6, §§2.2, 2.4–2.5, 3.3–3.5; p. 9 reference 14; pp. 10–13 captions of Figs. 1/2/4. The institutional PDF was readable in web review; shell access returned a CloudFront HTTP 202 challenge. Official PMC Cloud JATS of the same NIH manuscript was verified, archived and converted. MD5 d4bd0e35d5d4fd6fb07c28f2fcc0999d.",
+      "reason": "The matching 2017 endogenous Jurkat/Raji CD3/CD19 results, original experimental figures, printed SOE primers and all three molecule sizes support transferring the chapter’s ordered tag and barcode stocks and same-primer bulk-PCR handoff as a scoped inference. The chapter’s 45 cycles are a distinct setting from the 2017 50-cycle run. The actual loaded Read 1 primer remains unidentified."
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native mapped reporter content, retention through bulk PCR and the 50-cycle MiSeq readout.",
+      "locations": "Shahi published PMC5349531 Methods lines 132, 140, 144, 148, Results lines 62 and 76–82, and published figures 1d and 5f. Eastburn 2013 version of record pp. 8017–8018. NEB E7630 version 8.0 cover and Introduction.",
+      "findings": "Figure 1d and the 100 bp, 59 bp and 139 bp lengths support a 20 bp shared interval in the linked product. The exact 20-base read-filter motif is shown as the inferred shared interval in the CD3 example and retained through bulk PCR into the readout. Its use in analysis does not settle either precursor order or the register in the production droplet. SOE analysis prints P5/P7 oligos. The named final-library quantitation targets P5/P7 classes but does not assign the actual bulk-PCR product's complete physical ends. The readout shows the actual graph terminal with unassigned flanks. Eastburn's original protease-droplet procedure was recovered via the author's available mirror.",
+      "deferred": [
+        "Exact bulk-PCR primer orders and final library flanks, run-primer order, per-cycle offsets, and the ten-base/eight-character cell-barcode discrepancy remain open.",
+        "No study-specific raw accession was found in the paper or a bounded search for the Jurkat/Raji experiment. No reads were sampled."
+      ],
+      "oligo_scraper": "Complete external Abseq bundle scraped. Defining-article hits were verified in the JATS and PDF, including the reported shortened P5, P7, FAM 3Taq1 and analysis motif.",
+      "verification": "29 native checks, build, graph/pairing and source-review schema checks passed. PCR audit reports four assigned SOE reactions and explicit exceptions for clonal-barcode PCR and bulk PCR. Ends audit still returns review_required for unknown 5′ and 3′ library termini."
+    },
     {
       "round": "2026-10-28-ngs-expansion-02",
       "reviewer": "bounded-source-model-pass",
@@ -128,6 +166,30 @@
         "Exact overlap register, full native contributor orders, and copied strand termini."
       ],
       "verification": "Original source review, physical reagent and molecular-lineage regression checks, page builds and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-Abseq-author-methods-followup",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Existing native endogenous human CD3 reporter workflow and loaded MiSeq library.",
+      "locations": "Shahi 2017 Results, Figure 1d, original Fig. 3 contributor/product sizes, and Bioinformatics. Kim 2022 NIHMS1801644 §§2.2, 2.4–2.5, 3.3–3.5, and Figures 1/2/4 captions.",
+      "findings": "The later authors explicitly reproduce the Shahi Jurkat/Raji results and give the exact 59-base native CD3 reporter, 91-base clonal template, full P5 and homology primer orders. A 20-base clonal P5 contact adds nine bases, giving a 100-base barcode product. One 20-base terminal overlap is retained with the CD3 strand, reproducing the 139-base linked product. Bulk PCR reuses P5-short/P7 in the author procedure, retaining P5 and the reverse complement of P7. The inferred standard Read 1 contact precedes the cell barcode, overlap, CD3 and UMI. The 50-cycle 2017 readout stays distinct from 45 cycles in the chapter.",
+      "deferred": [
+        "Exact study-loaded primer order and independent archive accession remain unassigned. No read download.",
+        "The eight-N shorthand in the 2017 Methods remains recorded alongside the ten-position model supported by the 2017 Results, Figure 5f and the 2022 barcode order."
+      ],
+      "verification": "Native in-memory graph/readout and publication checks, reported source checks and separate source ledger."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "bounded-Abseq-prose-placeholders",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Visible reagent labels marked unassigned/unassembled on the Abseq page; reference reporter components.",
+      "locations": "Shahi 2017 Methods (Cell preparation, SOE-PCR analysis). Kim 2022 NIHMS1801644 §§2.2, 2.4, 3.3–3.4.",
+      "findings": "Kim 2022 §2.2 prints the complete CD19 reporter (P7-N8-CAATTAA-homology complement), now drawn with the CD3 order in the reference panel. Barcode PCR uses the droplet PCR master mix (Platinum Multiplex, Tween 20, PEG 6000). Bulk PCR reuses primers and cycling; its mix is not named. The 2017 paper does not print the Jurkat:Raji mixing ratio. The printed 3Taq1 probe is complementary to the TruSeq Read 1 interval of the barcode strand rather than the stated homology domain (computed); recorded as a published discrepancy. Reaction amounts moved from input labels to condition inputs.",
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -136,12 +198,8 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Lan2016 source original and precise oligo inheritance",
-    "Eastburn2013/2014 protease-droplet source originals",
-    "Full antibody/tag/barcode oligos and SOE overlap geometry",
-    "Resolve cell-barcode width disagreement",
-    "Exact sequencing primer/cycle map",
-    "Complete original/linked-material inventory and independent reading"
+    "Actual loaded sequencing-primer order or study run record; the library-compatible TruSeq Read 1 contact is inferred.",
+    "Complete original/linked-material inventory and independent reading."
   ],
   "publication_preparation_recheck": {
     "reviewer": "multi_unlinked_pass_5",

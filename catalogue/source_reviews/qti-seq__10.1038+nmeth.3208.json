@@ -27,11 +27,11 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/nmeth.3208",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "The subscription HTML is an access route for the version of record covered by published_ucsf_pdf. The associated author manuscript remains separately identified.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PublishedNaturepageisvalidatedsubscriptionpreview; fullMethodsnotavailableinthisbody."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): subscription landing page only; the VOR article and Online Methods are covered by the read published_ucsf_pdf entry Earlier: PublishedNaturepageisvalidatedsubscriptionpreview; fullMethodsnotavailableinthisbody."
     },
     {
       "id": "published_ucsf_pdf",
@@ -311,6 +311,29 @@
       ],
       "oligo_scraper": "Defining local bundle scraper run. Primer orders checked in the original Methods.",
       "verification": "20 native checks, direct build, visible sequence and early readout pass, with zero graph and pairing findings."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "PMC4344187 Online Methods lines 124-132 (MCA02/LGT03/YAG04/HTC05 RT primers with Ø; RT recipe and 'according to the manufacturer's instructions').",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Unresolved-primer prose review: RT primer, abasic residue and RT programme text; condition text in visible reagent and step labels.",
+      "findings": "The whole printed MCA02 RT primer (5′p, both DNA blocks, Ø, T18VN) is now the RT primer input state instead of its left block alone. The source does not name the synthetic chemistry of Ø; the label says so. The RT programme is delegated by the authors to the SuperScript III manufacturer instructions. Space-stripped reagent and step labels were rewritten and their amounts, temperatures and times moved into CONDITION inputs.",
+      "deferred": [
+        "Synthetic chemistry of Ø (not printed by Gao et al.; an IDT/vendor order record would be needed)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "source_2=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "linked_information": {

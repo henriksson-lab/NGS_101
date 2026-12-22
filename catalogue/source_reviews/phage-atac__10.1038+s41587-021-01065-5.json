@@ -1,6 +1,6 @@
 {
   "dir": "phage-atac__10.1038+s41587-021-01065-5",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "preprint",
@@ -63,17 +63,18 @@
       "id": "published_article",
       "role": "defining",
       "locator": "https://doi.org/10.1038/s41587-021-01065-5",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published version/supplements are not in local bundle and were not compared to the preprint."
+      "cached_original": "source_pdf_3584551824b65674004c.pdf",
+      "inspection_scope": "Version-of-record PDF fetched 2026-12-21 (pdf: row in extra_sources.tsv). Methods: Oligonucleotides; Cloning of phagemids for display of PAC-tagged Nb-p3 fusions (EF77/EF78 PAC tag, EF79 handle); PHAGE-ATAC staining, fixation and lysis; 10x loading, linear PCR, SILANE cleanup and 5/35 ul split; PDT library preparation (EF147/EF91 PCR, double-sided SPRIselect, SI-PCR Primer B and i7 indexing); sequencing (2 x 34, NextSeq 550, CellRanger-ATAC mkfastq). Published MOESM1 Supplementary Tables 1 and 4."
     },
     {
       "id": "chromium_atac",
       "role": "vendor",
       "locator": "https://www.10xgenomics.com/support/single-cell-atac",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Preprint names Chromium Single Cell ATAC chemistry; version-matched gel-bead, SI-PCR B and i7 source remains unidentified.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Standard 10x Chromium Single Cell ATAC parts (gel-bead oligo, SI-PCR Primer B, i7 sample-index primer). Under the 2026-12-20 user rule no version-matched guide is needed: they are drawn as inferred from 10x CG000168 Rev A (v1), already reviewed for the repository Chromium Single Cell ATAC page, with the kit named on the page.",
       "discovered_from": "preprint"
     },
     {
@@ -148,7 +149,7 @@
       "evidence": "EF147/EF91 and tag members are printed in supplement; vendor kit oligos remain unresolved."
     }
   ],
-  "conclusion": "EF147/EF91 and tag members are printed in supplement; vendor kit oligos remain unresolved.",
+  "conclusion": "Published VOR and Supplementary Tables 1 and 4 support the PDT route; standard 10x scATAC parts are drawn as inferred. Both libraries are modelled with known ends.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-15",
@@ -181,6 +182,18 @@
       ],
       "verification": "Existing private smoke test and direct wrapper build passed. Structured readout, existing graph audit 0 findings, selected preview visible sequence absent and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "No Methods, oligo or sequence table inspected in this scope."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_11",
+      "date": "2026-12-21",
+      "scope": "stale unavailable marks, publication hold and library geometry",
+      "locations": "VOR PDF Methods (cloning of PAC-tagged phagemids; PHAGE-ATAC; PDT library preparation; sequencing); published MOESM1 Supplementary Table 1 (EF77, EF79, EF91, EF147) and Table 4; SRA SRX9075333 read fields; 10x CG000168 Rev A parts via the Chromium Single Cell ATAC module",
+      "findings": "EF77 places Nextera Read 1 antisense to the Nb-p3 frame, so the bead s5 end pairs with the PAC tag and copies the nanobody gene toward the EF79 FR3 handle; EF91 primes at the handle. Staged primer extensions reproduce a PDT library with 10x scATAC ends. Standard 10x parts drawn as inferred. The graph has no remaining publication hold.",
+      "documents": 4,
+      "deferred": [
+        "Clone-specific CDR3/FR4 sequences and the i7 sample-index member are not drawn; index read cycles not stated. No reads sampled."
+      ]
     }
   ]
 }

@@ -1,163 +1,190 @@
 {
-  "dir": "rasl-seq__10.1002+0471142727.mb0413s98",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3325489.1/PMC3325489.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified."
-    },
-    {
-      "id": "illumina_hiseq2000_revision_history",
-      "role": "vendor",
-      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq2000/hiseq-2000-system-guide-15011190-03.pdf",
-      "source_version": "Illumina 15011190 v03 May 2019 revision history; October 2011 revision identities only",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "wiley_original_preview",
-      "role": "defining",
-      "locator": "https://currentprotocols.onlinelibrary.wiley.com/doi/abs/10.1002/0471142727.mb0413s98",
-      "source_version": "Wiley Current Protocols vol. 98, 2012, Unit 4.13; publisher preview only",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source1",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5360",
-        "date": "2026-12-06",
-        "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
-        "finding": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "mn_nucleospin_extract_ii_rev11",
-      "role": "vendor",
-      "locator": "https://www.bioke.com/blobs/manuals/MN/NS/UM_PCRcleanup_Gelex_NSExII.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source1",
-      "inspection_scope": "MACHEREY-NAGEL NucleoSpin Extract II, January 2011 Rev. 11, §§ 2.3 and 5 pp. 7–8 and 13–14. Standard PCR-product silica binding and removal of free primers separate from optional size selection. Binary cache unavailable; original PDF inspected via web viewer."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-28",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
-      "locations": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
-      "findings": "RNA-templated ligation of adjacent DNA probes after bead-based poly(A) capture; indexed limited PCR and pooled historical Solexa readout. Associated-manuscript-qualified selected purified-RNA route; no reverse transcription, target sequences or modern kit endpoints invented.",
-      "deferred": [
-        "Wholeprobe/ligation/readgeometryandlinkedprecursor/vendorversionreviewremainopen."
-      ],
-      "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
-      "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
-    },
-    {
-      "round": "2026-12-03-molecular-transition-post-560",
-      "reviewer": "root",
-      "date": "2026-12-03",
-      "documents": 1,
-      "locations": "Associated protocol manuscript probe planning lines 43–47 and PCR oligos 83–85, and the Basic Protocol wash and release",
-      "oligo_scraper": "Bundle searched; verified common PCR oligos against the inspected Methods.",
-      "findings": "Preserved regional ligated probe pair through heat release and checked the two contacts on successive strands.",
-      "deferred": [
-        "Exact per-target probe orders and complete products",
-        "Version-of-record applicability"
-      ],
-      "scope": "Private regional PCR model of purified-RNA route",
-      "verification": "15 checks, scene continuity and source schema passed"
-    },
-    {
-      "round": "2026-12-06-source-curation-5060",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Li et al. PMC3325489 author manuscript Basic Protocol text 79–89 and 193–197; official Wiley version-of-record DOI landing and abstract, pp. 4.13.1–4.13.9 metadata.",
-      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
-      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
-      "findings": "The author manuscript explicitly specifies a 40-base probe-pair read and a separate index sequencing stage referring to the Illumina sequencing manual. The official landing establishes publication identity and provides the abstract.",
-      "deferred": [
-        "Full Wiley version-of-record method, applicable Illumina manual edition, exact native primer contacts and physical index cycle count remain open."
-      ],
-      "verification": "Compared current graph with the listed originals. Full review schema validated."
-    },
-    {
-      "round": "post-5100",
-      "reviewer": "checkpoint_5100_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
-      "findings": "The source selects HiSeq 2000 as a recommendation and invokes an Illumina stripping procedure without identifying its edition. Revision history distinguishes the October 2011 J and K index-related edits and April 2012 L. The later edition cannot supply the actual primer or historical cycle count.",
-      "deferred": [
-        "Version-of-record Wiley Methods and exact sequencing guide edition actually used for the native barcode read."
-      ],
-      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
-      "verification": "15 focused checks pass; publication graph blocked; no local renderer"
-    },
-    {
-      "round": "post-5360",
-      "reviewer": "bounded-source-review-5360",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
-      "findings": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original.",
-      "deferred": [
-        "Get Wiley full text and verify the actual linked Illumina document or exact instrument run documentation."
-      ],
-      "verification": "all 15 checks passed; no private renderer; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5640",
-      "reviewer": "bounded-source-review-5640",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native analytical library readout.",
-      "locations": "Associated original procedural Steps 23–26 and Illumina System Guide 15011190 v03, sequencing-primer sections",
-      "findings": "The source directly describes a P5 40-base read and a separate strip/re-prime step for the sample code. The comparison guide groups run recipes by kit and platform mode, so the exact historical strip procedure and index read cycle count remain open.",
-      "deferred": [
-        "Original manual or appendix for the exact historical stripping/re-priming workflow."
-      ],
-      "verification": "all 15 checks passed; graph-only, no private renderer; publication blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "15820",
-      "reviewer": "round15820_spatial",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "First reading and retained purified-RNA-templated probe DNA",
-      "locations": "Associated PMC3325489 author manuscript, probe planning lines 45–47, Materials line 85 and Basic Protocol steps 1 and 6–25 at lines 95–197. NucleoSpin Extract II January 2011 Rev. 11 §§ 2.3 and 5, original PDF viewed through the distributor mirror.",
-      "findings": "Two adjacent 20-base DNA probe arms pair on a local RNA template. The selected indexed first PCR copy derives from the actual released probe state. Both target-arm intervals and the seven-base sample code persist into the selected duplex. Read 1 covers 40 probe bases and the separate index acquisition measures the sample code. The delegated cleanup retains the DNA eluate.",
-      "deferred": [
-        "Full Wiley version of record, exact historical Illumina stripping and index implementation, and selected target-specific oligo bases/occupied native contacts. No matching run assigned for the generic Basic Protocol. NucleoSpin guide was inspected in web PDF; binary cache download failed."
-      ],
-      "verification": "16 native checks, direct private build, structured readout ahead of 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
-      "oligo_scraper": "Defining bundle searched, and native checks compare both historical PCR primers and the common index primer with the associated manuscript."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Selectedcappedpassonly;uninspectedlinkedchemistryoriginalsnotacceptedabsence."
+ "dir": "rasl-seq__10.1002+0471142727.mb0413s98",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3325489.1/PMC3325489.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified."
   },
-  "missing_claims": [],
-  "pending_sources": [],
-  "independent_implementation_recheck": {
-    "reviewer": "coordinator_round28",
-    "date": "2026-10-30",
-    "scope": "AssociatedAM PMC3325489.1/NIHMS368182 planning43–48/materials79–88/basicprotocol95–197, same1selectedoriginal. No final-body/linked-vendor/everytargetprobeaudit.",
-    "finding": "RNA-templatedadjacentDNAprobe5Pdonor/source20ntarms,purifiedRNAroute(noRT),actualcocktailcomponents, retainedprobe/5ultransfer/backupplate, source23ntP5/22ntP7prefixand7ntbarcodeprimer/indexarmverified. Otherphysicalpoolmembersand40ntthenindexreadretained. Sourcegene-specificwholeprobe/junctionsremainunassembled,ordinaryunverifiedfinalequivalenceisnotaccessblock. Selectedcriticalscopeclosed."
+  {
+   "id": "illumina_hiseq2000_revision_history",
+   "role": "vendor",
+   "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq2000/hiseq-2000-system-guide-15011190-03.pdf",
+   "source_version": "Illumina 15011190 v03 May 2019 revision history; October 2011 revision identities only",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "wiley_original_preview",
+   "role": "defining",
+   "locator": "https://currentprotocols.onlinelibrary.wiley.com/doi/abs/10.1002/0471142727.mb0413s98",
+   "source_version": "Wiley Current Protocols vol. 98, 2012, Unit 4.13; publisher preview only",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source1",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5360",
+    "date": "2026-12-06",
+    "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
+    "finding": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "mn_nucleospin_extract_ii_rev11",
+   "role": "vendor",
+   "locator": "https://www.bioke.com/blobs/manuals/MN/NS/UM_PCRcleanup_Gelex_NSExII.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source1",
+   "inspection_scope": "MACHEREY-NAGEL NucleoSpin Extract II, January 2011 Rev. 11, §§ 2.3 and 5 pp. 7–8 and 13–14. Standard PCR-product silica binding and removal of free primers separate from optional size selection. Binary cache unavailable; original PDF inspected via web viewer."
+  },
+  {
+   "id": "wiley_vor_pdf",
+   "role": "defining",
+   "locator": "https://currentprotocols.onlinelibrary.wiley.com/doi/pdfdirect/10.1002/0471142727.mb0413s98",
+   "original": "https://currentprotocols.onlinelibrary.wiley.com/doi/pdfdirect/10.1002/0471142727.mb0413s98",
+   "source_version": "Wiley Current Protocols in Molecular Biology vol. 98, 2012, Unit 4.13 full version of record",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "discovered_from": "wiley_original_preview",
+   "reason": "tools/get_sources.py pdf: extra-source row on 2026-12-20 returned HTTP 403; recorded as (manual) in MANIFEST.tsv. The accepted author manuscript PMC3325489 of the same unit is the text used; no claim of absence rests on the publisher copy.",
+   "pass_1": null,
+   "pass_2": null
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-28",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
+   "locations": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified.",
+   "findings": "RNA-templated ligation of adjacent DNA probes after bead-based poly(A) capture; indexed limited PCR and pooled historical Solexa readout. Associated-manuscript-qualified selected purified-RNA route; no reverse transcription, target sequences or modern kit endpoints invented.",
+   "deferred": [
+    "Wholeprobe/ligation/readgeometryandlinkedprecursor/vendorversionreviewremainopen."
+   ],
+   "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
+   "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+  },
+  {
+   "round": "2026-12-03-molecular-transition-post-560",
+   "reviewer": "root",
+   "date": "2026-12-03",
+   "documents": 1,
+   "locations": "Associated protocol manuscript probe planning lines 43–47 and PCR oligos 83–85, and the Basic Protocol wash and release",
+   "oligo_scraper": "Bundle searched; verified common PCR oligos against the inspected Methods.",
+   "findings": "Preserved regional ligated probe pair through heat release and checked the two contacts on successive strands.",
+   "deferred": [
+    "Exact per-target probe orders and complete products",
+    "Version-of-record applicability"
+   ],
+   "scope": "Private regional PCR model of purified-RNA route",
+   "verification": "15 checks, scene continuity and source schema passed"
+  },
+  {
+   "round": "2026-12-06-source-curation-5060",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Li et al. PMC3325489 author manuscript Basic Protocol text 79–89 and 193–197; official Wiley version-of-record DOI landing and abstract, pp. 4.13.1–4.13.9 metadata.",
+   "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+   "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+   "findings": "The author manuscript explicitly specifies a 40-base probe-pair read and a separate index sequencing stage referring to the Illumina sequencing manual. The official landing establishes publication identity and provides the abstract.",
+   "deferred": [
+    "Full Wiley version-of-record method, applicable Illumina manual edition, exact native primer contacts and physical index cycle count remain open."
+   ],
+   "verification": "Compared current graph with the listed originals. Full review schema validated."
+  },
+  {
+   "round": "post-5100",
+   "reviewer": "checkpoint_5100_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
+   "findings": "The source selects HiSeq 2000 as a recommendation and invokes an Illumina stripping procedure without identifying its edition. Revision history distinguishes the October 2011 J and K index-related edits and April 2012 L. The later edition cannot supply the actual primer or historical cycle count.",
+   "deferred": [
+    "Version-of-record Wiley Methods and exact sequencing guide edition actually used for the native barcode read."
+   ],
+   "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
+   "verification": "15 focused checks pass; publication graph blocked; no local renderer"
+  },
+  {
+   "round": "post-5360",
+   "reviewer": "bounded-source-review-5360",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
+   "findings": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original.",
+   "deferred": [
+    "Get Wiley full text and verify the actual linked Illumina document or exact instrument run documentation."
+   ],
+   "verification": "all 15 checks passed; no private renderer; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5640",
+   "reviewer": "bounded-source-review-5640",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native analytical library readout.",
+   "locations": "Associated original procedural Steps 23–26 and Illumina System Guide 15011190 v03, sequencing-primer sections",
+   "findings": "The source directly describes a P5 40-base read and a separate strip/re-prime step for the sample code. The comparison guide groups run recipes by kit and platform mode, so the exact historical strip procedure and index read cycle count remain open.",
+   "deferred": [
+    "Original manual or appendix for the exact historical stripping/re-priming workflow."
+   ],
+   "verification": "all 15 checks passed; graph-only, no private renderer; publication blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "15820",
+   "reviewer": "round15820_spatial",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "First reading and retained purified-RNA-templated probe DNA",
+   "locations": "Associated PMC3325489 author manuscript, probe planning lines 45–47, Materials line 85 and Basic Protocol steps 1 and 6–25 at lines 95–197. NucleoSpin Extract II January 2011 Rev. 11 §§ 2.3 and 5, original PDF viewed through the distributor mirror.",
+   "findings": "Two adjacent 20-base DNA probe arms pair on a local RNA template. The selected indexed first PCR copy derives from the actual released probe state. Both target-arm intervals and the seven-base sample code persist into the selected duplex. Read 1 covers 40 probe bases and the separate index acquisition measures the sample code. The delegated cleanup retains the DNA eluate.",
+   "deferred": [
+    "Full Wiley version of record, exact historical Illumina stripping and index implementation, and selected target-specific oligo bases/occupied native contacts. No matching run assigned for the generic Basic Protocol. NucleoSpin guide was inspected in web PDF; binary cache download failed."
+   ],
+   "verification": "16 native checks, direct private build, structured readout ahead of 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
+   "oligo_scraper": "Defining bundle searched, and native checks compare both historical PCR primers and the common index primer with the associated manuscript."
+  },
+  {
+   "round": "2026-12-20-disabled-hold-discharge",
+   "reviewer": "disabled_hold_rasl",
+   "date": "2026-12-20",
+   "documents": 2,
+   "scope": "Discharge of the 'selected' hold: probe DNA design, RNA-splinted ligation geometry, PCR amplicon and sequencing primers for the generic purified-RNA Basic Protocol.",
+   "locations": "Associated PMC3325489 author manuscript: Introduction lines 37-41, Strategic Planning probe design lines 45-47, Materials line 85, Basic Protocol steps 6-25 and Figure 1 legend. Wiley version-of-record PDF fetch attempted (HTTP 403).",
+   "findings": "Planning places the common P5 sequence at the 5' end of one probe (followed by a 20-nt target arm) and the common index-primer region at the 3' end of the 5'-phosphorylated probe (preceded by its 20-nt target arm). Ligation requires that 5' phosphate at the nick, so the phosphorylated probe pairs on the RNA 5' (upstream) side, consistent with Materials and Figure 1 'upstream'; Planning's '3' side' is read in the probe frame, not as a conflict. 23 + 40 + 22 + 7 + 22 = 114 nt matches the step 21 amplicon, supporting the exact arm lengths. Step 24 reads 40 nt from the P5 primer (exactly both arms). Step 25 primes with 'the index primer'; the printed 5'-TAGCTGATGCTACGACCACAGG-3' would extend into the target arms, so the model uses its reverse complement and declares a SourceDiscrepancy. Target arms are user-designed per gene and stay variable; no study panel is implied.",
+   "deferred": [
+    "Wiley version-of-record PDF (HTTP 403); actual index sequencing primer stock and index cycle count; historical HiSeq 2000 stripping implementation is standard vendor chemistry under the 2026-12-20 rule."
+   ],
+   "oligo_scraper": "Mandatory bundle scraper rerun; P5 and bar-coding primer hits verified at Materials line 85; --find of the reverse-complement index primer matches only the printed index arm on the opposite strand.",
+   "verification": "16 native checks pass including the 114-nt amplicon; require_publishable passes; protocol audit 0 graph findings / 0 pairing; lint_pairing 0; PCR primer audit assigned; readout ends gate passes; flow audit 0 rows."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Selectedcappedpassonly;uninspectedlinkedchemistryoriginalsnotacceptedabsence."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "independent_implementation_recheck": {
+  "reviewer": "coordinator_round28",
+  "date": "2026-10-30",
+  "scope": "AssociatedAM PMC3325489.1/NIHMS368182 planning43–48/materials79–88/basicprotocol95–197, same1selectedoriginal. No final-body/linked-vendor/everytargetprobeaudit.",
+  "finding": "RNA-templatedadjacentDNAprobe5Pdonor/source20ntarms,purifiedRNAroute(noRT),actualcocktailcomponents, retainedprobe/5ultransfer/backupplate, source23ntP5/22ntP7prefixand7ntbarcodeprimer/indexarmverified. Otherphysicalpoolmembersand40ntthenindexreadretained. Sourcegene-specificwholeprobe/junctionsremainunassembled,ordinaryunverifiedfinalequivalenceisnotaccessblock. Selectedcriticalscopeclosed."
+ }
 }

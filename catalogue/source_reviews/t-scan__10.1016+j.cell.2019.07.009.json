@@ -9,6 +9,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Associated author manuscript overview85 and NGS Methods289–295; selected custom-primer route, whole PCR primers/sample-index pattern/custom sequencing primer. Same-original reference673–677 identifies Xu2015 VirScan, not independently read."
+    },
+    {
+      "id": "vor_article",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.cell.2019.07.009 (Cell 2019 version of record and STAR Methods)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-21: cell.com returned HTTP 403; api.elsevier.com and pmc.ncbi.nlm.nih.gov are under host cool-down; PMC6939866 is an author manuscript whose supplements (Tables S1-S8, Methods S1) are behind the PMC download gate.",
+      "inspection_scope": "Not inspected."
     }
   ],
   "bounded_checks": [
@@ -40,6 +49,20 @@
       ],
       "verification": "7 native checks, direct graph audit 31 findings, research-note render and pairing audit passed. No schematic entry point.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 1,
+      "scope": "Attempted discharge of the 'pending' hold; no page builder exists.",
+      "locations": "Publisher route only.",
+      "findings": "Version of record unavailable; hold stays; page builder not written.",
+      "deferred": [
+        "Cell version of record with STAR Methods and Tables S1-S8"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "linked_information": {
@@ -48,8 +71,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Engineered stock construction, alternate human-genome screen, directly cited modified Xu2015 NGS and historical kit originals",
-    "Unreviewed remaining sections and final-main comparison where explicitly operating from AM"
+    "T-Scan Cell 2019 version of record doi:10.1016/j.cell.2019.07.009 with STAR Methods and supplementary tables: HTTP 403 / PMC gate; needs interactive browser download"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round23",

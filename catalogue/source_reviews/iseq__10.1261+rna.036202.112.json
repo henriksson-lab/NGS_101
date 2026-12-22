@@ -1,300 +1,338 @@
 {
-  "dir": "iseq__10.1261+rna.036202.112",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "published_main",
-      "role": "defining",
-      "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.html",
-      "availability": "read",
-      "reason": "Publisher version-of-record HTML readable through web retrieval. The earlier HTTP 403 applies to the direct shell route.",
-      "relevance": "relevant",
-      "inspection_scope": "Version-of-record Fig. 1, Materials and Methods sections for the two sample fractions, library preparation and alignment.",
-      "pass_1": {
-        "reviewer": "checkpoint_15200_source_reader",
-        "date": "2026-12-10",
-        "locations": "Fig. 1 caption and Methods, publisher HTML lines 255–285.",
-        "finding": "The matched I-RNA and B-RNA preparations have separate library workflows. The 3′ endpoint is inferred from I-RNA read pairs."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "published-pdf-followup",
-      "role": "defining",
-      "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
-      "original": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-04",
-        "locations": "Results p. 259; Materials and Methods p. 266, Preparation of the I-RNA and B-RNA and Library preparation and deep sequencing",
-        "finding": "Separate mouse-brain RNA fractions prepared with different TruSeq kits. Results and Methods conflict on I-RNA size selection."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "published-supplemental-protocol",
-      "role": "supplement",
-      "locator": "https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
-      "original": "https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact issue-linked supplemental landing URL returned HTTP 403 through ordinary download on 2026-12-10. No underlying file or distinct attachment identity was established.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "illumina_b_rna_guide_rev_a",
-      "role": "vendor",
-      "locator": "https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/truseq_rna_sampleprep_guide_15008136_a.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Illumina 15008136 Rev. A, university-hosted manufacturer original",
-      "pass_1": {
-        "reviewer": "post_1580_reader",
-        "date": "2026-12-04",
-        "locations": "Page 25 adenylation and AR001–AR012 component inventory",
-        "finding": "Supports the B-RNA 3′ dA/dT adapter contact. The study-selected AR member and complete adapter are unassigned."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "illumina_small_rna_15004197_a",
-      "role": "vendor",
-      "locator": "https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf",
-      "source_version": "Illumina TruSeq Small RNA Sample Prep guide 15004197 Rev. A",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "published-pdf-followup",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5280",
-        "date": "2026-12-06",
-        "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
-        "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "illumina_small_rna_oligo_reference",
-      "role": "vendor",
-      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
-      "source_version": "Illumina adapter sequence table, TruSeq Small RNA; current support reference against the Rev. A component list",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "illumina_small_rna_15004197_a",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5280",
-        "date": "2026-12-06",
-        "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
-        "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "post-6980",
-      "reviewer": "checkpoint_6980_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native mouse I-RNA size-selection publication hold",
-      "locations": "Cattenoz et al., PMC3543087 Results and Methods pp. 259 and 266; publisher Supplemental Material target https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
-      "findings": "The published Results and Methods still disagree on I-RNA selection. The published supplemental target did not provide an inspectable protocol; the existing visible discrepancy and both gates remain.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Retrieve the exact Supplemental Protocol and verify whether the disputed operation was applied to the sequenced I-RNA preparation."
-      ],
-      "verification": "Focused builds and suites with cached and empty sources."
-    },
-    {
-      "round": "post-6820",
-      "reviewer": "checkpoint_6820_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Separate native I-RNA and B-RNA two-lane acquisitions",
-      "locations": "Published PMC3543087 Results p.259 and Methods p.266; publisher Supplemental Material DC1 locator",
-      "findings": "Represent the two reported physical lane allocations from each independently prepared library. Preserve paired 65-nt acquisition.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Exact Supplemental Protocol unavailable via the checked publisher route. I-RNA selection history remains unresolved because Results and Methods disagree."
-      ],
-      "verification": "5 scoped checks and built preview."
-    },
-    {
-      "round": "post-6700",
-      "reviewer": "checkpoint_6700_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Two separate native mouse RNA libraries entering acquisition",
-      "locations": "Published RNA VOR Results lines 104–111 and Methods lines 255–265. Supplemental Protocol linked DC1 access rechecked.",
-      "findings": "Connect both independent retained preparations to the reported Genome Analyzer IIx platform. Preserve each selected library.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Conflicting I-RNA size-selection history and exact supplemental preparation remain open."
-      ],
-      "verification": "5 scoped checks and built preview."
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-38",
-      "reviewer": "targeted_owner_round38",
-      "date": "2026-10-30",
-      "documents": 0,
-      "scope": "Blocked source acquisition after repaired metadata/authorized escalated standard retrieval; no chemistry original or rejected response read.",
-      "locations": "MANIFEST.tsv standard generic routes, declaredPMC3543087 Cloud and exact published RNA page outcomes; source fetch logs in /tmp.",
-      "findings": "Zero validated source files; no graph or current source-positive preparative collection. Discovery summary not promoted to chemistry authority; no substitute from deferredICE-seq or Slic-seq.",
-      "deferred": [
-        "Obtain actual published main https://rnajournal.cshlp.org/content/19/2/257.full.html before identifying needed chemistry supplements or assembling preparations."
-      ],
-      "oligo_scraper": "Mandatory scraper0sequences/0files, not evidence of source absence.",
-      "verification": "No model/test created; independent manifest-only scope recheck pending."
-    },
-    {
-      "round": "2026-12-04-molecular-followup",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-04",
-      "documents": 1,
-      "scope": "Version-of-record publisher PDF for nonpathogenic endogenous mouse brain RNA library routing, plus access check on cited Supplemental Protocol.",
-      "locations": "Published pp. 259 and 266",
-      "findings": "I-RNA (released, TAP/PNK, 200 ng, RS-200-0012) and B-RNA (bead eluate, 500 ng, FC-122-1001) are separate kit inputs. Both PE65. I-RNA selection unresolved due to conflicting Results and Methods.",
-      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
-      "deferred": [
-        "Published Supplemental Protocol",
-        "Exact historical manuals RS-200-0012 and FC-122-1001",
-        "Study adapter and PCR geometry; actual I-RNA size selection"
-      ]
-    },
-    {
-      "round": "2026-12-04-molecular-transition-post-1580",
-      "reviewer": "post_1580_reader",
-      "date": "2026-12-04",
-      "documents": 2,
-      "scope": "Compare the B-RNA source kit and the applicable historical manual. No public sequencing reads sampled.",
-      "locations": "Published Methods lines 373–384 and Illumina 15008136 Rev. A p. 25 and adapter inventory.",
-      "findings": "Paired blunt cDNA and preserved phosphates precede dA tailing; the guide establishes the adapter terminal dT.",
-      "deferred": [
-        "Historical AR member/body, exact sealed construct and PCR placements",
-        "Supplemental Protocol and I-RNA size-selection discrepancy"
-      ],
-      "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
-      "verification": "Five checks, private page build and pairing lint passed."
-    },
-    {
-      "round": "post-5280",
-      "reviewer": "bounded-source-review-5280",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
-      "findings": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction.",
-      "deferred": [
-        "Obtain the exact publisher Supplemental Protocol to reconcile the I-RNA size-selection history and B-RNA adapter allocation."
-      ],
-      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5640",
-      "reviewer": "bounded-source-review-5640",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native analytical library readout.",
-      "locations": "Defining article Results p. 259 and Methods p. 266; publisher rna.036202.112.DC1 supplemental endpoint",
-      "findings": "The exact supplemental endpoint returned no readable document. Results and Methods still describe different I-RNA size-selection scopes. This did not verify an alternate population, study index or guide edition.",
-      "deferred": [
-        "Recover exact Supplemental Protocol and verify I-RNA workup and index assignment."
-      ],
-      "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "6040",
-      "reviewer": "checkpoint_6040_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
-      "locations": "Published original p. 266, Library preparation and deep sequencing.",
-      "findings": "Distinct GeneWorks kit branches are 200-ng I-RNA with TruSeq Small RNA RS-200-0012 and 500-ng B-RNA with TruSeq RNA FC-122-1001. Both produce independent PE65, two lanes each. The I-RNA Methods report AMPure selection for inserts over 100 nt whereas the Results report no size selection. No generic historical kit geometry resolves that discrepancy.",
-      "deferred": [
-        "Original Supplemental Protocol and actual I-RNA size-selection history; sample index acquisition still unresolved."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "5 focused checks; private build and pairing lint; two source items block publication"
-    },
-    {
-      "round": "7220",
-      "reviewer": "audit_7220_precursor",
-      "date": "2026-12-06",
-      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
-      "documents": 2,
-      "locations": "RNA 19:257–267 defining publication Methods p. 266; TruSeq Small RNA 15004197 Rev. A RT, PCR and Appendix A",
-      "findings": "The I-RNA fallback now explicitly distinguishes the conditional RP1 contact on original cDNA from the RPI contact on the reciprocal copy. The B-RNA PCR keeps its own unresolved description. Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds.",
-      "deferred": [
-        "Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds."
-      ]
-    },
-    {
-      "round": "checkpoint-9180",
-      "reviewer": "checkpoint-9180-root",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Retained ligation substrates and prepared adapter stocks",
-      "locations": "PMC3543087 Methods, Library preparation (text line 1273); TruSeq Small RNA guide 15004197 A, RA3/RA5",
-      "findings": "Used actual PNK-treated substrate and separate adapter stocks; retained both junctions through RT primer binding.",
-      "deferred": [
-        "Historical stock assignment and native RNA end chemistry remain bounded by existing evidence."
-      ]
-    },
-    {
-      "round": "15200",
-      "reviewer": "checkpoint_15200_source_reader",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Native mouse-brain I-RNA primary production and independently retained B-RNA.",
-      "locations": "Cattenoz et al. published Results and Fig. 1, Methods pp. 266–267 (fraction preparation, library preparation, mapping); exact supplemental record retrieval at rna.036202.112.DC1.",
-      "findings": "The named studies acquire separate I-RNA and B-RNA 65-base read pairs and use the I-RNA pair to determine the released fragment’s 3′ end via alignment. The schematic now provides native pair assignments without implying a single mate carries the end in all pairs.",
-      "deferred": [
-        "Exact publisher Supplemental Protocol route returned 403. Published Results and Methods conflict on whether I-RNA underwent size selection; its placement and recovered classes remain unassigned. No reads were sampled."
-      ],
-      "verification": "5 checks; 2 findings for cited supplement and size-selection conflict; visible sequence; 0 pairing findings.",
-      "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16460",
-      "reviewer": "round16460-library-reader",
-      "date": "2026-12-10",
-      "documents": 1,
-      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
-      "locations": "Cattenoz et al. published PMC3543087, Results p. 259 and Methods pp. 266–267, library preparation, mapping and candidate-site calls; rna.036202.112.DC1 landing checked for access",
-      "findings": "Move the structured pair assignments ahead of the visible retained route. Distinguish the physical terminal inosine from complementary cDNA C and the aligned G-of-A candidate signal. Preserve separate B-RNA evidence and visible size-selection discrepancy.",
-      "deferred": [
-        "The cited Supplemental Protocol remains unread and the published I-RNA size-selection descriptions disagree. Exact native index and instrument primer contacts remain open."
-      ],
-      "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Supplement identities/roles unresolved without actual main; no invented missing disclosure original.",
-    "deferred_targets": [
-      "Actual published main https://rnajournal.cshlp.org/content/19/2/257.full.html"
-    ]
+ "dir": "iseq__10.1261+rna.036202.112",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "published_main",
+   "role": "defining",
+   "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.html",
+   "availability": "read",
+   "reason": "Publisher version-of-record HTML readable through web retrieval. The earlier HTTP 403 applies to the direct shell route.",
+   "relevance": "relevant",
+   "inspection_scope": "Version-of-record Fig. 1, Materials and Methods sections for the two sample fractions, library preparation and alignment.",
+   "pass_1": {
+    "reviewer": "checkpoint_15200_source_reader",
+    "date": "2026-12-10",
+    "locations": "Fig. 1 caption and Methods, publisher HTML lines 255–285.",
+    "finding": "The matched I-RNA and B-RNA preparations have separate library workflows. The 3′ endpoint is inferred from I-RNA read pairs."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Published Methods and Illumina 15008136 Rev. A support the B-RNA library end interface. The cited supplement, exact adapter and PCR placements remain open.",
-  "independent_implementation_recheck": {
-    "reviewer": "coordinator_round38",
-    "date": "2026-10-30",
-    "scope": "Existing MANIFEST/acquisition outcomes only; zero validated original files. No additional source retrieval or chemistry original read.",
-    "findings": "Confirmed actual publisher403, EuropePMC500/PMCcooldown and declaredexactCloudno usablefile. Discovery facts were not promoted to preparation collection; no graph or source-absence conclusion.",
-    "absence_pass_2": false
+  {
+   "id": "published-pdf-followup",
+   "role": "defining",
+   "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
+   "original": "https://rnajournal.cshlp.org/content/19/2/257.full.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-04",
+    "locations": "Results p. 259; Materials and Methods p. 266, Preparation of the I-RNA and B-RNA and Library preparation and deep sequencing",
+    "finding": "Separate mouse-brain RNA fractions prepared with different TruSeq kits. Results and Methods conflict on I-RNA size selection."
+   },
+   "pass_2": null,
+   "additional_checks": [
+    {
+     "reviewer": "recovered_sources_20261220",
+     "date": "2026-12-20",
+     "locations": "RNA-2013-Cattenoz-257-70.pdf (VOR, browser download): Results \"The iSeq protocol\" (txt 184-200), library description (txt 237-246), Methods \"Library preparation and deep sequencing\" (txt 1039-1047).",
+     "finding": "VOR PDF confirms the existing reading: Results say I-RNA without fragmentation or size selection; Methods name AMPure selection of inserts >100 nt. Results describe I-RNA as eluted and precipitated; the Supplemental Protocol uses MinElute columns."
+    }
+   ]
   },
-  "released_ira_recovery_review": {
-    "locations": "RNA VoR publisher PDF pp. 258–259, 266; publisher PDF identifies supplement landing page https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1. Cached bundle scraper run (no originals in that cache).",
-    "finding": "Results explicitly report precipitation of the collected I-RNA. The graph now separates the recovered I-RNA pellet from its supernatant before deprotecting the retained material, with a representative terminal inosine role.",
-    "gate": "Both supplemental_protocol and i_size_history remain uncovered. The source-linked publisher supplement page failed via the web tool; PMC returned ordinary browser verification. The Results and Methods still disagree on I-RNA size selection."
+  {
+   "id": "published-supplemental-protocol",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/iseq__10.1261+rna.036202.112/SuppMaterialREV.pdf.txt",
+   "original": "https://rnajournal.cshlp.org/content/19/2/257/suppl/DC1",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "recovered_sources_20261220",
+    "date": "2026-12-20",
+    "locations": "SuppMaterialREV.pdf Supplemental Protocol (txt lines 16-151: oxidation, biotinylation, bead treatment, RNase T1, I-RNA/B-RNA cleanup, deglyoxalation, TAP and PNK); Supplemental Tables 1-2 and 8 (lines 154-200, 700-710); Supp_Tab3REV.xls (edited-site list, no oligos); scrape_primers over the bundle.",
+    "finding": "Reagent-level fraction preparation: 50 mM sodium periodate oxidation, biotin hydrazide (Sigma B7639), glyoxal in sodium phosphate/DMSO then sodium borate, Dynabeads M-270 in Tris-borate, RNase T1 (Ambion AM2280) on beads with supernatant = I-RNA, MinElute cleanup, 95% formamide/10 mM EDTA 65 C elution = B-RNA, 65 C 3 h deglyoxalation in phosphate/DMSO, TAP (Epicentre T19050), then PNK (NEB M0201S) in ATP-containing T4 DNA ligase buffer. States RNase T1 leaves a phosphorylated 3-prime end that PNK must remove for adapter ligation, and that B-RNA 3-prime ends are blocked (suggests random-hexamer RT). No library-construction, adapter, index or size-selection step; the I-RNA AMPure discrepancy (Results p. 259 vs Methods p. 266) is not resolved. Supplemental Table 8 primers are qPCR primers, not library oligos."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "illumina_b_rna_guide_rev_a",
+   "role": "vendor",
+   "locator": "https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/truseq_rna_sampleprep_guide_15008136_a.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Illumina 15008136 Rev. A, university-hosted manufacturer original",
+   "pass_1": {
+    "reviewer": "post_1580_reader",
+    "date": "2026-12-04",
+    "locations": "Page 25 adenylation and AR001–AR012 component inventory",
+    "finding": "Supports the B-RNA 3′ dA/dT adapter contact. The study-selected AR member and complete adapter are unassigned."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "illumina_small_rna_15004197_a",
+   "role": "vendor",
+   "locator": "https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf",
+   "source_version": "Illumina TruSeq Small RNA Sample Prep guide 15004197 Rev. A",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "published-pdf-followup",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5280",
+    "date": "2026-12-06",
+    "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+    "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "illumina_small_rna_oligo_reference",
+   "role": "vendor",
+   "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
+   "source_version": "Illumina adapter sequence table, TruSeq Small RNA; current support reference against the Rev. A component list",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "illumina_small_rna_15004197_a",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5280",
+    "date": "2026-12-06",
+    "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+    "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
+   },
+   "pass_2": null
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "wave3-disabled-2026-12-21",
+   "reviewer": "w3_16_source_reader",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Hold i_size_history and remaining page gates",
+   "locations": "Published RNA 2013 Results p. 259 and Methods p. 266 (I-RNA size selection); model i_selection SourceDiscrepancy",
+   "findings": "The Results/Methods conflict is a published discrepancy already declared on the i_selection step and rendered on the page; the source item is now covered by that declaration and the graph is publishable. The page is not yet ready: the B-RNA PCR product is placeholder-only (TruSeq RNA indexed adapter and PCR Primer Cocktail not drawn), the readout precedes the workflow, and no SequencingReadout with primer sites exists, so the ends gate fails.",
+   "deferred": [
+    "Draw the B-RNA TruSeq RNA indexed adapter and PPC P5/P7 primers as inferred standard vendor chemistry (2026-12-20 rule); add SequencingReadout for both libraries; establish the Read 2 primer for paired 65-nt TruSeq Small RNA acquisition on GAIIx."
+   ]
+  },
+  {
+   "round": "post-6980",
+   "reviewer": "checkpoint_6980_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native mouse I-RNA size-selection publication hold",
+   "locations": "Cattenoz et al., PMC3543087 Results and Methods pp. 259 and 266; publisher Supplemental Material target https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
+   "findings": "The published Results and Methods still disagree on I-RNA selection. The published supplemental target did not provide an inspectable protocol; the existing visible discrepancy and both gates remain.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Retrieve the exact Supplemental Protocol and verify whether the disputed operation was applied to the sequenced I-RNA preparation."
+   ],
+   "verification": "Focused builds and suites with cached and empty sources."
+  },
+  {
+   "round": "post-6820",
+   "reviewer": "checkpoint_6820_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Separate native I-RNA and B-RNA two-lane acquisitions",
+   "locations": "Published PMC3543087 Results p.259 and Methods p.266; publisher Supplemental Material DC1 locator",
+   "findings": "Represent the two reported physical lane allocations from each independently prepared library. Preserve paired 65-nt acquisition.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Exact Supplemental Protocol unavailable via the checked publisher route. I-RNA selection history remains unresolved because Results and Methods disagree."
+   ],
+   "verification": "5 scoped checks and built preview."
+  },
+  {
+   "round": "post-6700",
+   "reviewer": "checkpoint_6700_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Two separate native mouse RNA libraries entering acquisition",
+   "locations": "Published RNA VOR Results lines 104–111 and Methods lines 255–265. Supplemental Protocol linked DC1 access rechecked.",
+   "findings": "Connect both independent retained preparations to the reported Genome Analyzer IIx platform. Preserve each selected library.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Conflicting I-RNA size-selection history and exact supplemental preparation remain open."
+   ],
+   "verification": "5 scoped checks and built preview."
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-38",
+   "reviewer": "targeted_owner_round38",
+   "date": "2026-10-30",
+   "documents": 0,
+   "scope": "Blocked source acquisition after repaired metadata/authorized escalated standard retrieval; no chemistry original or rejected response read.",
+   "locations": "MANIFEST.tsv standard generic routes, declaredPMC3543087 Cloud and exact published RNA page outcomes; source fetch logs in /tmp.",
+   "findings": "Zero validated source files; no graph or current source-positive preparative collection. Discovery summary not promoted to chemistry authority; no substitute from deferredICE-seq or Slic-seq.",
+   "deferred": [
+    "Obtain actual published main https://rnajournal.cshlp.org/content/19/2/257.full.html before identifying needed chemistry supplements or assembling preparations."
+   ],
+   "oligo_scraper": "Mandatory scraper0sequences/0files, not evidence of source absence.",
+   "verification": "No model/test created; independent manifest-only scope recheck pending."
+  },
+  {
+   "round": "2026-12-04-molecular-followup",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-04",
+   "documents": 1,
+   "scope": "Version-of-record publisher PDF for nonpathogenic endogenous mouse brain RNA library routing, plus access check on cited Supplemental Protocol.",
+   "locations": "Published pp. 259 and 266",
+   "findings": "I-RNA (released, TAP/PNK, 200 ng, RS-200-0012) and B-RNA (bead eluate, 500 ng, FC-122-1001) are separate kit inputs. Both PE65. I-RNA selection unresolved due to conflicting Results and Methods.",
+   "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+   "deferred": [
+    "Published Supplemental Protocol",
+    "Exact historical manuals RS-200-0012 and FC-122-1001",
+    "Study adapter and PCR geometry; actual I-RNA size selection"
+   ]
+  },
+  {
+   "round": "2026-12-04-molecular-transition-post-1580",
+   "reviewer": "post_1580_reader",
+   "date": "2026-12-04",
+   "documents": 2,
+   "scope": "Compare the B-RNA source kit and the applicable historical manual. No public sequencing reads sampled.",
+   "locations": "Published Methods lines 373–384 and Illumina 15008136 Rev. A p. 25 and adapter inventory.",
+   "findings": "Paired blunt cDNA and preserved phosphates precede dA tailing; the guide establishes the adapter terminal dT.",
+   "deferred": [
+    "Historical AR member/body, exact sealed construct and PCR placements",
+    "Supplemental Protocol and I-RNA size-selection discrepancy"
+   ],
+   "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
+   "verification": "Five checks, private page build and pairing lint passed."
+  },
+  {
+   "round": "post-5280",
+   "reviewer": "bounded-source-review-5280",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+   "findings": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction.",
+   "deferred": [
+    "Obtain the exact publisher Supplemental Protocol to reconcile the I-RNA size-selection history and B-RNA adapter allocation."
+   ],
+   "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5640",
+   "reviewer": "bounded-source-review-5640",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native analytical library readout.",
+   "locations": "Defining article Results p. 259 and Methods p. 266; publisher rna.036202.112.DC1 supplemental endpoint",
+   "findings": "The exact supplemental endpoint returned no readable document. Results and Methods still describe different I-RNA size-selection scopes. This did not verify an alternate population, study index or guide edition.",
+   "deferred": [
+    "Recover exact Supplemental Protocol and verify I-RNA workup and index assignment."
+   ],
+   "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "6040",
+   "reviewer": "checkpoint_6040_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+   "locations": "Published original p. 266, Library preparation and deep sequencing.",
+   "findings": "Distinct GeneWorks kit branches are 200-ng I-RNA with TruSeq Small RNA RS-200-0012 and 500-ng B-RNA with TruSeq RNA FC-122-1001. Both produce independent PE65, two lanes each. The I-RNA Methods report AMPure selection for inserts over 100 nt whereas the Results report no size selection. No generic historical kit geometry resolves that discrepancy.",
+   "deferred": [
+    "Original Supplemental Protocol and actual I-RNA size-selection history; sample index acquisition still unresolved."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "5 focused checks; private build and pairing lint; two source items block publication"
+  },
+  {
+   "round": "7220",
+   "reviewer": "audit_7220_precursor",
+   "date": "2026-12-06",
+   "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+   "documents": 2,
+   "locations": "RNA 19:257–267 defining publication Methods p. 266; TruSeq Small RNA 15004197 Rev. A RT, PCR and Appendix A",
+   "findings": "The I-RNA fallback now explicitly distinguishes the conditional RP1 contact on original cDNA from the RPI contact on the reciprocal copy. The B-RNA PCR keeps its own unresolved description. Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds.",
+   "deferred": [
+    "Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds."
+   ]
+  },
+  {
+   "round": "checkpoint-9180",
+   "reviewer": "checkpoint-9180-root",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Retained ligation substrates and prepared adapter stocks",
+   "locations": "PMC3543087 Methods, Library preparation (text line 1273); TruSeq Small RNA guide 15004197 A, RA3/RA5",
+   "findings": "Used actual PNK-treated substrate and separate adapter stocks; retained both junctions through RT primer binding.",
+   "deferred": [
+    "Historical stock assignment and native RNA end chemistry remain bounded by existing evidence."
+   ]
+  },
+  {
+   "round": "15200",
+   "reviewer": "checkpoint_15200_source_reader",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Native mouse-brain I-RNA primary production and independently retained B-RNA.",
+   "locations": "Cattenoz et al. published Results and Fig. 1, Methods pp. 266–267 (fraction preparation, library preparation, mapping); exact supplemental record retrieval at rna.036202.112.DC1.",
+   "findings": "The named studies acquire separate I-RNA and B-RNA 65-base read pairs and use the I-RNA pair to determine the released fragment’s 3′ end via alignment. The schematic now provides native pair assignments without implying a single mate carries the end in all pairs.",
+   "deferred": [
+    "Exact publisher Supplemental Protocol route returned 403. Published Results and Methods conflict on whether I-RNA underwent size selection; its placement and recovered classes remain unassigned. No reads were sampled."
+   ],
+   "verification": "5 checks; 2 findings for cited supplement and size-selection conflict; visible sequence; 0 pairing findings.",
+   "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16460",
+   "reviewer": "round16460-library-reader",
+   "date": "2026-12-10",
+   "documents": 1,
+   "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+   "locations": "Cattenoz et al. published PMC3543087, Results p. 259 and Methods pp. 266–267, library preparation, mapping and candidate-site calls; rna.036202.112.DC1 landing checked for access",
+   "findings": "Move the structured pair assignments ahead of the visible retained route. Distinguish the physical terminal inosine from complementary cDNA C and the aligned G-of-A candidate signal. Preserve separate B-RNA evidence and visible size-selection discrepancy.",
+   "deferred": [
+    "The cited Supplemental Protocol remains unread and the published I-RNA size-selection descriptions disagree. Exact native index and instrument primer contacts remain open."
+   ],
+   "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+  },
+  {
+   "round": "2026-12-21-rebuild-03",
+   "reviewer": "rebuild-03",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "B-RNA PCR with a TruSeq indexed adapter and PCR Primer Cocktail drawn as inferred standard chemistry; readout after workflow with primer-derived sites; Read 2 primer of the paired 65-base TruSeq Small RNA run.",
+   "locations": "Illumina TruSeq RNA guide 15008136 Rev. A (Ligate adapters, Enrich DNA Fragments, PCR Primer Cocktail PPC 15013682); TruSeq Small RNA guide 15004197 Rev. A and the Illumina TruSeq Small RNA oligo table (RA5, RA3, RP1, RPI index primer printed as GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA 3 prime arm); Cattenoz Methods p. 266 and Results p. 259.",
+   "findings": "B-RNA: the forked TruSeq indexed adapter (universal strand with 3 prime T, indexed strand with six-base index and P7 arm) is drawn as inferred standard chemistry with the AR member unassigned; the PPC oligo orders are not printed in the guide, so the cocktail is drawn as the terminal 20-base P5 and 21-base P7 primer pair (inferred, labelled). TruSeq Read 1 and Read 2 land on the library. I-RNA: the library is P5-RA5-insert-RA3-RPI arm-index-P7 from the kit-defined ends. Read 1 uses the vendor Small RNA sequencing primer (inferred; not printed in the guides on disk). Read 2: the guides on disk print no Read 2 primer for Small RNA libraries, the study names none, and neither the TruSeq nor the PE Read 2 primer matches the RA3 end (checked by computation), so the RPIx 3 prime arm is drawn as a labelled candidate and the role is declared unassigned.",
+   "deferred": [
+    "Read 2 primer used by GeneWorks for the I-RNA run (study does not name it); I-RNA size-selection history stays a declared discrepancy."
+   ],
+   "oligo_scraper": "No new library oligos in the article or supplement; adapter and primer sequences from lib/illumina.py (Illumina Adapter Sequences v22 entries) and the TruSeq Small RNA oligo table on disk.",
+   "verification": "tools/protocol.py test/audit pass; ends gate, pairing lint and PCR primer audit pass; page builds with data-protocol-complete."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Supplement identities/roles unresolved without actual main; no invented missing disclosure original.",
+  "deferred_targets": [
+   "Actual published main https://rnajournal.cshlp.org/content/19/2/257.full.html"
+  ]
+ },
+ "missing_claims": [],
+ "conclusion": "Published Methods and Illumina 15008136 Rev. A support the B-RNA library end interface. The cited supplement, exact adapter and PCR placements remain open.",
+ "independent_implementation_recheck": {
+  "reviewer": "coordinator_round38",
+  "date": "2026-10-30",
+  "scope": "Existing MANIFEST/acquisition outcomes only; zero validated original files. No additional source retrieval or chemistry original read.",
+  "findings": "Confirmed actual publisher403, EuropePMC500/PMCcooldown and declaredexactCloudno usablefile. Discovery facts were not promoted to preparation collection; no graph or source-absence conclusion.",
+  "absence_pass_2": false
+ },
+ "released_ira_recovery_review": {
+  "locations": "RNA VoR publisher PDF pp. 258–259, 266; publisher PDF identifies supplement landing page https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1. Cached bundle scraper run (no originals in that cache).",
+  "finding": "Results explicitly report precipitation of the collected I-RNA. The graph now separates the recovered I-RNA pellet from its supernatant before deprotecting the retained material, with a representative terminal inosine role.",
+  "gate": "Both supplemental_protocol and i_size_history remain uncovered. The source-linked publisher supplement page failed via the web tool; PMC returned ordinary browser verification. The Results and Methods still disagree on I-RNA size selection."
+ }
 }

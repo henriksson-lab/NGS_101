@@ -22,116 +22,129 @@
       }
     },
     {
+      "id": "cell_mmc1_table_s1",
+      "role": "supplement",
+      "locator": "Published Cell supplement Table S1 (RT primers), https://ars.els-cdn.com/content/image/1-s2.0-S0092867423000028-mmc1.xlsx; j.cell.2023.01.002_1-s2.0-S0092867423000028-mmc1.xlsx.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "prose_round_b03",
+        "date": "2026-12-20",
+        "locations": "Sheet Table S1, all 384 rows (P1_01-P4_96), columns CB1 sequence and oligo_seq",
+        "finding": "Every RT primer is TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG-N8-[13-nt CB1]-N6; PBS1 is the complete Nextera Read 1 primer site. The published supplement supersedes the gated PMC author-manuscript supplement 7."
+      }
+    },
+    {
       "id": "pmc_supp_1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-1.pdf; PMC original supplement 1",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 1 is Figure S1 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-2.pdf; PMC original supplement 2",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 2 is Figure S2 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-3.pdf; PMC original supplement 3",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 3 is Figure S3 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-4.pdf; PMC original supplement 4",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 4 is Figure S4 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-5.pdf; PMC original supplement 5",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 5 is Figure S5 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-6.pdf; PMC original supplement 6",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 6 is Figure S6 (JATS caption: performance/analysis data figure), no oligo or construct content Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_7",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-7.xlsx; PMC original supplement 7 (Table S1, 384 RT primers)",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/bacdrop__10.1016+j.cell.2023.01.002/j.cell.2023.01.002_1-s2.0-S0092867423000028-mmc1.xlsx. Table S1 RT primers; publisher copy on disk as mmc1.xlsx; needs reading. Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_8",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-8.xlsx; PMC original supplement 8 (Table S2, strains and oligos)",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/bacdrop__10.1016+j.cell.2023.01.002/j.cell.2023.01.002_1-s2.0-S0092867423000028-mmc2.xlsx. Table S2 strains and oligos; publisher copy on disk as mmc2.xlsx; needs reading. Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_9",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-9.xlsx; PMC original supplement 9",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 9 is Table S3 counts table (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_10",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-10.xlsx; PMC original supplement 10",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 10 is Table S4 counts table (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_11",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-11.xlsx; PMC original supplement 11",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 11 is Table S5 counts table (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_12",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-12.docx; PMC original supplement 12",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 12 is Table S6 prophage predictions (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_13",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-13.docx; PMC original supplement 13",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 13 is Table S7 cluster cell numbers (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "pmc_supp_14",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10014032/bin/NIHMS1869349-supplement-14.xlsx; PMC original supplement 14",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 14 is Table S8 rRNA depletion/FISH raw data (JATS caption; publisher copy also on disk) Earlier: PMC supplementary download gate in MANIFEST.tsv; no original content checked. Treat chemistry relevance as unresolved until read."
     },
     {
       "id": "tenx_cg000209",
@@ -157,16 +170,16 @@
       "role": "vendor",
       "locator": "Illumina Nextera XT DNA Library Preparation Kit FC-131-1096 and N7** index primer FC-131-2001, named in STAR Methods lines 211-215",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Version-matched original guide has not been fetched/read for the final library PCR."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Nextera XT kit and N7 index primers Earlier: Version-matched original guide has not been fetched/read for the final library PCR."
     },
     {
       "id": "neb_rrna_guide",
       "role": "vendor",
       "locator": "NEBNext Bacterial rRNA Depletion Kit E7850, named in STAR Methods lines 183-186",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original kit guide has not been fetched/read for probe and RNase H chemistry."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Bacterial rRNA Depletion E7850 probe/RNase H depletion (removes rRNA; probes not part of drawn library) Earlier: Original kit guide has not been fetched/read for probe and RNase H chemistry."
     },
     {
       "id": "tenx_atac_whitelist",
@@ -174,8 +187,8 @@
       "discovered_from": "tenx_cg000209",
       "locator": "10x Genomics Cell Ranger ATAC v1/v1.1 737K-cratac-v1 barcode whitelist for PN-2000210 kit family; software distribution/official data",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Version-matched official whitelist and its relationship to the exact BacDrop kit batch have not yet been inspected."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): 10x ATAC gel-bead barcode whitelist; barcode drawn as placeholder Earlier: Version-matched official whitelist and its relationship to the exact BacDrop kit batch have not yet been inspected."
     }
   ],
   "linked_information": {
@@ -196,8 +209,8 @@
   "missing_claims": [
     {
       "claim": "The 384 well-specific RT primer members are absent",
-      "disposition": "blocked",
-      "evidence": "Original article explicitly points to Table S1 (supplement 7); PMC original is gated, so absence cannot be accepted."
+      "disposition": "resolved",
+      "evidence": "Published Cell supplement mmc1.xlsx Table S1 prints all 384 RT primers (constant PBS1 = Nextera Read 1 site, N8, CB1, N6); read 2026-12-20 (single pass)."
     },
     {
       "claim": "The 10x gel-bead primer sequence is undisclosed",
@@ -229,6 +242,31 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2 passed; page builds; pairing 0 problems; chemistry 0 established/0 conditional/17 unresolved/0 contradictory (15 steps); source guard 2 exact checked (P5 partial, SMRT_PCR), 0 failed, 3 inputs without exact states (rRNA probes, Table S1 RT primers, SMRT_dT with VN placeholder); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_round_b03",
+      "date": "2026-12-20",
+      "scope": "RT primer PBS1, Nextera XT adapter end, N7 primer and PCR geometry",
+      "documents": 2,
+      "locations": "Published Cell mmc1.xlsx Table S1 (all 384 rows); PMC10014032 STAR Methods lines 177-217 and Key Resources lines 1018-1022",
+      "findings": "Table S1 is available as the published supplement and prints the RT primer constant (Nextera Read 1 site). Replaced the PBS1 placeholder with printed bases; drew the Nextera XT S7/mosaic-end arm and N7 primer as inferred standard Illumina sequences; both PCRs now have exact geometry (P5 partial/SMRT_PCR enrichment; P5 partial/inferred N7 library PCR).",
+      "deferred": [
+        "Version-matched Nextera XT guide and 10x ATAC whitelist not read; N7 primer and adapter sequences drawn as inferred standard Illumina chemistry under the 2026-12-20 vendor-chemistry rule."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "pmc_supp_1=D; pmc_supp_2=D; pmc_supp_3=D; pmc_supp_4=D; pmc_supp_5=D; pmc_supp_6=D; pmc_supp_7=C; pmc_supp_8=C; pmc_supp_9=D; pmc_supp_10=D; pmc_supp_11=D; pmc_supp_12=D; pmc_supp_13=D; pmc_supp_14=D; nextera_xt_guide=B; neb_rrna_guide=B; tenx_atac_whitelist=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 14,
+      "deferred": [
+        "pmc_supp_7: read /husky/henriksson/NGS101_papers/sources/bacdrop__10.1016+j.cell.2023.01.002/j.cell.2023.01.002_1-s2.0-S0092867423000028-mmc1.xlsx",
+        "pmc_supp_8: read /husky/henriksson/NGS101_papers/sources/bacdrop__10.1016+j.cell.2023.01.002/j.cell.2023.01.002_1-s2.0-S0092867423000028-mmc2.xlsx"
+      ]
     }
   ]
 }

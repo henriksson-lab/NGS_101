@@ -163,8 +163,8 @@
       "discovered_from": "wik_article",
       "locator": "https://github.com/crukci-bioinformatics/combine-olink",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Existing note cites public example count files, but the original repository and its links have not been checked in this audit.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Analysis code repository with example count files; not chemistry. Earlier: Existing note cites public example count files, but the original repository and its links have not been checked in this audit.",
       "pass_1": null,
       "pass_2": null
     }
@@ -272,6 +272,28 @@
         "Complete proprietary probe-arm and PCR primer orders and native occupied contacts."
       ],
       "verification": "Original source review, physical reagent and molecular-lineage regression checks, page builds and pairing lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Replace the visible 'full primer remains unassigned' text by modelled primer states.",
+      "locations": "Previously read WO2021191442A1 lines 4135-4171 (SEQ ID 1 and 2 primer statements); PMC8633680 JATS line 168; lib/illumina.py PE PCR Primer 1.0.",
+      "findings": "Common forward primer now drawn: patent SEQ ID 1 P5 portion plus inferred Illumina PE PCR Primer 1.0 continuation through Rd1SP. PCR2 reverse primer drawn as patent SEQ ID 2 P7 portion plus roles for the undisclosed sample index and common-region annealing bases. PCR1 reverse primer remains unpublished by Olink; both PCR steps carry PCR_PRIMER_EXCEPTIONS.",
+      "deferred": [
+        "Universal PCR1 reverse primer, common reverse probe region and 96 sample-index sequences (not published by Olink in the inspected article, supplements or patent)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "cruk_combine_olink=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

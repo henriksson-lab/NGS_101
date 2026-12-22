@@ -474,6 +474,32 @@
       "deferred": [
         "Exact 2015 RTP and RP1/RPI oligo orders, distal adapter sequence and actual occupancy remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Defining 2015 mNET-seq human Pol II route through paired sequencing.",
+      "locations": "Published PMC4410947 RNA-Seq Methods and Extended Experimental Procedures; Illumina Small RNA Sample Prep guide 15004197 Rev. C, RNA adapter ligation, RT and cDNA purification; registered original Illumina TruSeq Small RNA oligo table, RA5/RA3/RTP/RP1/RPI.",
+      "oligo_scraper": "Mandatory bundle scraper used; literal family orders checked against the vendor table.",
+      "findings": "The named kit and its oligo family support a candidate RA5/RA3 ligation product, first-strand copying, and PCR-derived P5/P7 termini carried through gel recovery. The compatible Read 2 footprint enters at the protected RNA 3′ boundary; Read 1 enters from the opposite side.",
+      "deferred": [
+        "Actual 2015 kit lot, exact stock oligo modifications, loaded sequencing primer orders and acquired cycle or index allocation. No raw reads were sampled."
+      ],
+      "verification": "12 native tests, build, boundary and read-contact audits, PCR assignment, and pairing lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Replace 'unassigned' primer/adapter labels with the standard TruSeq Small RNA components already modelled; add the RP1 strand contact.",
+      "locations": "Previously read PMC4410947 RNA-Seq Methods; Illumina TruSeq Small RNA guide 15004197 Rev. C; Illumina April 2015 Small RNA release notes; Illumina TruSeq Small RNA oligo table.",
+      "findings": "RA5, RTP, RP1 and RPI labelled as standard Illumina sequences (inferred, kit named). Library PCR geometry changed from unavailable to a checked RP1 strand contact on the first-strand cDNA. Visible text now states what the paper does not report (RPI index member, cycle counts, enzyme formulations).",
+      "deferred": [
+        "Per-sample RPI index and acquisition cycle counts (not reported by Nojima et al. 2015); adapter terminal modifications (not printed by Illumina)."
+      ]
     }
   ],
   "checkpoint_5140_scope": "Registered the upstream fractionation chain and the remaining native-specific source obligation. Do not equate complete inherited fractionation with availability of an abstract.",

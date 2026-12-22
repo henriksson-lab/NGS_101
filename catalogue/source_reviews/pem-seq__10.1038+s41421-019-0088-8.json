@@ -120,19 +120,19 @@
       "id": "lam_htgts_predecessor",
       "role": "predecessor",
       "locator": "Frock et al. 2015 doi:10.1038/nbt.3101 (PMC4320661), original reference9",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "Original paper states PEM-seq modifies LAM-HTGTS and adapts its analysis; source identity recorded, original not yet read in this pass."
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/lam-htgts__10.1038+nbt.3101/nbt.3101_PMC4320661.pdf; Frock 2015 LAM-HTGTS article, JATS and supplements are on disk in the lam-htgts source directory; read for inherited chemistry. Earlier: Original paper states PEM-seq modifies LAM-HTGTS and adapts its analysis; source identity recorded, original not yet read in this pass."
     },
     {
       "id": "star_linked_resources",
       "role": "linked_material",
       "locator": "STAR JATS lines569,695,1113,1169,1175: Covaris pn_010252.pdf; Beckman A63880/B23317 pages; Illumina bcl2fastq2-v2-20-software-guide-15051736-03.pdf; https://github.com/liumz93/PEM-Q",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "star_protocol",
-      "reason": "Later protocol directly links these fragmentation, size-selection and read-processing resources; links identified but not yet opened and reviewed independently."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Covaris/Beckman instrument pages, bcl2fastq guide and analysis repository are standard instrument/software resources, not chemistry sources. Earlier: Later protocol directly links these fragmentation, size-selection and read-processing resources; links identified but not yet opened and reviewed independently."
     }
   ],
   "linked_information": {
@@ -217,6 +217,18 @@
       ],
       "scope": "Independent bounded check of the bridge-adapter geometry, BA-up/BA-lower transcription and final-library rewrite; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3 checks pass; page builds (64,397 bytes); pairing 0 problems; source guard 1 checked, 0 failed, 2 strands exempted, 4 inputs without exact states; build_docs 2 written; check_chemistry 0 contradictory; HEAD vs working library bases identical"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "lam_htgts_predecessor=C; star_linked_resources=D",
+      "documents": 0,
+      "deferred": [
+        "lam_htgts_predecessor: available, unread"
+      ]
     }
   ]
 }

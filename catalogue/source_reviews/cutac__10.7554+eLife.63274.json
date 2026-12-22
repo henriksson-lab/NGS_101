@@ -369,13 +369,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
-      "locations": "Defining Henikoff et al. eLife.63274 v2, sequencing and Data processing and analysis, JATS lines 312\u2013319.",
-      "findings": "Retain the source's paired mates and unknown acquisition widths. Scope the 60-base trimming threshold to comparison GEO data and the 10\u2013700-base limits to concordant alignment fragment spans.",
+      "locations": "Defining Henikoff et al. eLife.63274 v2, sequencing and Data processing and analysis, JATS lines 312–319.",
+      "findings": "Retain the source's paired mates and unknown acquisition widths. Scope the 60-base trimming threshold to comparison GEO data and the 10–700-base limits to concordant alignment fragment spans.",
       "deferred": [
         "Exact native read mask and loaded primers."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Rewrite prose 'unassigned' same-end fate and sequencing-primer limits from the model.",
+      "locations": "tools/cutac.py same_end_possibilities terminal, sequencing plan; lib/nextera.py and seqprimers NEXTERA; existing source review of eLife Methods and protocols.io bmbfk2jn (no new originals).",
+      "findings": "Same-end text now states the computed consequence (one primer can copy; P5/P5 or P7/P7 products lack the P5/P7 pair) and that the sources do not report abundance/removal. Standard Nextera Read 1/Read 2 primers declared as inferred vendor chemistry and shown on the final library. Index members per sample not reported.",
+      "deferred": [
+        "Check GEO GSE158327 run metadata for read lengths and index reads (bounded sample)."
+      ]
     }
   ],
   "checkpoint_3440": {

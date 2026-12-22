@@ -24,22 +24,89 @@
     {
       "id": "supp1",
       "role": "supplement",
-      "locator": "PMC6299834 NIHMS998981 Supplement 1 PDF",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516302921-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "source_version": "Molecular Cell vol. 63, publisher Supplemental Information, PII S1097276516302921",
+      "pass_1": {
+        "reviewer": "bounded_end_seq_supplement_verification",
+        "date": "2026-12-20",
+        "locations": "Publisher supplement p. 1 title/author identity, pp. 2–12 figure and table inventory, pp. 13–15 supplement headings and downstream analysis scope relevant to endogenous break profiling.",
+        "finding": "The title, author list and inventory agree with the publisher article. Figures S1–S7, legends for Tables S1–S5 and the Supplementary Experimental Procedures are present. The relevant supplement material addresses samples and downstream calling after alignments. It supplies no finishing oligo order, sequencer acquisition program or extra analytical library recipe for the illustrated route."
+      },
       "pass_2": null,
-      "reason": "PMC supplementary download gate; chemistry details may reside here."
+      "reason": "Download request 180 recovered at the Cell Press CDN. External manifest name 1-s2.0-S1097276516302921-mmc1.pdf, 4412498 bytes, 15 pages, MD5 badd5f03a804330d7f9db65eb3c07d0f. The original PMC attachment locator https://pmc.ncbi.nlm.nih.gov/articles/instance/6299834/bin/NIHMS998981-supplement-Supp1.pdf was gated."
+    },
+    {
+      "id": "publisher_figure_1a",
+      "role": "defining",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516302921-gr1_lrg.jpg",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Canela et al. Molecular Cell 63 (2016), publisher Fig. 1, Panel A",
+      "pass_1": {
+        "reviewer": "bounded_end_seq_supplement_verification",
+        "date": "2026-12-20",
+        "locations": "Panel A, endogenous library diagram; corresponding Fig. 1A caption and END-seq Experimental Procedures in PMC6299834.",
+        "finding": "Shows in-plug preparation and proximal biotinylated hairpin ligation, agarose recovery and shearing, streptavidin capture and distal preparation, second hairpin, opening, PCR and a sequencing arrow from the proximal arm into the processed break. The in-plug repair and tailing enzyme identities and exact 2016 index PCR oligos are not identified in Panel A."
+      },
+      "reason": "Visually verified exact publisher JPEG in the external manifest as 1-s2.0-S1097276516302921-gr1_lrg.jpg, 779857 bytes, MD5 4add71328a93ce30d9a70e270101d60d."
+    },
+    {
+      "id": "publisher_version_of_record_p909",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/end-seq__10.1016+j.molcel.2016.06.034/1-s2.0-S1097276516302921-mmc7.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Recovered 2026-12-20. Earlier blocker: Direct publisher PDF and NIH institutional reprint https://ccr.cancer.gov/sites/default/files/2021-07/Mol%20Cell%20END-seq%20Paper.pdf returned HTTP 403. Search renderings disagree on the letter-level adaptor transcriptions and the original page image is required to compare modified typography with the PMC author manuscript. Download request 219.",
+      "original_url": "https://www.sciencedirect.com/science/article/pii/S1097276516302921",
+      "source_version": "Canela et al. Molecular Cell 63, 898–911 (1 Sept 2016), publisher version of record PDF (30 pp; PDF metadata subject doi:10.1016/j.molcel.2016.06.034, created 26 Aug 2016); cached as mmc7 from an institutional browser download 2026-12-20",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "PDF page 13 = printed p. 909, Experimental Procedures 'END-Seq' (left column): rendered at 400 dpi and compared glyph-by-glyph with pdftotext -bbox words and PMC6299834 JATS line 159; scrape_primers not needed beyond the existing bundle run (two hairpin hits).",
+        "finding": "Printed adaptor 1: 5′-Phos-GATCGGAA / GAGCGTCGTGTAGGGAAAGAGTGUU[Biotin-dT]U[Biotin-dT]UUACACTCTTT / CCCTACACGACGCTCTTCCGATC*T-3′ [*phosphorothioate bond]; adaptor 2: 5′-Phos-GATCGGAAGAGCACACGTCUUUUUUU / UAGACGTGTGCTCTTCCGATC*T-3′ (line breaks unhyphenated). Letters, the 5′-Phos, two bracketed biotin-dT, eight U in adaptor 2 and the single C*T phosphorothioate agree exactly with the JATS and the model (biotin-dT at zero-based 33 and 35). Text-layer differences are artefacts only: the PDF text layer renders the prime as '0' (50/30), and JATS carries a line-wrap space in 'CTCTTT CCC'. No further modification is printed. Same page confirms in-plug blunting/A-tailing without enzyme names, distal T4 pol/Klenow/PNK, Klenow exo-, NEB Quick ligation, USER, 16-cycle TruSeq index PCR, HiSeq2500 50 bp SE or NextSeq500 75 bp SE."
+      }
     },
     {
       "id": "supp2_6",
       "role": "supplement",
       "locator": "PMC6299834 NIHMS998981 Supplement 2–6 XLSX",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Five supplementary workbooks gated; relevance cannot be excluded without inspection."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): published mmc1 legends assign Tables S1-S5 to AsiSI/BLESS comparison, ZFN off-targets, RAG off-targets and RSS analyses (results data). Earlier: Five supplementary result workbooks gated. Original figure cross-references assign Tables S1–S5 to AsiSI comparison, sensitivity and cut-site counts, RAG off-targets, and thymocyte DSB repertoire and end structure. Prioritize Supplemental Experimental Procedures in Supplement 1 for the chemistry question."
+    },
+    {
+      "id": "wong_2021_endseq_detail",
+      "role": "detailed_protocol",
+      "locator": "https://ccr.cancer.gov/sites/default/files/2021-07/END-seq%20Protocol.pdf#page=7",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wong et al. Methods in Molecular Biology 2153 (2021), 10.1007/978-1-0716-0644-5_2",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-19",
+        "locations": "Figure 1, Table 1, §2.6 and §3.5 steps 10–12",
+        "finding": "Confirms two post-USER barcoded primers and the same cycle count. The revised Adaptor 2 in Table 1 does not supply the 2016 hairpin. The candidate finishing sequences come from the 2019 original."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "canela_2019_index_pcr",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8170508/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Canela et al. Molecular Cell 2019, 10.1016/j.molcel.2019.04.030",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-19",
+        "locations": "Methods, END-seq, full indexed p5 and p7 orders",
+        "finding": "A candidate pair from the same authors supports the original hairpin substrate. Printed p7 window and barcode description differ in length, so the 2016 width and selected barcode are open."
+      },
+      "pass_2": null
     },
     {
       "id": "bless_predecessor",
@@ -81,8 +148,38 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Partial first-pass source review. No missing-information claim accepted; unread or inaccessible relevant material and independent pass 2 remain.",
+  "conclusion": "The recovered publisher supplement and original Fig. 1A corroborate the scope of the selected endogenous readout and the broad library route. Exact publisher typography, 2016 index orders and acquisition settings remain open. No missing-information claim is accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-end-seq-supplement",
+      "reviewer": "bounded_end_seq_supplement_verification",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Publisher Supplemental Information pp. 1–15 inventory and endogenous post-alignment scope, publisher Fig. 1A, and PMC6299834 Experimental Procedures lines 157–161.",
+      "scope": "Endogenous processed-break library, retained proximal adaptor and finished-library quantification before sequencing.",
+      "oligo_scraper": "External source bundle scraper rerun after archiving the publisher supplement. Full original author-manuscript oligo strings remain verified by the native tests.",
+      "findings": "Figure 1A directly supports carrying the biotinylated proximal tag through agarose recovery, shearing, affinity capture and distal end preparation. The graph displays the forward strand's source-retained tag at the relevant handoffs. The original Methods report PicoGreen or qPCR after PCR. The graph allocates an analytical aliquot and preserves the PCR product in the terminal sequencing library.",
+      "deferred": [
+        "The original modified-order typography on publisher page 909 is request 219. The author-manuscript-derived oligos and compatible later-primer inference remain qualified.",
+        "The exact 2016 index oligo order, run acquisition settings and individual proximal repair enzymes remain open. No reads were sampled."
+      ],
+      "verification": "Focused native, source, PCR, pairing, connected render and visible readout checks. The two early pre-ligation native break panels retain their unassigned genomic sequence."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Defining PMC6299834 Experimental Procedures END-Seq lines 157–161, original hairpin orders and PCR/run description; Canela et al. 2019 PMC8170508 Methods END-seq, full p5 and p7 orders; Wong et al. 2021 Methods in Molecular Biology 2153 (DOI 10.1007/978-1-0716-0644-5_2), Figure 1, Table 1, §2.6 and post-USER PCR protocol.",
+      "scope": "Infer compatible constant TruSeq PCR ends for the original 2016 hairpins and displayed USER-opened geometry. Keep historical index members, widths and loaded run reagents open.",
+      "oligo_scraper": "Ran original local bundle scraper. Verified the full hairpin strings and TruSeq amplification description directly in the defining source. Checked the two later original protocols separately.",
+      "findings": "The original specifies paired endogenous break and shear adapters, USER opening and 16-cycle TruSeq index amplification. A later study from the authors explicitly reports both PCR oligo families for the earlier method. The detailed 2021 chapter confirms the two barcoded extensions but uses a revised distal hairpin, so its oligo is not substituted into the 2016 route. Candidate forward and reverse primers bind the existing USER-opened strands, with each terminal T opposite the adjacent dA. The reciprocal extension computes the two supported final ends. The later paper's p7 variable region and its explanatory text disagree on width. Index acquisition is not inferred from the physical candidate index windows.",
+      "deferred": [
+        "PMC6299834 NIHMS998981 Supplement 1 PDF (Supplemental Experimental Procedures and figures), https://pmc.ncbi.nlm.nih.gov/articles/instance/6299834/bin/NIHMS998981-supplement-Supp1.pdf (PMC Preparing to download gate in manifest).",
+        "Original Supplemental Tables 1–5, NIHMS998981 Supplement 2–6 XLSX, PMC download gates recorded in source manifest. Relevant unresolved historical index orders and acquisition settings remain open."
+      ],
+      "verification": "Native self-test, rendered pairing lint, PCR primer audit, sequencing end and primer placement audits."
+    },
     {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
@@ -149,6 +246,16 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
       "verification": "Scoped source-review schema and existing protocol self-test."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "supp2_6=D",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6380_mapped_readout": {

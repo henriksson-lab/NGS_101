@@ -74,10 +74,10 @@
       "role": "linked_material",
       "locator": "Illumina Nextera DNA Sample Prep kit named in original methods",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Historical kit guide not fetched; factory-loaded mosaic-end adapter geometry may need source verification.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina Nextera Tn5 mosaic-end adapters; any authoritative Nextera document suffices. Earlier: Historical kit guide not fetched; factory-loaded mosaic-end adapter geometry may need source verification.",
       "discovered_from": "paper"
     },
     {
@@ -269,6 +269,16 @@
         "Selected specimen index and complete native Tn5 transfer geometry remain open."
       ],
       "verification": "Original source review, scoped graph assertions, page build and pairing lint."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "nextera=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study.",

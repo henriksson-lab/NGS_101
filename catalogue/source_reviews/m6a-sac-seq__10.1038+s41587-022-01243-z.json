@@ -49,8 +49,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -59,8 +59,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_10.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -69,8 +69,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_11.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -79,8 +79,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_12.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -89,8 +89,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -99,8 +99,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -109,8 +109,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -119,8 +119,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -129,8 +129,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_6.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -139,8 +139,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_7.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -149,8 +149,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_8.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -159,8 +159,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9378555/bin/NIHMS1799949-supplement-SM_9.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): AAM copy of a published supplement; all publisher ESM files MOESM1-13 are on disk and inspected (available_original entries), published version first. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant; actual original unavailable in this pass, contents not inspected or judged irrelevant.",
       "pass_1": null,
       "pass_2": null
     },
@@ -496,6 +496,28 @@
       "deferred": [
         "No transfer to native library chemistry supported. Other supplements and independent dispositions remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-batch-b06B",
+      "date": "2026-12-20",
+      "scope": "Production/analytical PCR primers and related input-label prose (queue row prose).",
+      "locations": "Accepted-manuscript PMC9378555 Methods lines 215 and 223; publisher Supplementary Table 1 (RNA adapter, RT primer, cDNA adapter, via existing model transcription); later author protocol PMC9485529 key resources table (oligonucleotides) and step 5d-e (read via web page 2026-12-20, not stored).",
+      "findings": "Study names only 'NEBNext Ultra II Q5 Master Mix and NEBNext adaptors'. Table 1 RT primer = 3' 21 nt of NEBNext index primer; Table 1 cDNA adapter = RA5 complement (NEBNext Small RNA SR primer site). Production PCR and analytical qPCR now use PCRGeometry.exact with inferred NEBNext index primer (P7-N6-TruSeq Read 2) and E7300 SR primer (P5+RA5[:21]); product drawn with P7/i7/P5 arms. Later author protocol uses a revised adapter set (Read1-side RNA adapter AGATCGGAAGAGCGTCGTG, RT primer ACACGACGCTCTTCCGATCT, cDNA adaptor NNNNNNAGATCGGAAGAGCACACGTCTG) with Universal PCR Primer + index primers E7500/E7710/E7730: a method revision, not a published error. Per-sample index and sequencing primers not reported.",
+      "documents": 2,
+      "deferred": [
+        "Later author protocol PDF not stored under CHEM_DATA (read from PMC web page only); add a pmccloud row in a later round"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "blocked_original_0=D; blocked_original_1=D; blocked_original_2=D; blocked_original_3=D; blocked_original_4=D; blocked_original_5=D; blocked_original_6=D; blocked_original_7=D; blocked_original_8=D; blocked_original_9=D; blocked_original_10=D; blocked_original_11=D",
+      "documents": 12,
+      "deferred": []
     }
   ],
   "local_validation": {

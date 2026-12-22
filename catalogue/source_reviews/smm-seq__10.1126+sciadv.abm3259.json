@@ -130,6 +130,21 @@
       ],
       "verification": "Twelve native checks, private build and updated notes pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing has no findings. Graph findings fall from six to one.",
       "oligo_scraper": "Six candidates in two cached source-bundle text files. Original modified hairpin remains in existing verified scope."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "w3_11",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Discharge of the 'pending' publication hold; final library unit and readout",
+      "locations": "Published PMC8993124 Results line 76, Fig. 1A, Methods lines 136–138 (hairpin, pulse-RCA, indexing PCR), 141 (data processing); scraper rerun on the source bundle",
+      "oligo_scraper": "tools/scrape_primers.py rerun; hairpin and P5-RCA verified in the Methods text",
+      "findings": "Dumbbell junctions derived from the printed P5_HP6N hairpin and HpyCH4III cut site (inferred, representative AluI fragment). Dual-index oligos drawn as standard Illumina i5/i7 families under the 2026-12-20 rule; library unit carries one genomic strand flanked by both UMIs. Pulse-loop Results/Methods conflict declared as SourceDiscrepancy. No procedural delegation in the Methods (ref. 9 is enzyme background).",
+      "deferred": [
+        "Bounded read check of SRR15669412 for UMI+ACT read starts (no reads sampled)",
+        "Index values and index cycles not reported"
+      ],
+      "verification": "protocol.py test 14/14; require_publishable passes; ends gate passes; lint_pairing 0; audit_pcr_primers assigned; source oligo guard 0 failed; protocol.py audit 0 findings"
     }
   ],
   "independent_implementation_review": {

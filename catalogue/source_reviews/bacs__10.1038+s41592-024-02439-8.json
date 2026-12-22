@@ -94,9 +94,9 @@
       "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440.pdf",
       "source_version": "Stand-alone NEB E6440 instructions linked from the manufacturer FAQ",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "main",
-      "reason": "The manufacturer FAQ identifies the standalone E6440 PDF. Its link did not deliver the original instructions. The reviewed later combined guide does not establish historical BACS PCR/indexing applicability.",
+      "reason": "Not needed (2026-12-21, w4_01): E6440 primers are standard unmodified NEBNext dual-index primers (P5–i5–TruSeq Read 1, P7–i7–TruSeq Read 2). Under the 2026-12-20 standard-vendor-chemistry rule the architecture is drawn as inferred from lib/illumina.py with the kit named; the study does not modify the chemistry, and no exact historical revision is required. The study well/index pair is not reported in the published Methods or supplements and stays an open index assignment on the page.",
       "pass_1": null,
       "pass_2": null
     },
@@ -129,18 +129,11 @@
     }
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "NEBNext Multiplex Oligos for Illumina (96 Unique Dual Index Primer Pairs)",
-      "scope": "Study-era kit revision and exact index, PCR and read geometry for the untreated human control.",
-      "alternate_locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440.pdf",
-      "attempt": "NEB 2023 FAQ links the stand-alone E6440 PDF; web open did not provide the PDF. Current combined E6440 family manual was previously inspected."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Exact downstream index assignment, PCR and read geometry."
+    "Study index pair and index-read acquisition (not reported); raw UMI cycle coordinates; native run primer cartridge."
   ],
-  "conclusion": "The private graph covers the untreated human cDNA adapter junction and recovered PCR precursor. Publication obligations remain open.",
+  "conclusion": "The untreated human control route is modelled from the published Methods through E6440 dual-index PCR (inferred standard NEBNext architecture) to the published 60/60 NextSeq readout. Index pair and index acquisition remain stated limits. No missing-information claim is made.",
   "bounded_checks": [
     {
       "round": "post-7340",
@@ -253,6 +246,16 @@
       ],
       "verification": "6 native checks passed, direct private build, structured readout ahead of 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Defining bundle queried; known RT primer and cDNA adapter checked in published Methods, and the graph verifies that the DNA interval survives RNA hydrolysis and ligation."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge the indexing hold; restore the publishable control-library schematic.",
+      "locations": "Published PMC11541003 Methods line 256-258 (RNA adaptor, RT primer, cDNA adaptor, E6440 PCR, AMPure, NextSeq 2000 60-bp PE); lib/illumina.py NEBNext i5/i7 architecture.",
+      "findings": "Hold 'indexing' covered as not applicable under the 2026-12-20 standard-vendor-chemistry rule; E6440 primers drawn as inferred P5–i5–Read 1 / P7–i7–Read 2 with unassigned 8-base indices, i7 3′ end pairing with the printed 22-base cDNA adaptor. Corrected a repository transcription: the printed RT primer is the 20-mer ACACGACGCTCTTCCGATCT (model previously carried 19 bases). Read 2 UMI at cycles 1-6 is derived from the final construct.",
+      "deferred": []
     }
   ],
   "final_qc_handoff_review": {

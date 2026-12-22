@@ -160,6 +160,31 @@
       ],
       "scope": "Bounded native analytical route and first-copy review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Previously checked CG000734 Rev A, indexing and acquisition steps and final library.",
+      "findings": "The chosen open route follows the indexed molecule through final recovery and the acquisition allocation. Both guide-supported terminal arms are retained through the final graph endpoint.",
+      "deferred": [
+        "Exact V(D)J RT and Read 2 ligation reagent sequences and an executed run."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "CG000734 Rev A kit tables pp.8-9 and Appendix pp.111-113 (no Primer B bases); CG000733 Rev A and CG000735 Rev A related GEM-X 5' guides (grep for Poly-dT RT Primer B and dT runs: part named, no sequence); CG000331 Rev E Appendix p.72 PN-2000007 and PN-2000089.",
+      "oligo_scraper": "Searched all GEM-X 5' bundles for Primer B and poly(dT) strings; only v2/predecessor guides print a poly(dT) RT primer.",
+      "findings": "Replaced the unassigned Primer B end with the PN-2000007 handle-AC-dT30-VN architecture, marked inferred. Basis: the unchanged cDNA Primers PN-2000089 reverse primer repeats the 5' 22 nt of the SMART handle, so Primer B must carry that site for cDNA PCR; the AC spacer, dT length and VN anchor follow v2 and stay inferred. The cDNA PCR now records the verified forward contact on the actual switched single strand (StrandPCRGeometry); the reverse contact exists only on the first copy.",
+      "deferred": [
+        "Exact PN-2001110 bases beyond the PN-2000089 site and physical PN-2001109 adaptor architecture."
+      ],
+      "scope": "Bounded placeholder replacement under the 2026-12-20 unresolved-primer round."
     }
   ]
 }

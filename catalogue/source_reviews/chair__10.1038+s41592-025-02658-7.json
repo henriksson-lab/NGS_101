@@ -67,7 +67,7 @@
       "locator": "PMC NIHMS2124900 Supplement Tables 1–5 and Supplement/Figures",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Manual rows in ChAIR MANIFEST.tsv; possible overlap with Springer tables not fully reconciled."
+      "reason": "Manual rows in ChAIR MANIFEST.tsv; possible overlap with Springer tables not fully reconciled. 2026-12-20 triage: Springer publisher MOESM1-19 supplements are on disk; reconcile with NIHMS tables by reading."
     },
     {
       "id": "publisher_moesm1_detailed_protocol",
@@ -243,6 +243,31 @@
       "findings": "Attached the conditional dT tip directly to the guide-named PN-2000094 stock used in ligation while retaining the separate recovered end-prepared cDNA. Full study adapter and native seals are unassigned, and the same-part reference remains conditional.",
       "deferred": [
         "Full study adapter and native seals are unassigned, and the same-part reference remains conditional."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-b02-B",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Prose row: 10x kit primer and adaptor sequences, PCR geometry wording, condition text in visible labels.",
+      "locations": "10x CG000338 Rev G reagent tables (lines 333-357, 739-759), section 4.1 and Appendix pp. 80-81; 10x CG000496 Rev A Appendix Sample Index PCR (SI-PCR Primer B PN-2000128, Single Index Plate N Set A PN-3000427); 10x CG000331 Rev E Appendix cDNA Primers PN-2000089; 10x CG000317 Rev C Appendix sections 3.3 (Adaptor Oligos PN-2000094) and 3.5 (Dual Index Kit TT Set A).",
+      "findings": "CG000338 Rev G lists the kit part numbers without bases. Other 10x guides print the same part numbers: SI-PCR Primer B AATGATACGGCGACCACCGAGA and N Set A P7-N8-GTCTCGTGGGCTCGG (CG000496 Rev A), cDNA Primers CTACACGACGCTCTTCCGATCT / AAGCAGTGGTATCAACGCAGAG (CG000331 Rev E), TT Set A i5 P5-N10-ACACTCTTTCCCTACACGACGCTC and i7 P7-N10-GTGACTGGAGTTCAGACGTGT (CG000317 Rev C; the model's former 20-nt i7 arm corrected to the printed 21 nt), Adaptor Oligos GATCGGAAGAGCACACGTCTGAACTCCAGTCAC + 3'-TCTAGCCTTCTCG-5' (CG000317 Rev C). These are assigned as inferred inputs; the GEX ligation is now a known cohesive dA/dT contact with the printed strands. Pre-Amp Primers PN-2000271 carry no bases in any inspected guide and receive a source-scoped PCR_PRIMER_EXCEPTIONS entry. Visible step-label conditions moved to CONDITION inputs.",
+      "deferred": [
+        "Pre-Amp Primers PN-2000271 sequence: no inspected 10x guide prints it; ChAIR sample-index wells not reported.",
+        "NIHMS supplement rows remain unavailable as before."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "nihms_supps=C",
+      "documents": 0,
+      "deferred": [
+        "nihms_supps: available, unread"
       ]
     }
   ],

@@ -1,283 +1,328 @@
 {
-  "dir": "m1a-id-seq__10.1038+nchembio.2040",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "li_peng_yi_2017_protocol_chapter",
-      "role": "other",
-      "locator": "https://doi.org/10.1007/978-1-4939-6807-7_16",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The original authors' 2017 methods chapter is a plausible later comparison. PubMed 28349465 identifies the chapter and describes m1A immunoprecipitation and RT stalling. The full Springer chapter did not open during the checkpoint 12560 check, and applicability to GSM1906563 remains unverified.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "https://doi.org/10.1038/nchembio.2040",
-      "original": "https://doi.org/10.1038/nchembio.2040",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "journal article; no open full text found (publisher page only)"
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/nchembio.2040_41589_2016_BFnchembio2040_MOESM157_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM157_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round09_reader",
-        "date": "2026-10-29",
-        "locations": "Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png",
-        "finding": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent."
-      },
-      "pass_2": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Publisher MOESM157 PDF title page and Supplementary Table 1 caption",
-        "finding": "The publisher supplement title/authors match the defining record. The footer prints nbt.2040 while the publisher attachment belongs under nchembio.2040. Table 1 explicitly identifies validation qRT-PCR primers, leaving library oligos unassigned."
-      },
-      "source_version": "Published SI; original p1 footer/title visually inspected"
-    },
-    {
-      "id": "source_3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/nchembio.2040_41589_2016_BFnchembio2040_MOESM158_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-04",
-        "locations": "Published MOESM158, four worksheet headers and representative body rows",
-        "finding": "WT, knockout, oxidative-stress and starvation worksheets provide peak coordinates and enrichment data. They do not establish native library chemistry or oligos."
-      },
-      "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
-    },
-    {
-      "id": "published_preview",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/nchembio.2040",
-      "original": "https://www.nature.com/articles/nchembio.2040",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published publisher preview only; not full main Methods",
-      "pass_1": {
-        "reviewer": "rna_round09_reader",
-        "date": "2026-10-29",
-        "locations": "Title/abstract/Fig1caption in discovery pass",
-        "finding": "Identity, antibody/RTstall/demethylation strategy; full Methods remain blocked."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "geo_73941",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE73941",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Original series. GSM1906563 WT_IP_rep1 and GSM1906565 WT_Demethyl_rep1 treatment, extraction and data processing fields, matching ENA SRX1331382 to paired SRR2636907.",
-      "discovered_from": "source_1"
-    },
-    {
-      "id": "rrna_reference",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NR_003287.4",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Human 28S reference, positions 1313–1331 checked, aligned by the exact A1322 reference coordinate reported in Supplementary Figures 4–5.",
-      "discovered_from": "source_2"
-    },
-    {
-      "id": "archive_srr2636907",
-      "role": "linked_material",
-      "discovered_from": "geo_73941",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2636907&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint-15820-first-reading",
-        "date": "2026-12-10",
-        "locations": "Original Experiment, Platform and Run Statistics",
-        "finding": "SRX1331382, matched to GSM1906563. HiSeq 2500, both stored mates 101 bases, standard deviation zero."
-      }
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "rna_round09_reader",
-      "date": "2026-10-29",
-      "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent. Directly named originals deferred at source cap; no independent second pass."
-    },
-    "pass_2": null
+ "dir": "m1a-id-seq__10.1038+nchembio.2040",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "li_peng_yi_2017_protocol_chapter",
+   "role": "other",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/user_m1aid_chapter_978-1-4939-6807-7.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "Li, Peng and Yi, Methods Mol Biol 1562 chapter 16 (doi:10.1007/978-1-4939-6807-7_16) within the user-supplied volume PDF: Abstract, Introduction/Fig. 1, Materials 2.7 Library Construction, Methods 3.7 Library Construction, Notes 4, 20, 21. Same route; kit split into NEBNext mRNA Second Strand Synthesis Module and NEBNext Ultra DNA Library Prep Kit with AMPure XP cleanups."
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nchembio.2040",
-      "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
-    }
-  ],
-  "open_questions": [
-    "Actual full main procedure, exact demethylase/cofactor/workup, complete library oligos/end/run geometry. No absence claim."
-  ],
-  "conclusion": "The partial 28S comparison now has visible reference sequence and distinct native/demethylated reactions. Defining Methods are still unavailable and no full sequencing-library workflow is claimed.",
-  "bounded_checks": [
-    {
-      "round": "post-6740",
-      "reviewer": "checkpoint_6740_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Native sample-specific NEB library preparation",
-      "locations": "Published Supplementary Figure 5 and author-deposited GEO sample GSM1906563 extraction protocol",
-      "findings": "Fig. 5 supports RT comparator selection. The author deposit names library modules but does not identify a kit or establish a production primer, so the existing library graph remains unchanged.",
-      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
-      "deferred": [
-        "Defining original Methods and exact NEB kit order remain open."
-      ],
-      "verification": "5 checks and built preview."
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-09",
-      "reviewer": "rna_round09_reader",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png",
-      "findings": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent.",
-      "deferred": [
-        "https://doi.org/10.1038/nchembio.2040"
-      ],
-      "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
-      "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-targeted9",
-      "reviewer": "targeted_bounded_hold_reader",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Bounded existing-original source/model hold assessment; no new acquisitions/builds/modeledlibraryclaims. Investigation closed at cap.",
-      "locations": "PublishedSI title/authors/Table1validationprimerheading, Fig2/3/5captions at109–169 reread. Definingmain andresultsworkbook not newlyopened. MainMANIFEST checked only: actual historicalmanual noopenfulltext entry, no newrequest.",
-      "findings": "SIestablishes IP-RNA demethylationcomparison, pH6.5/protein:RNA2:1 andnoaddedBSA, AMV0.2mMdNTP/10mMMg optimizedbackground. Exact demethylase/cofactor/fullreactionorder andactualNGSlibraryproducer are notestablished byselectedSI. Table1is qRTPCRvalidation, not NGSadapterinventory. Keep blocked_mainrequired/uncovered; do notinventRT/PCR/libraryfinish fromcontemporaneousm1Aseq/MAP. Existing printedSIfooter nbt.2040 versus title/authors/publisherattachmentnchembio.2040 qualification retained; not a chemistry conflict.",
-      "deferred": [
-        "Real required definingMethods unavailable/unreviewed; selectedSIcomparisons do not supplyactualNGSlibraryworkflow. No source-obligationexclusion or absenceclaim."
-      ],
-      "oligo_scraper": "/tmp/unlinked9-m1aid-scraper.log:5hits/1representation; sourcecontexts preserved, no sourceabsence inference.",
-      "verification": "5existingfocusedchecksPASS; 2steps/2unresolved0contradictory; requiredsourceitemunchanged/uncovered andsequencingterminalmissing. No modelcodechange/publiccomplete marker."
-    },
-    {
-      "round": "2026-12-03-28s-reference",
-      "reviewer": "visible_sequence_audit",
-      "date": "2026-12-03",
-      "documents": 3,
-      "locations": "Published SI MOESM157 pp. 5–7, Figures 3–5; authors’ GEO GSE73941 original sample metadata GSM1906563/GSM1906565 and paired SRR2636907; NCBI 28S NR_003287.4 positions 1313–1331.",
-      "findings": "Explicit native and demethylated IP inputs; visible reference interval and separately inferred AMV stop and continuous-copy outcomes. GEO documents NEB modules and paired HiSeq read processing without exact kit identity, named demethylase or library oligos. Publisher PDF returned abstract-only HTML.",
-      "deferred": [
-        "Defining Methods full text; exact demethylase, intermediate recovery, NEB module identity, library oligos and acquisition layout.",
-        "Paired raw sample identity confirmed; raw read sampling remains pending the required original Methods review."
-      ],
-      "scope": "Source-supported 28S RT comparison only. No library endpoint or missing-information confirmation.",
-      "verification": "Mandatory bundle scraper, five local tests, private build, sequence gate, pairing lint and source schema checked."
-    },
-    {
-      "round": "2026-12-06-molecular-transition-post-4320",
-      "reviewer": "molecular-transition audit",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
-      "locations": "Published Supplementary Figures 4–5 and authors’ GEO GSE73941 including GSM1906563/GSM1906565",
-      "findings": "Separate metadata-supported library assembly and paired acquisition for native and demethylated comparisons",
-      "deferred": [
-        "Full publisher Methods and native kit architecture"
-      ],
-      "verification": "5 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
-    },
-    {
-      "round": "post-4680",
-      "reviewer": "checkpoint_4680_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Original author GSE73941 series, linked WT-IP and demethylated sample identifiers and HiSeq 2500 platform",
-      "findings": "Model separate tracked instrument submission for each native comparison library while preserving unknown historical NEB library internals and primer geometry.",
-      "deferred": [
-        "Defining full Methods, exact historical NEB library modules and occupied sequencing and index contacts"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "7300",
-      "reviewer": "audit_7300_publication",
-      "date": "2026-12-06",
-      "scope": "Native analytical library and exact remaining publication hold",
-      "documents": 2,
-      "locations": "Publisher nature.com/articles/nchembio.2040.pdf redirect and linked Supplementary Information original",
-      "findings": "Confirmed the publisher landing gives identity and native readout context, while the supplement supports RT comparator results. No native production primer or library procedure was assigned. Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified.",
-      "deferred": [
-        "Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified."
-      ]
-    },
-    {
-      "round": "7620",
-      "reviewer": "audit_7620_disabled_graph_gate_review",
-      "date": "2026-12-06",
-      "scope": "Native analytical original-source and single graph publication issue review",
-      "documents": 1,
-      "locations": "Nature Chemical Biology publisher MOESM157 pp. 5–7, Supplementary Figures 4–5, wild-type native human analytical scope",
-      "findings": "Confirmed the analytical 28S reverse-transcription comparison does not establish the downstream production library. GEO GSE73941 indexes the wild-type IP sample, but the exact GSM1906563 detailed record could not be reopened this round. Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open.",
-      "deferred": [
-        "Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open."
-      ]
-    },
-    {
-      "round": "checkpoint-11740",
-      "reviewer": "checkpoint_11740_source_a",
-      "date": "2026-12-07",
-      "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
-      "locations": "Publisher article record, author and Peking University publication listings and cached original SI Figures 4–5",
-      "findings": "Author and institutional records corroborate paper identity but yield no equivalent full Methods here. The selected GEO identities and published SI support separate visible analytical and archive library paths. The selected native library record was previously matched to SRR2636907. No raw reads were used.",
-      "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
-      "documents": 1,
-      "deferred": [
-        "Defining Methods and historical NEB library preparation module identity."
-      ]
-    },
-    {
-      "round": "15820",
-      "reviewer": "checkpoint-15820-first-reading",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Untreated and demethylated wild-type HEK293T RNA libraries and their separate 28S comparison",
-      "locations": "Published MOESM157 Supplementary Figures 4–5, text lines 141–165; GSE73941 family SOFT sample records GSM1906563 and GSM1906565, extraction and data processing; official SRR2636907 SRA XML run Statistics",
-      "findings": "Structured paired readout and demethylation-sensitive endpoint interpretation precede the compact retained route. The two GEO preparation records support AMV copying of each selected IP sample before completion of its own NEB library. Preserves native RNA as a reaction companion and follows the selected cDNA interval. 28S reference products stay in their own analytical disclosure. SRR2636907 stores fixed 101-base mates on HiSeq 2500; this is specific to the untreated sample.",
-      "deferred": [
-        "Defining final full Methods, identity and contents of the historical library modules, primer/adapter sequences and occupied geometry, index acquisition and instrument cycle counts. No public raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/m1a-id-seq__10.1038+nchembio.2040-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
-      "verification": "7 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible native sequence missing; 0 pairing findings."
-    },
-    {
-      "round": "16480",
-      "reviewer": "round16480_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Source-positive AMV conditions and the separate stop reference",
-      "locations": "Published Supplementary Figures 4–5b pp. 6–7; official GSE73941 sample extract protocols GSM1906563/65 and exact SRR2636907 paired archive. Nature main DOI serves a subscription preview.",
-      "findings": "The graph now records the source's AMV nucleotide and magnesium contributions. Paired 101-base stored lengths are visible in the untreated readout. The inferred 28S stop explains the signal and remains a separate analytical reference.",
-      "deferred": [
-        "Keep disabled. The detailed defining Methods, exact NEB kit, adapter and primer strings and acquired cycle mask remain open. The production route still has no source-qualified visible sequence. No reads sampled."
-      ],
-      "verification": "8 native checks passed, private build and audit with one graph finding and sequence gate unmet. Structured readout precedes two open reactions. No pairing findings and note renders.",
-      "oligo_scraper": "Mandatory source scraper ran. No validation primer or analytical reference was borrowed for the production library."
-    }
-  ]
+  {
+   "id": "source_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/user_nchembio.2040.pdf",
+   "original": "https://doi.org/10.1038/nchembio.2040",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "Published version of record PDF (user download 2026-12-22): Online Methods Cell culture, Antibodies, m1A-ID-seq (fragmentation, IP, competitive elution, AlkB demethylation, AMV random-primed RT, NEBNext Ultra RNA E7530 library, HiSeq 2500 2x100), Pre-processing and alignment of reads (.txt lines 1011-1260); Results/Fig. 1 legend."
+  },
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/nchembio.2040_41589_2016_BFnchembio2040_MOESM157_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM157_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round09_reader",
+    "date": "2026-10-29",
+    "locations": "Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png",
+    "finding": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent."
+   },
+   "pass_2": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Publisher MOESM157 PDF title page and Supplementary Table 1 caption",
+    "finding": "The publisher supplement title/authors match the defining record. The footer prints nbt.2040 while the publisher attachment belongs under nchembio.2040. Table 1 explicitly identifies validation qRT-PCR primers, leaving library oligos unassigned."
+   },
+   "source_version": "Published SI; original p1 footer/title visually inspected"
+  },
+  {
+   "id": "source_3",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/nchembio.2040_41589_2016_BFnchembio2040_MOESM158_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-04",
+    "locations": "Published MOESM158, four worksheet headers and representative body rows",
+    "finding": "WT, knockout, oxidative-stress and starvation worksheets provide peak coordinates and enrichment data. They do not establish native library chemistry or oligos."
+   },
+   "pass_2": null,
+   "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+  },
+  {
+   "id": "published_preview",
+   "role": "defining",
+   "locator": "https://www.nature.com/articles/nchembio.2040",
+   "original": "https://www.nature.com/articles/nchembio.2040",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published publisher preview only; not full main Methods",
+   "pass_1": {
+    "reviewer": "rna_round09_reader",
+    "date": "2026-10-29",
+    "locations": "Title/abstract/Fig1caption in discovery pass",
+    "finding": "Identity, antibody/RTstall/demethylation strategy; full Methods remain blocked."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "geo_73941",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE73941",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Original series. GSM1906563 WT_IP_rep1 and GSM1906565 WT_Demethyl_rep1 treatment, extraction and data processing fields, matching ENA SRX1331382 to paired SRR2636907.",
+   "discovered_from": "source_1"
+  },
+  {
+   "id": "rrna_reference",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/nuccore/NR_003287.4",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Human 28S reference, positions 1313–1331 checked, aligned by the exact A1322 reference coordinate reported in Supplementary Figures 4–5.",
+   "discovered_from": "source_2"
+  },
+  {
+   "id": "archive_srr2636907",
+   "role": "linked_material",
+   "discovered_from": "geo_73941",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2636907&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint-15820-first-reading",
+    "date": "2026-12-10",
+    "locations": "Original Experiment, Platform and Run Statistics",
+    "finding": "SRX1331382, matched to GSM1906563. HiSeq 2500, both stored mates 101 bases, standard deviation zero."
+   }
+  },
+  {
+   "id": "published_si_user_copy",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/user_xiaoyu_41589_2016_BFnchembio2040_MOESM157_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "User-supplied MOESM157; byte-identical (cmp) to the publisher SI already read (Supplementary Figures 3-5, Table 1)."
+  },
+  {
+   "id": "neb_e7335_oligos",
+   "role": "vendor",
+   "locator": "NEB E7335 NEBNext Multiplex Oligos for Illumina component orders, as encoded in lib/illumina.py (NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, nebnext index primer form)",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Standard NEBNext loop adaptor, USER site, Universal PCR Primer and Index Primer forms used as inferred standard vendor chemistry under the 2026-12-20 rule; no exact historical revision required."
+  }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": {
+   "reviewer": "rna_round09_reader",
+   "date": "2026-10-29",
+   "locations": "Selected exact source sections above and protocol notes",
+   "finding": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent. Directly named originals deferred at source cap; no independent second pass."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [
+  {
+   "locator": "https://doi.org/10.1038/nchembio.2040",
+   "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
+  }
+ ],
+ "open_questions": [
+  "Actual full main procedure, exact demethylase/cofactor/workup, complete library oligos/end/run geometry. No absence claim."
+ ],
+ "conclusion": "The partial 28S comparison now has visible reference sequence and distinct native/demethylated reactions. Defining Methods are still unavailable and no full sequencing-library workflow is claimed.",
+ "bounded_checks": [
+  {
+   "round": "post-6740",
+   "reviewer": "checkpoint_6740_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Native sample-specific NEB library preparation",
+   "locations": "Published Supplementary Figure 5 and author-deposited GEO sample GSM1906563 extraction protocol",
+   "findings": "Fig. 5 supports RT comparator selection. The author deposit names library modules but does not identify a kit or establish a production primer, so the existing library graph remains unchanged.",
+   "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+   "deferred": [
+    "Defining original Methods and exact NEB kit order remain open."
+   ],
+   "verification": "5 checks and built preview."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-09",
+   "reviewer": "rna_round09_reader",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Defining/chemistry originals first, no recursive source chase",
+   "locations": "Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png",
+   "findings": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent.",
+   "deferred": [
+    "https://doi.org/10.1038/nchembio.2040"
+   ],
+   "oligo_scraper": "Mandatory full acquired-bundle scan; selected original contexts/modifications inspected. Zero/concatenated hits are not absence or oligo identity evidence.",
+   "verification": "22localbehavior/transcriptionchecks pass across4models. Sourceguard2exactchecked0failed4unassembledinputs; chemistry27unresolved0contradictory. Not full chemical validation."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-targeted9",
+   "reviewer": "targeted_bounded_hold_reader",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Bounded existing-original source/model hold assessment; no new acquisitions/builds/modeledlibraryclaims. Investigation closed at cap.",
+   "locations": "PublishedSI title/authors/Table1validationprimerheading, Fig2/3/5captions at109–169 reread. Definingmain andresultsworkbook not newlyopened. MainMANIFEST checked only: actual historicalmanual noopenfulltext entry, no newrequest.",
+   "findings": "SIestablishes IP-RNA demethylationcomparison, pH6.5/protein:RNA2:1 andnoaddedBSA, AMV0.2mMdNTP/10mMMg optimizedbackground. Exact demethylase/cofactor/fullreactionorder andactualNGSlibraryproducer are notestablished byselectedSI. Table1is qRTPCRvalidation, not NGSadapterinventory. Keep blocked_mainrequired/uncovered; do notinventRT/PCR/libraryfinish fromcontemporaneousm1Aseq/MAP. Existing printedSIfooter nbt.2040 versus title/authors/publisherattachmentnchembio.2040 qualification retained; not a chemistry conflict.",
+   "deferred": [
+    "Real required definingMethods unavailable/unreviewed; selectedSIcomparisons do not supplyactualNGSlibraryworkflow. No source-obligationexclusion or absenceclaim."
+   ],
+   "oligo_scraper": "/tmp/unlinked9-m1aid-scraper.log:5hits/1representation; sourcecontexts preserved, no sourceabsence inference.",
+   "verification": "5existingfocusedchecksPASS; 2steps/2unresolved0contradictory; requiredsourceitemunchanged/uncovered andsequencingterminalmissing. No modelcodechange/publiccomplete marker."
+  },
+  {
+   "round": "2026-12-03-28s-reference",
+   "reviewer": "visible_sequence_audit",
+   "date": "2026-12-03",
+   "documents": 3,
+   "locations": "Published SI MOESM157 pp. 5–7, Figures 3–5; authors’ GEO GSE73941 original sample metadata GSM1906563/GSM1906565 and paired SRR2636907; NCBI 28S NR_003287.4 positions 1313–1331.",
+   "findings": "Explicit native and demethylated IP inputs; visible reference interval and separately inferred AMV stop and continuous-copy outcomes. GEO documents NEB modules and paired HiSeq read processing without exact kit identity, named demethylase or library oligos. Publisher PDF returned abstract-only HTML.",
+   "deferred": [
+    "Defining Methods full text; exact demethylase, intermediate recovery, NEB module identity, library oligos and acquisition layout.",
+    "Paired raw sample identity confirmed; raw read sampling remains pending the required original Methods review."
+   ],
+   "scope": "Source-supported 28S RT comparison only. No library endpoint or missing-information confirmation.",
+   "verification": "Mandatory bundle scraper, five local tests, private build, sequence gate, pairing lint and source schema checked."
+  },
+  {
+   "round": "2026-12-06-molecular-transition-post-4320",
+   "reviewer": "molecular-transition audit",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+   "locations": "Published Supplementary Figures 4–5 and authors’ GEO GSE73941 including GSM1906563/GSM1906565",
+   "findings": "Separate metadata-supported library assembly and paired acquisition for native and demethylated comparisons",
+   "deferred": [
+    "Full publisher Methods and native kit architecture"
+   ],
+   "verification": "5 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+  },
+  {
+   "round": "post-4680",
+   "reviewer": "checkpoint_4680_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of the acquisition boundary in the private route.",
+   "locations": "Original author GSE73941 series, linked WT-IP and demethylated sample identifiers and HiSeq 2500 platform",
+   "findings": "Model separate tracked instrument submission for each native comparison library while preserving unknown historical NEB library internals and primer geometry.",
+   "deferred": [
+    "Defining full Methods, exact historical NEB library modules and occupied sequencing and index contacts"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "7300",
+   "reviewer": "audit_7300_publication",
+   "date": "2026-12-06",
+   "scope": "Native analytical library and exact remaining publication hold",
+   "documents": 2,
+   "locations": "Publisher nature.com/articles/nchembio.2040.pdf redirect and linked Supplementary Information original",
+   "findings": "Confirmed the publisher landing gives identity and native readout context, while the supplement supports RT comparator results. No native production primer or library procedure was assigned. Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified.",
+   "deferred": [
+    "Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified."
+   ]
+  },
+  {
+   "round": "7620",
+   "reviewer": "audit_7620_disabled_graph_gate_review",
+   "date": "2026-12-06",
+   "scope": "Native analytical original-source and single graph publication issue review",
+   "documents": 1,
+   "locations": "Nature Chemical Biology publisher MOESM157 pp. 5–7, Supplementary Figures 4–5, wild-type native human analytical scope",
+   "findings": "Confirmed the analytical 28S reverse-transcription comparison does not establish the downstream production library. GEO GSE73941 indexes the wild-type IP sample, but the exact GSM1906563 detailed record could not be reopened this round. Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open.",
+   "deferred": [
+    "Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open."
+   ]
+  },
+  {
+   "round": "checkpoint-11740",
+   "reviewer": "checkpoint_11740_source_a",
+   "date": "2026-12-07",
+   "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
+   "locations": "Publisher article record, author and Peking University publication listings and cached original SI Figures 4–5",
+   "findings": "Author and institutional records corroborate paper identity but yield no equivalent full Methods here. The selected GEO identities and published SI support separate visible analytical and archive library paths. The selected native library record was previously matched to SRR2636907. No raw reads were used.",
+   "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
+   "documents": 1,
+   "deferred": [
+    "Defining Methods and historical NEB library preparation module identity."
+   ]
+  },
+  {
+   "round": "15820",
+   "reviewer": "checkpoint-15820-first-reading",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Untreated and demethylated wild-type HEK293T RNA libraries and their separate 28S comparison",
+   "locations": "Published MOESM157 Supplementary Figures 4–5, text lines 141–165; GSE73941 family SOFT sample records GSM1906563 and GSM1906565, extraction and data processing; official SRR2636907 SRA XML run Statistics",
+   "findings": "Structured paired readout and demethylation-sensitive endpoint interpretation precede the compact retained route. The two GEO preparation records support AMV copying of each selected IP sample before completion of its own NEB library. Preserves native RNA as a reaction companion and follows the selected cDNA interval. 28S reference products stay in their own analytical disclosure. SRR2636907 stores fixed 101-base mates on HiSeq 2500; this is specific to the untreated sample.",
+   "deferred": [
+    "Defining final full Methods, identity and contents of the historical library modules, primer/adapter sequences and occupied geometry, index acquisition and instrument cycle counts. No public raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/m1a-id-seq__10.1038+nchembio.2040-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+   "verification": "7 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible native sequence missing; 0 pairing findings."
+  },
+  {
+   "round": "16480",
+   "reviewer": "round16480_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Source-positive AMV conditions and the separate stop reference",
+   "locations": "Published Supplementary Figures 4–5b pp. 6–7; official GSE73941 sample extract protocols GSM1906563/65 and exact SRR2636907 paired archive. Nature main DOI serves a subscription preview.",
+   "findings": "The graph now records the source's AMV nucleotide and magnesium contributions. Paired 101-base stored lengths are visible in the untreated readout. The inferred 28S stop explains the signal and remains a separate analytical reference.",
+   "deferred": [
+    "Keep disabled. The detailed defining Methods, exact NEB kit, adapter and primer strings and acquired cycle mask remain open. The production route still has no source-qualified visible sequence. No reads sampled."
+   ],
+   "verification": "8 native checks passed, private build and audit with one graph finding and sequence gate unmet. Structured readout precedes two open reactions. No pairing findings and note renders.",
+   "oligo_scraper": "Mandatory source scraper ran. No validation primer or analytical reference was borrowed for the production library."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_08",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Wave-4 recheck of the unavailable defining article and methods chapter.",
+   "locations": "Source bundle MANIFEST.tsv; Europe PMC REST lookup for doi:10.1038/nchembio.2040 (PMID 26863410).",
+   "findings": "No full text of the defining article on disk (only ESM MOESM157/158) and no user_* download; Europe PMC has no PMC copy (not OA, not in EPMC). The 2017 Methods Mol Biol chapter is still unopened. Protocol stays disabled; both DOIs added to the wave-4 download list.",
+   "deferred": [
+    "doi:10.1038/nchembio.2040 published article with Online Methods (user download needed).",
+    "doi:10.1007/978-1-4939-6807-7_16 chapter (comparison; lower priority)."
+   ],
+   "verification": "No model change."
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_B",
+   "date": "2026-12-22",
+   "documents": 4,
+   "scope": "Read the user-supplied published article, SI copy and the authors' protocol chapter; replace the private partial library model with the published NEBNext Ultra RNA route.",
+   "locations": "user_nchembio.2040.pdf.txt Online Methods lines 1011-1260; user MOESM157 (cmp identical); user_m1aid_chapter .txt lines 13775-14420 (chapter 16 sections 2.7, 3.7, Notes 4/20/21); GSE73941 family SOFT GSM1906563 extract/data-processing fields.",
+   "findings": "Published Methods: anti-m1A (MBL D345-3) IP of ~150 nt fragmented poly(A)+ RNA, Protein A/G resin, competitive elution with m1A nucleoside, phenol/EtOH; (+) demethylase sample treated with purified AlkB; AMV + random primers RT (0.2 mM dNTP, 10 mM Mg); NEBNext Ultra RNA E7530 unstranded library with random-primed second strand; HiSeq 2500 2x100. Chapter gives the same route with second-strand module + Ultra DNA kit. Standard NEBNext adaptor/USER/primers inferred under the vendor rule; index member unreported (placeholder, index read unassigned). Demethylase identity now AlkB (previously unassigned). SI footer DOI misprint nbt.2040 declared as a SourceDiscrepancy. blocked_main hold covered as modelled.",
+   "deferred": [
+    "Index member and index-cycle mask (not reported; stated read limitation)",
+    "Origin of the two artificial 5' read bases noted in GEO (computationally trimmed; not assigned)"
+   ],
+   "oligo_scraper": "scrape_primers.py (--all) run on the source directory including user_* twins. Article hits are qRT-PCR/cloning primers; chapter 16 (.txt lines 13775-14500) has no oligo hits; other volume hits belong to unrelated chapters. No library adapters are printed.",
+   "verification": "protocol.py test 14/14 PASS; build; protocol.py audit 0 graph findings, visible sequence present, 0 pairing; audit_pcr_primers assigned; audit_sequencing_readouts --ends passes; presentation flow 0 rows; lint_pairing 0; source oligo guard 0 failed."
+  }
+ ]
 }

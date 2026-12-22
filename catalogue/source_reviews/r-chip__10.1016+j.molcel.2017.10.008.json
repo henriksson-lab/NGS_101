@@ -25,9 +25,9 @@
       "id": "supplement",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5957070/bin/NIHMS964699-supplement-Supplement.docx",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original supplementary document currently blocked by PMC download gate."
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/r-chip__10.1016+j.molcel.2017.10.008/1-s2.0-S1097276517307578-mmc1.pdf. Supplemental Information (includes Table S1 oligos); publisher mmc1 fetched 2026-12-20; needs reading. Earlier: Original supplementary document currently blocked by PMC download gate."
     },
     {
       "id": "later_protocol",
@@ -52,9 +52,9 @@
       "id": "gro_seq",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/ng.3142",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Core et al. 2014 is cited in original reference list (JATS lines 399–401); its relevance to the control GRO-seq assay and exact primer provenance remains to be checked.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/gro-cap__10.1038+ng.3142/ng.3142_PMC4254663.xml. Core 2014 PMC article and supplements on disk in gro-cap directory; needs reading. Earlier: Core et al. 2014 is cited in original reference list (JATS lines 399–401); its relevance to the control GRO-seq assay and exact primer provenance remains to be checked.",
       "discovered_from": "original"
     }
   ],
@@ -139,6 +139,19 @@
       "findings": "The barcode primer footprint is exactly complementary to covalently ligated oligo A. Its first copy creates the site for the short PCR primer on the opposite strand. Two inferred founding copies establish the complete model duplex and verified inward geometry without assigning opposite-template nick sealing.",
       "deferred": [
         "Captured-template 5-prime phosphorylation and strand population, inverted-cap bond details, exact barcode acquisition, and original 2017 chemistry beyond selected source scope. No reads sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "supplement=C; gro_seq=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "supplement: read /husky/henriksson/NGS101_papers/sources/r-chip__10.1016+j.molcel.2017.10.008/1-s2.0-S1097276517307578-mmc1.pdf",
+        "gro_seq: read /husky/henriksson/NGS101_papers/sources/gro-cap__10.1038+ng.3142/ng.3142_PMC4254663.xml"
       ]
     }
   ]

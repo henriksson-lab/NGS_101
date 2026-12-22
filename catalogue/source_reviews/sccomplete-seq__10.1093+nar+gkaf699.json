@@ -1,205 +1,245 @@
 {
-  "dir": "sccomplete-seq__10.1093+nar+gkaf699",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "selected_0",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/PMC12276002.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "selected_1",
-      "role": "supplement",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/gkaf699_supplemental_files.zip#Supplementary scCompleteseq.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "chromium_cg000317_revb",
-      "role": "vendor",
-      "locator": "https://assets.ctfassets.net/an68im79xiti/1W6c5yj7FAiBQdOKabc6sc/06e962ecdff018fb20b6979859cf1f5e/CG000317_ChromiumNextGEMSingleCell3-v3.1_CellSurfaceProtein_RevB.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "10x Genomics CG000317 Rev B, Chromium Next GEM Single Cell 3′ v3.1 Cell Surface Protein original, exact identity verified against external manifest",
-      "inspection_scope": "Published PMC12276002 PBMC workflow and Methods lines 72–83; 10x CG000317 Rev B §§2.1–2.3 and reagent list. Read a dated kit-family original for post-GEM demulsification and Dynabeads cleanup. Standard GEX and protein-library handling establish a comparator; the study adds PAP, a replacement LNA TSO, separate preamplification fractions, and its own small-cDNA, ADT and HTO finishes.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "kapa_kr0368_v1319_hifi_pcr",
-      "role": "vendor",
-      "locator": "https://rochesequencingstore.com/wp-content/uploads/2022/07/KAPA-HiFi-PCR-Kit-Technical-Data-Sheet.pdf",
-      "source_version": "Roche KR0368 v13.19, KAPA HiFi PCR kit",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "biorad_17006487_depletion_manual",
-      "role": "vendor",
-      "locator": "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf",
-      "source_version": "Bio-Rad 10000132295 official SEQuoia RiboDepletion 17006487 manual, © 2024",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "selected_0",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5220",
-        "date": "2026-12-06",
-        "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
-        "finding": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "cg000204_revd_native_gex_comparator",
-      "role": "vendor",
-      "availability": "read",
-      "relevance": "relevant",
-      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000204_ChromiumNextGEMSingleCell3_v3.1_Rev_D.pdf",
-      "source_version": "10x CG000204 Rev D official manufacturer GEX guide",
-      "reason": "Same family comparator for the large-RNA finishing workflow; study revision and index edition remain open.",
-      "pass_1": {
-        "reviewer": "checkpoint 5600 native analytical source review",
-        "date": "2026-12-06",
-        "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
-        "finding": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos."
-      }
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "15200",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Native analytical library and first reading",
-      "locations": "Published PMC12276002 Library construction and data processing (lines 81 and 89), Supplementary Table S2 and Fig. S1B; matched GSE261371 sample record and SRA SRX23907415/16 spot statistics.",
-      "findings": "Add two fixed archive layouts without assigning the additional read as a physical index. Make the actual kit and occupied-end source hold machine visible. Put read assignments before the production route.",
-      "deferred": [
-        "Historical Chromium v3.1 adapter stock and exact occupied contacts for the large-RNA preparation, reporter boundaries, and linkage from the additional read to the physical index. No reads sampled."
-      ],
-      "verification": "22 native tests; private build, readout before workflow, visible sequence, zero pairing findings and one publication source hold.",
-      "oligo_scraper": "Ran the original protocol source bundle. Verified the ProximID delegated oligo in Additional file 4."
-    },
-    {
-      "round": "2026-10-30-ngs-expansion-35",
-      "reviewer": "targeted_owner_round35",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Published selected preparation branch only; capped pass closed before modelling.",
-      "locations": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.; Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
-      "findings": "Positive distinct wet preparation, whole modified oligo scope and actual physical allocations are documented in protocol note; full products/read landings unassembled.",
-      "deferred": [
-        "Directly cited historical precursor/vendor originals and full molecular contexts outside selected scope"
-      ],
-      "oligo_scraper": "Mandatory bundle scan and relevant source pointer/original verification; actual modified tables inspected."
-    },
-    {
-      "round": "post-4760",
-      "reviewer": "checkpoint_4760_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Published PMC12276002 PBMC workflow and Methods lines 72–83; 10x CG000317 Rev B §§2.1–2.3 and reagent list",
-      "findings": "Read a dated kit-family original for post-GEM demulsification and Dynabeads cleanup. Standard GEX and protein-library handling establish a comparator; the study adds PAP, a replacement LNA TSO, separate preamplification fractions, and its own small-cDNA, ADT and HTO finishes.",
-      "deferred": [
-        "Exact study guide revision, capture arm and full library geometry on four branches, and corresponding runs and index members."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "22 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-4960",
-      "reviewer": "checkpoint_4960_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
-      "findings": "The article specifies KAPA HiFi and separately supplied forward and indexed reverse primers for the three library routes. The vendor distinguishes standalone PCR kit components from ReadyMix options. The schematic no longer treats library primers as components of the KAPA supply.",
-      "deferred": [
-        "Find the exact Roche formulation and sequence-confirmed native precursors and index members for all library branches."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "22 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5220",
-      "reviewer": "bounded-source-review-5220",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
-      "findings": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved.",
-      "deferred": [
-        "Exact source-linked lot and downstream amplification-primer sequences and contacts."
-      ],
-      "verification": "all 22 checks passed; private build passes; visible sequence passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "2026-12-06-source-curation-5600",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos.",
-      "deferred": [
-        "Exact study guide revision, native large-RNA indexed contacts and physical stock assignments."
-      ],
-      "verification": "22 local checks passed; source review schema validated."
-    },
-    {
-      "round": "16600",
-      "reviewer": "round16600_spatial",
-      "date": "2026-12-10",
-      "scope": "molecular handoff and first reading",
-      "locations": "Published PMC12276002 Methods line 76–89, Supplementary Fig. S1B and Table S2. Previously verified Bio-Rad Ver B depletion order and original SRX23907415/16 stored fields.",
-      "findings": "Open the paired RNA read assignments and follow one connected short-RNA route from template-switched cDNA to its postdepletion recovery. Type PAP ATP and preamplification nucleotides and retain independent ADT, HTO and large-RNA routes as disclosures.",
-      "documents": 3,
-      "deferred": [
-        "Exact historical native Chromium large RNA ligation and PCR geometry and 8-base archived field assignment remain open. No reads sampled."
-      ],
-      "verification": "22 native checks passed, readout before 4 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
-      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Named predecessors/vendor originals ordinary unread; no claimed absence or inaccessible disclosure document inferred."
+ "dir": "sccomplete-seq__10.1093+nar+gkaf699",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "selected_0",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/PMC12276002.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Positive source-qualified bounded curation, not complete chemistry or accepted absence audit.",
-  "independent_implementation_recheck": {
-    "reviewer": "independent_dna_reader_round35",
-    "date": "2026-10-30",
-    "scope": "SamepublishedPMC12276002Methods62–89 andsamepublishedSIactualTableS2p2/FigS1p4independentlyviewedoriginalrender;2combinedoriginals only.",
-    "findings": "Verified literalUbodywithoutassigningRNA/dU-sugarpartition,source5Biosg/rG2/LNA+G andknownPSbonds acrosswholeoligoinventory. Source75ulGEM/37CPAP→53CRT/UDG/12cyclepreamp,actualfour25ulaliquots withtwo stored, .6pelletversusactualsupernatant2xproteinbranch, separate5ulADT/HTO,small/largeRNAindexPCRBEFORErRNAdepletion asactualFigS1A, fourlibrarypool preserved. No rRNAdepletionimposedonADT/HTO; no modern10xconstructor. No criticaldefect found.",
-    "verification": "18focusedchecks independently rerunPASS; no extraoriginals/fullU-backbone/occupiedPCR/sourceabsenceaudit."
+  {
+   "id": "selected_1",
+   "role": "supplement",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/gkaf699_supplemental_files.zip#Supplementary scCompleteseq.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "checkpoint_6180": {
-    "sources_checked": "PMC12276002 JATS lines 78–89, Supplementary Figure S1, and period CG000204 Rev D §3.1; defining-bundle scraper rerun.",
-    "corrections": "Model fragmentation, end repair and dA tailing as the combined large-cDNA preparation, upstream of the unresolved ligation and indexing operation.",
-    "deferred": "Exact kit revision, post-preparation fragment distribution and native indexed product geometry remain open.",
-    "verification": "22 checks and private build passed."
+  {
+   "id": "chromium_cg000317_revb",
+   "role": "vendor",
+   "locator": "https://assets.ctfassets.net/an68im79xiti/1W6c5yj7FAiBQdOKabc6sc/06e962ecdff018fb20b6979859cf1f5e/CG000317_ChromiumNextGEMSingleCell3-v3.1_CellSurfaceProtein_RevB.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "10x Genomics CG000317 Rev B, Chromium Next GEM Single Cell 3′ v3.1 Cell Surface Protein original, exact identity verified against external manifest",
+   "inspection_scope": "Published PMC12276002 PBMC workflow and Methods lines 72–83; 10x CG000317 Rev B §§2.1–2.3 and reagent list. Read a dated kit-family original for post-GEM demulsification and Dynabeads cleanup. Standard GEX and protein-library handling establish a comparator; the study adds PAP, a replacement LNA TSO, separate preamplification fractions, and its own small-cDNA, ADT and HTO finishes.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "checkpoint_6400": {
-    "sources_checked": "PMC12276002 published Library preparation line 81 and Supplementary Figure S1B; defining bundle scraper rerun.",
-    "corrections": "Draw opposite 3′ dA overhangs on a selected large-cDNA duplex. Keep the 5′ groups and insert length open, and display this actual branch separately in the private preview.",
-    "deferred": "Exact kit revision, adapter contacts, index and source inventory still block publication.",
-    "verification": "22 checks, private build and pairing passed."
+  {
+   "id": "kapa_kr0368_v1319_hifi_pcr",
+   "role": "vendor",
+   "locator": "https://rochesequencingstore.com/wp-content/uploads/2022/07/KAPA-HiFi-PCR-Kit-Technical-Data-Sheet.pdf",
+   "source_version": "Roche KR0368 v13.19, KAPA HiFi PCR kit",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "biorad_17006487_depletion_manual",
+   "role": "vendor",
+   "locator": "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf",
+   "source_version": "Bio-Rad 10000132295 official SEQuoia RiboDepletion 17006487 manual, © 2024",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "selected_0",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5220",
+    "date": "2026-12-06",
+    "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
+    "finding": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "cg000204_revd_native_gex_comparator",
+   "role": "vendor",
+   "availability": "read",
+   "relevance": "relevant",
+   "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000204_ChromiumNextGEMSingleCell3_v3.1_Rev_D.pdf",
+   "source_version": "10x CG000204 Rev D official manufacturer GEX guide",
+   "reason": "Same family comparator for the large-RNA finishing workflow; study revision and index edition remain open.",
+   "pass_1": {
+    "reviewer": "checkpoint 5600 native analytical source review",
+    "date": "2026-12-06",
+    "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
+    "finding": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos."
+   }
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "15200",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Native analytical library and first reading",
+   "locations": "Published PMC12276002 Library construction and data processing (lines 81 and 89), Supplementary Table S2 and Fig. S1B; matched GSE261371 sample record and SRA SRX23907415/16 spot statistics.",
+   "findings": "Add two fixed archive layouts without assigning the additional read as a physical index. Make the actual kit and occupied-end source hold machine visible. Put read assignments before the production route.",
+   "deferred": [
+    "Historical Chromium v3.1 adapter stock and exact occupied contacts for the large-RNA preparation, reporter boundaries, and linkage from the additional read to the physical index. No reads sampled."
+   ],
+   "verification": "22 native tests; private build, readout before workflow, visible sequence, zero pairing findings and one publication source hold.",
+   "oligo_scraper": "Ran the original protocol source bundle. Verified the ProximID delegated oligo in Additional file 4."
+  },
+  {
+   "round": "2026-10-30-ngs-expansion-35",
+   "reviewer": "targeted_owner_round35",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Published selected preparation branch only; capped pass closed before modelling.",
+   "locations": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.; Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
+   "findings": "Positive distinct wet preparation, whole modified oligo scope and actual physical allocations are documented in protocol note; full products/read landings unassembled.",
+   "deferred": [
+    "Directly cited historical precursor/vendor originals and full molecular contexts outside selected scope"
+   ],
+   "oligo_scraper": "Mandatory bundle scan and relevant source pointer/original verification; actual modified tables inspected."
+  },
+  {
+   "round": "post-4760",
+   "reviewer": "checkpoint_4760_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Published PMC12276002 PBMC workflow and Methods lines 72–83; 10x CG000317 Rev B §§2.1–2.3 and reagent list",
+   "findings": "Read a dated kit-family original for post-GEM demulsification and Dynabeads cleanup. Standard GEX and protein-library handling establish a comparator; the study adds PAP, a replacement LNA TSO, separate preamplification fractions, and its own small-cDNA, ADT and HTO finishes.",
+   "deferred": [
+    "Exact study guide revision, capture arm and full library geometry on four branches, and corresponding runs and index members."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "22 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-4960",
+   "reviewer": "checkpoint_4960_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
+   "findings": "The article specifies KAPA HiFi and separately supplied forward and indexed reverse primers for the three library routes. The vendor distinguishes standalone PCR kit components from ReadyMix options. The schematic no longer treats library primers as components of the KAPA supply.",
+   "deferred": [
+    "Find the exact Roche formulation and sequence-confirmed native precursors and index members for all library branches."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "22 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5220",
+   "reviewer": "bounded-source-review-5220",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
+   "findings": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved.",
+   "deferred": [
+    "Exact source-linked lot and downstream amplification-primer sequences and contacts."
+   ],
+   "verification": "all 22 checks passed; private build passes; visible sequence passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "2026-12-06-source-curation-5600",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos.",
+   "deferred": [
+    "Exact study guide revision, native large-RNA indexed contacts and physical stock assignments."
+   ],
+   "verification": "22 local checks passed; source review schema validated."
+  },
+  {
+   "round": "16600",
+   "reviewer": "round16600_spatial",
+   "date": "2026-12-10",
+   "scope": "molecular handoff and first reading",
+   "locations": "Published PMC12276002 Methods line 76–89, Supplementary Fig. S1B and Table S2. Previously verified Bio-Rad Ver B depletion order and original SRX23907415/16 stored fields.",
+   "findings": "Open the paired RNA read assignments and follow one connected short-RNA route from template-switched cDNA to its postdepletion recovery. Type PAP ATP and preamplification nucleotides and retain independent ADT, HTO and large-RNA routes as disclosures.",
+   "documents": 3,
+   "deferred": [
+    "Exact historical native Chromium large RNA ligation and PCR geometry and 8-base archived field assignment remain open. No reads sampled."
+   ],
+   "verification": "22 native checks passed, readout before 4 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
+   "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_sccomplete",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Assess the large_native_kit_assignment hold: Chromium v3.1 large-cDNA fragmentation, adaptor ligation and sample-index PCR.",
+   "locations": "PMC12276002 JATS lines 78–89 (library construction, data processing); Supplementary Table S2 and Fig. S1B (supplement text lines 110–200 and 300–360); 10x CG000204 Rev D Appendix, Oligonucleotide Sequences, Protocol Step 3.3 and 3.5 (copy under 10x-chromium-single-cell-3-ge-v1 sources, text lines 5195–5260).",
+   "findings": "The study builds the large library 'following 10× Chromium v3.1 protocol' and its Table S2 fragmented-library indexed reverse primer equals the CG000204 Rev D SI primer layout (P7, 8-nt index, GTGACTGGAGTTCAGACGTGT). CG000204 Rev D prints Adaptor Oligos PN-2000094 as 5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCA-3′ with 3′-TCTAGCCTTCTCG-5′, while its ligation-product line and CG000317 Rev E p. 72 end the long strand CAGTCAC; this vendor-internal difference needs a declared discrepancy if modelled. The adaptor can be drawn as inferred standard vendor chemistry. The hold was not discharged: the model omits the gel-bead capture arm (partial Read 1, 16-nt barcode, 12-nt UMI, dT30VN) from every drawn cDNA and library although the readout assigns the barcode and UMI to Read 1, and the large branch draws an internal fragment with a placeholder adaptor.",
+   "deferred": [
+    "Remodel the bead capture arm from CG000204 Rev D (inferred) through RT, preamplification and both RNA libraries; model PN-2000094 ligation and SI PCR on the barcode-proximal large fragment; declare the CG000204 adaptor-length and SEQuoia 50 ng versus 0.1–20 ng per-reaction differences as SourceDiscrepancy; move the readout after the workflow."
+   ]
+  },
+  {
+   "round": "w3-disabled-2026-12-21",
+   "reviewer": "w3_15_disabled_repair",
+   "date": "2026-12-21",
+   "documents": 0,
+   "scope": "Re-check of the large_native_kit_assignment hold against the 2026-12-20 repair record.",
+   "locations": "Module tools/chem.py large-library branch (ligation geometry unavailable, internal fragment, placeholder adapter) and the disabled-repair-2026-12-20 findings.",
+   "findings": "No source is missing: the 10x CG000204 Rev D and CG000317 originals and the study supplement are on disk and read. The hold remains because the required remodel was not done in this capped pass: bead capture arm absent from every drawn cDNA and library, large-branch ligation and SI PCR not modelled, CG000204 adaptor-length and SEQuoia input discrepancies not declared, readout before the workflow.",
+   "deferred": [
+    "Carry out the remodel listed in disabled-repair-2026-12-20, then cover large_native_kit_assignment."
+   ],
+   "oligo_scraper": "Not rerun; no new sources."
+  },
+  {
+   "round": "2026-12-21-large-rebuild",
+   "reviewer": "rebuild_04b",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "large_native_kit_assignment: remodel of the bead arm and the large-cDNA branch.",
+   "locations": "10x CG000204 Rev D appendix Oligonucleotide Sequences (gel-bead oligo, Adaptor Oligos PN-2000094 and ligation product, SI PCR) and Steps 3.2-3.5 (copy under the 10x-chromium-single-cell-3-ge-v1 source directory, text lines about 5190-5265); study Methods lines 72-89 and Supplementary Table S2 / Fig. S1B.",
+   "findings": "Bead arm drawn from CG000204 (partial Read 1 equals the published preamp forward primer). Large branch drawn as dA-tail, PN-2000094 ligation and Table S2 SI PCR with exact PCR geometry; the study's reverse primer matches the single-index SI primer layout. CG000204 adaptor length (CAGTCA vs CAGTCAC) and SEQuoia 50 ng vs 0.1-20 ng declared as SourceDiscrepancy. Post-depletion SEQuoia PCR primers recorded in PCR_PRIMER_EXCEPTIONS.",
+   "deferred": [
+    "Bio-Rad 10000132295 is a manual-download row not on disk; its only read is the earlier review.",
+    "Short-library Read 2 primer not assigned."
+   ],
+   "verification": "Self-test (23 checks), protocol audit, pairing lint, ends gate, flow audit and PCR primer audit pass.",
+   "oligo_scraper": "Not rerun; no new study sources."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Named predecessors/vendor originals ordinary unread; no claimed absence or inaccessible disclosure document inferred."
+ },
+ "missing_claims": [],
+ "conclusion": "Positive source-qualified bounded curation, not complete chemistry or accepted absence audit.",
+ "independent_implementation_recheck": {
+  "reviewer": "independent_dna_reader_round35",
+  "date": "2026-10-30",
+  "scope": "SamepublishedPMC12276002Methods62–89 andsamepublishedSIactualTableS2p2/FigS1p4independentlyviewedoriginalrender;2combinedoriginals only.",
+  "findings": "Verified literalUbodywithoutassigningRNA/dU-sugarpartition,source5Biosg/rG2/LNA+G andknownPSbonds acrosswholeoligoinventory. Source75ulGEM/37CPAP→53CRT/UDG/12cyclepreamp,actualfour25ulaliquots withtwo stored, .6pelletversusactualsupernatant2xproteinbranch, separate5ulADT/HTO,small/largeRNAindexPCRBEFORErRNAdepletion asactualFigS1A, fourlibrarypool preserved. No rRNAdepletionimposedonADT/HTO; no modern10xconstructor. No criticaldefect found.",
+  "verification": "18focusedchecks independently rerunPASS; no extraoriginals/fullU-backbone/occupiedPCR/sourceabsenceaudit."
+ },
+ "checkpoint_6180": {
+  "sources_checked": "PMC12276002 JATS lines 78–89, Supplementary Figure S1, and period CG000204 Rev D §3.1; defining-bundle scraper rerun.",
+  "corrections": "Model fragmentation, end repair and dA tailing as the combined large-cDNA preparation, upstream of the unresolved ligation and indexing operation.",
+  "deferred": "Exact kit revision, post-preparation fragment distribution and native indexed product geometry remain open.",
+  "verification": "22 checks and private build passed."
+ },
+ "checkpoint_6400": {
+  "sources_checked": "PMC12276002 published Library preparation line 81 and Supplementary Figure S1B; defining bundle scraper rerun.",
+  "corrections": "Draw opposite 3′ dA overhangs on a selected large-cDNA duplex. Keep the 5′ groups and insert length open, and display this actual branch separately in the private preview.",
+  "deferred": "Exact kit revision, adapter contacts, index and source inventory still block publication.",
+  "verification": "22 checks, private build and pairing passed."
+ }
 }

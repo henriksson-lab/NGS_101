@@ -204,7 +204,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC author-manuscript supplement currently shows a Preparing to download gate; publisher ESM was obtained but exact duplication has not been independently established."
+      "reason": "PMC author-manuscript supplement currently shows a Preparing to download gate; publisher ESM was obtained but exact duplication has not been independently established. 2026-12-20 triage: Publisher Springer MOESM34 PDF on disk; confirm it matches NIHMS supplement-1."
     }
   ],
   "linked_information": {
@@ -292,6 +292,18 @@
       "deferred": [
         "Genomic sequence and BrdU sites",
         "Exact first-cycle PCR geometry, acquired index cycles and selected indexes"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pmc_supp_gate=C",
+      "documents": 0,
+      "deferred": [
+        "pmc_supp_gate: available, unread"
       ]
     }
   ],

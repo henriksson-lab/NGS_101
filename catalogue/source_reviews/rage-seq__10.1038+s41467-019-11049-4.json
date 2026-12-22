@@ -1,6 +1,6 @@
 {
   "dir": "rage-seq__10.1038+s41467-019-11049-4",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "original",
@@ -145,18 +145,25 @@
     {
       "id": "seqcap",
       "role": "vendor",
-      "locator": "Roche–NimbleGen SeqCap RNA Choice custom capture pool cited JATS lines 167–175",
-      "availability": "unavailable",
+      "locator": "https://manualzz.com/doc/55432059/roche-seqcap-ez-library-sr-operators-manual",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Individual custom probe pool not located."
+      "reason": "Exact November 2011 v3.0 on the public Manualzz full-text replay, identically printed as Roche NimbleGen 06588786001 / 11/11. Defining Methods original URL http://netdocs.roche.com/PPM/SeqCapEZLibrarySR_Guide_v3p0_Nov_2011.pdf is on a retired unresolved host; no exact Wayback record on that URL. The mirror-linked original-format download https://manualzz.com/download/55432059 returns Cloudflare 403. The readable version contains the needed chapters, so the PDF access gate does not block this workup.",
+      "pass_1": {
+        "reviewer": "rage-seq-roche-exact-review",
+        "date": "2026-12-20",
+        "locations": "November 2011 printed edition/footer and Ch. 6 pp. 23–25, Ch. 7 pp. 27–28",
+        "finding": "Capture material is selected and washed on streptavidin beads, transferred as a bead-associated PCR template, and amplified DNA is purified with the QIAquick column. Exact receptor-probe occupancy remains open."
+      },
+      "discovered_from": "original"
     },
     {
       "id": "ont_kit",
       "role": "vendor",
-      "locator": "ONT SQK-LSK108 and SQK-LSK308 protocols cited JATS lines 177–179",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historical kit manuals and adapter details not yet read."
+      "locator": "Oxford Nanopore SQK-LSK308 1D2 library preparation, named as separate sample in Singh et al. Supplementary Table 8",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The selected lymph-node library is named as SQK-LSK108/FLO-MIN106. LSK308 applies to one separate cultured-cell sample."
     },
     {
       "id": "ont_lsk108_cde_revv",
@@ -169,6 +176,76 @@
         "date": "2026-12-03",
         "locations": "Original ONT SQK-LSK108 CDE_9001_v108_revV_18Oct2016, updated 2017-10-23, pp. 2–4 End-prep, Adapter ligation, AMPure XP bead binding",
         "finding": "Names cDNA as an end-prep input and specifies dA tailing and AMX1D ligation/recovery. Basis for an inferred local 3′ dT donor end; study revision and full polymer unresolved."
+      },
+      "reason": "Verified manufacturer original from public mirror, 7 pages and MD5 6d088128107a6f44ce3b35f5ac07cee9. CDE_9001_v108_revV_18Oct2016, printed last update 23 October 2017. Same kit; study revision remains open.",
+      "additional_passes": [
+        {
+          "reviewer": "rage-seq-qiaquick-loading-followup",
+          "date": "2026-12-20",
+          "locations": "Original same-kit RevV CDE pp. 4–5, delivery of the retained library to the SpotON input",
+          "finding": "Recovered library in Running Buffer with Fuel Mix and Library Loading Beads enters a primed SpotON flow cell. For the selected study FLO-MIN106 this is an inferred compatible loading allocation. The control substrate, exact study kit guide revision and unstated AMX1D structure are unassigned."
+        }
+      ]
+    },
+    {
+      "id": "seqcap_double_capture_2012",
+      "role": "vendor",
+      "discovered_from": "original",
+      "locator": "https://web.archive.org/web/20120905081149id_/http://www.nimblegen.com/products/lit/06870406001_NG_SeqCapEZ_DoubleCaptureSR_20Aug2012.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact original Roche NimbleGen 06870406001, dated August 2012, verified archived manufacturer URL, 812377 bytes, MD5 45518ceadb804824e630ee8b012a6a43 and SHA-1 base32 5PBIT4A63A2BL5DHZL76HUURGWHBPTHB match the archived payload identity. The article points to retired http://netdocs.roche.com/PPM/Double_Capture_Technical_Note_August_2012.pdf; the identical document’s original NimbleGen URL is corroborated by DOI 10.1038/nmeth.3351 reference 21.",
+      "pass_1": {
+        "reviewer": "rage-seq-roche-exact-review",
+        "date": "2026-12-20",
+        "locations": "Print title/date and document number; pp. 6 and 8–11, Steps 2–7",
+        "finding": "The technical note preserves bead-bound material after washing for both PCRs, adopts v3.0 Ch. 7 QIAquick recovery, specifies water elution after mid-capture PCR and carries the purified product to second capture. The study explicitly substitutes R1/TSO for TS-PCR and removes HE oligos, and specifies its own cycling."
+      }
+    },
+    {
+      "id": "tenx_configuration_v2",
+      "role": "vendor",
+      "discovered_from": "original",
+      "locator": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000108_AssayConfiguration_SC3v2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original 10x CG000108 Rev A manufacturer technical note in the named-system source bundle. Exact deployed study revision remains open.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Original CG000108 Rev A Figure 4 p. 3, Protocols 1.5, 2.2, 3.3 and 3.5",
+        "finding": "The original prints the dT30VN bead primer, template-switch tract, PN-220026 ligation product, PN-220111 and PN-220103 PCR orders and full indexed expression duplex. Named 3′ v2 scope supports the modeled expression library. The source does not assign study index oligos or acquired lengths."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_prjeb28878_lymphnode_runs",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB28878&result=read_run&fields=run_accession,experiment_accession,sample_accession,experiment_title,sample_title,library_name,instrument_model,fastq_ftp,submitted_format,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Defining study's official metadata-only ENA filereport, 1781 bytes, MD5 d57d1d05c38d9c9d0e7f3e35b022d97c. Only the two rows for endogenous lymph-node sample SAMEA5392978 were used.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Records ERR3268990/ERX3295864 and ERR3276429/ERX3303302, instrument and submitted-file columns; compared against Singh 2019 JATS lines 166, 178 and 263.",
+        "finding": "The original lymph-node long-read record names GridION and a submitted FASTQ. Its paired expression record names NextSeq 550 and lists an aligned BAM/BAI. The published Methods report NextSeq 500 for expression sequencing and Albacore 2.2.7 for long-read basecalling. The archived model difference is visible. No run-specific basecalling invocation, adapter treatment, occupied contact or exact physical AMX1D ends are assigned."
+      }
+    },
+    {
+      "id": "qiaquick_pcr_purification_handbook",
+      "role": "linked_material",
+      "locator": "https://oww-files-public.sfo3.cdn.digitaloceanspaces.com/7/7f/EN-QIAquick-Spin-Handbook.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "seqcap",
+      "reason": "Manufacturer original QIAGEN QIAquick Spin Handbook March 2008, 1051746, 40 pp., cached PDF 935121 bytes, MD5 ad61490970fddd10c5e6eea8f4dbe789. The Roche v3.0 source names the handbook without specifying its edition. This period edition confirms only the binding/wash/elution mechanism; Roche Ch. 7 Step 3 and the 2012 note govern their local workup modifications.",
+      "pass_1": {
+        "reviewer": "rage-seq-qiaquick-loading-followup",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 11–13 and 19–20, QIAquick principle and PCR Purification Kit using a microcentrifuge",
+        "finding": "QIAquick adsorbs PCR-product DNA to silica, washes away soluble residuals and releases DNA in low-salt eluate. Roche uses a modified bind/wash/eluate sequence and specifies water for the first capture rather than the standard final-column Buffer EB."
       }
     }
   ],
@@ -191,10 +268,16 @@
     {
       "claim": "Individual target-capture probes and historical nanopore adapter structures are absent",
       "disposition": "blocked",
-      "evidence": "Only TSO/R1 capture PCR primers are source-positive; vendor and custom-probe evidence remains blocked."
+      "evidence": "The known historical kit guide supports the local AMX1D end preparation and ligation. The exact motor body, distal end and individual custom capture-probe orders remain open. No absence claim accepted."
     }
   ],
-  "conclusion": "Only TSO/R1 capture PCR primers are source-positive; vendor and custom-probe evidence remains blocked.",
+  "conclusion": "Both reference expression ends remain traceable through PN-220026 ligation and reciprocal indexing PCR. Exact Roche originals and the period QIAquick handbook support bead-associated template and silica-recovered PCR products. ENA identifies the endogenous lymph-node GridION library and the matched expression deposit. The long-read route retains the same molecule through the inferred RevV priming and SpotON handoffs. The physical AMX1D body, distal end and exact custom probe orders remain open.",
+  "checkpoint_b89_rage_ena_and_priming": {
+    "scope": "Native endogenous lymph-node sample SAMEA5392978 and the same-kit port handoff in ONT RevV.",
+    "locations": "Original PRJEB28878 ENA filereport, matched lymph-node rows; Singh 2019 JATS lines 166, 178 and 263; CDE_9001_v108_revV_18Oct2016 pp. 4–5 loading section.",
+    "finding": "The readout separates archived GridION from the vendor reference's flow-cell procedure and reports the manuscript NextSeq 500 versus ENA NextSeq 550 labels. Two inferred guide priming additions feed the primed flow cell before the separately prepared DNA mixture is loaded through SpotON. Existing local dT:A contact and exact native end limits are unchanged.",
+    "verification": "Reran source-bundle oligo tool. No new required access-blocked original identified and no public reads examined."
+  },
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-15",
@@ -287,6 +370,72 @@
       ],
       "scope": "Bounded native analytical route and recovered-stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-rage",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Published Singh et al. Methods, Droplet-based scRNA-Seq, Targeted capture, Nanopore sequencing, demultiplexing. Original Supplementary Information, reagent cost table and sample Table 8. Original 10x CG000108 Rev A Figure 4 p. 3.",
+      "scope": "Endogenous lymph-node B-cell cDNA, independent expression and long-read receptor library paths. Earlier reviewed SQK-LSK108 CDE reference reused only for the existing local junction.",
+      "findings": "The 30 µL expression allocation and native 20-cycle primary-cell pre-capture amplification are now explicit. A retained 3′-barcoded expression fragment acquires PN-220026, and reciprocal reference primer extensions reproduce the full indexed duplex. The published supplement names M-270 beads and lymph-node SQK-LSK108/FLO-MIN106. Exact historical AMX1D attachment at the opposite end remains open.",
+      "deferred": [
+        "Two exact retired SeqCap originals and individual capture probe orders.",
+        "Actual AMX1D motor body, native distal loaded end, index member and acquisition mask. No raw reads sampled."
+      ],
+      "oligo_scraper": "Scanned the native and 10x source bundles. Verified R1/TSO in published Methods, and PN-220026, PN-220111 and PN-220103 and expression product directly in original CG000108.",
+      "verification": "11 native checks, known sequence in each visible production output, four assigned PCR steps, three compatible expression read contacts, duplex lint and review schema pass. Chemistry has zero contradictions. The ends audit retains one long-read motor/distal finding."
+    },
+    {
+      "round": "2026-12-20-rage-seq-roche-followup",
+      "reviewer": "rage-seq-roche-exact-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Published endogenous lymph-node RAGE-seq cDNA branch only. No raw library reads sampled.",
+      "locations": "Singh et al. Methods, PMC6635368 JATS lines 163–178; exact Roche 06588786001 November 2011 v3.0 Chs. 6–7 pp. 23–28 from readable mirror; exact 06870406001 August 2012 technical note pp. 6 and 8–11 from September 2012 archive.",
+      "findings": "Recovered both delegated revisions. Both retained capture fractions serve as bead-associated PCR templates. QIAquick workup provides an inferred purified first-round stock to the second capture and a purified second-round stock to ONT end preparation. The study explicitly chooses endogenous lymph-node cDNA, its own primer and PCR conditions, and no HE oligos.",
+      "deferred": [
+        "QIAquick handbook and other remaining linked procedural dependences before archive read sampling.",
+        "Complete study AMX1D motor body and distal loaded end, exact capture-probe sequences and bound geometry."
+      ],
+      "verification": "13 native checks, graph and page build, visible route/sequence, primer and source review checks. Long-read physical-ends hold retained."
+    },
+    {
+      "round": "2026-12-20-rage-seq-qiaquick-lsk108-loading",
+      "reviewer": "rage-seq-qiaquick-loading-followup",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Named QIAquick workup and same-kit SQK-LSK108 loading for endogenous lymph-node cDNA only.",
+      "locations": "QIAGEN 1051746 March 2008 pp. 11–13 and 19–20; prior verified Roche v3.0 Ch. 7 and August 2012 note Steps 4 and 7 for scope; previously reviewed ONT CDE_9001_v108_revV_18Oct2016 pp. 4–5 revisited for loading.",
+      "findings": "Verified physical silica binding, wash and low-salt elution for the supplied PCR purification kit. The 2008 handbook edition is a period comparator and leaves actual study revision open. RevV names RBF and LLB and shows delivery of recovered AMX1D library. No RAGE-specific standard ONT guide revision or exact URL is given by the article. Independently named 1D Genomic DNA by ligation GDE_9002 RevT and RevU were searched as period candidates; no exact retrievable original URL or positive direct assignment to RAGE cDNA was found.",
+      "deferred": [
+        "Exact study-specific SQK-LSK108 guide revision, AMX1D motor body and exact distal native end; custom capture probe orders. No public raw reads examined."
+      ],
+      "verification": "14 native checks, graph, visible flow and sequence, source provisioning and pairing. Expected long-read physical-ends hold retained."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the unassigned distal AMX1D end with read-supported inferred adapter arms (2026-12-20 rule; AGENTS bounded read sampling)",
+      "locations": "ENA ERR3268990 (TNBC draining lymph node, GridION; Methods Supplementary Table 8 SQK-LSK108), first 10,000 reads of https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR326/000/ERR3268990/ERR3268990.fastq.gz, stored at $CHEM_DATA/reads/rage-seq_ERR3268990; cited ONT CDE_9001 LSK108 guide already reviewed (2026-12-03)",
+      "findings": "1,626/10,000 reads carry TTCGTTCAGTTACGTA within the first 200 bases, followed by TTGCT and the TSO- or R1-primer end of the cDNA, preceded by ...GTAC. No read carries the reverse complement within 200 bases of its end. Model now draws the AMX1D arm ACTTCGTTCAGTTACGTATTGC + dT at both cDNA ends (inferred), the complementary adapter strand annealed but not ligated, and the motor protein and leader as undisclosed placeholders.",
+      "deferred": [
+        "ONT motor protein and leader (undisclosed proprietary)",
+        "Whether the complementary adapter strand is ligated to the insert dA"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK108 AMX1D). The study's own reads (ERR3268990) show GTAC before the arm, matching the end of AATGT. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "checkpoint_5520_scope": "Downstream acquired native RNA/cDNA analytical readout only. Recorded historical v2 original while keeping ONT revision, capture-probe members and precise study allocation open.",
@@ -294,5 +443,10 @@
     "source": "Singh et al., PMC6635368 Methods Droplet-based scRNA-Seq, Targeted capture and Nanopore sequencing, extracted lines 166–178, and published Supplementary Table 8.",
     "finding": "The graph retains the purified receptor-branch stock before allocating its selected input to first capture. The depicted FLO-MIN106 acquisition applies to its LSK108 route.",
     "remaining": "The remaining stock amount and handling are unreported. The other flow-cell chemistry and one LSK308 cell-line sample remain source-described alternatives outside the represented preparation."
+  },
+  "sequencing_ends_repair_2026-12-20": {
+    "change": "Readout strand now drawn from the inferred AMX1D-derived dT to the cDNA 3' dA (R1 site through TSO site with cell barcode and UMI placeholders). Both ends are view boundaries, not physical termini; the AMX1D motor body and distal loaded end are separate unassigned placeholder rows.",
+    "evidence": "Study Methods and Supplementary Table 8 (SQK-LSK108, FLO-MIN106); ONT CDE_9001_v108_revV kit-level inference for the dT/dA contact. No AMX1D strand sequence was taken from any source.",
+    "still_open": "AMX1D strands and 5' body, distal loaded state, Albacore trimming of the deposited reads."
   }
 }

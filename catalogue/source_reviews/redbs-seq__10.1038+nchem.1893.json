@@ -12,7 +12,7 @@
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
         "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.",
-        "finding": "NaBH4 reduces5fC\u21925hmC;bisulfiteproducesCMS,readasC; matchedBS5fC\u2192U/readT. Conversionnotperfect;separatechemicalproduct/readoutmaintained."
+        "finding": "NaBH4 reduces5fC→5hmC;bisulfiteproducesCMS,readasC; matchedBS5fC→U/readT. Conversionnotperfect;separatechemicalproduct/readoutmaintained."
       }
     },
     {
@@ -24,18 +24,32 @@
       "pass_1": {
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
-        "locations": "ExperimentalMethodsPDFpp2\u20135 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
-        "finding": "MspI\u2192controlspike\u2192TruSeq1:10adapterlibrary\u21924red/4ox/4untreatedarms\u2192bisulfite\u2192KAPA12cycles\u2192HiSeqSE100. SyntheticcontrolIlluminaprimersnotusedasgenomicprimermembers; oxidationarmoutsidegraph."
-      }
+        "locations": "ExperimentalMethodsPDFpp2–5 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
+        "finding": "MspI→controlspike→TruSeq1:10adapterlibrary→4red/4ox/4untreatedarms→bisulfite→KAPA12cycles→HiSeqSE100. SyntheticcontrolIlluminaprimersnotusedasgenomicprimermembers; oxidationarmoutsidegraph."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-redbs",
+          "date": "2026-12-19",
+          "locations": "Published Supplementary Experimental Methods p. 5, reduced-representation genomic assay and final HiSeq acquisition.",
+          "finding": "MspI digests and control spike-ins precede adapter ligation. KAPA Uracil+ uses the separate named Illumina TruSeq primer mix after conversion. The study reports 100-base HiSeq 2000 single-end reads. Supplementary Table 3 control primers apply to a separate standard."
+        }
+      ]
     },
     {
       "id": "published_vor",
-      "role": "other",
-      "locator": "https://doi.org/10.1038/nchem.1893",
-      "availability": "unavailable",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nchem.1893.pdf; external archive nchem.1893-springer-vor.pdf and .pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The PDF request returns a subscription preview. The change history confirms which experimental and analysis summaries the publisher links. Full Methods remain uninspected and the manuscript plus published SI continue to control the model.",
-      "inspection_scope": "Publisher original DOI 10.1038/nchem.1893: abstract, Figure 1–3 titles, Change history and direct PDF endpoint"
+      "prior_access": "The former Nature-domain PDF URL returned a subscription preview. The corrected publisher version was recovered from SpringerLink.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Booth et al., Nature Chemistry 6, 435–440, Methods (archive text 1032–1047; original layout text 507–524), and delegated Supplementary Experimental Methods pp. 5–6, alongside endogenous mouse ESC GSE56572 records GSM1364069 and GSM1364077.",
+        "finding": "The published Methods describe sodium borohydride reduction and the acetate quench, followed by EpiTect bisulfite treatment, two FFPE thermal cycles and kit workup. They delegate the genomic preparation details to the supplement, which specifies twelve separately processed digests and TruSeq preparations, allocated four per treatment, followed by library PCR, AMPure cleanup, Qubit and TapeStation measurements, and single-end HiSeq 2000 acquisition. The 100-base FASTQ description, Trim Galore processing and removal of two library-preparation bases are in the supplement, with Trim Galore 0.2.6 and Bismark 0.10.0 in the GEO sample metadata. This comparison accounts for the two representative preparations already in the graph and supplies no exact historical TruSeq subrevision, adapter modifications, ordered primer cocktail or index acquisition. No raw reads were sampled."
+      },
+      "pass_2": null
     },
     {
       "id": "rrbs_predecessor",
@@ -46,7 +60,7 @@
       "pass_1": {
         "reviewer": "checkpoint_4580_source_review",
         "date": "2026-12-06",
-        "locations": "Meissner et al. accepted manuscript PMC2896277 Methods Summary, JATS lines 112\u2013118.",
+        "locations": "Meissner et al. accepted manuscript PMC2896277 Methods Summary, JATS lines 112–118.",
         "finding": "Meissner used MspI and two distinct size-selected fragment windows followed by fill-in/dA and methylated adapters. Booth uses the MspI RRBS front-end principle; its source-specific digestion and TruSeq workflow supersede the details."
       },
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/"
@@ -75,12 +89,32 @@
     {
       "id": "geo_method_summary",
       "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE56572",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE56nnn/GSE56572/soft/GSE56572_family.soft.gz",
       "discovered_from": "published_data_addendum",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The exact accession and text-only series requests did not return the cited method descriptions. No read, sample row or processed count was inspected.",
-      "inspection_scope": "Exact GSE56572 accession landing and text-only series record, cross-checked against the publisher Change history"
+      "reason": "Recovered the exact official GSE56572 SOFT from the public GEO FTP asset, validated the study title and sample treatment identifiers. Source link in the published redBS data addendum.",
+      "inspection_scope": "Exact GSE56572 accession landing and text-only series record, cross-checked against the publisher Change history",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-redbs",
+        "date": "2026-12-19",
+        "locations": "GSE56572 SOFT Sample_extract_protocol_ch1 and treatment-specific sample metadata.",
+        "finding": "Confirms independently treated MspI samples, preconversion TruSeq adapter ligation at 1:10 dilution, and final cleanup before the selected treatments. Ordinary BS and redBS labels distinct. The sample records leave stock lots, adapter modifications and ordered primers open."
+      }
+    },
+    {
+      "id": "truseq_single_index_sequences",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm",
+      "source_version": "Illumina Adapter Sequences #1000000002694, TruSeq Single Indexes",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-redbs",
+        "date": "2026-12-19",
+        "locations": "A-tail graphic text, universal adapter, Index 1 and Index Adapters 1–12 sequence rows.",
+        "finding": "Complete single-index arm orders provide both inferred library boundaries. The illustrated six-base i7 is a reference configuration. Actual LT/HT kit, subsets, adapter modifications and PCR oligos were not assigned."
+      }
     }
   ],
   "linked_information": {
@@ -93,7 +127,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Independent genomic redBS and comparator branches and local MspI geometry are modeled. Historical kit and complete library chemistry remain open.",
+  "conclusion": "The corrected publisher Methods, published Supplementary Methods and matched GEO records support the separate redBS and untreated genomic BS routes. Each displayed graph path models one of the independently prepared libraries for its arm. The vendor single-index reference supports the inferred sequencing boundaries. Exact historical kit, oligo chemistry, primer stocks and index acquisition remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-expansion-round04",
@@ -101,7 +135,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Atmost3originalsandboundedsourceinvestigationpermethod;sourceversionsandpartialmodelboundariesexplicit. Noabstract-onlychemicalreview.",
-      "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.; ExperimentalMethodsPDFpp2\u20135 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
+      "locations": "Manifest author-manuscript identity; chemicalrationale andphysicalCMS/readoutparagraphs44-61; GeneralredBSMethods81-89.; ExperimentalMethodsPDFpp2–5 reflowedfromtexttwin; genomicMspI/TruSeqlibraryparagraphp5; Table3controltemplate/primerhitswithsourcecontext.",
       "findings": "Source-ownedRRredBS/untreatedBSgraphpreservesMspI/kitpreparationbefore reduction; physical5hmC/CMSvsCreadoutclasses;12cycleKAPA;CMSnotsilentlytreatedasunchangedC. ExactTruSeqinternalsunvalidated.",
       "deferred": [
         "FullVOR/historicalsourcerevisionsandsecondreader; desiredkitvaluesremainquestionsratherthanunavailable-docclaims.",
@@ -136,6 +170,32 @@
       "deferred": [
         "Exact Illumina cocktail orders and occupied contacts remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-redbs",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Published Supplementary Methods genomic p. 5; exact GSE56572 study-authored method record; Illumina TruSeq Single Indexes universal/1–12 sequences.",
+      "scope": "Selected independent reduced and untreated genomic BS preparations, sequencing termini and route.",
+      "findings": "Recovered the exact GEO method summary. Modeled the known dT/dA ligation geometry and coherent inferred TruSeq ends before and after chemical processing. Both outputs retain a reference i7 interval and visible Read 1/candidate i7 contacts. Exact ordered Illumina PCR mix is covered by two source-scoped exceptions.",
+      "deferred": [
+        "Publisher VOR Methods at https://www.nature.com/articles/nchem.1893.pdf (existing download request 191). Exact kit edition, historical adapter cytosine protection, stock oligos and acquired index recipe remain open."
+      ],
+      "oligo_scraper": "Mandatory defining-bundle scraper ran. Vendor adapter arms read in the original sequence table; study control oligos not substituted.",
+      "verification": "8 native checks, both sequencing ends, both contacts for both models, pairing, two source-scoped PCR exceptions, notes and source review checks."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-b02-B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Prose row: Illumina Primer Mix members and PCR geometry wording.",
+      "locations": "Booth 2014 Supplementary Methods pp. 5-6 (TruSeq kit, 1/10 adapters, KAPA HiFi Uracil+ with Illumina Primer Mix 5 uL 10 uM each); Supplementary Table 3 (synthetic-control primers, not the genomic libraries).",
+      "findings": "The genomic library PCR names only 'Illumina Primer Mix'. The TruSeq PCR Primer Cocktail P5 (AATGATACGGCGACCACCGA) and P7 (CAAGCAGAAGACGGCATACGA) primers are now assigned as inferred standard parts (2026-12-20 rule), replacing both PCR_PRIMER_EXCEPTIONS entries. Placement stays undrawn because the bisulfite eluate is a base-class view.",
+      "deferred": [
+        "The supplement does not state how adapter cytosines were protected from bisulfite conversion or which TruSeq indexes the genomic libraries used."
+      ]
     }
   ],
   "publication_preparation_recheck": {
@@ -143,10 +203,12 @@
     "date": "2026-10-30",
     "type": "bounded_publication_scope_not_absence_pass_2",
     "documents": 2,
-    "scope": "Two existingoriginals only: publishedMOESM165SIexperimentalMethodsPDFpp2\u20135/genomiclibraryparagraph/control-rolecontext; acceptedPMC4188980chemicalrationale44\u201361. No newsource orgenomicprimerinheritancefromTable3controlrecipe. Sourcepassclosed.",
+    "scope": "Two existingoriginals only: publishedMOESM165SIexperimentalMethodsPDFpp2–5/genomiclibraryparagraph/control-rolecontext; acceptedPMC4188980chemicalrationale44–61. No newsource orgenomicprimerinheritancefromTable3controlrecipe. Sourcepassclosed.",
     "changes": "No modelpromotion; concreteindependent-preparationmismatchrecordedforboundedfollowup. Sourceavailabilityisnot theblocker; no missing-informationclaim.",
     "verification": "Read-onlypreflight: existingnormalgraphgatepasses/rendercontainsmarker, but source/modelarraymismatch blocks promotion. Mandatoryscraper18sequence-likehits/1file; no repository model/page edits.",
-    "blocker": "Substantive source/model array mismatch: publisherSI MOESM165 experimentalMethodsPDFp5, paragraph Preparation and Sequencing of RRBS-Seq,RRredBS-Seq andRRoxBS-Seq libraries, explicitly describes twelve independentMspI/TruSeq preparations followed by4red/4ox/4untreated allocations. CurrentgraphusesoneDNApreparation/oneTruSeqproduct relabeledasindependentlibraries andSPLITintoarms. Requiresactualindependentprepared-template arrays, not renaming/cloning one product. Genomicparagraphdoesnotjustifycurrentfinalcleanup label pool; synthetic-controlpoolingmustnotbleedintogenomicroute. Prepared25ulKAPAmastermix/5ulprimermix andknownmolecularNaBH4/acetate inventories also needsource-backeddecomposition; QC/10ulPCRinputallocation mustremainphysical. Existinggreen gate/generatedmarker is not sufficient promotion evidence."
+    "blocker_at_review": "Substantive source/model array mismatch: publisherSI MOESM165 experimentalMethodsPDFp5, paragraph Preparation and Sequencing of RRBS-Seq,RRredBS-Seq andRRoxBS-Seq libraries, explicitly describes twelve independentMspI/TruSeq preparations followed by4red/4ox/4untreated allocations. CurrentgraphusesoneDNApreparation/oneTruSeqproduct relabeledasindependentlibraries andSPLITintoarms. Requiresactualindependentprepared-template arrays, not renaming/cloning one product. Genomicparagraphdoesnotjustifycurrentfinalcleanup label pool; synthetic-controlpoolingmustnotbleedintogenomicroute. Prepared25ulKAPAmastermix/5ulprimermix andknownmolecularNaBH4/acetate inventories also needsource-backeddecomposition; QC/10ulPCRinputallocation mustremainphysical. Existinggreen gate/generatedmarker is not sufficient promotion evidence.",
+    "disposition": "Resolved for the selected two representative branches; historical verification retained.",
+    "resolution": "The current red and untreated terminals trace to distinct primary DNA stocks, each independently digested and adapter-prepared. Each arm models a distinct recovered library, physical 10 µL PCR input, separate named reagent mixes, and Qubit/TapeStation aliquots apart from the sequencing contribution. The red branch has separate borohydride and acetate inputs. The current model represents one library per selected four-library arm. The oxidation arm remains outside that scope."
   },
   "historical_truseq_geometry_review": {
     "originals": [
@@ -157,7 +219,7 @@
       {
         "locator": "https://support.illumina.com/downloads/truseq_dna_sample_preparation_guide_15026486.html",
         "version": "15026486 Rev. C, July 2012",
-        "inspected": "LS pp. 63\u201370 and HS pp. 99\u2013106; workflow, end repair, AMPure cleanup, 3\u2032 dA/dT geometry and ligation."
+        "inspected": "LS pp. 63–70 and HS pp. 99–106; workflow, end repair, AMPure cleanup, 3′ dA/dT geometry and ligation."
       }
     ],
     "result": "Conditional kit-family chemistry replaces the opaque step on both genomic arms. Kit edition, LS/HS branch, complete adapter and junction, and exact downstream PCR contacts remain open. No vendor enrichment or unrelated Covaris step inherited."

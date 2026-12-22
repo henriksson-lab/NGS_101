@@ -1,6 +1,6 @@
 {
   "dir": "cap-seq__10.1371+journal.pgen.1001134",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -161,7 +161,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-15",
@@ -173,17 +173,30 @@
       "date": "2026-10-15",
       "locations": "CAP JATS Methods/reference 57 and predecessor Methods/Supplemental Data pointer",
       "finding": "Followed explicit library-prep citation to MAP source; predecessor supplement is needed and still unavailable."
-    }
+    },
+    "update_2026_12_20": "The Skene 2010 publisher supplement (predecessor_supp) was retrieved and read; the linked Solexa library method is enumerated in the checklist. No absence claim is made."
   },
   "missing_claims": [
     {
       "claim": "CAP-seq sequencing adapter bases and exact primer sites are unavailable.",
-      "disposition": "blocked",
-      "evidence": "The recovered predecessor supplement was inspected in a bounded follow-up. The historical Illumina stock and exact oligo assignments still require review."
+      "disposition": "resolved",
+      "evidence": "Skene 2010 supplement (lines 149-174) names Illumina paired-end adapters, adapter-complementary PCR primers and the standard Illumina GA protocol. Under the 2026-12-20 standard-vendor-chemistry rule these are drawn from the standard Illumina PE oligos as inferred; no study-modified chemistry is reported."
     }
   ],
-  "conclusion": "The Skene supplement and legacy vendor orders support a conditional amplicon and full Read 1 contact; the native CAP adapter and loaded acquisition chemistry remain open.",
+  "conclusion": "All relevant sources read. The study uses standard Illumina paired-end adapter, PCR and Read 1 chemistry, modelled as inferred standard vendor chemistry; native_library_geometry covered as modelled.",
   "bounded_checks": [
+    {
+      "round": "disabled-wave3",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of graph hold native_library_geometry",
+      "locations": "Skene 2010 Supplemental Experimental Procedures lines 149-174; Illingworth 2010 Methods JATS 218 and 226",
+      "findings": "Adapters, PCR primers and run protocol are standard Illumina PE components named by the cited method; modelled as inferred standard vendor chemistry per the 2026-12-20 rule. Lane-to-run mapping is a deposit detail and does not change the chemistry.",
+      "deferred": [],
+      "verification": "Selftest 3/3, page build, require_publishable passes, ends gate passes, flow audit 0 rows, lint_pairing 0, PCR primer audit assigned, source oligo guard clean.",
+      "oligo_scraper": "Prior runs unchanged; no new source text."
+    },
     {
       "round": "15120",
       "reviewer": "protocol_curator",

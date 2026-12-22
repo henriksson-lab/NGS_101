@@ -225,6 +225,18 @@
       ],
       "verification": "Native suite and private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The uncatalogued supplemental original remains a source hold.",
       "oligo_scraper": "One candidate in the defining bundle; no new oligo assignment."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "disabled-wave4-w4_06",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check every source marked unavailable before repair (wave 4).",
+      "locations": "MANIFEST.tsv of the source directory (no user_* download present); one interactive-style retry of https://doi.org/10.1016/j.ymeth.2009.03.003; Europe PMC/PMC checked for an open copy.",
+      "findings": "The published Methods article and its cultured-cell supplemental protocol is still not on disk. The publisher route returned a Cloudflare challenge (HTTP 403); no PMC/Europe PMC copy of the version of record or supplement exists beyond what is already recorded. The protocol stays blocked and the item is on the manual download list.",
+      "deferred": [
+        "Manual download of the published Methods article and its cultured-cell supplemental protocol (https://doi.org/10.1016/j.ymeth.2009.03.003)."
+      ]
     }
   ],
   "publication_review_2026_10_30": {

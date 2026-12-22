@@ -64,8 +64,8 @@
       "role": "vendor",
       "locator": "https://www.neb.com/en/products/e7600-nebnext-multiplex-oligos-for-illumina-dual-index-primers-set-1",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original supplement names E7600S but does not print commercial index members; version-matched manual/source not independently read.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext E7600 dual-index primers; index member identity is a placeholder. Earlier: Original supplement names E7600S but does not print commercial index members; version-matched manual/source not independently read.",
       "discovered_from": "supp_protocol"
     },
     {
@@ -184,6 +184,16 @@
       ],
       "verification": "local suite2/2, page build; chemistry1 established/1 conditional/13 unresolved/0 contradictory; source guard2 custom transposon strands checked0 failed; pairing0 problems",
       "oligo_scraper": "Full local source-bundle scraper run; relevant hits followed into the named original sections. No drawn upstream page used as evidence."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "nebnext_dual_index=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

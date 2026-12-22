@@ -461,6 +461,30 @@
       ],
       "verification": "13 native checks, direct graph publication, source schema, preview and pairing passed.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "Selected K562 H3K4me1 ChIP version 2 branch and its matching single-end library.",
+      "locations": "Published PMC4589892 Methods lines 68 and 76, and the cited Buenrostro et al. ATAC-seq original Supplementary Table 1, Ad1_noMX and Ad2.1 onwards.",
+      "oligo_scraper": "Defining and supplemental source bundle scraped, then source primer orders verified in cited Table 1.",
+      "findings": "The source explicitly delegates the custom primer design to ATAC-seq. Reciprocal copies of a compatible filled S5/S7 fragment support both primer-added boundaries, retained through AMPure selection and loading. Candidate Nextera Read 1 enters the selected genomic sequence.",
+      "deferred": [
+        "Native loading lot and nick-translation register, study index and actual sequencing primer order. No public reads sampled."
+      ],
+      "verification": "Native test, local build, readout end and contact audits, PCR assignment, and pairing lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "bounded-ChIPmentation-prose-placeholders",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Native TDE1 adapter ends, gap fill and library PCR primers shown as unassigned on the ChIPmentation page.",
+      "locations": "Schmidl 2015 Methods, ChIPmentation and Library amplification (PMC4589892 lines 68, 76); Buenrostro 2013 Supplementary Table 1 (nmeth.2688 MOESM200).",
+      "findings": "The study names the Nextera kit Tagment DNA Enzyme and cites the ATAC-seq custom Nextera primers. Under the 2026-12-20 standard-chemistry rule the TDE1 adapters are drawn as standard Nextera S5/S7 mosaic-end adapters (inferred), giving a canonical gapped product, gap fill at 72 C, and exact inferred PCR geometry for Ad1_noMX and the Ad2.x family. The Ad2.x member (i7 index) used per library is not reported; it remains a placeholder with its sample-index feature.",
+      "deferred": []
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

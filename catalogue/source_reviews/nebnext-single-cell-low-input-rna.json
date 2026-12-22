@@ -1,11 +1,12 @@
 {
   "dir": "nebnext-single-cell-low-input-rna",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "manual",
       "role": "defining",
-      "locator": "NEB E6420 manual Rev 6.0 January 2024",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6420.pdf",
+      "source_version": "Printed NEB E6420 v6.0_01/24",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -30,19 +31,42 @@
       ]
     },
     {
-      "id": "oligo_kit",
+      "id": "e7335_v8_0_set1",
       "role": "linked_material",
-      "locator": "Separately chosen NEBNext adapter/index oligo kit in E6420 manual",
-      "availability": "unavailable",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5",
+      "source_version": "Printed NEB E7335/E7500/E7710/E7730 v8.0_6/24, selected Set 1",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Specific oligo kit/index well unspecified and guide unavailable.",
+      "reason": "E6420 §§1.9 and 1.11.1A delegate compatible separately purchased oligos. E7335 provides a concrete USER-dependent separately tubed universal/i7 example with the same trimming motifs, not a historically assigned kit or well.",
       "discovered_from": "manual",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "e6420_bounded_end_review",
+        "date": "2026-12-19",
+        "locations": "Printed cover, workflow Figure 1 and pp. 3–4, Set 1 orders pp. 5–6 and index orientation.",
+        "finding": "Printed whole hairpin includes a 5′ phosphate, dU and terminal phosphorothioate dT. USER opens the loop. The universal and Index 1 PCR primers supply the selected compatible ends. Index 1 is CGTGAT in the ordered primer and ATCACG in the read."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_truseq_single_index",
+      "role": "linked_material",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm",
+      "source_version": "Illumina Adapter Sequences #1000000002694, TruSeq Single Indexes",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "manual",
+      "pass_1": {
+        "reviewer": "e6420_bounded_end_review",
+        "date": "2026-12-19",
+        "locations": "TruSeq Universal Adapter, single six-base index architecture and Index 1 entry.",
+        "finding": "Confirms the compatibility reference for the source-assembled sequence and six-base Index 1 orientation. No executed primer or run is asserted."
+      },
       "pass_2": null
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
+    "notes": "The earlier passes left the vendor's generic user choice open. The selected workflow now follows the exact E7335 companion guide for an allowed concrete example. The separate dual-index and purified-RNA branches are outside the illustrated preparation.",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
@@ -56,15 +80,23 @@
       "finding": "Original manual prints core cDNA oligos; separately selected adapter/index kit remains unavailable, so member-specific bases are blocked."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "A unique adapter/index/PCR-primer sequence for the generic kit",
-      "disposition": "blocked",
-      "evidence": "cDNA-stage oligos are published; separate indexed DNA library kit remains unselected."
-    }
-  ],
-  "conclusion": "Core NEB cDNA primers are published in E6420 manual and independently verified. Separate adapter/index kit original is unavailable; member-specific details remain blocked.",
+  "missing_claims": [],
+  "conclusion": "The selected compatible E6420 Section 1/E7335 Set 1 route now accounts for the complete Index 1 duplex and the candidate sequencing contacts. E6420 documents a vendor protocol and its typical 2×75 setting. Other purchasable branches and actual run acquisition are outside this example.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "e6420_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "E6420 Section 1 cells and the E7335 Set 1 USER-dependent example chosen under its separate-primer Option A.",
+      "locations": "E6420 v6.0_01/24 cover, §§1.3–1.13 and p. 23 sequence/readout appendix; E7335 v8.0_6/24 cover and pp. 3–6 including Figure 1 and Set 1 orders; Illumina TruSeq Single Indexes table.",
+      "oligo_scraper": "Ran on the E6420 bundle. Orders checked against the printed E6420 and E7335 vendor originals.",
+      "findings": "Reciprocal one-primer WTA copying derives the fixed cDNA ends. End repair and dA addition supply the fragment ends for two compatible E7335 hairpins. USER cleavage and index-PCR denaturation expose the known arms. The indexed primer crosses the dA junction and adds P7 and i7. Its daughter provides the full universal primer contact yielding the P5 end. The recovered duplex supports both paired-read entries and a six-base i7. The manual's 2×75 is a recommendation.",
+      "deferred": [
+        "E6420 Section 2 purified RNA and alternative oligo kit configurations are outside the selected route. Actual insert lengths, recovery distributions and run acquisition are unassigned."
+      ],
+      "verification": "13 native checks, PCR assignment, sequencing-end and visible read-contact audits, pairing and targeted site sequencing gates passed."
+    },
     {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",
@@ -120,6 +152,18 @@
       "findings": "E6420 delegates separate oligo kit selection and calls for USER. The manufacturer's nonindexed oligo guide shows a U-containing hairpin compatible with dA-tailed DNA. The compatible 3′ dT end and two sealed nicks are derived for the selected route. This guide supports stock-adapter architecture only, without selecting E7335 for the run.",
       "deferred": [
         "Exact separately selected adaptor/primer kit, native strand inventory and USER-created termini"
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: queued visible text about an unresolved SMART/template-switching analogue.",
+      "locations": "nebnext-single-cell-low-input-rna/tools/low_input_rna.py and built schematic page; catalogue/protocol_ancestry_reviews.json entry for this protocol",
+      "findings": "No primer, adapter or junction placeholder in the model or on the schematic page. The queued sentence is the inference_reason of this protocol's ancestry review (blocked by missing E6420 v6.0 MANIFEST provenance), held in the shared catalogue/protocol_ancestry_reviews.json, and is not rendered on the schematic page. No model change; wording change belongs to the ancestry-review owner.",
+      "documents": 0,
+      "deferred": [
+        "Populate MANIFEST retrieval/version mapping for the cached E6420 manual (ancestry blocker)"
       ]
     }
   ],

@@ -38,7 +38,7 @@
       "locator": "https://www.protocols.io/view/flash-zv9f696.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Version 1, 16 April 2019, protocol integer 22177. Pages 11–17, steps 9–21. Checked ligation, deprotection, PK, RT, RNase H, circularization, qPCR, production PCR and R2 tag layout.",
+      "inspection_scope": "Version 1, 16 April 2019, protocol integer 22177, DOI 10.17504/protocols.io.zv9f696. Pages 7 and 11-17, steps 1 and 9-21: UV dose, ligation, deprotection, PK, RT, RNase H, circularization, qPCR, production PCR primer options and R2 tag layout. Cached 2026-12-21 as source_pdf_0274add808765a49e48a.pdf.",
       "pass_1": null,
       "pass_2": null
     },
@@ -149,6 +149,18 @@
       ],
       "verification": "33 native checks passed, private build and audit with two graph findings, visible sequence and zero pairing findings. Structured readout precedes four open reactions and research note renders.",
       "oligo_scraper": "Mandatory scraper ran. Original modified s-oligo orderings checked by native suite. The modeled example's experimental allocation remains unassigned."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge tag_meaning and source_programmes holds; assign production P5/P3 primers under the standard vendor chemistry rule; complete library ends",
+      "locations": "Published PMC7026646 Methods lines 96 (UV-C dose) and 126 (circularization, production PCR with universal P5 and barcoded P3), line 150 and 172 (tag roles); Supplementary Table S1 s-oligos and 410a/b; XF2 v1 protocols.io PDF (dx.doi.org/10.17504/protocols.io.zv9f696, 16 April 2019) steps 1, 18, 19 and 21, now cached as source_pdf_0274add808765a49e48a.pdf.",
+      "findings": "Article and v1 both print the UV-C dose in mJ/cm2 (0.15; 0.15-0.2), so the literal value is retained and not declared an error. Article and v1 PCR formulations differ as revisions; the article formulation is used. v1 step 19 names NEBNext E7600 and NEBNext Index Primers Set 1 as compatible primer sets and step 21 places NNNNNXXXXXXNN at the start of Read 2. The s-oligo arms are standard Illumina Read 1/Read 2 sequences, so the production primers are drawn inferred as NEBNext Universal and P7-index-Read 2 bodies with the study P3 barcode as a placeholder. The P5 primer contact on the representative circle is checked; polymerase stops at iSp18, giving P7-barcode-Read2 arm-tags-insert-Read1 arm-P5 orientation that agrees with v1 step 21.",
+      "deferred": [
+        "Study P3 barcode member and index-read acquisition remain unassigned; RNA insert is a placeholder. No raw reads sampled."
+      ]
     }
   ],
   "linked_information": {

@@ -32,11 +32,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/ribolace__10.1016+j.celrep.2018.09.084/(manual) j.celrep.2018.09.084 full text",
       "original": "https://doi.org/10.1016/j.celrep.2018.09.084",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "journal article; no open full text found (publisher page only)",
+      "reason": "Failed retrieval route for the same Cell Reports version of record that was read from the validated Edinburgh Research Explorer copy (edinburgh_vor); not a separate document.",
       "inspection_scope": "The same version of record is available via the validated Edinburgh copy. These failed URLs refer to that original and do not identify two separate unread documents. See edinburgh_vor."
     },
     {
@@ -45,11 +45,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/ribolace__10.1016+j.celrep.2018.09.084/(manual) source_pdf_ac6eb7df3bf62749fe43.pdf",
       "original": "https://www.cell.com/article/S2211124718315444/pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Defining published RiboLace original identified by primary publisher index; why: Discovery identified exact article PDF endpoint;verify returned title/DOI/version before chemistry reading. No open main from generic DOI route.; HTTP 403",
+      "reason": "Failed retrieval route for the same Cell Reports version of record that was read from the validated Edinburgh Research Explorer copy (edinburgh_vor); not a separate document.",
       "inspection_scope": "The same version of record is available via the validated Edinburgh copy. These failed URLs refer to that original and do not identify two separate unread documents. See edinburgh_vor."
     },
     {
@@ -133,7 +133,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "round16_source_reader",
       "date": "2026-10-29",
@@ -143,18 +143,9 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nprot.2012.086",
-      "scope": "Corrected source reviewed for the shared preparation architecture. Exact local modifications and acquisition details remain open."
-    },
-    {
-      "locator": "RiboLace Supporting Table S2 of 10.1016/j.celrep.2018.09.084",
-      "scope": "Original forward and indexed reverse PCR primer table. The publisher full-text route did not open during this pass; the cached defining PDF has no original supplement body."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Exact footprint library and read geometry, including the adopted scope of the delegated method and local PCR oligos."
+    "Full study RT primer order (Table S2 prints 18 bases; drawn as the inferred cited Ingolia 2012 primer), index read and programmed run length are not reported."
   ],
   "conclusion": "The recovered publisher original resolves the study linker and PCR primer candidates. The printed RT oligo does not establish a native linker-complementary initiation contact. The complete historical route and occupied read geometry remain open.",
   "bounded_checks": [
@@ -295,6 +286,18 @@
       ],
       "verification": "8 native checks passed, readout before 5 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Disabled-protocol repair: discharge the 'ingolia' hold and model the library ends",
+      "locations": "Ingolia et al. 2012 Reagents (doi_10.1038+nprot.2012.086/nprot.2012.086_PMC3535016.xml.txt lines 188-208: linker, RT primer, forward and indexed reverse primers); RiboLace mmc1 Supplemental Table 2 rendered with pdftotext -layout (RT primer printed as 18 nt on one line); Edinburgh VoR STAR Methods; SRX3849510 XML.",
+      "findings": "Table S2 linker equals Ingolia Linker 1; reverse primers are the Ingolia indexed reverse family extended by ATCT; forward primer is the Ingolia forward primer minus its last base; the printed RT primer is the first 18 bases of the Ingolia RT primer and cannot by itself pair with the linker or carry either PCR site (published discrepancy declared). Modelled the full Ingolia RT primer as inferred, the cDNA circle, both PCR copies and the P5-Read1-footprint-linker-index-P7 library; Read 1 from the deposited 50-base run.",
+      "documents": 3,
+      "deferred": [],
+      "verification": "protocol.py test 13/13, build, audit 0 graph findings, ends gate passes, pairing lint 0, PCR primers assigned, source oligos 3 checked 0 failed.",
+      "oligo_scraper": "Table S2 positions re-checked in the rendered original; Ingolia Reagents sequences checked in the JATS text."
     }
   ]
 }

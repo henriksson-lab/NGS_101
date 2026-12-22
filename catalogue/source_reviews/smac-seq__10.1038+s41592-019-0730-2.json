@@ -214,6 +214,20 @@
       ],
       "verification": "Eleven native checks and the private build pass. Structured readout precedes four visible reactions. Pairing has zero findings. One graph source hold and the visible-sequence gate remain.",
       "oligo_scraper": "No candidates in the defining cached bundle. The candidate terminal dT follows the original manufacturer description."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of native_hmw_and_ligation_sources for the GM12878 EcoGII route.",
+      "locations": "PMC7968351 Methods lines 150 (MagAttract 67563) and 168 (SQK-LSK108, R9.4 MinION, up to 48 h); QIAGEN HB-1523-005; ONT SQK-LSK108 control guide CDE_9001_v108_revV pp. 3-4; lib/nanopore_library LSK109/R9 Dorado templates (ref/concepts/ont_adapter_disclosure.md).",
+      "findings": "Manufacturer-instructions delegation to SQK-LSK108 is standard ONT ligation chemistry (2026-12-20 rule): end-prep/dA tail and AMX dT ligation; adapter top strand AATGTACTTCGTTCAGTTACGTATTGCT and 22-nt partner drawn as inferred at both ends. MagAttract pretreatment choice does not change the recovered duplex. Motor/leader unpublished and labelled.",
+      "deferred": [
+        "ONT motor protein, leader and partner 3-prime continuation (not published by ONT); exact SQK-LSK108 genomic guide revision not required."
+      ],
+      "oligo_scraper": "No study oligos; adapter from shared ONT library.",
+      "verification": "native selftest 11/11, build, page checks pass, ends gate pass, flow 0, lint 0, PCR audit none, oligo guard 0 failed, protocol audit 0.",
+      "round": "w3-disabled-reenable",
+      "reviewer": "w3_09_disabled_reenable",
+      "date": "2026-12-21"
     }
   ],
   "independent_implementation_review": {

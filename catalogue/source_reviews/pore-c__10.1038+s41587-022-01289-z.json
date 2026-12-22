@@ -169,6 +169,84 @@
         "date": "2026-10-17",
         "locations": "/husky/henriksson/NGS101_papers/sources/pore-c__10.1038+s41587-022-01289-z/geo_GSE149117_series-family_full.soft.txt series header lines 1-12 (Series_pubmed_id 35637420); sample blocks GSM4490689 (lines 5293-5334), GSM4490690 (5407-5448), GSM4490691 (5468-5509), GSM5923734 (5535-5574), GSM5923735 (5588-5627): titles, treatment protocol, extract protocols and instrument model; compared the five treatment and extract protocol lines programmatically (one distinct text each).",
         "finding": "Agree with pass 1. All five samples (GM12878, HCC1954, HG002, LNCaP vehicle, LNCaP DHT) carry identical cross-linking, digestion (DpnII/NlaIII heat or HindIII SDS inactivation 65 C 20 min), T4 ligation 16 C 6 h, proteinase K reversal, phenol-chloroform, SPRI >1.5 kb and SQK-LSK109 text; instruments MinION or PromethION. No adapter or oligo sequence. The protocol wording matches the published Methods (row paper)."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "GSM4490689 SOFT lines 5293–5323, 5336–5340 and 5364–5366",
+          "finding": "The sample-level description covers multiple restriction enzymes. Basecalls are Guppy 3.4.0rc3 HAC. The NlaIII-named supplemental entries are processed tables and matrices, so this does not establish a mapping onto a raw ENA run or an adapter trimming configuration."
+        }
+      ]
+    },
+    {
+      "id": "pore_c_author_basecalled_gm12878_nlaiii_example",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/nanoporetech/Pore-C-Snakemake/8d18f2d977b23cd748cf61024384c58049e5b314/basecalls.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Author Pore-C-Snakemake repository named in the published Pore-C pipeline Methods, commit 8d18f2d977b23cd748cf61024384c58049e5b314 (11 October 2019), entire basecalls.tsv",
+        "finding": "The example input labels its enzyme NlaIII and names GM12878_NlaIII_reads.fq.gz. This documents the input format and endogenous example scope. The configuration provides no matching original SRA filename, native preparation stock or Guppy parameters. The FASTQ itself was not opened."
+      }
+    },
+    {
+      "id": "pore_c_author_historical_read_rule",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/nanoporetech/Pore-C-Snakemake/8d18f2d977b23cd748cf61024384c58049e5b314/rules/reads.smk",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original reads.smk, import_basecalls rule, same 11 October 2019 author workflow commit",
+        "finding": "The rule passes the configured input FASTQ to pore_c reads catalog. Its outputs are catalog, FASTQ, summary and read metadata. This code starts downstream of base calling and does not specify the Guppy command or actual removal or retention of adapter bases."
+      }
+    },
+    {
+      "id": "pore_c_author_historical_catalog_command",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/nanoporetech/pore-c/d59231ada5923e99182bcf0efb65bc35f2cc26c8/src/pore_c/cli.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pore_c_author_historical_read_rule",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original linked author CLI at commit d59231ada5923e99182bcf0efb65bc35f2cc26c8 (11 February 2020), reads catalog lines 183–208",
+        "finding": "This period implementation forwards the supplied FASTQ and minimum and maximum lengths to filter_fastq. The inspected commit is a software comparator available before the GEO series submission. The study does not pin it or give the actual command line for a matched run."
+      }
+    },
+    {
+      "id": "pore_c_author_historical_whole_read_filter",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/nanoporetech/pore-c/d59231ada5923e99182bcf0efb65bc35f2cc26c8/src/pore_c/analyses/reads.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pore_c_author_historical_catalog_command",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original author filter_fastq and filter_records, lines 38–100, at the same 11 February 2020 Pore-C commit",
+        "finding": "The filter routes entire serialized FASTQ records to pass or fail according to whether the called sequence length falls inside the specified interval. It does not edit sequenced bases. This independently scopes the downstream filter; GSM4490689 names Guppy 3.4.0rc3 HAC but leaves Guppy adapter-related options and the actual retained read boundaries unassigned."
+      }
+    },
+    {
+      "id": "ont_gdna_lsk109_official_revision_index",
+      "role": "linked_material",
+      "locator": "https://nanoporetech.com/document/gDNA-sqk-lsk109?format=versions",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ont_gdna_lsk109_rev_aq",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Public Oxford Nanopore Ligation sequencing gDNA (SQK-LSK109) Document versions table, English MinION, GridION, PromethION and Flongle entries",
+        "finding": "The public list shows GDE_9063_v109_revAQ_11Mar2026 and GDE_9063_v109_revAP_25May2022, the latter with a March 2023 legacy-status entry. Neither Rev U nor Rev AJ appears in this index. The index supplies no study-specific historic revision and does not show that either earlier edition was unavailable when the study was performed."
       }
     },
     {
@@ -202,15 +280,6 @@
       }
     },
     {
-      "id": "ont_gdna_lsk109_historical",
-      "role": "vendor",
-      "locator": "Oxford Nanopore historical Ligation sequencing gDNA manual for SQK-LSK109, kit cited in Deshpande et al. 2022 Methods",
-      "availability": "unread",
-      "relevance": "relevant",
-      "discovered_from": "paper",
-      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision. The published multiple platform options also prevent treating the MinION/SpotON Rev AJ guide as universal study loading evidence. Checkpoint 12780 rechecked the printed AJ comparator. No study-specific manufacturer guide revision was established."
-    },
-    {
       "id": "ont_gdna_lsk109_rev_aj",
       "role": "vendor",
       "locator": "https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf",
@@ -230,6 +299,125 @@
         "locations": "NIH-hosted ONT Rev AJ, printed pp. 8–11 and Kit Contents, l. 210–219 and 454–597.",
         "finding": "The version names separate Adapter Mix, Ligation Buffer and Quick T4 DNA Ligase stocks, then retains recovered eluate after bead cleanup. Its short and long wash options are distinct; study wash, lot and loading platform are not assigned from this comparator."
       }
+    },
+    {
+      "id": "neb_nlaiii_r0125_cleavage",
+      "role": "vendor",
+      "locator": "https://media.neb.com/m/bd28765a734dba9/original/us_neb_catalog_technicalreference_2025_26.pdf (archived /husky/henriksson/NGS101_papers/sources/pore-c__10.1038+s41587-022-01289-z/us_neb_catalog_technicalreference_2025_26.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Manufacturer sequence geometry for the NlaIII enzyme named in the published Methods.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "NEB US Catalog and Technical Reference 2025–26, printed p. 44 (PDF p. 46), physically rendered NlaIII R0125 entry",
+        "finding": "Cut symbols lie immediately 3′ of CATG on the upper strand and 5′ of the drawn GTAC on the lower strand, giving opposing 3′ CATG cohesive ends. Used for cut geometry only."
+      }
+    },
+    {
+      "id": "ena_srx8156771_run_report",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX8156771&result=read_run&fields=run_accession,run_alias,experiment_alias,instrument_model,library_layout,read_count,base_count,fastq_ftp,submitted_ftp&format=tsv (archived /husky/henriksson/NGS101_papers/sources/pore-c__10.1038+s41587-022-01289-z/ena-SRX8156771-read_run.tsv)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse149117",
+      "reason": "Run-level public metadata for the SRX8156771 experiment named by GEO GSM4490689.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "ENA read_run TSV headers and all 21 rows.",
+        "finding": "All runs are MinION SINGLE with GSM4490689_r1 through _r21 aliases. No alias includes the enzyme or the NlaIII-specific processed data batch identifier. No reads were sampled."
+      }
+    },
+    {
+      "id": "ncbi_srx8156771_original_filename_map",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=10634004&retmode=xml (ncbi-sra-SRX8156771-experiment-package.xml)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_srx8156771_run_report",
+      "reason": "The package lists the original submitted file for each run, allowing direct joins to GSE149117 analysis filenames.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Experiment SRX8156771; all 21 RUN_SET/RUN Original SRAFile attributes; GEO family SOFT GSM4490689 processing fields and supplementary files.",
+        "finding": "All 21 unique original FASTQ stems match one enzyme-labelled GSM4490689 GEO file family each. The 13 NlaIII, 6 DpnII and 2 HindIII assignments match the published Extended Data Fig. 1 counts. SRR11589390 and SRR11589409 correspond to NlaIII stems 230ad and 03044. The package records submission provenance, not adapter trimming or junction occupancy."
+      }
+    },
+    {
+      "id": "ont_guppy_legacy_signal_trim_guide",
+      "role": "linked_material",
+      "locator": "https://nanoporetech.com/document/Guppy-protocol",
+      "source_version": "Oxford Nanopore Guppy protocol, legacy HTML bearing printed GPB_2003_v1_revAX_14Dec2018 header and later content, accessed 2026-12-20",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse149117",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Guppy overview; §8 configurations and parameters; §11 Expert settings, Adapter Trimming strategy.",
+        "finding": "The guide distinguishes adapter signal trimming during basecalling from FASTQ-level operations and gives AMX as an example. The current legacy guide includes later features and cannot establish the configuration/default or executed trim of the named 3.4.0rc3 study release."
+      }
+    },
+    {
+      "id": "ont_us20240240245a1_amx_stock",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/7a/20/fd/6891f06896a111/US20240240245A1.pdf",
+      "source_version": "Oxford Nanopore Technologies plc US20240240245A1, foreign priority 22 May 2019 GB1907244.6, published 18 July 2024, 54 pages, MD5 08794dc4d5117a10f5ebbc8067eaa7b5.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ont_gdna_lsk109_rev_aj",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original cover and p. 35 paragraph [0404], commercial sequencing adapter identity only.",
+        "finding": "The manufacturer identifies AMX as the standard commercial adapter of SQK-LSK109 and distinguishes the tested variants in the same paragraph. No tested variants were assigned to the native Pore-C assay. The commercial prep orders and occupied contacts remain open."
+      }
+    },
+    {
+      "id": "ont_chemistry_technical_legacy_amx_distinction",
+      "role": "linked_material",
+      "locator": "https://nanoporetech.com/document/chemistry-technical-document",
+      "source_version": "Official Oxford Nanopore Chemistry Technical Document, published current English HTML, legacy Ligation Sequencing Kit sections, accessed 2026-12-20.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ont_gdna_lsk109_rev_aq",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Legacy SQK-LSK109 and SQK-LSK110 sections.",
+        "finding": "The manufacturer distinguishes the later AMX-F upgrade in SQK-LSK110 from SQK-LSK109. The older kit itself had multiple upgrades. Current product documentation does not identify which historical AMX revision was used or establish the ordered strands."
+      }
+    },
+    {
+      "id": "ont_gdna_lsk109_rev_t_period_minion",
+      "role": "vendor",
+      "locator": "https://raw.githubusercontent.com/chrishah/AMEB_2020_practical/253cd8ba81c82aadbc0970288bc2acdf22a130c3/assembly-long/MinION/Lab/gDNA-sqk-lsk109-GDE_9063_v109_revT_14Aug2019-minion.pdf",
+      "source_version": "Oxford Nanopore Genomic DNA by Ligation (SQK-LSK109), GDE_9063_v109_revT_14Aug2019 as printed in the page headers; 4 March 2020 export; 22 physical pages, printed pp. 2–23; front page absent.",
+      "availability": "read",
+      "relevance": "relevant",
+      "access_note": "Exact ONT attachment https://community.nanoporetech.com/attachments/3390/download independently identified in UQ SOP202-01 p. 7 and redirected to ONT sign-in on 2026-12-20. The alternate original is verified without a new download request. Local gDNA-sqk-lsk109-GDE_9063_v109_revT_14Aug2019-minion.pdf, MD5 c0340f663f8ed06580b38913fbbefec7; matches the pinned repository blob 52e5a59b4d306f46452dc1706f19c63216dad490.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Headers pp. 2–23; printed pp. 8–9 DNA repair and end-prep, pp. 9–11 Adapter ligation and clean-up, pp. 12–15 Priming and loading the SpotON flow cell, pp. 15–16 Data acquisition and basecalling.",
+        "finding": "Rev T shows the optional AMPure recovery after end preparation. In its cleanup path the 61 µL cleared eluate supplies 1 µL to Qubit and 60 µL to AMX ligation. It agrees with the depicted Rev AJ workup on use of AMX, LFB or SFB washes, post-ligation Qubit, and separate priming and library portions for SpotON. It distinguishes MinKNOW acquisition from later Guppy calling. The study guide revision, AMX oligo orders and executed Guppy settings stay unassigned."
+      }
+    },
+    {
+      "id": "ont_dorado_2_1_0_lsk109_recognition_example",
+      "role": "vendor",
+      "locator": "https://software-docs.nanoporetech.com/dorado/2.1.0/barcoding/custom_primers/",
+      "source_version": "Oxford Nanopore Dorado Documentation 2.1.0, Custom Primers. Local ont-dorado-2.1.0-custom-primers.html (MD5 1117c21bb595a000820ae628ab325880) plus extracted text.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "How Dorado searches for adapters/primers; final kit-restricted Example custom adapter/primer file; original HTML lines 1350–1400; scraper hits verified against original FASTA examples.",
+        "finding": "Manufacturer supplies two sequence-recognition templates for called SQK-LSK109 or SQK-PSK004 reads, searching the front template near the beginning and the rear template near the end. This is a later software comparator. It cannot establish complete physical AMX oligos, actual GM12878 AMX occupancy or Guppy 3.4.0rc3 adapter trimming."
+      }
     }
   ],
   "linked_information": {
@@ -246,17 +434,45 @@
       "locations": "ONT extraction protocol web lines 137–153, 271–408; linked info sheet web lines 154–194, 233–253, 307–324; cached V14 guide lines 619–703 and chemistry technical document lines 345–365, 2072–2130; published MOESM1/2 earlier independent review",
       "finding": "Independently followed extraction protocol to info sheet, then to later SQK-LSK114 vendor kit/chemistry originals. Checked optional size selection/native versus PCR branches and later adapter/ligase geometry. Info sheet also cites Ulahannan 2019, whose full text remains inaccessible. Defining 2022 article remains unavailable, so kit revision and adapter in that experiment remain blocked."
     },
-    "update_2026-10-17": "Published article now read by two readers. Its chemistry-relevant links are Supplementary Tables 1-2 (row supp1, read twice), GEO GSE149117 (row geo_gse149117, read twice) and the named ONT kit SQK-LSK109 (kit document not on disk; not yet a checklist row). Code links (GitHub pore-c, Pore-C-Snakemake, chromunity, gGnome) are analysis software, not chemistry. Result stays 'blocked' until the SQK-LSK109 document is obtained and read."
+    "update_2026-10-17": "Published article now read by two readers. Its chemistry-relevant links are Supplementary Tables 1-2 (row supp1, read twice), GEO GSE149117 (row geo_gse149117, read twice) and the named ONT kit SQK-LSK109 (kit document not on disk; not yet a checklist row). Code links (GitHub pore-c, Pore-C-Snakemake, chromunity, gGnome) are analysis software, not chemistry. Result stays 'blocked' until the SQK-LSK109 document is obtained and read.",
+    "update_2026-12-19": "Archived final article, published Supplementary Tables 1–2 and the genuine Rev AJ MinION guide were inspected. The deployed original revision remains unassigned. No specific additional inaccessible historical manual has been identified by the defining article.",
+    "update_b106": "Revalidated the exact period Rev T MinION guide from a pinned public mirror after confirming the historical official attachment requires sign-in. Rev T and Rev AJ are distinct originals. Dorado 2.1.0 supplies later software recognition templates for the named kit; it leaves the native Pore-C assignment open."
   },
   "missing_claims": [
     {
-      "claim": "Exact adapter sequence and kit revision used by Deshpande 2022 Pore-C",
+      "claim": "Exact AMX strand orders and guide revision of Deshpande 2022 Pore-C remain unassigned.",
       "disposition": "blocked",
-      "evidence": "The published article Methods (two readers, 2026-10-17) name ONT SQK-LSK109 but print no adapter sequence or end/adapter geometry; GEO GSE149117 agrees. Later SQK-LSK114 vendor documentation prints an adapter duplex, so universal proprietary/undisclosed claims are unsound. Still blocked: the original-era SQK-LSK109 kit document has not been read by two readers."
+      "evidence": "Published Methods and GSE149117 name SQK-LSK109. Same-kit Rev AJ and Rev T genomic guides support guide-scoped workup and the inferred local AMX joint. The later Dorado recognition examples do not assign complete historical adapter strands, physical occupancy or native clipping. No claim of publication-wide absence is accepted."
     }
   ],
-  "conclusion": "Published supplements and later ONT extraction, info-sheet, V14 kit and chemistry originals have two located independent readings. Later kit establishes an example dA/dT ligation, Salt-T4 ligase and published LA duplex, but original 2022 article and 2019 preprint are unavailable, leaving historical kit identity and adapter unresolved; no absence claim accepted.",
+  "conclusion": "The native GM12878 NlaIII path traces two 3′ CATG interfaces through post-reversal transfer and rinse, the inferred AMX joint, and the guide-based recovery and MinION loading handoffs. The period Rev T guide supports a separate Qubit aliquot before AMX ligation, in addition to the already represented post-ligation QC. Later Dorado templates clarify how called ends can be searched for adapter sequence. Both native physical terminal sequences, distal occupancy, the deployed kit revision and Guppy adapter treatment remain open.",
   "bounded_checks": [
+    {
+      "round": "b106-pore-c-period-guide-and-read-recognition",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native human GM12878 NlaIII concatemer, with period MinION comparator and later software recognition evidence.",
+      "locations": "Published Deshpande 2022 Methods (Nanopore sequencing); exact ONT Rev T printed pp. 8–16; ONT Dorado 2.1.0 Custom Primers, detection rules and kit-restricted FASTA example.",
+      "oligo_scraper": "Reran the source-bundle scraper after both originals were archived. The Dorado sequence hits were checked against the kit-restricted examples in the original.",
+      "findings": "Shows the Rev T guide's retained end-prepared 60 µL through AMX ligation and the separate 1 µL QC aliquot. Reports the later front/rear adapter recognition evidence without assigning native chemical ends or Guppy cut positions. No read contents or signal accessed.",
+      "deferred": [
+        "Deployed SQK-LSK109 guide revision and stock/lot, full physical AMX architecture and occupied termini, and native Guppy 3.4.0rc3 basecalling configuration."
+      ],
+      "verification": "24 native checks, source schema and manifest/digest validation, source-oligo and PCR audits, scratch rendering, connected visible production, readout order and duplex pairing. The scratch end audit reports one expected unresolved physical-boundary hold."
+    },
+    {
+      "round": "b93-pore-c-gm12878-restriction-input",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous GM12878 NlaIII preparation and MinION library.",
+      "locations": "Defining article Methods, Restriction enzyme digest and Nanopore sequencing; GSE149117 family SOFT GM12878 GSM4490689; period Rev AJ guide pp. 7–14.",
+      "findings": "The defining Methods make the crosslinked restriction input accessible by permeabilization, SDS denaturation and Triton quench before NlaIII. The graph now shows the resulting accessible state as substrate for digestion while preserving the same duplex windows. GEO supports Guppy 3.4.0rc3 HAC. The kit reference does not identify the exact guide or adapter used in the original run. Public original-source searches yielded no verified missing locator.",
+      "deferred": [
+        "Exact historical guide revision, AMX stock and native terminal sequence, distal occupancy, and per-run Guppy adapter settings remain open. No reads were acquired or analyzed."
+      ]
+    },
     {
       "round": "post-7840",
       "reviewer": "checkpoint_7840_source_reader",
@@ -388,8 +604,104 @@
       "reviewer": "checkpoint-9020-root",
       "date": "2026-12-06",
       "documents": 2
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Deshpande 2022 endogenous human NlaIII concatemer and source-qualified same-kit AMX geometry.",
+      "locations": "Version-of-record Methods from Restriction enzyme digest to Nanopore sequencing, local lines 2551–2598. Published MOESM1 Supplementary Tables 1–2. Manifest-verified ONT GDE_9063_v109_revAJ_14Aug2019 MinION guide printed and PDF pp. 7–11, rendered and OCR cross-checked.",
+      "oligo_scraper": "Mandatory source-bundle scrape returned zero hits. The archived Rev AJ guide was inspected in rendered form because text extraction was empty.",
+      "findings": "Corrected the facing NlaIII 3′ ends across the three selected fragments, marked both strand-specific seals for each retained CATG contact, and showed the local AMX T:A joint on the same concatemer used for the motor-facing readout. Guide-reference cleanup stays connected to the molecular route. Sample-specific AMX orientation and distal occupancy remain unassigned. The exact study guide revision is unspecified.",
+      "deferred": [
+        "Resolve exact historical study guide revision, AMX strand orders, motor assembly and observed read boundaries before interpreting any raw sequencing data."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous human NlaIII contact example and applicability of archived raw-read metadata.",
+      "locations": "NEB 2025–26 Technical Reference PDF page 46, NlaIII R0125; GEO GSM4490689 lines 5293–5323 and 5364–5366; ENA SRX8156771 read_run metadata, 21 rows.",
+      "oligo_scraper": "Bundle scrape used as a locator; verified NlaIII cleavage from the original graphical marks.",
+      "findings": "Shows a precursor CATG site for each facing cut end. Each retained fragment body carries through to the concatemer. The original outer termini and distal occupancy remain unassigned. The GEO sample covers several enzymes, and NlaIII-specific filenames are processed outputs. The ENA aliases leave the run-to-enzyme match open; no raw reads were loaded.",
+      "deferred": [
+        "Exact historical deployment/version and AMX strand assembly",
+        "A raw NlaIII run map and original trimming configuration"
+      ],
+      "verification": "Native checks 13/13, built scratch schematic, pairing lint zero problems."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Identify run-level deposition for the depicted GM12878 NlaIII digest.",
+      "locations": "NCBI SRA SRX8156771 21 RUN and Original SRAFile records, GEO GSE149117 full family SOFT GSM4490689 processing and supplementary files, and published Extended Data Fig. 1.",
+      "findings": "The original filename join identifies the selected digest without loading FASTQ sequences or relying on SRX8156771 aliases. GEO gives Guppy 3.4.0rc3 HAC without the deployed adapter trimming configuration.",
+      "deferred": [
+        "Exact original AMX strand assembly, deployed historical kit guide revision and read-end trimming. No read contents sampled."
+      ],
+      "verification": "Asserted 21 unique matches with identical filename-stem sets; digest counts 13 NlaIII, 6 DpnII and 2 HindIII."
+    },
+    {
+      "round": "2026-12-20-pore-c-gm12878-extraction-loading-and-trim",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous GM12878 NlaIII MinION library. No raw read or signal files accessed.",
+      "locations": "Defining paper Methods (Protein degradation and DNA purification, Nanopore sequencing). Archive-verified ONT GDE_9063_v109_revAJ_14Aug2019 pp. 12–14, rendered priming/loading instructions; ONT Guppy legacy web guide Overview and §§8/11 configuration and optional trimming.",
+      "findings": "The defining DNA purification passes the reverse-crosslink mixture and original-tube rinse to phenol extraction. The older same-kit SpotON loading guide differentiates FB/FLT priming from SQB/LB DNA loading, now modeled with guide-only scope. The Guppy reference specifies a signal-level adapter trim distinct from published whole-FASTQ filtering. It does not disclose the matched study invocation or provide a historical native AMX assembly.",
+      "deferred": [
+        "Exact study kit guide revision, AMX ordered strands, distal occupancy, and matched basecaller configuration or run recipe. No exact new unavailable source locator."
+      ],
+      "verification": "20 native checks, source schema, source-oligo guard, pairing and readout order. Scratch page shows one continuous visible route with concrete outputs and expected sole physical-ends hold."
+    },
+    {
+      "round": "2026-12-20-pore-c-amx-stock-and-eluate-qc",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous GM12878 NlaIII selected library and exact commercial adapter identification, excluding test constructs. No reads or signal analyzed.",
+      "locations": "ONT original US20240240245A1 cover and p. 35 paragraph [0404]; vendor Chemistry Technical Document legacy SQK-LSK109/110 sections; original Rev AJ guide pp. 9–10 adapter cleanup and Qubit aliquot.",
+      "findings": "The original manufacturer confirms the SQK-LSK109 commercial AMX identity. Later AMX-F and Kit 14 are distinct stock families. The visible workup now allocates the guide-described Qubit aliquot while the rest of the adapted eluate goes into the loading mixture. Reference fragment washes remain distinct from the original study’s pre-library 1.5 kb SPRI cutoff. Native adapter stock revision, sequences and occupancy remain unassigned.",
+      "deferred": [
+        "Exact deployed historical SQK-LSK109 revision, complete native AMX assembly and physical boundaries, plus the same-run basecaller configuration. No exact newly unavailable source found."
+      ],
+      "verification": "21 native checks, source schema and primer/source audits, pairing and scratch readout order. One connected production route with concrete carried sequence and one expected unresolved end hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 0,
+      "locations": "Model's recorded Dorado LSK109 front/rear adapter templates (software recognition templates, ONT) and SQK-LSK109 guide scope already in the model.",
+      "findings": "Extended the AMX leader with the five extra 5' bases of the Dorado front template (AATGT, inferred). The remaining leader stays a placeholder, now labelled as ONT-undisclosed sequence and motor chemistry.",
+      "deferred": [
+        "ONT AMX leader beyond the Dorado template, motor protein and modifications: proprietary, not disclosed"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The former separate AMX leader row is replaced by the AATGT bases on the strand itself. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
+  "checkpoint_b88_pore_c_minion_loading_and_qc": {
+    "scope": "Native GM12878 NlaIII concatemer with a conditional period Rev AJ MinION handoff.",
+    "locations": "ONT GDE_9063_v109_revAJ_14Aug2019, NCI inventoried original, printed pp. 10–14 (original pages rendered and verified); US20240240245A1 paragraph [0404]; original GM12878 source SRA experiment SRX8156771.",
+    "findings": "The original Rev AJ document gives separate 800 µL and 200 µL priming-port additions and loads a separate 75 µL library mixture through SpotON. The graph shows the concentration assay on the 1 µL adapted-DNA aliquot and transfer of 12 µL DNA from the retained stock into the sequence mix. These remain guide-based handoffs. The manufacturer comparator identifies commercial AMX by name and labels its other disclosed adapters as test variants. It supplies no actual native equivalent stock order. The selected archive still leaves exact deployed Guppy settings, stock and termini unassigned.",
+    "verification": "Reran original source scraper and visually inspected the Rev AJ pages. No raw files or reads examined. No newly verified exact access-blocked original found."
+  },
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history.",
   "checkpoint_5120_scope": "Registered both exact documented same-kit resources and the remaining study-era genomic instructions. A previously gated URL now serves a current public revision.",
   "checkpoint_6300_renderer_check": {
@@ -397,5 +709,19 @@
     "assessment": "The custom table now uses the typed nanopore strand and states that splitting its alignment preserves the same read identity.",
     "open": "Read length and number of physical contact partners remain molecule-dependent.",
     "verification": "Focused selftests, build and custom read-table inspection passed."
+  },
+  "open_model_questions": [
+    {
+      "question": "Which precise SQK-LSK109 genomic guide revision and AMX component orders applied to the human Deshpande 2022 NlaIII libraries?",
+      "status": "unassigned",
+      "reason": "Original Methods and Supplementary Tables 1–2 identify the kit and sample/run scope but do not identify a revision, original lot or component-order document. The genuine ONT Rev AJ MinION guide is a period comparator only."
+    }
+  ],
+  "checkpoint_6400_sequencing_ends": {
+    "date": "2026-12-20",
+    "scope": "Presentation of the readout strand for the sequencing-ends gate. Source read: ref Dorado 2.1.0 SQK-LSK109 custom-adapter example already on the checklist; no new source.",
+    "assessment": "Both Dorado LSK109 motifs share a 23-base interval; read with the junction dT and dA it gives an inferred 22-base AMX arm at each end of a doubly adapted concatemer. The readout strand is drawn between those arms; AMX bodies and motor leader remain placeholders.",
+    "open": "Native AMX strands, occupancy of singly adapted molecules, Guppy 3.4.0rc3 trimming and the study guide revision.",
+    "verification": "audit_sequencing_readouts --ends passes; selftest 26/26."
   }
 }

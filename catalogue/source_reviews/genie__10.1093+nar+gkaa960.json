@@ -64,8 +64,8 @@
       "role": "linked_material",
       "locator": "https://github.com/Jeremy37/rgenie",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Linked author GitHub README/root tree read online and identifies analysis-only package; subdirectory source files were not exhaustively inspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): analysis-only R package. Earlier: Linked author GitHub README/root tree read online and identifies analysis-only package; subdirectory source files were not exhaustively inspected.",
       "discovered_from": "cooper2020",
       "pass_2": {
         "reviewer": "audit_a_h",
@@ -80,15 +80,15 @@
       "locator": "Kozarewa and Turner 2011, Methods Mol Biol doi:10.1007/978-1-61779-089-8_20; GenIE ref 8",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original article delegates sequencing-barcode adapter method to cited reference; predecessor not yet checked."
+      "reason": "Original article delegates sequencing-barcode adapter method to cited reference; predecessor not yet checked. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "cas9_hdr_predecessor",
       "role": "predecessor",
       "locator": "Kan et al. 2017 Genome Research doi:10.1101/gr.214775.116, PMC5495063; GenIE ref 7",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Donor design ancestry not independently checked here."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): donor-design ancestry only; GenIE prints its own HDR oligos (Supplementary Table 5). Earlier: Donor design ancestry not independently checked here."
     }
   ],
   "linked_information": {
@@ -146,6 +146,18 @@
       ],
       "oligo_scraper": "Cached bundle scanned, target-specific sequencing primer rows verified.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "rgenie_code=D; index_predecessor=A; cas9_hdr_predecessor=D",
+      "documents": 3,
+      "deferred": [
+        "index_predecessor: still needed (download requested)"
+      ]
     }
   ]
 }

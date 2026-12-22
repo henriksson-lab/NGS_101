@@ -1,100 +1,159 @@
 {
-  "dir": "photag__10.1038+s41589-022-01044-0",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-022-01044-0/MediaObjects/41589_2022_1044_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSI MOESM1 identity/selectedFig16\u201317/37/39\u201342captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived."
-    },
-    {
-      "id": "source2",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41589-022-01044-0",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
-      "reason": "HTMLpreviewread;actualcoreMethodsnotreceived."
-    },
-    {
-      "id": "geo_series",
-      "role": "linked_material",
-      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE206nnn/GSE206140/soft/GSE206140_family.soft.gz",
-      "discovered_from": "source2",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "GSE206140 family SOFT, matched GSM6244176 transcript and GSM6244191 protein library metadata. Library preparation and instrument fields read; no read sampling."
-    },
-    {
-      "id": "vendor_5v2",
-      "role": "vendor",
-      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "10x CG000331 Rev E, Step 1 GEM generation and barcoding. Kit family matches depositor description; exact study revision not assigned."
-    },
-    {
-      "id": "srx15710583",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710583&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_series",
-      "inspection_scope": "GSM6244176 donor 1 isotype transcript runs SRR19660914\u2013SRR19660915, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 90 bases. Roles not assigned in this XML."
-    },
-    {
-      "id": "srx15710598",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710598&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "geo_series",
-      "inspection_scope": "Independent GSM6244191 donor 1 isotype protein runs SRR19660884\u2013SRR19660885, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 25 bases. Roles not assigned in this XML."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-28",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "PublishedSI MOESM1 identity/selectedFig16\u201317/37/39\u201342captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived.; PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
-      "locations": "PublishedSI MOESM1 identity/selectedFig16\u201317/37/39\u201342captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived.; PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
-      "findings": "Selected published supplementary captions establish photocatalytic biotin-labeling selection linked to sequencing, but actual central preparation Methods remain inaccessible; not counted as a collected preparation in this pass.",
-      "deferred": [
-        "Actualpublishedcentralphotocatalytic/cellhandlingandRNA/protein/TCRlibraryMethodsneeded;receivedHTMLsubscriptionpreviewandselectedSIcaptionsdonotresolvefullpreparation."
-      ],
-      "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
-      "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
-    },
-    {
-      "round": "15720",
-      "reviewer": "round15720_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "First reading and downstream donor 1 isotype transcript library",
-      "locations": "Original GSE206140 family SOFT, matched GSM6244176 and GSM6244191 extraction and processing fields; original SRX15710583 and SRX15710598 read statistics and platform fields. The earlier CG000331 Rev E selected guide-reference sequence assignments were retained.",
-      "oligo_scraper": "Cached defining bundle searched. The source-qualified Rev E reference is historical evidence; the masked processing metadata contains no new oligo ordering.",
-      "findings": "Four retained reactions preserve the cell barcode and UMI from recovered cDNA through fragmentation, dA tailing, adapter ligation and indexing. A structured transcript processing readout separates barcode/UMI, both sample indexes and the transcript mate. Matched stored fields are reported in archive order. The independent antibody-oligo library and its different processing length remain separate.",
-      "deferred": [
-        "Published central Methods, historical kit revision and study exceptions; native adapter registers, index assignments and instrument cycles; separate antibody-oligo chemistry. The archive has no field roles; use the independently named GEO processing mask.",
-        "No archive reads sampled."
-      ],
-      "verification": "4 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 14 graph findings and 0 pairing findings."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Selectedcappedpassonly;uninspectedlinkedchemistryoriginalsnotacceptedabsence."
+ "dir": "photag__10.1038+s41589-022-01044-0",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-022-01044-0/MediaObjects/41589_2022_1044_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSI MOESM1 identity/selectedFig16–17/37/39–42captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived. 2026-12-21: user-downloaded MOESM1 is byte-identical (cmp) to the cached copy."
   },
-  "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://www.nature.com/articles/s41589-022-01044-0.pdf",
-      "why": "Actualpublishedcentralphotocatalytic/cellhandlingandRNA/protein/TCRlibraryMethodsneeded;receivedHTMLsubscriptionpreviewandselectedSIcaptionsdonotresolvefullpreparation."
-    }
-  ]
+  {
+   "id": "source2",
+   "role": "defining",
+   "locator": "https://www.nature.com/articles/s41589-022-01044-0",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published PDF read 2026-12-21: Results (PhoTag design, MHC-multimer TCR branch, two-cell synaptic labeling with bulk RNA-seq, PBMC-Raji multiomics), Fig. 4 legend, and Methods sections: Single-cell TCR sequencing and data analysis (10x V(D)J with TotalSeq-C feature barcoding, HiSeq 2500 150x150); Sorting of biotinylated Jurkat cells and RNA-seq (Q2 Solutions, TruSeq stranded mRNA, HiSeq 2500 PE50); PhoTag on Raji PD-L1-PBMC cocultures (10 ug VHH-Fc-RFT, 250 uM biotin tyramide, 5 min light, CD3 microbeads); Single-cell multiomics sequencing (204 TotalSeq-C antibodies plus TotalSeq-C streptavidin PE 405261, 10x Chromium 5000 cells, Silane, cDNA amplification, size separation, GEX fragmentation/ligation/index PCR, protein one-step index PCR, NovaSeq at 10x specifications, CellRanger 6.0.0); Data availability (Harvard Dataverse).",
+   "source_version": "Published Nature Chemical Biology 18:850–858 (2022) PDF, user browser download 2026-12-21 (user_photag_s41589-022-01044-0.pdf)"
+  },
+  {
+   "id": "geo_series",
+   "role": "linked_material",
+   "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE206nnn/GSE206140/soft/GSE206140_family.soft.gz",
+   "discovered_from": "source2",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "GSE206140 family SOFT, matched GSM6244176 transcript and GSM6244191 protein library metadata. Library preparation and instrument fields read; no read sampling."
+  },
+  {
+   "id": "vendor_5v2",
+   "role": "vendor",
+   "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "10x CG000331 Rev E, Step 1 GEM generation and barcoding. Kit family matches depositor description; exact study revision not assigned."
+  },
+  {
+   "id": "srx15710583",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710583&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_series",
+   "inspection_scope": "GSM6244176 donor 1 isotype transcript runs SRR19660914–SRR19660915, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 90 bases. Roles not assigned in this XML."
+  },
+  {
+   "id": "srx15710598",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX15710598&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "geo_series",
+   "inspection_scope": "Independent GSM6244191 donor 1 isotype protein runs SRR19660884–SRR19660885, NovaSeq 6000. Four fixed stored fields of 10, 10, 26 and 25 bases. Roles not assigned in this XML."
+  },
+  {
+   "id": "vendor_5v2_feature_barcode",
+   "role": "vendor",
+   "locator": "https://cdn.10xgenomics.com/image/upload/v1673041140/support-documents/CG000330_ChromiumNextGEMSingleCell5_v2_CellSurfaceProtein_UserGuide_RevF.pdf",
+   "source_version": "10x CG000330 Rev A (scg_CG000330_ChromiumNextGEMSingleCell5_v2_CellSurfaceProtein_RevA.pdf under sources/10x-chromium-single-cell-5-vdj/); Rev F URL retained as the current document",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source2",
+   "inspection_scope": "2026-12-21: Steps 1.5, 2.1-2.3, 5.1-5.5, 6.1-6.3 and 7 and the Appendix Oligonucleotide Sequences (gel bead primer, Poly-dT RT primer, TotalSeq feature barcode capture, Feature cDNA Primers 4, GEX adaptor, TT Set A and TN Set A primer families, GEX and protein library structures). Standard vendor chemistry; exact study revision not required."
+  },
+  {
+   "id": "cg000529",
+   "role": "vendor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/10x-fixed-rna-profiling-flex/10x_CG000529_DemonstratedProtocol_CellSurfaceProteinLabelingforFixedRNA_RevC.pdf",
+   "discovered_from": "source2",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "p. 4, Antibody-Oligonucleotide Conjugates: TotalSeq-C structure /5AmMC12/CGGAGATGTGTATAAGAGACAG-N10-N15-N9-CCCATATAAGAAA (Nextera partial Read 2, 15-nt Feature Barcode, Capture Sequence). Rendered page inspected."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-28",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "PublishedSI MOESM1 identity/selectedFig16–17/37/39–42captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived.; PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
+   "locations": "PublishedSI MOESM1 identity/selectedFig16–17/37/39–42captionstoidentifyphotocatalyticselectionandNGSbranches;centralpreparationMethodsnotreceived.; PublishedmainHTMLidentity/abstract/SIlinklabels;actualmainMethodsbehindreceivedsubscriptionpreview.",
+   "findings": "Selected published supplementary captions establish photocatalytic biotin-labeling selection linked to sequencing, but actual central preparation Methods remain inaccessible; not counted as a collected preparation in this pass.",
+   "deferred": [
+    "Actualpublishedcentralphotocatalytic/cellhandlingandRNA/protein/TCRlibraryMethodsneeded;receivedHTMLsubscriptionpreviewandselectedSIcaptionsdonotresolvefullpreparation."
+   ],
+   "oligo_scraper": "Mandatorysourcebundle scraper run;RASL4candidates/1main;PhoTag1candidate/1SI,sourceoligorolesnotinferredfromhitabsence.",
+   "verification": "29focusedchecks(SPACE14/RASL15)pass;4localwhole-orderingchecksagainstselectedoriginaltextincluded. Standardinput-onlysourceguard0exact/0failed/0exceptions/2unassembledover2graphs(bulkprimercomponentsareproducedmaterials). Chemistry0established/48unresolved/0contradictory;notcompletevalidation."
+  },
+  {
+   "round": "15720",
+   "reviewer": "round15720_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "First reading and downstream donor 1 isotype transcript library",
+   "locations": "Original GSE206140 family SOFT, matched GSM6244176 and GSM6244191 extraction and processing fields; original SRX15710583 and SRX15710598 read statistics and platform fields. The earlier CG000331 Rev E selected guide-reference sequence assignments were retained.",
+   "oligo_scraper": "Cached defining bundle searched. The source-qualified Rev E reference is historical evidence; the masked processing metadata contains no new oligo ordering.",
+   "findings": "Four retained reactions preserve the cell barcode and UMI from recovered cDNA through fragmentation, dA tailing, adapter ligation and indexing. A structured transcript processing readout separates barcode/UMI, both sample indexes and the transcript mate. Matched stored fields are reported in archive order. The independent antibody-oligo library and its different processing length remain separate.",
+   "deferred": [
+    "Published central Methods, historical kit revision and study exceptions; native adapter registers, index assignments and instrument cycles; separate antibody-oligo chemistry. The archive has no field roles; use the independently named GEO processing mask.",
+    "No archive reads sampled."
+   ],
+   "verification": "4 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 14 graph findings and 0 pairing findings."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_photag",
+   "date": "2026-12-20",
+   "documents": 1,
+   "scope": "Attempt to discharge defining_methods: published central Methods for PhoTag tagging and 10x 5′ v2 transcript/protein libraries.",
+   "locations": "Europe PMC search for DOI 10.1038/s41589-022-01044-0 (PMID 35654846, not in PMC); publisher PDF route https://www.nature.com/articles/s41589-022-01044-0.pdf via get_sources pdf: row.",
+   "findings": "No PMC or Europe PMC copy. The publisher PDF route returned an HTML page instead of the PDF (manual MANIFEST row). The central Methods remain unread, so the hold stays and the protocol stays disabled. bioRxiv 2021.10.04.463039 is a preprint and cannot replace the published Methods; its host is in cool-down.",
+   "deferred": [
+    "Published Nature Chemical Biology Methods (interactive institutional browser download needed), then protein-oligo, index and 5′ v2 exceptions."
+   ],
+   "attempted_routes": [
+    "https://www.nature.com/articles/s41589-022-01044-0.pdf (HTML returned)",
+    "Europe PMC REST search (no PMCID)"
+   ]
+  },
+  {
+   "round": "2026-12-21-user-docs-moredocs5",
+   "reviewer": "moredocs5-reviewer",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Read the user-downloaded published article Methods and decide whether the deposited transcript-library reference can be published.",
+   "locations": "user_photag_s41589-022-01044-0.pdf.txt lines 2290-2301 (TCR), 2474-2489 (bulk RNA-seq), 2568-2604 (PBMC-Raji PhoTag), 2650-2685 (single-cell multiomics), 3128-3135 (data availability); CG000330 Rev A appendix lines 1700-1790 and 7840-7900",
+   "findings": "Published Methods now available. The PhoTag single-cell readout is the TotalSeq-C streptavidin (405261) feature count in the cell surface protein library, built by one-step sample-index PCR from size-separated amplified cDNA; transcript library is the companion GEX library. Current graph models only the transcript library from CG000331 and starts after labeling, so it omits the method's main sequencing route. The defining_methods hold stays open. No published discrepancy found in this pass.",
+   "oligo_scraper": "scrape_primers rerun; --find CCCATATAAGAAA hits only the cached 10x CG000331 guide; the article prints no oligo sequences.",
+   "deferred": [
+    "Model the photolabeling/streptavidin-oligo staining and the protein feature library from CG000330 (5' v2 Feature Barcode) with the TotalSeq-C oligo structure (10x CG000529 Rev C p. 4 or a BioLegend TotalSeq-C streptavidin 405261 datasheet), and switch the GEX reference from CG000331 to CG000330.",
+    "TCR (10x V(D)J, HiSeq 150x150) and bulk RNA-seq (TruSeq stranded mRNA via Q2 Solutions) are separate experiments to be named on the page."
+   ],
+   "verification": "4 native checks pass; graph intentionally not publishable."
+  },
+  {
+   "round": "2026-12-21-rebuild-03",
+   "reviewer": "rebuild-03",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "Rebuilt the private model into the full PhoTag single-cell multiomics route: photolabelling, CD3 enrichment, streptavidin-oligo and antibody-oligo staining, 10x 5 prime v2 with Feature Barcode GEM-RT, cDNA amplification with Feature cDNA Primers 4, 0.6X size separation, GEX and protein feature libraries.",
+   "locations": "user_photag_s41589-022-01044-0.pdf.txt lines 2568-2604 and 2650-2685; CG000330 Rev A Appendix Oligonucleotide Sequences, Steps 1.5, 2.2, 5.3, 5.5, 6.1, Step 7; CG000529 Rev C p. 4.",
+   "findings": "The TotalSeq-C oligo (Nextera partial Read 2, N10, 15-nt barcode, N9, capture sequence CCCATATAAGAAA) pairs with the bead TSO end TTTCTTATATGGG; the bead primer and the TotalSeq-C oligo are extended on each other in the GEM. Feature Cell cDNA Primers 4 contain partial Read 1, non-poly(dT) and Read 2N primers; the 0.6X pellet holds cDNA and the supernatant the feature DNA. The protein library is one-step TN Set A index PCR giving P5-i5-Read 1-BC-UMI-TSO-N9-barcode-N10-Nextera Read 2N-i7-P7. The transcript reference now follows CG000330 Rev A (Adaptor PN-2000094/PN-220026 and TT Set A). Two published discrepancies declared: the printed i5 primer line lacks ACAC that the printed product has; the Adaptor Oligos carry two part numbers. The streptavidin reagent barcode remains a placeholder; the TCR and bulk RNA-seq experiments are separate vendor-kit experiments named on the page and excluded with a stated reason.",
+   "oligo_scraper": "scrape_primers earlier rerun; sequences transcribed from the rendered guide text and verified in the Rev A text twin.",
+   "deferred": [
+    "BioLegend 405261 datasheet (barcode of the streptavidin reagent) if a barcode value is wanted."
+   ],
+   "verification": "tools/protocol.py test/audit pass; page builds with data-protocol-complete."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Selectedcappedpassonly;uninspectedlinkedchemistryoriginalsnotacceptedabsence. 2026-12-21: published main PDF read (user download). Methods identify the multiomics route; the PhoTag streptavidin/protein feature library is not yet modelled. 2026-12-21 rebuild: CG000330 Rev A and CG000529 Rev C p. 4 read; TCR and bulk RNA-seq experiments named and excluded with reason."
+ },
+ "missing_claims": [],
+ "pending_sources": []
 }

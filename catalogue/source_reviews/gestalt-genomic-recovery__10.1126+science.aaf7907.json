@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/gestalt-genomic-recovery__10.1126+science.aaf7907/science.aaf7907_PMC4967023.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Accepted author manuscript, TDM: Results 65\u201387; v1 cell-culture single-extension 10 nt UMI paragraph 79; separate v6/v7 zebrafish recovery 87. No detailed Methods are supplied by this original."
+      "inspection_scope": "Accepted author manuscript, TDM: Results 65–87; v1 cell-culture single-extension 10 nt UMI paragraph 79; separate v6/v7 zebrafish recovery 87. No detailed Methods are supplied by this original."
     },
     {
       "id": "published_main",
@@ -45,7 +45,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Conditional accepted-manuscript v1 cell-culture recovery: single-extension UMI tagging, targeted PCR and reported NGS. Recorder creation is separate upstream context. Detailed unavailable Methods prevent full recipe assembly.",
-      "locations": "Accepted author manuscript, TDM: Results 65\u201387; v1 cell-culture single-extension 10 nt UMI paragraph 79; separate v6/v7 zebrafish recovery 87. No detailed Methods are supplied by this original.",
+      "locations": "Accepted author manuscript, TDM: Results 65–87; v1 cell-culture single-extension 10 nt UMI paragraph 79; separate v6/v7 zebrafish recovery 87. No detailed Methods are supplied by this original.",
       "findings": "Inherited array uses lineage_barcode, separate from the 10 nt recovery UMI. Wild-type 257 bp context is not assigned to edited allele length. No cleanup, enzyme, read layout or later CARLIN/scGESTALT recipe is invented.",
       "deferred": [
         "Final published article and actual defining Methods DOCX/table XLSX",
@@ -85,6 +85,19 @@
       ],
       "verification": "Six native checks and the private build pass. Structured readout is visible and pairing lint reports zero. The graph retains two findings and the readout-only page lacks a qualifying visible reaction. Research-note expansion passes.",
       "oligo_scraper": "One candidate in one cache file. Only source readout and sample scope were examined; no new oligo assignment."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of the three unavailable checklist rows.",
+      "locations": "MANIFEST.tsv; get_sources rerun 2026-12-21 with new rows pdf:https://www.science.org/doi/pdf/10.1126/science.aaf7907 (HTTP 403) and pmccloud:PMC4967023 (only the JATS XML is in the bucket; licence TDM, author manuscript); shendure-web mirror again returned HTML.",
+      "findings": "published_main: case (e), Science version of record not retrievable; PMC4967023 is an author manuscript and does not substitute. methods_docx and tables_xlsx: PMC author-manuscript supplements behind the PMC download gate and absent from the PMC Cloud bucket; the published Science Supplementary Materials are the authority and are also not on disk (case e). All added to the wave-4 download list. Protocol stays disabled; the no-sequence-step and ends findings were not reworked.",
+      "deferred": [
+        "Published main https://doi.org/10.1126/science.aaf7907 (user download)",
+        "Published Supplementary Materials https://www.science.org/doi/suppl/10.1126/science.aaf7907 (user download)"
+      ]
     }
   ],
   "linked_information": {

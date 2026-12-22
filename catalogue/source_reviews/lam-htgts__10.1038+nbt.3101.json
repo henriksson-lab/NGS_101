@@ -17,6 +17,18 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI Table8bridgeoligos,originalp30rendered/wholemodifiedstringsverified"
+    },
+    {
+      "id": "vor_nbt3101",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/nbt.3101",
+      "original": "https://www.nature.com/articles/nbt.3101.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "2026-12-21 automated fetch returned an HTML page instead of the PDF (paywall); interactive institutional download needed",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "bounded_checks": [
@@ -64,6 +76,19 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout is visible. Pairing lint is clean. The analytical page has no qualifying reaction, while the existing graph has six findings. Research-note expansion passes.",
       "oligo_scraper": "Mandatory cache scraper found 418 candidates in four files. Only readout and method-boundary source facts used."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Publication-hold triage; version-of-record retrieval",
+      "locations": "get_sources extra row pdf:https://www.nature.com/articles/nbt.3101.pdf (publisher returned an HTML page, not the PDF).",
+      "findings": "The defining Methods are still read only in the associated author manuscript (PMC4320661). Under the 2026-12-20 rule the published Nature Biotechnology version of record is required and cannot be replaced by the manuscript. The automated retrieval failed; the graph also remains an unassembled skeleton (generic steps, non-library sequencing output).",
+      "deferred": [
+        "Published version of record https://doi.org/10.1038/nbt.3101 (Frock et al. 2015 Nat Biotechnol 33:179-186): unavailable to the automated fetcher; needs an interactive institutional download"
+      ],
+      "verification": "No model change."
     }
   ],
   "linked_information": {
@@ -72,9 +97,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "DefiningpublishedfullMethods/source-versionequivalence; historicalkitdetails",
-    "DirectlycitedLAM/bridgepredecessors; actualend-conditionedadapterallocation",
-    "Fullbait/genomic/junction/primergeometry andpost-PCRworkup/runlengths"
+    "Published version of record https://doi.org/10.1038/nbt.3101 (unavailable; interactive download needed)"
   ],
   "conclusion": "Bounded publication hold retained. Original required unassembled remains uncovered: Unassembled source inputs, molecular geometry and directly linked targets. Its source LIMIT explicitly retains associated-manuscript version scope, end-conditioned bridge allocation and predecessor/kit instructions. The11step graph also has8generic construct-changing steps and a non-library loading output; endpoint typing or generic-to-opaque relabeling cannot fulfill those source/producer obligations. Associated Methods107 supports LAM order but does not supply a locally reviewed complete finishing/QC/cleanup/loading recipe."
 }

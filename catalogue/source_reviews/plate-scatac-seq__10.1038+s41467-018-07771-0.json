@@ -278,6 +278,16 @@
         "Exact optimization well and occupied primers, final assay volumes and native genomic read lengths."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_C",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose: qPCR optimization well primers and template",
+      "locations": "s41467-018-07771-0_PMC6297232.xml.txt line 141 (qPCR for library amplification); MOESM1_ESM.pdf.txt lines 2626-2633 (Supplementary Methods step 1)",
+      "findings": "The optimization well is the same 20 µl S5xx/N7xx indexing PCR assembly; primer mix is pre-loaded in each well. Optimization template, primers and carried primers now use the gap-filled S5/S7 reference and S502/N701 states; pre-amplification and qPCR use exact geometry. Tagmentation and gap-fill conditions moved to CONDITION inputs.",
+      "documents": 2,
+      "deferred": []
     }
   ]
 }

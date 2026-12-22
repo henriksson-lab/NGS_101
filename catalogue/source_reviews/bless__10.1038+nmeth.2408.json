@@ -74,9 +74,9 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact outer Illumina kit adapter geometry is unpublished.",
+      "claim": "Study-specific TruSeq index member, native kit lot and acquired index cycles are not reported.",
       "disposition": "blocked",
-      "evidence": "The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined."
+      "evidence": "The adapter and PCR primers are drawn from standard Illumina TruSeq parts (2026-12-20 standard-vendor-chemistry rule: no exact manual revision needed, marked inferred, kit v2 named in Methods). Only the per-sample index member, lot and index cycles are unpublished by the study. No raw reads examined."
     }
   ],
   "conclusion": "The vendor revision history explicitly identifies TruSeq DNA Sample Prep v2 as the former name of the LT kit. Its contemporary Rev. C guide corroborates the representative sequence of reactions and a single six-base index on the P7 strand for LT adapter tubes. BLESS enters with its recovered XhoI-trimmed DNA and explicitly omits the standard fragmentation and library size selection. The vendor recipe supplies kit-family reference only. The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined. No missing-information claim is accepted.",
@@ -142,6 +142,30 @@
       ],
       "oligo_scraper": "Ran the locator on the cached source bundle and checked relevant claims in the originals.",
       "verification": "Scoped source-review schema and existing protocol self-test."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Published Supplementary Table 1 N1/N2 acquisition and the previously checked TruSeq v2 reference.",
+      "findings": "The open workflow carries the proximal/distal tagged insert into the inferred paired-end guide library. The readout distinguishes N1/N2 from the separately described single-end C1–C4 HeLa preparation.",
+      "deferred": [
+        "Exact native kit stock, copied junctions and index acquisition. Earlier hairpin and native break intermediates retain the unresolved role views."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_A",
+      "date": "2026-12-20",
+      "scope": "Visible 'study member unresolved' TruSeq adapter input and unassigned outer arms",
+      "documents": 2,
+      "locations": "Crosetto et al. 2013 Methods 'Next-generation sequencing' (PMC3651036); Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, Adapter Tubes, Ligate Adapters, Enrich DNA Fragments",
+      "findings": "Replaced the placeholder TruSeq adapter with the standard TruSeq universal + single-index Y adapter (inferred, kit v2 named in Methods); ligated product drawn with both adapters; kit enrichment now an exact PCR with PCR Primer 1.0/2.0 (inferred standard parts). The paper does not report per-sample index or whether enrichment PCR was run.",
+      "deferred": [
+        "Per-sample TruSeq index and use/cycles of kit enrichment PCR are not reported in the BLESS sources."
+      ]
     }
   ]
 }

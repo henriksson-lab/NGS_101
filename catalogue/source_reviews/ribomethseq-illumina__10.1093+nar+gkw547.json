@@ -1,6 +1,6 @@
 {
   "dir": "ribomethseq-illumina__10.1093+nar+gkw547",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -83,6 +83,7 @@
       "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2",
       "availability": "read",
       "relevance": "relevant",
+      "source_version": "Printed NEB E7330S/L manual v9.0_07/25; later documentation of the catalogue number named by Marchand",
       "pass_1": {
         "reviewer": "rna_library_curation",
         "date": "2026-12-03",
@@ -106,10 +107,22 @@
       },
       "pass_2": null,
       "discovered_from": "neb_e7330_v9"
+    },
+    {
+      "id": "qiagen_rneasy_minelute_2016",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-us/resources/download/protocols/rneasy-minelute-cleanup-kit-en",
+      "source_version": "QIAGEN RNeasy MinElute Cleanup Kit Quick-Start, March 2016, HB-0567-002; candidate historical instructions",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "later_same_group",
+      "inspection_scope": "The original Methods delegate RNA cleanup to QIAGEN and specify 675 µL of 96% ethanol for binding and 10 µL of water for elution. Verify the applicable version and these exceptions. Target located at the cap.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): QIAGEN RNeasy MinElute cleanup (purification only)"
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
+    "notes": "The historical Wiley retrieval failures below date to the original Ion Torrent assignment. The predecessor article is now readable via its verified published mirror, the Supporting Information is available locally, and neither supplies chemical details to the selected Marchand 2016 route. No missing-information claim is accepted.",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
@@ -124,7 +137,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The original Marchand Illumina workflow shows the named E7330S 3′ adapter as inferred from later vendor chemistry and period sequence corroboration. The exact historical manual, alternative Illumina route, and independent absence review remain open.",
+  "conclusion": "The selected Marchand Illumina E7330S reference branch now carries verified reciprocal PCR contacts to a duplex with P5/P7 boundaries. Both MiSeq read entries are visible as inferred compatible footprints. The historical kit revision and per-run allocation, the alternative Illumina route, and the cleanup delegate remain open.",
   "source_recovery_followup": {
     "reviewer": "audit_rna_contacts_closeout",
     "date": "2026-10-16",
@@ -132,6 +145,22 @@
     "finding": "Original Wiley article and both action/downloadSupplement and direct doi/suppl supporting-information routes return403 with working network. RTH author news links only DOI. Existing later gkw547 DOI now recovers original main and two supplements from PMCCloud, distinct from unavailable defining Wiley paper."
   },
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "ribomethseq_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Alkaline-fragmented S. cerevisiae rRNA, selected named E7330S route and documented MiSeq example. Separate source-reported SR50 assignment.",
+      "locations": "Published PMC5027498 Methods JATS 62–82, Figure 1 and library protocol rationale at 100–104, published Supplementary Table S2 run key and rows 2 and 4, NEB E7330S/L manual v9.0_07/25 cover, §§1–6 and printed E7330 oligo table p. 20. The manual copy is validated in the external AlkAniline source bundle.",
+      "oligo_scraper": "Ran on the RiboMethSeq source directory and checked the original library text and printed NEB oligo table.",
+      "findings": "3′ SR adapter joins the repaired RNA. RT primer annealing prepares the 3′ end for copy and sequesters surplus adapter before 5′ ligation. RT copies the retained 5′ SR adapter, and the two ordered PCR primer families supply P5 and P7 through reciprocal contacts. The paired MiSeq reads can enter the original RNA boundaries. The selected duplex is a same-catalogue later-manual inference; the study-specific index member, loaded read primers, run allocation and PCR cleanup choice remain open.",
+      "deferred": [
+        "Check the historical RNeasy MinElute cleanup reference and the study’s ethanol and elution exceptions.",
+        "The 2016 E7330S instruction revision and the unspecified equivalent Illumina kit are identification questions. The independent HiSeq library does not inherit the selected inference as an executed kit assignment.",
+        "ERR3607378 remains an unconfirmed match to the original Table S2 preparation, and the available archive details do not assign an adapter family. No reads were sampled."
+      ],
+      "verification": "Six native checks passed, PCR primer audit assigned, catalogue ends and MiSeq read contacts passed, no pairing issues, targeted site readout-order and visible-sequence gates passed."
+    },
     {
       "round": "post-7540",
       "reviewer": "checkpoint_7540_source_reader",
@@ -258,6 +287,16 @@
       ],
       "scope": "Positive sequence repair only. No absence claim or analysis of public reads.",
       "verification": "Protocol build and both focused checks passed. Direct visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "qiagen_rneasy_minelute_2016=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "bounded_continuity_audit_12960": {

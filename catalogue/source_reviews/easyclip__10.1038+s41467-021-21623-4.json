@@ -50,14 +50,19 @@
     {
       "id": "protocol_exchange_pex_1333_v1",
       "role": "detailed_protocol",
-      "locator": "https://doi.org/10.21203/rs.3.pex-1333/v1",
+      "locator": "/husky/henriksson/NGS101_papers/sources/easyclip__10.1038+s41467-021-21623-4/protocolsio_easyclip-analysis-of-rna-protein-interactions-inco-dm6gp9nm1vzp_v1_attachment_1_s2vkcicn7.pdf.txt",
       "source_version": "Protocol Exchange v1, 2021",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published library creation and ref. 41; Supplementary Data 1 Other oligos",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "disabled-wave4-w4_06",
+        "date": "2026-12-21",
+        "locations": "Whole document: Reagents, Buffers, Library construction for sequencing steps 1–43, cross-link rate sections, Troubleshooting, Time Taken, Anticipated Results. Printed DOI 10.21203/rs.3.pex-1333/v1, posted 25 March 2021; protocols.io import Version 1, integer ID 122513.",
+        "finding": "Library steps and buffers match the published workbook route (UV, lysis, IP, RNase ONE, 3′ PNK without ATP, ATP-free 3′ ligation, 5′ PNK with ATP, 5′ ligation, LDS/gel/nitrocellulose, proteinase K, oligo(dT) capture, heat elution with RT primer, SSIV RT 53 °C 40 min/55 °C 10 min/80 °C 10 min, PrimeSTAR Max/SYBR PCR, NucleoSpin with 85% ethanol). It adds the PCR program and buffer recipes but no adapter sequence, adapter end group, dye-conjugation chemistry for L3 or read layout."
+      },
       "pass_2": null,
-      "reason": "The DOI resolver did not expose the protocol body; the earlier publisher article and cover-PDF attempts were also unsuccessful. Checkpoint 12100. The exact DOI and corresponding Research Square PDF endpoint yielded no readable body. The Current Protocols original describes an updated version and remains a dated comparison only."
+      "original": "https://content.protocols.io/files/s2vkcicn7.pdf (original Protocol Exchange PDF attached to https://www.protocols.io/view/easyclip-analysis-of-rna-protein-interactions-inco-dm6gp9nm1vzp/v1; the DOI 10.21203/rs.3.pex-1333/v1 now resolves to that protocols.io import)"
     },
     {
       "id": "current_protocols_2023_comparator",
@@ -89,9 +94,9 @@
       {
         "locator": "https://doi.org/10.21203/rs.3.pex-1333/v1",
         "role": "detailed_protocol",
-        "availability": "not_assessed",
-        "sections_inspected": "None",
-        "disposition": "Directcitedrevision1;sourcecapclosedbeforefollowup,notinaccessibleorabsent."
+        "availability": "read",
+        "sections_inspected": "Whole document (see source_checklist protocol_exchange_pex_1333_v1)",
+        "disposition": "Read 2026-12-21 from the protocols.io import and its attached original PDF; modelled."
       }
     ]
   },
@@ -293,6 +298,19 @@
       ],
       "verification": "9 native checks, private build, structured readout ahead of 4 open steps, visible sequence present and 0 pairing findings. Graph findings fell from 78 to 73.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "disabled-wave4-w4_06",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge the publication hold: directly cited Protocol Exchange v1, adapter end groups and the readout, then make the page publishable.",
+      "locations": "Protocol Exchange v1 attachment (whole); published article PMC7946914 Methods \"L5 linker labelling\" and Fig. 1 legend; workbook MOESM3 sheets Lysis to RT, RT to libraries, L5 linkers, PCR standards and Other oligos (sequencing primers, L3 barcodes as they appear in read 2, P3/P6 dimer length); MOESM1 read processing. Primer scraper rerun on the source directory.",
+      "findings": "Protocol Exchange v1 was retrievable through the protocols.io import (catalogue/extra_sources.tsv row) and matches the workbook. L5 labelling (5′ azide + IRDye 680RD DBCO) and the unmodified L5 3′ end are modelled; the L3 5′ end group and L3 dye labelling are printed nowhere and stay as an explicit unavailable ligation end. The workbook names the P6seq Read 1 primer and the PE Read 2 primer and gives each L3 barcode as read in Read 2, so the readout is modelled with both primers. Published discrepancies declared: 7 rN versus hexamer UMI; written versus tabulated RT schedule; L5 handle versus P6 handle TG repeat.",
+      "deferred": [
+        "Exact cycle numbers and pooling of the seven PCR tubes are not stated in any reviewed source."
+      ],
+      "verification": "Native selftest 13/13, require_publishable passes, protocol audit 0 findings, ends gate passes, PCR primer audit 7 assigned, source-oligo guard 4/0, pairing lint 0."
     }
   ],
   "independent_implementation_recheck": {

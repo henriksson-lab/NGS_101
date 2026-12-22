@@ -140,8 +140,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Info.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher ESM MOESM1-5 on disk; PMC author-manuscript Sup_Info copy not needed. Earlier: PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -151,8 +151,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher ESM MOESM1-5 on disk; PMC author-manuscript Sup_Tab_1 copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -162,8 +162,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "AAM Supplementary Table 2 download remains gated. The publisher Samples workbook was read as MOESM4 (source_5); the earlier binary remains unverified.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher MOESM4 (Samples workbook) was read; AAM Sup_Tab_2 copy not needed. Earlier: AAM Supplementary Table 2 download remains gated. The publisher Samples workbook was read as MOESM4 (source_5); the earlier binary remains unverified.",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -173,8 +173,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_3.csv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher ESM MOESM1-5 on disk; PMC author-manuscript Sup_Tab_3 copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -184,8 +184,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_4.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher ESM on disk; PMC author-manuscript Sup_Tab_4 copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -195,8 +195,8 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_5.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: publisher ESM on disk; PMC author-manuscript Sup_Tab_5 copy not needed. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -365,8 +365,8 @@
       "role": "linked_material",
       "locator": "Broad Single Cell Portal SCP1278 Download tab: spatial bead-barcode location and count matrix files, link from Reporting Summary p.1 lines 53–57",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Static browser Download tab returned the same summary page and did not expose file names/contents; linked data can inform barcode interpretation and has not been source-checked. Checkpoint 4620 retested Download; the static route still returned only the study summary. Sample-to-figure and modality labels were visible; no file metadata or reads were retrieved.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Data portal (bead locations/count matrices); not chemistry. Earlier: Static browser Download tab returned the same summary page and did not expose file names/contents; linked data can inform barcode interpretation and has not been source-checked. Checkpoint 4620 retested Download; the static route still returned only the study summary. Sample-to-figure and modality labels were visible; no file metadata or reads were retrieved.",
       "discovered_from": "linked_spatial_portal",
       "pass_1": null,
       "pass_2": null
@@ -376,8 +376,8 @@
       "role": "linked_material",
       "locator": "SRA PRJNA768453 raw reads, especially SRR16220127/SRX12501989; project linked by Reporting Summary p.1 line 56",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original run/experiment metadata were inspected but raw FASTQ was not downloaded; raw cycles may clarify read/index stream mapping, not a missing oligo declaration.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Raw reads; optional read evidence, not a missing source document. Earlier: Original run/experiment metadata were inspected but raw FASTQ was not downloaded; raw cycles may clarify read/index stream mapping, not a missing oligo declaration.",
       "discovered_from": "linked_sra_project",
       "pass_1": null,
       "pass_2": null
@@ -522,6 +522,16 @@
       "deferred": [
         "Study kit revision, exact membrane substeps and custom post-ligation native PCR contacts remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "manual_7=D; manual_8=D; manual_9=D; manual_10=D; manual_11=D; manual_12=D; linked_portal_downloads=D; linked_sra_raw_reads=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6360_analysis_readouts": {

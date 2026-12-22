@@ -188,6 +188,19 @@
       ],
       "oligo_scraper": "Defining cache scanned and the printed Table S2 orders rechecked.",
       "verification": "53 native checks; private build; four open reactions; one authoritative graph hold; visible sequence and zero pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication hold 'unassembled': commercial capture oligo, TSO, junctions and read primer landing",
+      "locations": "Published Additional File 1 Supplementary Methods (bead-free DNA library construction; Cellular RNA-seq library preparation); Additional File 4 Table S2 (Universal P5, Custom Read 1, SMRTpcr, NexterapolyA, P7 primers) re-read",
+      "findings": "The study's own primers fix the bead-side junction: Universal P5 = P5 + GCCTGTCCGCGG + SMRTpcr + AC and Custom Read 1 = GCCTGTCCGCGG + SMRTpcr + AC, so the Macosko-2011-10(V+) bead oligo carries SMART handle + AC immediately before the 12-base cell barcode (inferred from Table S2, no Drop-seq import). Single-primer SMRTpcr amplification requires the TSO to carry the SMART handle; the TSO body beyond it is unprinted and stays a placeholder. Nextera XT FC-131-1024 end drawn with standard Nextera ME/S7 (standard vendor chemistry); regional i7 drawn as Nextera N7xx with unassigned member. Regional PCR now symmetric, regional index PCR exact; final RNA library carries P5...P7 with custom Read 1, Nextera I1/R2. Lookup product extended to the P5 end. Hold covered as modelled at regional_index_pcr.",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "TSO sequence beyond the SMART handle, UMI width and regional i7 member: not printed by the study (scoped placeholders, not absence claims)"
+      ]
     }
   ],
   "independent_implementation_recheck": {

@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round07_reader",
         "date": "2026-10-29",
-        "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372",
+        "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372",
         "finding": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry."
       },
       "pass_2": null
@@ -41,10 +41,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM19_ESM.xls",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Publisher MOESM19, \u201cTable Legends & Header Info\u201d and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation.",
+      "reason": "Publisher MOESM19, “Table Legends & Header Info” and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher MOESM19, \u201cTable Legends & Header Info\u201d and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation."
+      "inspection_scope": "Publisher MOESM19, “Table Legends & Header Info” and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation."
     },
     {
       "id": "deferred_3",
@@ -106,7 +106,7 @@
         "reviewer": "bounded-source-review-7140",
         "date": "2026-12-06",
         "locations": "Publisher MOESM23, Table Legends & Header Info and VarScan/tRNA/non-tRNA sheet headings",
-        "finding": "Post-sequencing mutation and candidate-site analysis. This does not resolve the isolated RNA library\u2019s historical oligo or stock identity."
+        "finding": "Post-sequencing mutation and candidate-site analysis. This does not resolve the isolated RNA library’s historical oligo or stock identity."
       },
       "pass_2": null
     },
@@ -121,8 +121,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2700_source_reader",
         "date": "2026-12-05",
-        "locations": "PDF text lines 432\u2013459; Illumina 15018460 Rev. A pp. 19\u201321",
-        "finding": "The paper names directional adapter ligation before RT. The historical guide describes consecutive 3\u2032 and 5\u2032 adapter reactions, supplying order and enzyme classes for the conditional reference. Exact study stock and termini remain open."
+        "locations": "PDF text lines 432–459; Illumina 15018460 Rev. A pp. 19–21",
+        "finding": "The paper names directional adapter ligation before RT. The historical guide describes consecutive 3′ and 5′ adapter reactions, supplying order and enzyme classes for the conditional reference. Exact study stock and termini remain open."
       },
       "pass_2": null,
       "source_version": "Associated NIH author manuscript PDF, PMC3791587"
@@ -170,10 +170,10 @@
         "reviewer": "bounded-source-check-5980",
         "date": "2026-12-06",
         "locations": "Workbook legends and Aza-IP sequencing results worksheet headers",
-        "finding": "Table Legends & Header Info \u2014 enrichment/mapping tables, outside the selected native reagent question."
+        "finding": "Table Legends & Header Info — enrichment/mapping tables, outside the selected native reagent question."
       },
       "pass_2": null,
-      "inspection_scope": "Table Legends & Header Info \u2014 enrichment/mapping tables, outside the selected native reagent question."
+      "inspection_scope": "Table Legends & Header Info — enrichment/mapping tables, outside the selected native reagent question."
     },
     {
       "id": "deferred_12",
@@ -187,10 +187,10 @@
         "reviewer": "bounded-source-check-5980",
         "date": "2026-12-06",
         "locations": "Workbook legends and Aza-IP sequencing results worksheet headers",
-        "finding": "Aza-IP-All Genes header \u2014 derived gene-level enrichment table; does not supply native library reagent evidence."
+        "finding": "Aza-IP-All Genes header — derived gene-level enrichment table; does not supply native library reagent evidence."
       },
       "pass_2": null,
-      "inspection_scope": "Aza-IP-All Genes header \u2014 derived gene-level enrichment table; does not supply native library reagent evidence."
+      "inspection_scope": "Aza-IP-All Genes header — derived gene-level enrichment table; does not supply native library reagent evidence."
     },
     {
       "id": "deferred_13",
@@ -234,9 +234,26 @@
         "reviewer": "aza_ip_source_reader",
         "date": "2026-12-05",
         "locations": "p. 36, Oligonucleotide Sequences for the v1 and v1.5 Small RNA Kits",
-        "finding": "The named v1.5 3\u2032 RNA ligation adapter has a DNA body with 5\u2032 rApp and 3\u2032 ddC."
+        "finding": "The named v1.5 3′ RNA ligation adapter has a DNA body with 5′ rApp and 3′ ddC."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/nbt.2566 (Nature Biotechnology version of record, Online Methods)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-20: nature.com returns the paywall page (Access through your institution) from this host; the Gale extra-source URL saves only the Gale institution-finder page (cached as i.do, not the article). Only the PMC3791587 accepted manuscript is on disk, which may not substitute for the published version."
+    },
+    {
+      "id": "nprot_2014",
+      "role": "linked_material",
+      "discovered_from": "read_1",
+      "locator": "https://doi.org/10.1038/nprot.2014.014 (Khoddami & Cairns 2014, Nature Protocols, PMID 24434802)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-20: Europe PMC lists no PMC copy (not open access); publisher full text gated. Needed to reconcile the authors' detailed Aza-IP library procedure with the 2013 route."
     }
   ],
   "linked_information": {
@@ -266,12 +283,26 @@
   "conclusion": "One capped source-qualified local chemistry pass; notes status. No full source/chemical/readout completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
     {
+      "round": "disabled-wave3",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Attempted discharge of graph hold unreviewed_full_library",
+      "locations": "Retrieval attempts only: get_sources --slugs aza-ip (Gale extra source), nature.com nbt.2566 PDF URL, Europe PMC search for 10.1038/nprot.2014.014",
+      "findings": "Published version of record and the 2014 detailed protocol are not accessible from this host. Hold retained; protocol stays disabled. Standard Illumina directional mRNA-Seq chemistry could otherwise be drawn as inferred vendor chemistry once the published Methods are read.",
+      "deferred": [
+        "https://doi.org/10.1038/nbt.2566 (VOR Online Methods)",
+        "https://doi.org/10.1038/nprot.2014.014"
+      ],
+      "verification": "Probe: page builds; require_publishable fails on unreviewed_full_library; ends gate fails on the regional final library."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "rna_round07_reader",
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining originals and available chemistry material first; precise limited inspection recorded",
-      "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
+      "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
       "findings": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry.",
       "deferred": [
         "https://doi.org/10.1038/nbt.2566",
@@ -286,8 +317,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Read-only publication eligibility preflight; required source obligation retained",
-      "locations": "Associated AM Methods82\u2013100, especially actual per-replicate pooling96 and directional-library recipe100",
-      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation\u2192RT\u2192PCR\u2192AMPure\u2192HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
+      "locations": "Associated AM Methods82–100, especially actual per-replicate pooling96 and directional-library recipe100",
+      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation→RT→PCR→AMPure→HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
       "deferred": [
         "unreviewed_full_library"
       ],
@@ -315,7 +346,7 @@
       "reviewer": "protocol_curator",
       "documents": 3,
       "scope": "Library preparation cross-check and conditional historical reagent assignment; no study revision equivalence or sequence assignment.",
-      "locations": "Associated PMC3791587 manuscript PDF text lines 432\u2013459; NIHMS463348 supplement-1 Library preparation and high-throughput sequencing, line 67; Illumina 15018460 Rev. A pp. 21\u201323, Prepare Template, Reverse Transcription and PCR Amplification. Bundle scraper run.",
+      "locations": "Associated PMC3791587 manuscript PDF text lines 432–459; NIHMS463348 supplement-1 Library preparation and high-throughput sequencing, line 67; Illumina 15018460 Rev. A pp. 21–23, Prepare Template, Reverse Transcription and PCR Amplification. Bundle scraper run.",
       "findings": "Give the candidate reference separate ligation allocation and primer annealing stages. Carry the annealed primer into first-strand synthesis. Name the reference SuperScript II, GX1, GX2 and Phusion roles. Preserve the observed downstream AMPure and acquisition route.",
       "deferred": [
         "Exact study guide revision and full oligo orders and occupied sites",
@@ -329,10 +360,10 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Selected directional RNA library, guide-named first adapter.",
-      "locations": "Associated manuscript PDF library Methods lines 456\u2013459; period Illumina directional guide 15018460 Rev. A pp. 19\u201320; Illumina oligo table #1000000002694 v01 p. 36.",
+      "locations": "Associated manuscript PDF library Methods lines 456–459; period Illumina directional guide 15018460 Rev. A pp. 19–20; Illumina oligo table #1000000002694 v01 p. 36.",
       "findings": "The guide v1.5 adapter name matches the legacy vendor table. The first conditional single-stranded ligation now shows the activated adapter end, eligible RNA end and sealed product with distal block. The private site meets the visible-sequence gate.",
       "deferred": [
-        "Actual study stock and reagent revision, 5\u2032 adapter contact, RT and PCR occupancy, and remaining cited originals. No public reads sampled."
+        "Actual study stock and reagent revision, 5′ adapter contact, RT and PCR occupancy, and remaining cited originals. No public reads sampled."
       ],
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "5 local tests, private HTML build, zero duplex lint and direct molecular and visible-sequence assertions."
@@ -343,7 +374,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Associated PMC3791587 Library preparation and Computational analytical methods, lines 98\u2013104",
+      "locations": "Associated PMC3791587 Library preparation and Computational analytical methods, lines 98–104",
       "findings": "Distinguish alignment to the human reference and candidate splice junctions from instrument acquisition before enrichment analysis.",
       "deferred": [
         "Historical native directional adapters and occupied primers, study index acquisition, and final published Methods applicability"
@@ -384,7 +415,7 @@
       "reviewer": "bounded-source-check",
       "date": "2026-12-06",
       "documents": 2,
-      "locations": "Associated manuscript Supplemental Tables in NIHMS463348-supplement-3.xls and -4.xls \u2014 Workbook legends and Aza-IP sequencing results worksheet headers",
+      "locations": "Associated manuscript Supplemental Tables in NIHMS463348-supplement-3.xls and -4.xls — Workbook legends and Aza-IP sequencing results worksheet headers",
       "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
       "findings": "Reviewed native-analytical evidence boundaries. These two workbooks describe derived enrichment and mapping outputs; they do not establish native directional RNA library reagents or exact sample acquisition. No engineered comparison or treatment procedure was imported.",
       "deferred": [
@@ -399,7 +430,7 @@
       "date": "2026-12-10",
       "documents": 2,
       "scope": "Selected ordinary analytical readout and native restoration gates.",
-      "locations": "Associated published-article JATS PMC3791587 Library preparation lines 98\u2013100 corroborates reported single-end 50. 2014 Nature Protocols publisher abstract inspected; exact PDF response failed validation. Previously reviewed matched SRR727006 metadata retained. Mandatory cache scraper ran.",
+      "locations": "Associated published-article JATS PMC3791587 Library preparation lines 98–100 corroborates reported single-end 50. 2014 Nature Protocols publisher abstract inspected; exact PDF response failed validation. Previously reviewed matched SRR727006 metadata retained. Mandatory cache scraper ran.",
       "findings": "The selected human NSUN2 Read 1 table and the matched 50-base stored mean now appear before the conditional library route. The observed transcript-oriented substitution is kept distinct from physical RNA chemistry.",
       "deferred": [
         "Native historical directional kit revision and full primer/adapter geometries, proposed ring-open mechanism applicability and full 2014 detailed source remain open. No raw reads. Keep disabled."
@@ -410,14 +441,14 @@
   ],
   "five_adapter_handoff_review": {
     "originals": [
-      "Illumina Directional mRNA-Seq guide 15018460 Rev. A, October 2010, p. 20, steps 11\u201316",
+      "Illumina Directional mRNA-Seq guide 15018460 Rev. A, October 2010, p. 20, steps 11–16",
       "Khoddami and Cairns, doi:10.1038/nprot.2014.014, publisher abstract and contents only"
     ],
-    "finding": "The conditional guide route heats and cools the SRA 5\u2032 adapter independently. The heated stock enters the existing ligation mixture with ATP and T4 RNA ligase. The native Aza-IP library stock and exact guide revision remain unassigned.",
+    "finding": "The conditional guide route heats and cools the SRA 5′ adapter independently. The heated stock enters the existing ligation mixture with ATP and T4 RNA ligase. The native Aza-IP library stock and exact guide revision remain unassigned.",
     "remaining": "The 2014 procedural full text is behind the publisher subscription gate. Complete study-specific library geometry and ring-opening mechanism applicability remain under unreviewed_full_library."
   },
   "checkpoint_3600": {
-    "source": "Published/associated PMC3791587 Library preparation and high-throughput sequencing, XML lines 98\u2013101; Illumina 15018460 Rev. A \u201cValidate Library,\u201d printed p. 27.",
+    "source": "Published/associated PMC3791587 Library preparation and high-throughput sequencing, XML lines 98–101; Illumina 15018460 Rev. A “Validate Library,” printed p. 27.",
     "finding": "Extended the existing comparative post-PCR workup to its optional guide validation with separate retained library. Study-specific guide revision, oligos and ring-opening source applicability remain open.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

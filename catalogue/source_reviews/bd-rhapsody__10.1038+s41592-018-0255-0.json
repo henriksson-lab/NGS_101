@@ -5,7 +5,7 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "PMC6677388, s41592-018-0255-0_PMC6677388.xml.txt",
+      "locator": "https://huguenardlab.stanford.edu/reprints/184_Yoon_organoid_reliability.pdf",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -19,14 +19,24 @@
         "date": "2026-10-15",
         "locations": "JATS lines 418-445, single-cell gene-expression methods",
         "finding": "Original platform paper states the BD Rhapsody WTA workflow and pipeline, without printing the component oligo bases in these Methods lines."
-      }
+      },
+      "previous_locator": "PMC6677388, s41592-018-0255-0_PMC6677388.xml.txt",
+      "source_version": "Nature Methods 16:75–78, version of record via Stanford author-lab reprint",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-bd-native-ends",
+          "date": "2026-12-19",
+          "locations": "Yoon version of record p. 6 Methods Single-cell gene expression and Data Availability; PMC6677388 author-manuscript Methods 418–447.",
+          "finding": "The native day-105 hCS-FF sample follows bead capture, shared reverse transcription, 67% bead sample, double-stranded synthesis, adapter ligation, 22-cycle universal PCR and random-priming PCR. PE101 is the source run length."
+        }
+      ]
     },
     {
       "id": "bd_wta_guide",
       "role": "vendor",
       "locator": "BD Rhapsody Whole Transcriptome Analysis Alpha Protocol, local upstream_data_GMX_BD-Rhapsody-WTA-alpha-Protocol_UG_EN.pdf.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
         "date": "2026-10-15",
@@ -38,7 +48,8 @@
         "date": "2026-10-15",
         "locations": "Lines 580,803,811,837",
         "finding": "Guide names Universal Oligo, Library Forward Primer and four Library Reverse Primer variants; these are reagent names, no base strings there."
-      }
+      },
+      "reason": "December 2018 Alpha kit workflow is a separate comparison. Yoon and the directly cited Birey workflow attach an adapter by ligation before universal PCR. The Alpha kit starts its downstream route with RPE."
     },
     {
       "id": "paper_supp",
@@ -63,10 +74,121 @@
       "id": "other_bd_guides",
       "role": "linked_material",
       "locator": "BD kit component and sequencing-primer original guides",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "bd_wta_guide",
+      "reason": "The example refers to Doc ID 214062 revision 1.0 and contemporaneous accompanying Alpha documents. These delegates concern the separate vendor reference and do not assign the historical study stock."
+    },
+    {
+      "id": "birey_2017_vor",
+      "role": "predecessor",
+      "locator": "https://huguenardlab.stanford.edu/reprints/180_Fickri_Jimena_Chris_Nature.pdf",
+      "source_version": "Birey et al. Nature 545:54–59, doi:10.1038/nature22330, version of record",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Version-of-record p. 8, Single-cell gene expression (BD Resolve system). Same order of bead RNA capture, double-stranded cDNA synthesis, adapter ligation, universal amplification then library random-priming PCR. Native Yoon changes to PE101 and 22 cycles are preserved."
+    },
+    {
+      "id": "yoon_gsm2878890",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2878890&targ=self&form=text&view=brief",
+      "source_version": "Native day-105 hCS-FF sample C-6.1 (GSM2878890, GSE107771, SRX3451528)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "GEO extraction protocol and data processing. Names the 27-base total cell label and eight-base molecule index; the decoder paragraph prints three sets of 8-mers, nominal Read 1 positions 1–8, 22–30, 43–51 and molecular index 49–56. Exact registers are inconsistent and are not assigned. Read 2 aligns to transcript. Official ENA metadata maps paired SRR6354915/SRR6354916, without inspecting reads."
+    },
+    {
+      "id": "fan_2015_vor",
+      "role": "predecessor",
+      "locator": "https://www.science.org/doi/pdf/10.1126/science.1258367",
+      "source_version": "Fan HC, Fu GK, Fodor SPA. Science 347(6222):1258367, 6 February 2015. Version of record, DOI 10.1126/science.1258367.",
       "availability": "unavailable",
       "relevance": "relevant",
-      "discovered_from": "bd_wta_guide",
-      "reason": "Broader vendor component documentation not inventoried; exact absence cannot be accepted."
+      "discovered_from": "paper",
+      "reason": "The stand-alone exact current PDF returned HTTP 403. The archived full PDF returned sign-in HTML. Relevant cultured-cell methods and acquisition were partially inspected in indexed Science digital-issue text (linked source rows below); the published PDF remains unavailable (#209). The 2026-12-20 bibliographic archival follow-up found exact EPO non-patent citation XP055236295 but no accessible deposited article. A public citing docket index returned HTTP 403 and is not an independently verified file locator. 2026-12-20 triage: still needed (user download requested): Science main article PDF (10.1126/science.1258367) still unavailable; Supplementary Materials already on disk (fan2015_science.1258367_SM.pdf)."
+    },
+    {
+      "id": "fan_2015_methods",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.1258367/suppl_file/Fan-SM.pdf",
+      "source_version": "Fan-SM.pdf (Supplementary Materials for Fan, Fu, Fodor, Science 347, 1258367, published 6 February 2015; Figs. S1–S15, Tables S1–S3). Local copy fan2015_science.1258367_SM.pdf, MD5 0883c0d0be7698adbee78548e8f69f6a, user browser download 2026-12-20 from https://www.science.org/doi/suppl/10.1126/science.1258367/suppl_file/fan-sm.pdf (institutional access).",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "fan_2015_vor",
+      "reason": "The exact publisher PDF returned HTTP 403. The historic DC1 inventory identifies Fan-SM.pdf. Printed p. 1258367-7 refers to Fig. S1 amplification geometry and Table S1 primers; p. 1258367-8 lists both among the supplements. Evaluate bead reagent continuity separately from Fan’s targeted library. Wayback availability searches for the exact historic asset and modern PDF yielded no captured file (#209). Recovered 2026-12-20 by interactive browser download (#209); read as below.",
+      "identity_fallback": "https://web.archive.org/web/20151008124800id_/http://www.sciencemag.org:80/content/347/6222/1258367/suppl/DC1",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Title page; SI Fig. 1 amplification scheme and caption (PDF p. 2, text lines 17-67); SI Table 1A header and outer/nested primer columns (text lines 747-790) and nested-primer rows of Tables 1B-1D (spot-checked lines 935-938); table list (SI Tables 2-3 headings). scrape_primers.py run on the text twin.",
+        "finding": "SI Fig. 1 draws the CytoSeq bead oligo as bead - 'Illumina seq primer 1' - Cell Label - Molecular label - oligodT, without printing bases. First PCR (15 cycles) uses a gene-specific primer and a primer against Illumina sequencing primer 1; nested PCR (15 cycles) uses gene-specific primers with the common 5' flank CAGACGTGTGCTCTTCCGATCT ('Illumina seq primer 2'); a third universal PCR (8 cycles) adds P5, P7 and a 6-bp sample index; 150 x 2 sequencing reads labels in Read 1, gene in Read 2 and index in Index 1. The flank equals the 3' 22 nt of TruSeq Read 2 (computed with lib/illumina). The targeted PCR primers apply only to Fan's cultured-cell panel library, not Yoon's ligation/universal/random-priming route. The bead primer-site architecture and Read-2 flank family support, as inference, standard TruSeq Read 1/Read 2 and P5/P7 ends on the Yoon library; no Yoon-specific adapter or primer bases are printed."
+      }
+    },
+    {
+      "id": "fan_2015_digital_page_62",
+      "role": "linked_material",
+      "locator": "https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=62",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "fan_2015_vor",
+      "source_version": "AAAS digital print issue, 6 February 2015, vol. 347 issue 6222; indexed publisher text.",
+      "reason": "Verified relevant publisher-indexed paragraphs. The direct URL returns a page-specific reader shell; no molecular text or original PDF was archived from that response.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Printed p. 1258367-6, Synthesis of bead library and start of Single-cell capture; title and Figure 1 text cross-checked from printed p. 1258367-1.",
+        "finding": "The predecessor uses pooled barcoded poly(dT) bead capture. Its three eight-base cell labels and separate eight-base molecular index pertain to this bead generation. Yoon reports capture and on-bead labelling independently; this does not establish a native reagent order."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "fan_2015_digital_page_63",
+      "role": "linked_material",
+      "locator": "https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=63",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "fan_2015_vor",
+      "source_version": "AAAS digital print issue, 6 February 2015, vol. 347 issue 6222; indexed publisher text.",
+      "reason": "Verified relevant publisher-indexed paragraphs. The direct URL returns a page-specific reader shell; no molecular text or original PDF was archived from that response.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Printed p. 1258367-7, cDNA synthesis, Multiplex PCR and sequencing, and early Data analysis. Indexed sections read directly and scoped to cultured K562/Ramos workflow.",
+        "finding": "Fan uses on-bead RT, ExoI and a targeted/nested PCR series finished by an adapter PCR. Read 1 supplies labels and molecular index, Read 2 the gene on MiSeq PE150. Yoon’s own Methods establish a different downstream procedure and HiSeq PE101. Fig. S1 and Table S1 remain relevant to the bead/primer ancestry and exact details are still unread."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "fan_us20150299784a1",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/8f/85/ae/dc5d0d5db3a45b/US20150299784A1.pdf",
+      "source_version": "USPTO application publication US20150299784A1, application 14/472,363, 2015-10-22; archive US20150299784A1-2015-10-22.pdf; 400 pages; MD5 9de38b1cab7dcbee3cc9ecdc1273fac8.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Independent contemporary disclosure by the CytoSeq inventors. It supports the earlier molecular architecture and provides explicit comparisons against the Science article and the Yoon preparation.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover; Example 6 [0516]–[0519]; native K562/Ramos subset of Example 15 [0580]–[0586]; Figure 55 description [0087].",
+        "finding": "The earlier sample class uses bead poly(A) capture, pooled on-bead RT and sequential targeted, nested and adapter PCR. Example 15 reports a 10,000-well array and 768 filtered cell labels for the K562/Ramos panel. The Science article p. 1258367-1 reports about 25,000 microwells and 765 labels. The shared sample class, 12-gene panel and workflow do not establish experiment, ordered stock or reagent continuity."
+      }
+    },
+    {
+      "id": "fan_us9637799b2",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/db/62/dd/370d4cbcd6a409/US9637799.pdf",
+      "source_version": "USPTO grant US9637799B2, application 14/872,377, 2017-05-02; archive US9637799B2-2017-05-02.pdf; 389 pages; MD5 b50ca7dd1fe74722088b9c096f361900.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Later grant of a continuation with the same earlier CytoSeq evidence. Its printed kind code is B2. The grant's use of the RESOLVE name in a separate example requires checking its substrate and workflow.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and continuation history; Example 12 title and substrate; Example 15 native K562/Ramos experiment, Table 21, Synthesis of Bead Library, Single Cell Capture, cDNA Synthesis, Multiplex PCR and Sequencing; Figure 55 description.",
+        "finding": "Example 15 independently documents the bead and on-bead first-strand handoff, the targeted PCR architecture and MiSeq 150 × 2 readout. Its generic first-PCR descriptions omit the separate K562/Ramos reaction volume printed in Science. Example 12's expressly named RESOLVE workflow amplifies genomic DNA, whereas Yoon's C-6.1 workflow starts from captured RNA. Neither example assigns Yoon’s ligated WTA adapter, its PCR stocks or either physical sequencing terminus."
+      }
     }
   ],
   "linked_information": {
@@ -86,12 +208,12 @@
   },
   "missing_claims": [
     {
-      "claim": "BD bead, Universal Oligo and library primer bases are proprietary or unpublished.",
+      "claim": "Native WTA ligation adapter and random-primer orders, physical termini and exact Read 1 register",
       "disposition": "blocked",
-      "evidence": "At least one relevant named original source is unavailable or unreviewed; absence cannot be confirmed."
+      "evidence": "Yoon and Birey identify the historical reaction order while GSM2878890 supplies read roles and conflicting native decoder widths/coordinates. No exact native outer sequence is assigned."
     }
   ],
-  "conclusion": "Independent source review found unresolved relevant source access or identity; no missing-information claim is accepted.",
+  "conclusion": "The studied 22-cycle historical ligation route and random-priming PCR feed the paired 101-base HiSeq 2500 readout. The occupied primer contacts, exact decoder windows and both physical library termini remain open. The later Alpha chemistry is retained as a separate reference.",
   "bounded_checks": [
     {
       "round": "post-6320",
@@ -152,6 +274,65 @@
         "MasterMix formulation, separate order and exact template contact of each proprietary oligo, and the selected index member."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "bounded-bd-native-ends",
+      "documents": 2,
+      "scope": "Yoon 2019 native day-105 endogenous hCS-FF sample C-6.1. The Alpha chemistry is a separate reference. Fan is a cited predecessor whose procedural applicability remains under review.",
+      "locations": "Yoon version-of-record p. 6 Methods and Data Availability; Birey version-of-record p. 8 BD Resolve Methods; matched metadata GSM2878890, GSE107771 and ENA SRX3451528.",
+      "oligo_scraper": "Ran the study bundle scraper. Yoon’s qPCR stocks do not enter the library. Verified the written native molecule-index width and three decoder regions directly in the exact study sample metadata.",
+      "findings": "Open native production now carries the historical adapter ligation, 22-cycle universal PCR and final random-priming PCR in source order. The 8-base UMI and three label sections come from matched sample evidence. The literal coordinate and length discrepancies stay visible. The Alpha Randomer sequence remains only in folded different-workflow context.",
+      "deferred": [
+        "Exact native ligated adapter and random-priming PCR orders and physical library termini.",
+        "Fan original article and supplementary methods are gated (#209). A matched public read pair was identified through ENA metadata; sampling awaits the directly cited procedural review."
+      ],
+      "verification": "Native self-test, graph readability, open-readout end audit, sequencing-primer audit, PCR assignment audit, pairing lint and source review schema."
+    },
+    {
+      "round": "2026-12-20-bd-historical-library-handoff",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous day-105 hCS-FF sequencing of the Yoon C-6.1 library, keeping Fan targeted chemistry separate.",
+      "locations": "Yoon final article p. 6, Single-cell gene expression; directly cited Birey final article p. 8, BD Resolve library preparation and acquisition; matched GEO GSM2878890 extraction and Data processing records.",
+      "findings": "Shows the same retained transcript 3′ library from random-priming PCR reaching the HiSeq 2500 for the reported paired 101-base run. Read 1 identifies three cell label sections and an eight-base molecular index; exact coordinates remain discrepant. Birey supports the general sequencing-library reaction order and reports a different loading and acquisition recipe. Independent institutional original discovery, exact file searches and EPO non-patent citation XP055236295 did not recover Fan’s exact paper or supplement. The public citing docket https://register.epo.org/application?number=EP16749926&lng=en&tab=doclist returned HTTP 403 on 2026-12-20, without identifying a downloadable non-patent file.",
+      "oligo_scraper": "Ran on the archived bundle. The cited legacy and later Alpha sequences do not establish Yoon’s ordered oligos.",
+      "deferred": [
+        "Exact Fan paper and Fan-SM continue to be tracked together under #209. No new exact original download locator was established.",
+        "Yoon-specific bead stock, adapter and both PCR orders, occupied contacts and physical termini. Exact read clipping and index acquisition open. No raw read sampling."
+      ],
+      "verification": "Native suite, scratch pairing and concrete output checks, continuous visible graph and readout order, end hold, source schema, source-oligo guard and PCR audit."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "fan_2015_vor=A",
+      "documents": 0,
+      "deferred": [
+        "fan_2015_vor: still needed (user download)"
+      ]
     }
-  ]
+  ],
+  "checkpoint_b90_bd_rhapsody_partition_and_ena": {
+    "scope": "Native day-105 hCS-FF single-cell preparation C-6.1 and original Fan predecessor availability.",
+    "locations": "Yoon et al. 2019 original single-cell gene expression Methods, pp. 5–6; official ENA SRX3451528 metadata only, https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX3451528&result=read_run&fields=run_accession,experiment_accession,sample_accession,experiment_title,library_layout,instrument_model,read_count,base_count,submitted_format,submitted_ftp,fastq_ftp&format=tsv; official Fan digital issue pp. 57–64 for access and displayed-page identity.",
+    "findings": "Yoon places cell partitioning before bead addition and before lysis-driven RNA capture. The graph follows the selected occupancy class through those handoffs. ENA confirms paired HiSeq 2500 runs SRR6354915 and SRR6354916 for C-6.1/SAMN08139248. Their base_count/read_count ratios are each 202. The archive supplies mate FASTQ URLs but no submitted-file link or clipping information. Indexed original Science digital issue pages visibly identify parts of the main Fan article, while this search session could not directly open all eight pages and did not verify a full set of page images or text. The exact Fan VOR and Fan-SM continue under #209.",
+    "verification": "Official ENA metadata TSV MD5 1b812cff002635bcfb419a2fae8e5005. Reran original bundle oligo tool. No new exact blocked original file URL was identified and no public sequencing files were opened."
+  },
+  "checkpoint_sequencing_ends_fan_scope": {
+    "scope": "Fan original cultured-cell precedent and Yoon endogenous C-6.1 day-105 sample only.",
+    "evidence": "Fan establishes bead/capture/pooled upstream concepts. The inventor disclosures overlap the published endogenous CytoSeq sample class and targeted library with different well and label counts. The later grant’s RESOLVE example uses genomic DNA. Yoon and Birey govern the separate whole-transcriptome route, and Yoon reports choosing beads that represent about 67% of captured cells after pooled on-bead RT.",
+    "outstanding": "Exact Science paper PDF and Fan-SM remain separately unavailable (#209). Indexed Science digital pages partially supply the main paper. The inventor disclosures leave the exact published Table S1 and Figure S1 review pending. Yoon native bead stock, conflicting decoder intervals, PCR primer orders, and both physical library termini remain open. No raw reads were fetched or sampled."
+  },
+  "checkpoint_recovered_fan_sm_20261220": {
+    "scope": "Fan-SM recovered 2026-12-20; applicability to Yoon C-6.1 day-105 library.",
+    "evidence": "SI Fig. 1 bead order (Illumina seq primer 1 | cell label | molecular label | oligodT) agrees with GSM2878890 Read 1 starting at the first cell-label section. SI Table 1 nested flank CAGACGTGTGCTCTTCCGATCT and the BD Alpha Randomer handle are both 3' parts of TruSeq Read 2.",
+    "model_change": "Native bead universal region drawn as inferred TruSeq Read 1; native library drawn with inferred P5, TruSeq Read 2 site, open i7 position and P7 (vendor-standard rule, AGENTS.md 2026-12-20). PCR geometry for universal and random-priming PCRs remains unavailable (no native primer orders).",
+    "outstanding": "Exact Yoon bead bases and decoder intervals, native ligation adapter, universal and random primer orders, whether outer arms enter in the random-priming PCR or a further PCR, and index acquisition remain open. Fan main-paper PDF still unavailable (digital-issue text read). Single pass only; no second-pass claim."
+  }
 }

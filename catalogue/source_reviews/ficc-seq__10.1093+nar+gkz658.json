@@ -54,6 +54,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 2,
+      "locations": "Published PMC6821191 Figure 2 and FICC-Seq Methods; publisher Supplementary Methods DOCX FICC-Seq selected HEK293 RNA ligation, RT, circularization, BamHI linearization, PCR, gel and sequencing.",
+      "scope": "Source-backed inference for one library-producing endogenous FICC-Seq cDNA strand and final indexed duplex.",
+      "oligo_scraper": "Ran local source bundle scraper. Verified all five complete oligo orders and source modifications directly in the Supplementary Methods.",
+      "findings": "The original L3 suffix provides a contiguous nine-base local footprint for the published RT primer. The remaining L3 prefix is copied into first-strand cDNA. Its circularization and rotation at the stated BamHI cut preserve the copied L3 prefix, and P5 extension reconstructs the complete L3 site for the printed P3 primer. Reciprocal PCR extension produces both known outer ends. The compatible P5-side single read enters the reverse-complemented inline UMI/sample-code architecture in the order 3+4+2 before the crosslink-derived insert.",
+      "deferred": [
+        "Actual loaded sequencing oligo, sample barcode values, native insert composition and occupied yields. The source extraction volume discrepancy remains visible."
+      ],
+      "verification": "Native oligo and topology self-tests, rendered pairing lint, PCR primer audit and sequencing end/contact audit."
+    },
+    {
       "round": "post-7360",
       "reviewer": "checkpoint_7360_source_reader",
       "date": "2026-12-06",
@@ -179,6 +193,30 @@
       "findings": "Separated electrophoresis, membrane transfer or stain binding, and physical excision. The selected membrane and the two DNA gel fractions continue into their respective recoveries. Exact endogenous RNP and cDNA ends remain open. The source gel-workup unit discrepancy is retained.",
       "deferred": [
         "Exact endogenous RNP and cDNA ends remain open. The source gel-workup unit discrepancy is retained."
+      ]
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Published Supplementary Methods, cDNA gel recovery and final library preparation and sequencing; earlier PCR and oligo reviews.",
+      "findings": "The annotated RT contact and the selected RT product retain their known bases through the cDNA gel fraction, recovery and subsequent PCR. The open view reaches the HiSeq library after final library selection.",
+      "deferred": [
+        "Specific loaded sequencing primer, sample code, exact cDNA extent and printed extraction-volume discrepancy."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Replace the visible 'Unassigned primer-side context' label on the RT-primer/L3 contact view with the printed RT-primer components; check the loaded read primer and sample-code wording.",
+      "locations": "Published Supplementary Methods (DOCX text), RT primer, P5/P3 Solexa PCR primers and sequencing paragraph.",
+      "findings": "The 23 nt of the printed RT primer 5' of the 9-nt L3 contact are verbatim source bases: an 18-nt TruSeq Read 1-site complement (AGATCGGAAGAGCGTCGT) and the first 5 nt of the BamHI site (GGATC). They are now named as such. The Supplementary Methods print the 4-nt sample code only as XXXX and do not name the loaded sequencing primer; Read 1 is drawn as the standard TruSeq Read 1 primer (inferred, 2026-12-20 standard-chemistry rule).",
+      "deferred": [
+        "Per-sample 4-nt codes (not printed in paper or Supplementary Methods; GEO GSE109183 reads could identify them)."
       ]
     }
   ],

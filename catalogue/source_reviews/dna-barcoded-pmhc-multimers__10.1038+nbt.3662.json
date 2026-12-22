@@ -89,6 +89,18 @@
       ],
       "verification": "9 native checks passed, direct private build, structured readout ahead of 2 open reactions, 3 graph findings, visible sequence absent and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory source scrape ran. Published Table 3 verifies primer roles. The selected baseline member remains unassigned and no new exact sequence was copied."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "PMC/Europe PMC check for the published main article",
+      "locations": "Europe PMC search DOI:10.1038/nbt.3662 (PMID 27571370)",
+      "findings": "No PMC or Europe PMC full text exists. The nature.com route serves only a preview. The UCL accepted manuscript cannot substitute for the published Online Methods under the 2026-12-20 rule. The unassembled hold stays and the protocol stays disabled.",
+      "deferred": [
+        "Published main article with Online Methods: https://doi.org/10.1038/nbt.3662 (user download requested)"
+      ]
     }
   ],
   "linked_information": {

@@ -201,6 +201,19 @@
       "deferred": [
         "stLFR material, bead capture architecture and BGISEQ readout cannot resolve TELL-seq’s native selected stock and terminal junction."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b02_A",
+      "date": "2026-12-20",
+      "scope": "Bounded public-read check of library tracts beside the insert and barcode",
+      "documents": 1,
+      "locations": "ENA SRR10584145 (PRJNA591637), first 4 MB of each FASTQ (78,648 R1 / 76,656 R2 records); Tell-Read software guide index table (T503)",
+      "findings": "Read-through consensus gives the Read 1 region ACACTCTTTCCCTACATTAACTGCACCGGCCCA, the Mu-end complement TGAAGCGGCGCACGAAAAACGCGAAAGCGTTTCACGATAAATGCGAAAAC, the Read 2-side tract GGGAACGGATGGAGGTGGAGTAAGTGACCTGTCCCAGCGTCTCCACATGACCA, an 18-nt patterned barcode, and a 29-nt tract ATCACCGACTGCCCATAGAGAGGCTCTGG before P7; sample index TGTTCTCT = T503 in top-strand orientation. Drawn as inferred read-backed segments; primer bodies remain unpublished and carry a PCR_PRIMER_EXCEPTIONS entry.",
+      "deferred": [
+        "UST does not publish the bead adaptor, Primer I/II or custom sequencing primer sequences",
+        "Human NovaSeq libraries were not sampled"
+      ]
     }
   ],
   "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route.",

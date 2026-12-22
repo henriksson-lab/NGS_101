@@ -145,6 +145,20 @@
         "Native proximity seals, study-specific TruePrep ends and primer footprints, and the published gap-fill nucleotide description remain open. No raw reads sampled."
       ],
       "verification": "22 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Publication hold 'pending': gap-fill dNTP discrepancy, TD501 library kit, read landing",
+      "locations": "Published PMC11811046 Methods lines 185-191; published Supplementary Note 1 steps 22-26 and library section (MOESM1 pp. 13-16); Vazyme TruePrep TD501/TD502/TD503 V2 manual v6.2 Library Structure (p. 3), Mechanism and PCR Enrichment",
+      "findings": "Methods give 1 mM dNTP for gap filling; SN1 step 24 gives 8 uL 10 mM in 100 uL (0.8 mM): declared SourceDiscrepancy on gap_fill, model follows SN1. TD501 manual prints the library structure P5-i5-TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG-insert-CTGTCTCTTATACACATCTCCGAGCCCACGAGAC-i7-P7_RC, i.e. standard Nextera chemistry; under the 2026-12-20 standard-vendor rule the TruePrep adapters, N5XX/N7XX index primers, PPM P5/P7 and Nextera read primers are drawn as inferred with TD501 named. Tagmented fragment drawn as canonical gapped Tn5 product; PCR now exact geometry; final library has P5/P7 ends and standard read primers. Proximity-ligation partners remain a population placeholder (scoped, not an absence claim). Source item 'pending' covered as modelled at pcr.",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "Index members used by the study (not printed; inferred unassigned)",
+        "Authors' later Bio-protocol (PMC12423280) already read in an earlier round; not the defining version"
+      ]
     }
   ],
   "linked_information": {

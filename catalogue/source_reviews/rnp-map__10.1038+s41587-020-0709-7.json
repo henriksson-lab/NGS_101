@@ -68,27 +68,23 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "bounded-source-model-review",
       "date": "2026-12-03",
       "locations": "Defining Methods identify the named kit obligations.",
       "finding": "Delegated kit originals and study-specific revisions remain open."
+    },
+    "pass_2": {
+      "reviewer": "disabled-protocol-review-w3",
+      "date": "2026-12-20",
+      "locations": "Weidmann published Methods lines 2559–2591; NEB E6111/E6110 second-strand sections; Illumina 15031942 Rev. C and Nextera XT adapter table.",
+      "finding": "NEBNext second strand and Nextera XT are standard vendor chemistry without study modification; drawn as inferred under the 2026-12-20 standard-chemistry rule. Index members and index-read settings are not reported and stay open as placeholders."
     }
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "NEBNext Second Strand Synthesis Enzyme Mix and Reaction Buffer",
-      "scope": "Actual named kit reagents and study-era documentation; resolve exact local precursor and end chemistry."
-    },
-    {
-      "locator": "Illumina Nextera XT DNA Library Prep Kit",
-      "scope": "Rev. C is a checked period comparator. Exact cited study-era revision, loaded strands and native indexing geometry remain open."
-    }
-  ],
   "open_questions": [
-    "Precise duplex, adapter and indexing geometry of the selected route."
+    "Nextera XT index members and index-read cycle settings used for the cytoplasmic libraries (not reported)."
   ],
   "conclusion": "The recovered original now supports a private downstream material handoff. The full chemistry and public schematic remain open.",
   "bounded_checks": [
@@ -175,5 +171,18 @@
       "verification": "5 native checks passed, readout before 4 open steps, private build, audit with 2 graph finding(s) and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
-  ]
+  ],
+  "resolved_linked_targets": [
+    {
+      "locator": "NEBNext Second Strand Synthesis Enzyme Mix and Reaction Buffer",
+      "scope": "Actual named kit reagents and study-era documentation; resolve exact local precursor and end chemistry.",
+      "disposition": "Discharged 2026-12-20 under the standard vendor chemistry rule; no exact revision needed."
+    },
+    {
+      "locator": "Illumina Nextera XT DNA Library Prep Kit",
+      "scope": "Rev. C is a checked period comparator. Exact cited study-era revision, loaded strands and native indexing geometry remain open.",
+      "disposition": "Discharged 2026-12-20 under the standard vendor chemistry rule; no exact revision needed."
+    }
+  ],
+  "pending_linked_targets": []
 }

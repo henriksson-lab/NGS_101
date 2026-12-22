@@ -100,6 +100,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "clippr-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "Selected βTC6 treated and independent untreated libraries from the original publication and the named manufacturer library preparation.",
+      "locations": "Singh et al., printed published NAR PDF Methods lines 109–134; Thermo Fisher Collibri MAN0017583 D.0 (16 February 2023), Figures 1–2 and printed pp. 5–10, 13, 18–29 and 31–32.",
+      "oligo_scraper": "Ran cached source bundle scraper. Sequence-like result-table entries do not identify production oligos. Compared the exact vendor forward and reverse read-through motifs in the named manual.",
+      "findings": "Kit reference shows helper-adaptor hybridization and directional ligation before RT. Indexing PCR installs full-length sequencing arms and index. The reverse motif yields a compatible R1 footprint; the forward motif supports the opposite insert-adjacent interval. Both PCR outputs and retained loads now show inferred P5/P7 termini and a reference i7 window. Each branch has its own diagram and visible production route. The P7-side connector beyond the trim interval, helper and PCR orders and historical index choices remain open.",
+      "deferred": [
+        "Actual study kit SKU and revision, occupied helper, RT and PCR geometry, and separate index acquisition. The guide supports both single and dual index options.",
+        "Archive PRJEB58914. The ENA run report (https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB58914&result=read_run&fields=run_accession,experiment_title,sample_title,library_layout,read_count,fastq_ftp,submitted_ftp&format=tsv) did not resolve through the available route. The paper reports adapter clipping during BCL-to-FASTQ conversion. No run identity confirmed and no FASTQ sampled."
+      ],
+      "verification": "Native test suite, local render, graph audit, sequencing end and contact audits, pairing lint, PCR-primer exceptions and source ledger validation."
+    },
+    {
       "round": "post-6760",
       "reviewer": "checkpoint_6760_source_reader",
       "date": "2026-12-06",
@@ -223,6 +238,18 @@
       "deferred": [
         "Actual Collibri revision, ordered index primers and occupied precursor sites remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b01-A",
+      "date": "2026-12-20",
+      "scope": "Prose placeholder round: unassigned Index Primer Mix bodies, helper adaptors, RT primer, P7 connector and oligo-dT bead labels.",
+      "locations": "Collibri MAN0017583 Rev D.0 (re-fetched to sources dir as thermo_MAN0017583_Collibri_Stranded_RNA_RevD.0.pdf) pp. 4-5 (kit contents footnote, Table 1 i7 indices), p. 31 (single-index i5 sample-sheet entries), p. 32 (trim motifs); NEB E7490 Description for oligo d(T)25.",
+      "findings": "Guide footnote: i7 indices pre-mixed with universal or indexed i5 PCR primer; single-index i5 read TCTTTCCC/AGATCTCG means P5 abuts Read 1. With the trim motifs this supports inferred TruSeq-form primers P5-Read1 and P7-i7-Read2; IX001 drawn as representative member; connector is the final C of TruSeq Read 2. PCR_PRIMER_EXCEPTIONS removed (primers now carry sequence). Helper adaptor and RT primer sequences are not printed in the guide; labels now say so. Bead oligo given a dT25 state.",
+      "documents": 2,
+      "deferred": [
+        "PRJEB58914 read sample could test the inferred P7-side connector and index read-through; not attempted in this capped pass."
+      ]
     }
   ],
   "linked_information": {
@@ -232,7 +259,7 @@
     "notes": "Capped positive-source pass only. Reference 20 was read for delegated RNase R scope. Independent check and local formulation remain open. Collibrikitfactory,wholeoligos/readlanding/occupiedRNA/wholelibrarymoleculesunassembled. TableS8validation/knockdown/reporterbranchesnotmerged;largeresultworkbooksunread. AMbodyordinaryunreadandexcludedfromchemistry;additionaladministrativeheaderexposureoverruncaprecorded."
   },
   "missing_claims": [],
-  "conclusion": "Source-positive selected partial preparation; complete source/molecular/absence audit incomplete.",
+  "conclusion": "Both selected CLiPPR-seq library views now show an inferred Collibri single-index reference supported by the kit's printed terminal motifs and the study's NextSeq acquisition. Historical kit variant, exact ordered oligos and occupied registers are open. The capped pass makes no accepted source-absence claim.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_round43_peer",
     "date": "2026-10-30",

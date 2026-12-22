@@ -224,8 +224,8 @@
       "discovered_from": "li_2019_article",
       "locator": "Zymo EZ DNA Methylation-Gold D5005 manual; https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf",
       "availability": "read",
-      "relevance": "not_relevant",
-      "reason": "Bisulfite-conversion reagent guide, no evidence identifying the ligated sequencing adapter.",
+      "relevance": "relevant",
+      "reason": "Exact named SKU, later verified manufacturer revision. Applicable to a scoped column-desulphonation inference only; does not identify the custom bead-workup stock or historical revision.",
       "pass_1": {
         "reviewer": "root-bulk-methyl-review",
         "date": "2026-10-15",
@@ -284,26 +284,127 @@
       "id": "illumina_2007_protocol",
       "role": "linked_material",
       "discovered_from": "rao_2014_extended_original",
-      "locator": "Rao et al. 2014 Extended Experimental Procedures I.a.1 step 60 cites “Illumina, 2007” without a document number; exact indexed-adapter protocol not identified.",
-      "availability": "unavailable",
+      "locator": "Illumina (2007), Preparing Samples for Sequencing Genomic DNA Using the Genomic DNA Sample Prep Oligo Only Kit, 1003492 Rev. A. Rao original Extended Experimental Procedures I.a.1 step 60 and bibliography 10906–10907. Exact archived official PDF: https://web.archive.org/web/20150511051555id_/http://support.illumina.com/content/dam/illumina-support/documents/myillumina/ee4267b1-4dc8-4692-b7db-ac55b8637de3/genomic_dna_sample_prep_oligoonly_1003492_rev_a.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact 2007 Illumina reference is underspecified. A separate period ChIP guide was recovered, but it has a nonindexed Adapter Oligo Mix and cannot establish Rao’s cited indexed-adapter protocol or Li’s selected bulk kit.",
+      "historical_search": [
+        {
+          "reviewer": "audit_vendor_links",
+          "date": "2026-10-16",
+          "locations": "Original Rao Extended Experimental Procedures step 54/60; official Illumina 2007 ChIP Sample Prep 11257047 Rev A PDF pp. 3–4, 9, 12; targeted vendor search for indexed-adapter 2007 protocol; original Methyl-HiC source-bundle oligo scraper",
+          "finding": "Rao says indexed adapter but cites Illumina 2007 without title or identifier. Official period ChIP guide is nonindexed and cannot be the specific indexed source. No matching exact indexed guide recovered."
+        },
+        {
+          "reviewer": "audit_sci_hic",
+          "date": "2026-10-16",
+          "locations": "Official Illumina Preparing Samples for ChIP Sequencing of DNA Part 11257047 Rev A original PDF pp. 4–5 (kit parts), 9 (adapter), 12 (PCR); web lines 79–99, 166–187, 231–259; original Rao 2014 Extended Experimental Procedures I.a.1 steps 54, 60 local text lines 6774–6784; Methyl-HiC source-bundle oligo scraper run first",
+          "finding": "Rao step 54 explicitly ligates an indexed Illumina adapter, whereas the candidate 2007 guide names generic Adapter Oligo Mix and PCR Primer 1.1/2.1 without an index. Rao step 60 cites “Illumina, 2007” only for amplification, so the candidate is period-matched for PCR practice but cannot establish the indexed adapter identity or Li bulk selected kit."
+        }
+      ],
       "pass_1": {
-        "reviewer": "audit_vendor_links",
-        "date": "2026-10-16",
-        "locations": "Original Rao Extended Experimental Procedures step 54/60; official Illumina 2007 ChIP Sample Prep 11257047 Rev A PDF pp. 3–4, 9, 12; targeted vendor search for indexed-adapter 2007 protocol; original Methyl-HiC source-bundle oligo scraper",
-        "finding": "Rao says indexed adapter but cites Illumina 2007 without title or identifier. Official period ChIP guide is nonindexed and cannot be the specific indexed source. No matching exact indexed guide recovered."
-      },
-      "pass_2": {
-        "reviewer": "audit_sci_hic",
-        "date": "2026-10-16",
-        "locations": "Official Illumina Preparing Samples for ChIP Sequencing of DNA Part 11257047 Rev A original PDF pp. 4–5 (kit parts), 9 (adapter), 12 (PCR); web lines 79–99, 166–187, 231–259; original Rao 2014 Extended Experimental Procedures I.a.1 steps 54, 60 local text lines 6774–6784; Methyl-HiC source-bundle oligo scraper run first",
-        "finding": "Rao step 54 explicitly ligates an indexed Illumina adapter, whereas the candidate 2007 guide names generic Adapter Oligo Mix and PCR Primer 1.1/2.1 without an index. Rao step 60 cites “Illumina, 2007” only for amplification, so the candidate is period-matched for PCR practice but cannot establish the indexed adapter identity or Li bulk selected kit."
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Illumina 1003492 Rev. A original cover, pp. 3–5 and 11–15. Rao Extended Experimental Procedures I.a.1 steps 54 and 60, bibliography 10906–10907. Li Methods Bulk Methyl-HiC and published MOESM1 reagent list and Final PCR.",
+        "finding": "Identifies unindexed Genomic Adapter Oligo Mix 1000521 and PCR Primer 1.1/2.1, 1000537/1000538, with component names rather than nucleotide orders. Rao cites it at step 60 PCR and changes cycle count and on-bead handling. Rao step 54 calls for a separately unspecified indexed adapter. Li names TruSeq PCR primers and KAPA Uracil+ after conversion. Exact study stock and terminal geometry remain open."
+      }
+    },
+    {
+      "id": "gse119171_bulk_and_controls",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE119nnn/GSE119171/soft/GSE119171_family.soft.gz",
+      "inspection_scope": "Original author-submitted GSE119171 family SOFT. Verified GSM3359960 F123 bulk Methyl-HiC extraction paragraphs, sample identity and SRX4626250. All 48 records repeat the same standalone methylated TruSeq/sonication sentence. Comparison with GSM3359970 and the printed 4-plex random-priming/Adaptase protocol shows that sentence cannot assign sample-specific oligos or chemistry."
+    },
+    {
+      "id": "srx4626250_read_metadata",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7770795&rettype=full&retmode=xml",
+      "inspection_scope": "SRA experiment alias GSM3359960 accession SRX4626250 and Statistics/Read and SRAFiles Original fields for SRR7770795–97. Two application reads per spot with per-mate mean lengths 99.51/99.48, 99.02/99.05 and 99.03/99.06 bases. All six standard deviations are positive. Submitted paired FASTQ stems JL_D3_1, JL_D3_3 and JL_D3_4 coexist with empty submitted-file fields in the ENA run report. No original index file or index sequence is listed here. Exact cycle counts, instrument-side trim, native index acquisition and primer sites remain unassigned. No read sequences inspected."
+    },
+    {
+      "id": "illumina_legacy_wgbs_15021861_rev_b_comparator",
+      "role": "other",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "illumina_truseq_guide",
+      "reason": "Distinct historical manufacturer WGBS comparator for a pre-conversion methylated indexed adapter. Li bulk Methyl-HiC follows a separate on-bead D5005/KAPA preparation and does not identify this guide or its stock by part number.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official Illumina Whole-genome Bisulfite Sequencing for Methylation Analysis, printed 15021861 Rev. B; PDF metadata creation 10 October 2011; Introduction p. 2, Ligate Adapters p. 12, Bisulfite Treat Ligation Products p. 15, and Enrich DNA Fragments p. 17",
+        "finding": "Illumina specifies a single-dT overhang on its methylated ligation adapter and identifies the source as the TruSeq DNA Sample Prep Kit v2 AD-index family. It uses the same kit's PCR Primer Cocktail after conversion. The distinct manufacturer route uses gel selection, Qiagen EpiTect treatment and PfuTurbo Cx amplification. The guide supports a historically available candidate family for comparison. It cannot identify either actual native Li bulk adapter strand, the selected index member, its protection or the actual supplied PCR primer orders. Official original verified as 388,944 bytes (MD5 7ed554afc3a9b86c73463c3ea0f726be)."
+      }
+    },
+    {
+      "id": "illumina_truseq_v00",
+      "role": "linked_material",
+      "discovered_from": "li_2019_springer_protocol",
+      "locator": "Illumina Adapter Sequences #1000000002694 v00, October 2015, pp. 15–16. https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Comparator for the named TruSeq family. Cannot assign the bulk oligo stock, protection, member or index geometry.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Illumina Adapter Sequences #1000000002694 v00, October 2015, pp. 15–16.",
+        "finding": "Prints the dual eight-base HT D5/D7 and single six-base LT indexed forms. Fixed commercial arms overlap; the publication does not select the study preparation from these variants."
+      }
+    },
+    {
+      "id": "zymo_period_catalogue",
+      "role": "linked_material",
+      "discovered_from": "zymo_d5005_guide",
+      "locator": "Zymo 2017–2018 catalogue, printed pp. 14–15. https://files.zymoresearch.com/pdf/2017_2018_Catalog.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer identifies the kit SKUs in separately described bulk and single-cell workups.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Zymo 2017–2018 catalogue, printed pp. 14–15.",
+        "finding": "D5023 is the deep-well EZ-96 DNA Methylation-Direct preparation and D5005 is EZ DNA Methylation-Gold with a spin column. The kit inventory alone does not substitute one for the other."
+      }
+    },
+    {
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "id": "ena_srx4626250_run_files",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX4626250&result=read_run&fields=run_accession,experiment_accession,sample_accession,secondary_sample_accession,library_name,instrument_model,library_layout,fastq_ftp,submitted_ftp,submitted_format",
+      "inspection_scope": "ENA read_run filereport. All three rows associate the experiment with SAMN09930050/SRS3727784, list paired HiSeq 2500 and two archive-generated FASTQ files, and have blank submitted-file fields and library name. No file or bases were read."
+    },
+    {
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "id": "ena_srr7770795_nominal_spot",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR7770795",
+      "inspection_scope": "Run alias GSM3359960_r1, experiment SRX4626250, status first public 2018-11-18, SPOT_DECODE_SPEC nominal length 200, forward and reverse application read starts 1 and 101. No technical index field or sample-sheet linkage is present. Exact instrument acquisition and physical ends remain open."
+    },
+    {
+      "id": "illumina_hiseq2500_system_guide_15035786_v02",
+      "role": "vendor",
+      "locator": "https://acmerevival.com/wp-content/uploads/2021/09/08-Illumina-HiSeq-2500-DNA-Sequencing-Laboratory-System-Manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "li_2019_article",
+      "cached_file": "illumina-HiSeq2500-15035786-v02-2018.pdf",
+      "source_version": "Illumina HiSeq 2500 System Guide 15035786 v02 (material 20000451), March 2018. Original publisher PDF from distributor mirror. 96 pages, 1,143,000 bytes, MD5 970c0a6d32f6bca1a2e0dcd9b9cb777d.",
+      "reason": "Period same-instrument comparator for the article’s pooled-library cluster-generation and acquisition stage. The paper names no guide revision or run mode.",
+      "pass_1": {
+        "reviewer": "bounded-library-end-review",
+        "date": "2026-12-20",
+        "locations": "Cover, printed pp. 5–6 Sequencing Consumables Overview, pp. 50–51 Rapid Run Recipe Screen and Sample Sheet Screen.",
+        "finding": "Lists cBot clustering for High Output, and on-instrument or cBot template hybridization alternatives for Rapid Run. The latter distinguishes instrument cycles from bases analyzed and identifies sample-sheet handling for indexed runs. The guide does not establish F123 cluster mode, flow-cell order, adapters or sample-sheet values."
       }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "root-bulk-methyl-review",
       "date": "2026-10-15",
@@ -315,13 +416,21 @@
       "date": "2026-10-15",
       "locations": "Li JATS Methods lines 79-93; Springer MOESM1 lines 185-211, 269-370 and 593-649; Rao original JATS lines 90 and 241; independent Hi-C transcription lines 1-14, 227-261; official Illumina guide Rev C lines 1071-1147; Zymo D5005 guide title/version",
       "finding": "Followed the cited Hi-C predecessor and independently read original Rao Extended Experimental Procedures step 54 and step 60, as well as the transcription, 2012 Illumina adapter alternatives and Zymo conversion manual. Li bulk still gives no chosen adapter member. Rao cites an Illumina 2007 protocol that has not been identified or checked. Independent additional pass inspected the original official 2007 ChIP guide and Rao steps 54/60. Rao cites 2007 Illumina for PCR, while its indexed ligation adapter remains unidentified; the candidate guide uses an unindexed adapter mix. Exact Li bulk adapter source coverage remains blocked."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Illumina 1003492 Rev. A original cover, pp. 3–5 and 11–15. Rao Extended Experimental Procedures I.a.1 steps 54 and 60, bibliography 10906–10907. Li Methods Bulk Methyl-HiC and published MOESM1 reagent list and Final PCR.",
+        "finding": "Identifies unindexed Genomic Adapter Oligo Mix 1000521 and PCR Primer 1.1/2.1, 1000537/1000538, with component names rather than nucleotide orders. Rao cites it at step 60 PCR and changes cycle count and on-bead handling. Rao step 54 calls for a separately unspecified indexed adapter. Li names TruSeq PCR primers and KAPA Uracil+ after conversion. Exact study stock and terminal geometry remain open."
+      }
+    ]
   },
   "missing_claims": [
     {
-      "claim": "The exact bulk Methyl-HiC ligated adapter strands, end geometry and selected index member are unavailable",
+      "claim": "Exact bulk Methyl-HiC adapter strand orders, end geometry and sample index member",
       "disposition": "blocked",
-      "evidence": "Two independent readings of Li article and Springer/PMC protocol found only a generic indexed Illumina adapter in bulk, while the cytosine-methylated TruSeq adapter statement belongs to a separate WGBS control. Two readers checked original Rao Extended Experimental Procedures and also found only a generic indexed adapter. The version-matched Illumina 2007 protocol cited by Rao remains unexamined."
+      "evidence": "Li’s bulk supplement names an Illumina adapter and TruSeq PCR primers; the article WGBS Methods and GEO describe cytosine-methylated TruSeq adapters. Since 2026-12-20 the schematic draws the standard methylated TruSeq single-index arms, dT/dA end geometry and P5/P7 primers as inferred standard vendor chemistry. The bulk stock, i7 member and primer orders remain unassigned; no absence is accepted."
     },
     {
       "claim": "The single-cell P5L and P7L primers are missing from the source",
@@ -329,7 +438,7 @@
       "evidence": "Original Springer MOESM1 lines 212–258 prints them, but they belong to separately documented scMethyl-HiC, not bulk Methyl-HiC."
     }
   ],
-  "conclusion": "Two independent readers checked the official 2007 ChIP guide candidate and found that its unindexed adapter mix cannot identify Rao’s indexed adapter or Li’s bulk selected kit. The precise 2007 reference remains unresolved. Exact strands, geometry and index remain blocked.",
+  "conclusion": "The selected F123 bulk preparation retains both inferred dA/dT adapter interfaces through converted and amplified DNA and onward into the balanced HiSeq 2500 pool. The sequenced duplex comes from the post-selection retained library, with qPCR and TapeStation results carried separately. The main-method D5005 and later same-SKU guide support inferred column desulphonation; the parallel bead treatment and recovery remain partly open. Matched metadata supports paired genomic reads of variable deposited length. Actual distal arms, retained adapter protection, native index geometry and primer orders remain open. No absence is accepted. The exact Illumina 1003492 Rev. A original is recovered and read for Rao’s predecessor PCR citation.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -377,6 +486,134 @@
       ],
       "scope": "Independent implementation-only review; no original sources read and no missing-information acceptance or historical status upgrade.",
       "verification": "Owner focused suites/pages/chemistry/sourceguard/pairing/schema passed; parent affected checks follow source PS-footprint annotations."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected endogenous F123 bulk Methyl-HiC, proximal adapter interfaces and archival read layout.",
+      "locations": "Published Springer MOESM1 Biotin Fill-in, Library Preparation steps 18–24, separate single-cell protocol and the bulk Bisulfite Conversion and Final PCR sections. Original GSE119171 SOFT extraction records and SRX4626250 SRA run statistics.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. The exact P5L/P7L families were checked against MOESM1 and remain scoped to scMethyl-HiC.",
+      "findings": "Added the two filled blunt substrates with their sequence, preserved both inferred dA/dT adapter interfaces through converted and amplified contact states, and moved the graph-derived production route ahead of the open paired readout. Bulk reads have variable deposited lengths. Repeated GEO methylated TruSeq text appears even in samples known to use Adaptase and cannot assign the genuine bulk adapter stock. The named historical 2007 predecessor citation remains a separate unresolved scope issue. No new exact access-blocked original was identified.",
+      "deferred": [
+        "Native lot/index/oligo identity and occupied primer sites for the original bulk preparation. The paper has no additional locatable kit identifier for the indexed adapter stock.",
+        "Matched SRX4626250 read-sequence sampling remains pending resolution of the relevant adapter procedural-source scope."
+      ]
+    },
+    {
+      "round": "2026-12-20-bulk-f123-conversion-and-vendor-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous F123 bulk library only. Vendor manuals are applied within their matching SKU or family scope. No raw read sampling or absence finding.",
+      "locations": "Verified originals: Zymo D5005/D5006 v2.1.5 cover and pp. 8–9 (sample processing, steps 3–9); Zymo 2017–2018 catalogue pp. 14–15; Illumina #1000000002694 v00 pp. 15–16. Existing source comparisons: main Methods Methyl-HiC and published MOESM1 Bisulfite Conversion/Final PCR lines 627–639, Rao Extended bibliography 10906–10907.",
+      "oligo_scraper": "Full bundle scraper rerun. Study oligo hits located in the separately headed scMethyl-HiC stock table remain inapplicable to this bulk reaction.",
+      "findings": "Corrected the bead reagent description to the published “dephos buffer” and represented the inferred Gold-kit column desulphonation separately. Compared printed LT and HT arms without assigning a compatible family to the study. Identified the exact historical Rao citation as Illumina 1003492 Rev. A; no exact original URL verified.",
+      "deferred": [
+        "Exact historical Illumina 1003492 Rev. A original and study-specific bulk indexed ligation and PCR stock",
+        "Study-specific D5005 revision and separate bead-workup buffer identity, class-specific recovery, library distal termini and index contacts",
+        "Archive sampling deferred behind relevant linked original review."
+      ],
+      "verification": "Native suite, focused graph/rendered readout and molecular boundary audits, pairing and source review checks. Physical 5′ and 3′ library boundaries remain held."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-archive-selection",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Published F123 bulk endogenous mouse contact library and its matched archive metadata. No reads sampled.",
+      "locations": "Springer MOESM1, Final PCR Amplification and Purification steps 2–3; ENA official SRX4626250 read_run filereport and SRR7770795 spot descriptor.",
+      "oligo_scraper": "Ran the full methyl-HiC source bundle scraper. Published P5L and P7L sequences were checked against the separate single-cell section.",
+      "findings": "Showed both inferred AMPure fractions carrying the same selected copied duplex into readout. The exact matched archive gives nominal mate positions and only generated mate files; no sample-specific index, oligo order, or physical boundary is assigned.",
+      "deferred": [
+        "Exact 1003492 Rev. A and stock evidence for the bulk adapter, PCR primers and their occupied contacts. No raw read sampling until the procedural source check is complete."
+      ],
+      "verification": "Native check, source/primer, visible production, readout ends and pairing audits."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-1003492-recovered",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Selected endogenous bulk F123 source chain. No public sequence reads.",
+      "locations": "Illumina 1003492 Rev. A original cover, pp. 3–5 and 11–15. Rao Extended Experimental Procedures I.a.1 steps 54 and 60, bibliography 10906–10907. Li Methods Bulk Methyl-HiC and published MOESM1 reagent list and Final PCR.",
+      "findings": "Identifies unindexed Genomic Adapter Oligo Mix 1000521 and PCR Primer 1.1/2.1, 1000537/1000538, with component names rather than nucleotide orders. Rao cites it at step 60 PCR and changes cycle count and on-bead handling. Rao step 54 calls for a separately unspecified indexed adapter. Li names TruSeq PCR primers and KAPA Uracil+ after conversion. Exact study stock and terminal geometry remain open.",
+      "oligo_scraper": "Ran the full methyl-HiC source bundle scraper with the recovered guide and read its parts table and PCR section directly.",
+      "deferred": [
+        "Exact bulk adapter and PCR member, occupied primer contacts and physical termini. Confirm applicability of the remaining study-specific procedural scope before examining reads."
+      ],
+      "verification": "Verified exact archive PDF identity and external manifest. Focused source-review schema and local graph checks."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-f123-pool-handoff",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous bulk F123 replicate GSM3359960 and library handoff to HiSeq.",
+      "locations": "Published article Methods, Methyl-HiC, Sequencing of DNA libraries and Methyl-HiC read mapping by Bhmem; published MOESM1 bulk Library Preparation and Final PCR Amplification and Purification; matched NCBI SRA SRX4626250 experiment alias, instrument and application-read metadata.",
+      "findings": "The article documents at least 50% balanced libraries or PhiX when multiplexing bisulfite-converted libraries, and the matched experiment identifies the HiSeq 2500. The open diagram carries the same contact duplex into this pool and onto the instrument without specifying which balance material was used. The article explicitly places Trimmomatic in downstream Bhmem read processing. The provenance of variable deposited mate lengths and actual instrument cycles remain open. Searches on exact sample, experiment and study title found no study-matched sample sheet or bulk stock order. The exact parent Illumina PCR guide is already recovered and supplies no positive bulk adapter assignment.",
+      "oligo_scraper": "Ran on the archived bundle. Published exact P5L and P7L orders serve the distinct single-cell branch.",
+      "deferred": [
+        "Exact bulk ligation and PCR oligos, physical termini and protected bases, index position and acquisition, run balance material and original sample sheet. No identified access-blocked original URL. No raw reads sampled."
+      ],
+      "verification": "Native suite, scratch pairing and output sequence, continuous visible route and readout order, end hold, source schema, source-oligo guard and PCR audit."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-f123-qc-and-stock",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous bulk F123 replicate GSM3359960 and its analytical library route only.",
+      "locations": "Li published Methods, Bulk Methyl-HiC and Sequencing of DNA libraries, archived JATS lines 81–93; published MOESM1 bulk stock list and Final PCR Amplification and Purification steps 1–3, archived text lines 185–205 and 636–639; original GEO GSM3359960 sample extraction, processed files and relations.",
+      "findings": "The supplement places qPCR and fragment analysis after double AMPure selection. The published Methods identify Agilent TapeStation and put quantification before pool and cluster generation. The graph preserves the selected duplex in the retained pool input and distinguishes that input from material assessed in QC. The inferred aliquot split has no assigned volumes or release thresholds. The bulk supplement recommends starting PCR from 10 cycles, with actual F123 count open. GEO confirms the sample and instrument but supplies contact and methylation analysis files instead of a sample sheet or adapter order. Its repeated cytosine-methylated TruSeq sentence does not assign a kit member or index position. Targeted sample and run searches identified no positive study-matched stock specification or new gated original.",
+      "oligo_scraper": "Reran the source-bundle scraper and checked relevant hits in the published supplement. Published P5L/P7L orders serve the distinct single-cell branch.",
+      "deferred": [
+        "Exact F123 native indexed adapter and PCR order, distal 5′/3′ template sequence and index placement, original instrument sample sheet and executed run details. No reads sampled."
+      ],
+      "verification": "Native route and retained-state checks, scratch pairing, visible outputs, readout order and intended boundary hold, source-review schema, source-oligo guard and PCR primer audit."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-f123-original-mates-and-control",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected native bulk F123 GSM3359960 (SRX4626250) and its independent lambda conversion control. Archive metadata only.",
+      "locations": "Li published Methods, Bulk Methyl-HiC; published MOESM1 bulk Adapter Ligation steps 17–24 and Bisulfite Conversion; original SRX4626250 NCBI package SRAFiles Original entries and experiment alias.",
+      "findings": "The original NCBI XML gives the submitted mate-file stems JL_D3_1, JL_D3_3 and JL_D3_4 for the three matched runs. Public exact-name searches did not identify a sample sheet or native adapter/primer order. The study's own manuscript and original supplement assign contact-library Quick Ligase M2200 and independent Promega D1501 sonication, shared-adapter ligation and 0.5% spike-in. The graph models that separate control route without assigning the lambda ligase, end prep or geometry. Both physical library ends and actual index remain unresolved.",
+      "oligo_scraper": "Reran the source-bundle scraper. The printed P5L/P7L hits remain specific to the separately headed single-cell branch.",
+      "deferred": [
+        "Exact F123 original stock, run sample sheet or terminal evidence, and control-specific ligation chemistry. No new identified gated original URL."
+      ],
+      "verification": "Native checks including archive mate filenames and shared adapter input, pairing and visible route checks, source schema and primer audit, expected end hold."
+    },
+    {
+      "round": "sequencing-library-ends-b106",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native bulk F123 GSM3359960 matched SRX4626250, retained analytical library clustered for HiSeq 2500 only.",
+      "locations": "Li published Methods Bulk Methyl-HiC and Sequencing of DNA libraries; original MOESM1 bulk adapter ligation and Final PCR sections; period Illumina 15035786 v02, cover and printed pp. 5–6 and 50–51.",
+      "findings": "Exposed documented clustering between the balanced pool and sequencing and preserved the selected sequence in the regional cluster strand. Same-instrument period guide qualifies the separate mode choices and cycle accounting. No selected mode, sample-sheet entry, adapter stock or terminal assignment follows from these sources.",
+      "oligo_scraper": "Reran on defining Methods and the published bulk protocol. The bulk stock label cannot establish exact native primers, and printed separate single-cell orders were not assigned.",
+      "deferred": [
+        "Actual F123 work order and sample sheet, native terminal adapter strands and sequencing/index primer contacts, with no verified new gated source URL. No raw read sampling."
+      ],
+      "verification": "Native suite, scratch pairing/readout and route, PCR and source review checks. The exact period comparator was archived and revalidated. Expected end hold persists."
+    },
+    {
+      "round": "2026-12-20-methyl-hic-inferred-methylated-truseq-ends",
+      "reviewer": "sequencing_ends_repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Bulk F123 Methyl-HiC library ends under the 2026-12-20 standard-vendor-chemistry decision.",
+      "locations": "Published MOESM1 reagent list (line 200) and bulk Adapter Ligation steps 17–24 and Final PCR (lines 590–640); article Methods WGBS paragraph (PMC6765429 JATS line 89); GSE119171 family SOFT extraction protocols; Illumina Adapter Sequences 1000000002694 v00, TruSeq LT section (lines 1439–1453).",
+      "oligo_scraper": "No new scrape; the bulk supplement prints no adapter or TruSeq primer bases.",
+      "findings": "The bulk route names an Illumina adapter and TruSeq PCR primers, and conversion precedes PCR, which requires protected adapter cytosines; the article and GEO describe cytosine-methylated TruSeq adapters. Standard methylated TruSeq single-index Y-adapter arms and TruSeq-compatible P5/P7 enrichment primers are now drawn as inferred with exact PCR geometry on the converted strand. No published discrepancy found. The final library passes the sequencing-ends gate.",
+      "deferred": [
+        "The F123 adapter stock (LT or HT), i7 member and width, index acquisition and primer stocks remain open; a sample sheet or index FASTQ for JL_D3_1/3/4 would resolve the i7 interval."
+      ],
+      "verification": "Native selftest, page build, lint_pairing, audit_pcr_primers (assigned), audit_sequencing_readouts --ends (passes), selftest_source_oligos, presentation flow audit (clean), build_docs."
     }
   ]
 }

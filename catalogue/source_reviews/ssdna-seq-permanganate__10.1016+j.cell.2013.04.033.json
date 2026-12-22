@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round10",
         "date": "2026-10-29",
-        "locations": "Results104\u2013110/Fig3 and Methods146\u2013148",
+        "locations": "Results104–110/Fig3 and Methods146–148",
         "finding": "Associated accepted-manuscript identity explicit; selected molecular/order source scope read; finalVOR applicability not independently established."
       }
     },
@@ -74,17 +74,23 @@
       "id": "jenne_famulok_bead_release",
       "role": "predecessor",
       "locator": "https://doi.org/10.2144/99262bm15",
-      "availability": "unread",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Exact cited original identified. Full read deferred by round cap."
+      "reason": "2026-12-20: doi.org/10.2144/99262bm15 resolves to tandfonline.com, which returns HTTP 403 to automated access; Europe PMC (PMID 10023535) has no full text. Needs interactive browser retrieval."
     },
     {
       "id": "dynal_kilobasebinder_guide",
       "role": "vendor",
-      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867413005096-mmc2.pdf#page=10 (printed Dynabeads kilobaseBINDER Kit, Dynal citation)",
-      "availability": "unread",
+      "locator": "https://assets.fishersci.com/TFS-Assets/LSG/manuals/dynabeads_kilobasebinder_man.pdf (Dynabeads kilobaseBINDER Kit, cat. 60101, Rev. 008, Oct 2011); local dynabeads_kilobasebinder_man.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original kit instructions and exact revision remain to locate."
+      "reason": "Original kit instructions and exact revision remain to locate.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-20",
+        "locations": "Kit contents, Binding Solution note, Protocol steps 1-10 and elution note (text lines 53-90, 183-236)",
+        "finding": "Bead wash, Binding Solution plus sample, 3 h room-temperature roller binding, two washes in 10 mM Tris-HCl pH 7.5/1 mM EDTA/2.0 M NaCl (the wash buffer the study prints). Binding Solution composition is proprietary. Current Rev. 008; the 2013 study revision is not stated, and no sequence-relevant difference is expected."
+      }
     },
     {
       "id": "historical_illumina_dna_library_instructions",
@@ -108,6 +114,20 @@
   "conclusion": "Capped first source/model pass only; full source/library/read geometry and independent linked-source review remain open.",
   "bounded_checks": [
     {
+      "round": "disabled-wave3",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Holds capture_protocol_originals and historical_illumina_workflow",
+      "locations": "Publisher article+EEP mmc2 lines 1385-1432; kilobaseBINDER manual Rev. 008 protocol",
+      "findings": "kilobaseBINDER manual retrieved and read. Jenne & Famulok 1999 is unavailable from this host. The historical Illumina genomic library could be drawn as inferred standard chemistry under the 2026-12-20 rule, but the page still lacks a modelled library (no visible sequence step, ends gate fails).",
+      "deferred": [
+        "https://doi.org/10.2144/99262bm15 (Jenne & Famulok 1999, BioTechniques 26:249)",
+        "Model the Illumina genomic library and capture/S1 states with sequence"
+      ],
+      "verification": "Probe only; selftest unchanged."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-10",
       "reviewer": "expansion_dna_round10",
       "date": "2026-10-29",
@@ -127,7 +147,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "One associated author manuscript PMC3684982, not automatic final-VOR equivalence; no acquisition.",
-      "locations": "Identity1\u20135, Results104\u2013106 and Methods146\u2013148.",
+      "locations": "Identity1–5, Results104–106 and Methods146–148.",
       "findings": "Actual KMnO4 oxidant and delegated Illumina supplies now contribute molecular material; exposure conditions and full producer remain unassembled. Literal main-only inventory, not graph enumeration; source end-blocking/nuclease/tailing distinction preserved.",
       "deferred": [
         "Original2013 ExtendedExperimentalProcedures/figures and associated workbook; actual manifest historical gates not freshly retried.",

@@ -168,7 +168,7 @@
       "role": "detailed_protocol",
       "locator": "https://www.nature.com/protocolexchange/protocols/1889",
       "availability": "unavailable",
-      "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol. Checkpoint 12100. The publisher legacy URL remains inaccessible through the web reader. The readable university archive is the defining article, not the exact Protocol Exchange protocol. The sibling DGE spreadsheet is not the laboratory procedure. Checkpoint 12500: the exact legacy URL still yielded no original body. Published Supplemental Methods Step 6 introduces the link as supplementary reagent information, while directly printing the 6% gel recipe, GelStar stain, yeast excision range and extraction. No modeled reagent or operation was taken from the inaccessible page. Its contents and independent relevance review remain open.",
+      "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol. Checkpoint 12100. The publisher legacy URL remains inaccessible through the web reader. The readable university archive is the defining article, not the exact Protocol Exchange protocol. The sibling DGE spreadsheet is not the laboratory procedure. Checkpoint 12500: the exact legacy URL still yielded no original body. Published Supplemental Methods Step 6 introduces the link as supplementary reagent information, while directly printing the 6% gel recipe, GelStar stain, yeast excision range and extraction. No modeled reagent or operation was taken from the inaccessible page. Its contents and independent relevance review remain open. 2026-12-20 re-enable check: nature.com/protocolexchange/protocols/1889 returns 301 to protocolexchange.researchsquare.com/article/nprot-1889/latest, which returns 301 to the protocols.io home page; no migrated record or DOI was located by web search. Still unavailable; item page_reagent_delegate stays uncovered.",
       "relevance": "relevant",
       "source_version": "Original Protocol Exchange protocol 1889, exact link printed in PAT-seq Supplementary Methods Step 6",
       "inspection_scope": "Published PMC4509939 Library preparation and original SuppMethods DOCX step 6 with link 1889#/reagents. The original Step 6 gives protocol 1889 as a further reagent pointer. The exact legacy resource remains inaccessible and the accessible later PAT-seq workflows do not resolve native occupancy.",
@@ -466,6 +466,19 @@
       ],
       "verification": "13 native checks, private build, structured readout ahead of 5 open reactions, 3 graph findings, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "reenable_patseq_reader",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Attempt to discharge page_reagent_delegate, splint_rt_identity and indexed_pcr_occupancy for re-enabling.",
+      "locations": "Published Supplementary Methods Step 6 (line 124 link to Protocol Exchange 1889 #/reagents; printed 6% urea gel, GelStar, 120–300 nt yeast excision); legacy Protocol Exchange redirect chain.",
+      "findings": "Protocol Exchange 1889 remains unavailable (redirects end at the protocols.io home page; no migrated record found). Because its relevance cannot be judged unread, page_reagent_delegate stays an uncovered hold and the protocol stays disabled. Proposed dispositions once it clears: indexed_pcr_occupancy as standard Epicentre/Illumina ScriptSeq index family under the 2026-12-20 vendor rule with the member as a placeholder; splint_rt_identity as a scoped residue-chemistry uncertainty that does not change the drawn geometry.",
+      "deferred": [
+        "Protocol Exchange 1889 (nprot-1889) reagent page: locate migrated protocols.io or archived copy (e.g. Wayback of the nature.com legacy URL) or obtain via interactive browser."
+      ],
+      "oligo_scraper": "Not re-run; no oligo-level change attempted in this pass."
     }
   ],
   "implementation_review": {

@@ -312,6 +312,172 @@
         "finding": "The source and manufacturer name the same NHS magnetic bead catalogue 88826. The vendor guide confirms the chemical support and distinguishes coupling from quench but uses purified protein workflows. It provides no basis for importing workup or occupancy assumptions into the published crosslinked chromatin route."
       },
       "pass_2": null
+    },
+    {
+      "id": "arrastia_caltech_vor",
+      "role": "defining",
+      "locator": "https://ismagilovlab.caltech.edu/documents/25007/2021_NBT_ms_scSPRITE.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "scsprite-end-curation",
+        "date": "2026-12-19",
+        "locations": "Printed journal and DOI, Methods Library preparation/data generation and visually inspected Extended Data Figure 1c, PDF pp. 12–13, 16–17.",
+        "finding": "Confirms both sequenced read minima. Figure 1c puts paired-end Illumina adaptor trimming before barcode identification. The figure's alignment box names Bowtie2 whereas the final Methods and deposit describe STAR. The figure supplies neither the exact trim nor the submitted insert layout."
+      }
+    },
+    {
+      "id": "geo_gsm4669508",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4669508&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "scsprite-end-curation",
+        "date": "2026-12-19",
+        "locations": "GSE154353 matched sample, extraction and library metadata, instrument, run relation and filtering fields.",
+        "finding": "The six-tag mouse cell sample uses Illumina-standard primers and NovaSeq 6000 paired-end sequencing. The record describes computational pooling of BAMs with different Illumina primers before cluster identification. This does not assign physical primer orders or index cycles."
+      }
+    },
+    {
+      "id": "ena_srx8722756",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX8722756&result=read_run&fields=run_accession,library_layout,instrument_model,read_count,base_count,fastq_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "scsprite-end-curation",
+        "date": "2026-12-19",
+        "locations": "Original filereport row for SRR12212044, layout, instrument, counts and paired archive pointers.",
+        "finding": "626,732,282 pairs and 188,019,684,600 total bases correspond to a 300-base aggregate mean per pair. Metadata does not establish exact cycle lengths, adapter removal, independence of sequencing-index groups or the physical oligo orders."
+      }
+    },
+    {
+      "id": "ncbi_srr12212044_original_experiment",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12212044&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_srx8722756",
+      "source_version": "Official NCBI SRA EFetch experiment-package XML, 11,290 bytes, HTTP 200 validated, MD5 2b3ac8b6dd7026ebb85432bf5ae6f68c",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "EXPERIMENT title, GSM4669508/SRX8722756, Illumina PLATFORM, RUN SRR12212044, SRAFiles Original entries and per-read Statistics",
+        "finding": "Confirms the matched mESC sample, paired NovaSeq 6000, two original FASTQ mates with stem m2_50p_H9_USPD16099557-AK13179_HL7J5DSXX_L3 and archive mean 150 with SD zero for each mate. There is no separate index file or READ_SPEC. The filename stem and these counts do not identify the physical lane, index recipe, primer orders or pre-deposit adapter trim. No read contents retrieved."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e6053_tailing",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6053.pdf?hash=BC30EB8E8C156524CF26FB596D475648&rev=4e5ec083f1424e8bab8852634ffac48c",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "NEB E6053 v5.0 June 2022 Description and Kit Components; printed pp. 2–3. Revision History compared with the publication date.",
+        "finding": "The later same-part guide confirms nontemplated 3′ dAMP addition to blunt DNA by exonuclease-deficient Klenow. Arrastia Methods independently name both components and the study's in-nucleus application. The article determines the study conditions."
+      }
+    },
+    {
+      "id": "neb_m0370_ligase",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m0370-instant-sticky-end-ligase-master-mix",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Manufacturer Product Information and Reagents Supplied sections; lines 19 and 46–72 in the indexed original.",
+        "finding": "The named mix contains T4 DNA ligase for cohesive-end DNA. The current general recommendation does not establish scSPRITE tag overlap lengths or the paper's separate buffer and propanediol mix. The source served readable text in browser indexing even though direct terminal retrieval returned HTTP 403."
+      }
+    },
+    {
+      "id": "neb_hpych4v_restriction",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/catalogs/neb_usacatalog_rgb_150dpi.pdf?rev=5ed5aef3f7f945d1bc9651ce2a567df6",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "NEB technical reference, HpyCH4V R0620 cleavage diagram, PDF p. 43.",
+        "finding": "The enzyme cuts between TG and CA on both strands. A selected blunt restriction fragment starts with CA and ends with TG in either strand's 5′→3′ orientation. The restriction cut produces 5′ phosphates that are preserved through the reported wash and dA tailing."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "NEB 2021–22 catalogue printed product table for Q5 High-Fidelity PCR, PDF p. 68.",
+          "finding": "Lists M0493S for standalone Hot Start Q5 polymerase and M0494S for Hot Start Q5 2× Master Mix. The scSPRITE Methods and author thesis pair the first catalogue number with the second product name. Neither resolves the stock actually used."
+        }
+      ]
+    },
+    {
+      "id": "arrastia_caltech_thesis",
+      "role": "linked_material",
+      "locator": "https://thesis.caltech.edu/14382/01/20211001_PhD_Thesis_MA_Proofread_Final.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/scsprite__10.1101+2020.08.11.242081/arrastia_caltech_thesis_14382.pdf",
+      "source_version": "CaltechTHESIS 14382, DOI 10.7907/w70x-2294, Mary Villanueva Arrastia, final 2022 thesis (defended 27 September 2021), 95 PDF pages, MD5 68811bd64df4994a582002a4bcd4eca5",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original cover and chapter 2 pp. 30–34, spatial barcode rounds, library preparation, data generation and barcode parsing.",
+        "finding": "The author thesis corroborates three on-bead tag rounds, indexed Illumina PCR, nominal 300–1,000 bp gel selection and assay read minima for the endogenous mouse scSPRITE library. These sections do not give native primer orders or a Y-even order-sheet identifier."
+      }
+    },
+    {
+      "id": "sprite_2018_preparative_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf",
+      "source_version": "SPRITE_Protocol_July_2018.pdf, original author preparation guide printed August 9 2018, MD5 5e49948c285bb0864a1a31e8a4467e4e",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "sprite_predecessor",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official archived original, §§3.3–3.4, terminal tag classes, first primer on DPM and second primer after first extension.",
+        "finding": "The guide distinguishes an Even-compatible terminal tag but diagrams the Odd-compatible tag. It prints the historical SPRITE universal forward and barcoded reverse primers and assigns the former to the DPM read side. This bulk comparator is compatible with the short two-arm archival class and does not transfer complete native finishing geometry to the six-tag library."
+      }
+    },
+    {
+      "id": "scsmop_matched_scsprite_case",
+      "role": "other",
+      "locator": "ScSmOP public Case Study, https://raw.githubusercontent.com/wiki/ZhengmzLab/ScSmOP/Case-Study.md; accessed 2026-12-20, cached ScSmOP-Case-Study-2026-12-20.md, MD5 a1177647a58c26eca0c5b7671d2b6828.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Case 5 scSPRITE, original Markdown lines 452–456 and 507; matched endogenous mESC specimen and run plus paired workflow invocation.",
+        "finding": "The retrospective reanalysis identifies GSM4669508 and SRR12212044 and says it used the first 10 million reads in the documented example. The narrative tag summary is abbreviated. The pinned machine-readable configuration gives the detailed recognition order. The case neither assigns native adapters nor reports a full terminal sequence."
+      }
+    },
+    {
+      "id": "scsmop_v013_scsprite_config",
+      "role": "linked_material",
+      "discovered_from": "scsmop_matched_scsprite_case",
+      "locator": "ScSmOP v0.1.3 commit a8c86101fa08c30e3c1cb2697b80f07e4280c369, https://raw.githubusercontent.com/ZhengmzLab/ScSmOP/a8c86101fa08c30e3c1cb2697b80f07e4280c369/ConfigFiles/scsprite_config.json.gz ; cached ScSmOP-v0.1.3-a8c86101fa08-scsprite_config.json.gz, MD5 72ac528a5da6e3e060dc11bcf7f1d027.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Compressed author JSON, barcode chain and DPMPRE object/whitelist, compared with native alternative DPM parser and older ordered DPM strand.",
+        "finding": "The config identifies Y–Even–Odd–Even–Odd–DPMPRE–DPM on Read 2. Its DPMPRE is exactly TCATGTCTTCCGATCT, the same carried local DPM sequence in the original author alternate parser and older DPM stock. It documents retrospective called-read recognition, not a physical P5 junction or timing."
+      }
     }
   ],
   "linked_information": {
@@ -353,7 +519,7 @@
       "evidence": "Withdrawn as a publication-absence assertion. The page describes unassembled local ordering oligos, PCR geometry and read sites. Known source read minima and six-part identifier order are retained; a shared generic endpoint does not establish physical molecular structure."
     }
   ],
-  "conclusion": "The original author pipeline sources now have two independently attributed checks, including selected parser configuration and the embedded five-part layout figure. The model follows the explicit six-part scSPRITE Methods and source read minima; inherited TruSeq shell, arbitrary physical tag lengths and exact cycle spans were removed. A fresh independent linked-inventory closure is pending. No publication absence is accepted; unassembled local oligo/PCR/read-site assignments are model obligations rather than identified unavailable documents.",
+  "conclusion": "The retained library follows the published six-part tag route, with sonication, bead coupling, amplification and size recovery exposed as separate handoffs. Archive read-through supports the P7-side interval in native-tag-start pairs and both distal arms together in a short class without a complete six-tag chain. The author thesis and historical SPRITE guide support these scopes. Native P5 attachment and Y-even order remain open. The exact SRA experiment package confirms 150 stored bases for each mate in the matched NovaSeq 6000 mouse stem-cell run. The published sequencing minima and 100-base Read 1 analysis trim describe separate stages. The open route now derives its terminal and custody from the preparation graph and shows nucleus selection and the individual spatial tag ligations. The matched retrospective ScSmOP v0.1.3 configuration independently retains the endogenous DPM prefix in its called-read recognition order without assigning the full P5-side join.",
   "previous_missing_claims": [
     {
       "claim": "Any asserted absence of exact oligo, adapter geometry or read layout beyond the located source rows",
@@ -365,6 +531,32 @@
     "Assemble source-qualified scSPRITE ordering oligos, PCR precursor and sequencing entry without transferring the bulk five-tag illustration or generic TruSeq endpoints."
   ],
   "bounded_checks": [
+    {
+      "round": "b98-scsprite-q5-stock-discrepancy",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native mouse ES scSPRITE production and final readout.",
+      "locations": "Arrastia et al. final published Library preparation section; Arrastia Caltech dissertation, scSPRITE Library Preparation; NEB original 2021–22 catalogue product table, PDF p. 68.",
+      "findings": "Both authors' sources pair M0493S with the master-mix name, while the catalogue identifies standalone and master-mix stocks separately. The visible workflow follows the reported formulation and flags the unresolved stock. The reporter has no structural role in the amplified DNA. Exact source searches located no Y-even order, native P5 attachment for the complete tag chain, or newly identified gated original.",
+      "deferred": [
+        "Historical PCR product used, exact primer orders and native P5 and Y-even junctions. No reads were acquired or analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "NEB E6053 v5.0 Description and Kit Components, M0370 Product Information, and the historical HpyCH4V R0620 technical-reference cut diagram. Applies to published Arrastia Methods, In-nuclei Digestion through In-nuclei Combinatorial Barcoding. After procedural source checks, ENA SRR12212044 read pairs matched to GEO GSM4669508 were examined.",
+      "oligo_scraper": "Reran the source-bundle scraper. Tag rows were traced to the original authors' configuration and inherited SPRITE Table S5. Manufacturer sources establish substrate end chemistry.",
+      "scope": "End structure and read-through in the selected endogenous mouse stem-cell six-tag library.",
+      "findings": "Downloaded only compressed bytes 0–4194303 per mate via official ENA HTTP 206. Joined 61,995 complete 150-base pairs by accession read ID. Exact reciprocal primer arms at equal offsets and at least 90% reverse-complement identity of the intervening insert identify 202 pairs. Of these, 92 start with matching source DPM and Y whitelist motifs on their expected mates. Ten tagged pairs carry the full P7 complement exactly eight bases after the Read 2 arm. No tagged pair in that subset phases the complete opposite P5 end. Across the matched range, 15,785 Read 1 records contain a 10-base DPM code immediately followed by CA. The graph preserves the restriction-derived 5′ phosphates, the inherited CA and the compatible P7-side region introduced at PCR.",
+      "deferred": [
+        "Exact ordered PCR primers, complete Y-even linkage, the assignment of the identified Read 1 arm to the full retained model and the complete distal P5 boundary."
+      ],
+      "verification": "Twelve focused checks, one visible computed contact, zero placeholder-only open outputs, zero pairing problems, and the expected sequencing-end hold. Source file manifests revalidated."
+    },
     {
       "round": "post-7720",
       "reviewer": "checkpoint_7720_source_reader",
@@ -453,6 +645,74 @@
       ],
       "oligo_scraper": "Ran the original-bundle scraper and verified the selected source entries directly.",
       "verification": "7 native checks, public wrapper build, clean graph gates, visible sequence and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "scsprite-end-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published figure and matched mouse-cell sequencing metadata. No reads sampled.",
+      "locations": "Caltech original Extended Data Fig. 1c and Methods PDF pp. 12–13; GEO GSM4669508; ENA filereport SRX8722756 matched to SRR12212044.",
+      "findings": "Split release and PCR into distinct visible retained route sections. Retain the selected source-qualified original tag intervals in the amplified duplex and use that regional duplex as the main sequencing figure. The next physical arms, exact Y-even, study indexes and the raw archive's undocumented preprocessing remain open.",
+      "deferred": [
+        "Complete historical applicability check for the named dA-tailing and ligase stocks before sampling archive FASTQ, then inspect whether the exact run was trimmed.",
+        "Exact Y-even oligo/junction, indexed primer orders and native read entry sites."
+      ],
+      "oligo_scraper": "Rerun on refreshed local bundle. The author parser sequences and any article snippets were treated as source locators.",
+      "verification": "Native self-tests and source schema, primer audit, page render, pairing and readout placement."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Recheck P5 phasing in the previously inspected endogenous mouse scSPRITE archive.",
+      "locations": "Same initial 4 MiB per submitted mate of SRR12212044, 61,994 complete matched records under a strict trailing-record cutoff. Original procedure and archive identity recorded in earlier passes. No new read download.",
+      "findings": "Six pairs with exact DPM/Y starts and reciprocal inserts have full P5 complement overlapping the reciprocal Read 1 arm by four bases, matching the old SPRITE universal primer. Two also have complete P7 complement after eight bases; their 82- and 84-base overlaps are exactly reciprocal, and the lowest quality across outer-end calls is Q11 in each. Neither supports the full internal tag chain with up to two mismatches per tag.",
+      "deferred": [
+        "Native P5 attachment to a full six-tag chain, exact primer orders and native Y-even attachment."
+      ]
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-author-thesis",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous mouse six-tag scSPRITE with the historical bulk SPRITE primer and terminal design as comparator. No raw read sampling.",
+      "locations": "Arrastia final scSPRITE Methods, Caltech thesis chapter 2 pp. 30–34, legacy August 2018 SPRITE guide §§3.3–3.4.",
+      "findings": "The author original corroborates the local six-tag library finish without resolving either native finishing order. Published sonication, bead capture, indexing and gel selection are now distinct visible handoffs. The prior short two-arm read-through class does not assign the native P5 junction of a full six-tag library.",
+      "deferred": [
+        "Native P5 attachment to a full six-tag chain, native finishing PCR primer orders and ordered Y-even strands. No exact distinct blocked original identified."
+      ],
+      "verification": "12 native checks, source schema and primer-exception audit pass, no unpaired duplexes, split flows, placeholder-only outputs or early readout. The inferred Read 2 contact renders. One expected end hold remains for the incomplete opposite arm."
+    },
+    {
+      "round": "2026-12-20-scsprite-exact-mesc-run-and-gel-handoff",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous six-tag mouse stem-cell scSPRITE library finishing and archival metadata.",
+      "locations": "Arrastia et al. final publication Library preparation, scSPRITE data generation and Sequencing analysis pipeline; exact NCBI SRA SRR12212044 experiment package; Caltech lab-listed original 2018 SPRITE guide §§3.3–3.4 for comparator provenance.",
+      "findings": "Shows the actual molecular states in the visible route from amplified mixture to excised fraction, purified column eluate and retained submitted library. Reports exact 150/150 stored archive lengths separately from publication minimum lengths and downstream Read 1 trim. The public author protocols listing leads to the historical bulk SPRITE guide; that guide does not assign a physical P5 attachment on the complete six-tag sample.",
+      "oligo_scraper": "Reran on defining originals and retained published oligo and comparator scope.",
+      "deferred": [
+        "Complete native P5 and Y-even order, original index recipe and pre-deposit adapter processing. No new actionable gated original locator; no reads sampled."
+      ],
+      "verification": "Native workflow/readout tests, source-review schema and PCR/source oligo audits, scratch pairing/readout order and expected unresolved opposite-end gate."
+    },
+    {
+      "round": "2026-12-20-scsprite-graph-spine-and-matched-parser",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mESC six-tag library. Separately scoped retrospective software analysis; no new archive reads sampled.",
+      "locations": "Arrastia final published VOR Methods, Nuclei filtration, Sonication, Spatial barcoding and Library preparation; ScSmOP official case 5 lines 452–456 and 507; pinned v0.1.3 scsprite_config.json.gz barcode chain and DPMPRE whitelist.",
+      "oligo_scraper": "Reran on defining source bundle. No new oligo assignment.",
+      "findings": "The prior open path drew sampled graph states in an independent workflow. The new diagram derives the retained endpoint from the graph and shows filtration and 1,500-nucleus withdrawal, before separate Odd, Even and Y-even ligations. Matching retrospective software underscores that the DPM prefix belongs to the internal tag and is not P5 stock evidence. Published read minima and archived called lengths remain distinct.",
+      "deferred": [
+        "Complete six-tag P5 attachment and terminal Y-even ordering stock, exact acquisition and pre-deposit trimming. No exact new genuine gated original identified."
+      ],
+      "verification": "Native graph-backed sequencing endpoint, exact archived software checksums, PCR/source schema and scratch readout order/pairing with expected unresolved opposite-end hold."
     }
   ],
   "checkpoint_6080": {

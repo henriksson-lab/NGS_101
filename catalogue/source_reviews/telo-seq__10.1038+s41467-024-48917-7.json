@@ -28,6 +28,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC11189484 Methods, Telo-seq library preparation, lines 167–169",
           "finding": "The named SQK-NBD111 instructions are entered at AMII ligation, after the study-specific S1 splint and cleanup. Each library has its own R9.4.1 GridION flow cell."
+        },
+        {
+          "reviewer": "telo-seq-amii-patent-followup",
+          "date": "2026-12-20",
+          "locations": "Published Schmidt et al. Results Fig. 1A, Methods line 169, Competing interests",
+          "finding": "Study explicitly enters Kit 11 at AMII ligation after S1 recovery and uses one GridION R9.4.1 flow cell per library. Competing interests identifies Tyer, Rughani, Dai and Hickey as inventors of an ONT patent application covering aspects of the work."
         }
       ]
     },
@@ -55,10 +61,10 @@
     {
       "id": "supp_table_1",
       "role": "supplement",
-      "locator": "Schmidt et al. supplementary data workbook, sheet Supplementary Table 2_Telo-seq; local /husky/henriksson/NGS101_papers/sources/telo-seq__10.1038+s41467-024-48917-7/s41467-024-48917-7_supp_41467_2024_48917_MOESM4_ESM.xlsx(.txt)",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11189484.1/41467_2024_48917_MOESM4_ESM.xlsx",
       "availability": "read",
-      "relevance": "not_relevant",
-      "reason": "Workbook is sample measurements rather than Telo-seq oligo list.",
+      "relevance": "relevant",
+      "reason": "Supplementary Table 2 records the flow cell for each HG002 Telo-seq replicate. It does not disclose oligo orders.",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
@@ -71,16 +77,83 @@
         "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-024-48917-7/supp_table_1.xlsx.txt lines 1-8",
         "finding": "Original Supplementary Table 2 is per-cell/per-arm telomere result data, not oligo chemistry."
       },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "Published MOESM4 sheet Supplementary Table 2_Telo-seq, Cell_line, Flow_cell, Replicate columns, rows 3–6.",
+          "finding": "HG002 replicate 1 is FAV29018 and replicate 2 is FAR62417. These aliases positively identify the native Telo-seq runs within the article's broader BioProject."
+        }
+      ],
       "previous_locator": "Schmidt et al. supplementary data workbook, sheet Supplementary Table 2_Telo-seq",
       "legacy_path_note": "Historical pass locations cite the legacy hand-made /husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-024-48917-7/supp_table_1.xlsx(.txt); that file corresponds to /husky/henriksson/NGS101_papers/sources/telo-seq__10.1038+s41467-024-48917-7/s41467-024-48917-7_supp_41467_2024_48917_MOESM4_ESM.xlsx(.txt) (identical md5 3eab3193b1f8cbfc3707cde08ecbb207)."
     },
     {
+      "id": "author_peer_review_hg002_loading_and_ecorv",
+      "role": "linked_material",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41467-024-48917-7/MediaObjects/41467_2024_48917_MOESM2_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Published Peer Review File, MOESM2, 60-page original, MD5 66e8b9d5e91028c076f149db847f26b0. The source bundle holds identical PMC Cloud bytes as s41467-024-48917-7_supp_41467_2024_48917_MOESM2_ESM.pdf.",
+      "reason": "Author replies explain the exact GridION flow-cell format and distinguish the expected distal restriction cut from individual sequenced or basecalled ends in the selected HG002 scope.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original PDF p. 20 responses 3–4 about EcoRV and strand fractions; p. 23 responses 7 and 10 about MinION-format flow cells on GridION and terminal read filtering. PDF p. 23 inspected visually.",
+        "finding": "The authors used GridION with smaller MinION flow cells. The HG002 subtelomere lengths fit the nearest predicted EcoRV restriction sites at distribution level, with deviations including breakage. These replies do not give the SQK-NBD111 suffix, precise loading instructions or geometry."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "hg002_native_release_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1040425",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Data availability names the BioProject. Original Supplementary Table 2 and depositor alias fields identify the two Telo-seq libraries used for the published HG002 measurements.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "ENA read_run metadata for PRJNA1040425 filtered to Homo sapiens; exact depositor XML https://www.ebi.ac.uk/ena/browser/api/xml/SRX22537869 and https://www.ebi.ac.uk/ena/browser/api/xml/SRX22537870, DESIGN and PLATFORM sections.",
+        "finding": "FAV29018 maps to SRX22537869/SRR26842347 and FAR62417 maps to SRX22537870/SRR26842346. These are native Telo-seq enrichment records, genomic SINGLE layout on GridION. The XML design statements name Telo-seq and the library construction protocol field is empty. Adapter order, kit suffix or revision, and adapter trimming remain unassigned. SRR28825767 (AluI/MboI) and SRR28825769 (randomly sheared WGS) are separately named HG002 comparison preparations and cannot identify the Telo-seq stock. No reads were fetched or inspected."
+      }
+    },
+    {
+      "id": "hg002_sra_original_file_custody",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=30532145,30532144&retmode=xml",
+      "discovered_from": "article",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI SRA combined experiment package for SRX22537870 / SRX22537869. HTTP 200 XML, 13,814 bytes, MD5 1524604739dce0f530cc0daf42b13a84.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Experiment alias, run statistics and SRAFiles Original and Primary ETL entries for both HG002 Telo-seq runs.",
+        "finding": "FAV29018 / SRR26842347 has FAV29018.bonito.0.6.2.teloseq.R941C.fastq.gz and 1101985 stored records. FAR62417 / SRR26842346 has FAR62417.bonito.0.6.2.teloseq.R941C.fastq.gz and 721529 stored records. Each package identifies one original FASTQ and a separate normalized SRA object. No submitted raw signal is listed. Filenames corroborate the published basecaller/model family and do not establish adapter trimming, a kit revision or installed AMII geometry. No reads were acquired."
+      }
+    },
+    {
       "id": "ont_kit",
       "role": "linked_material",
-      "locator": "ONT SQK-NBD111 / AMII historical kit guide",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historical ONT kit-specific adapter assembly inaccessible in local originals.",
+      "locator": "Oxford Nanopore Native Barcoding Kit SQK-NBD111, sequencing adapter ligation and loading, cited by Schmidt et al. Methods without a kit suffix, document identifier, revision or URL",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT native barcoding (SQK-NBD111) adapter; ONT NBE comparator guide on disk. Earlier: The exact SQK-NBD111 instructions and study-used AMII stock remain unlocated. Published Methods specifies neither an SKU suffix nor a vendor document ID. Catalogue and official document searches identify comparator Kit 9 and distinct V14 sources. Dorado independently lists 24-/96-format Kit 11 codes but does not assign a study product or physical adapter. No actual exact historical guide URL or verified access gate was identified.",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Original ONT singleplex early-access locator, historical https://web.archive.org/web/20240912215102id_/https://register.nanoporetech.com/telo-seq and current https://register.nanoporetech.com/telo-seq. Checked the historical companion requirements page and ONT Kit 12 guide at https://www.protocols.io/view/native-barcoding-ch33t8qn.pdf.",
+          "result": "The original singleplex registration page says its workflow guidelines were distributed by email and provides no downloadable file. The current page directs users to V14 multiplex. The early-access and requirements pages do not identify the guidelines as the directly cited SQK-NBD111 manual or disclose its stock. The separate documented Kit 12 route is SQK-NBD112.24. No exact SQK-NBD111 guide URL was verified."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Vendor and archive indexes for SQK-NBD111, SQK-NBD111.24, SQK-NBD111-24 and related Kit 11 names; positive-match HG002 experiment metadata SRX22537869 and SRX22537870.",
+          "result": "The matching metadata and accessible vendor indexes did not identify a study kit suffix or an applicable vendor document. Dorado mode names are software metadata. The commercial multiplex protocol is a later scope. No exact historical document or genuine new download URL was identified."
+        }
+      ],
       "discovered_from": "article",
       "pass_1": null,
       "pass_2": null
@@ -97,6 +170,38 @@
         "date": "2026-12-03",
         "locations": "Published publisher PDF p. 12, Methods TeSLA for TL measurement",
         "finding": "Lai et al. ligate phosphorylated phased telorette-family adapters on undigested genomic DNA with T4 DNA ligase at 35 °C, followed by 65 °C heat inactivation. Telo-seq gives the actual adapter sequences, composition and timings for the route shown."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ont_amii_comparator_9065",
+      "role": "linked_material",
+      "locator": "https://nanoporetech.com/document/native-barcoding-genomic-dna (published ONT NBE_9065_v109_revAP_14Aug2019, SQK-LSK109 with EXP-NBD104/114; local /husky/henriksson/NGS101_papers/sources/telo-seq__10.1038+s41467-024-48917-7/ONT_NBE_9065_v109_revAP_14Aug2019.html)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ont_kit",
+      "reason": "Direct comparator for the AMII contact used with the same barcode-side 3′ tip. Distinct from the cited SQK-NBD111 preparation.",
+      "pass_1": {
+        "reviewer": "bounded-teloseq-ends",
+        "date": "2026-12-19",
+        "locations": "ONT_NBE_9065_v109_revAP_14Aug2019.html.txt header lines 173, 217 and 258, Native barcode sequences around line 536 and §6 Adapter ligation and clean-up lines 1314–1400",
+        "finding": "The reverse oligo flanking sequence ends in 3′ AGCAAT, the same six bases as S1. §6 identifies AMII for the stock barcoded substrate. The comparator corroborates only the study-inferred ATTGCT contact. It does not assign Kit 11 stock internals, its ligase or its postligation conditions."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ont_wo2023222657",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/71/c3/cf/0355008721b9c4/AU2023270700A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Official Oxford Nanopore WO 2023/222657 PCT/EP2023/063061 as reproduced in AU2023270700A1; 100 PDF pages, 7138771 bytes, MD5 bec99b137b53a55c4e0432955ac915d9. Local same-author comparison only. Coauthors Tyer, Rughani, Dai and Hickey match the paper disclosure and PDF cover.",
+      "pass_1": {
+        "reviewer": "telo-seq-amii-patent-followup",
+        "date": "2026-12-20",
+        "locations": "PDF cover, Example 1 printed pp. 63–65, Fig. 3 (PDF p. 80) and SEQ IDs 23–24 (PDF p. 99).",
+        "finding": "Figure and sequence listing specify ATTGCT immediately 5′ of the telorette in the Example 1 AMII-H product. Its more distal motor portions are drawn without bases. Identical S1, a shared core and the same flow-cell family corroborate the paper-inferred contact. Example 1 specifies Adapter Mix II Expansion AMII-H, shorter telorette arms, distinct upstream workup and a specific LFB cleanup. Its exact cleanup and its motor stock cannot be assigned to the paper’s Kit 11 example."
       },
       "pass_2": null
     }
@@ -120,11 +225,36 @@
     {
       "claim": "Historical ONT AMII motor adapter complete terminal bases",
       "disposition": "blocked",
-      "evidence": "Original prints S1 complementarity but historical ONT adapter construction is not cached."
+      "evidence": "Paper Figure 1a and Table 7 support the local S1–AMII cohesive contact. ONT WO 2023/222657 Figure 3 and SEQ ID 24 positively show the same six bases in the local AMII-H comparator, and the Kit 9 guide independently corroborates its matching recipient tip. Exact SQK-NBD111 document, full stock strands and 5′ motor-side end remain open."
     }
   ],
-  "conclusion": "Published telorettes, S1 and duplicate T3 labels are verified. Lai et al. reference 24 establishes the initial ligation approach; the defining article supplies the Telo-seq conditions. The historical ONT kit dependency and motor-end pairing remain open.",
+  "conclusion": "The loaded human terminal fragment has a known 3′ dA on the C-rich strand after EcoRV and tailing. Figure 1a and Table 7 support a local inferred ATTGCT cohesive tip. The ONT patent explicitly shows that six-base interval in the same-S1 AMII-H example and joins the legacy guide in supporting inferred post-ligation bead recovery. Original Table 2 and depositor records match both native HG002 runs. The physical AMII 5′ strand terminus and historical SQK-NBD111 guide remain open.",
   "bounded_checks": [
+    {
+      "round": "b95-teloseq-hg002-file-custody",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Only original endogenous HG002 Telo-seq and analytical metadata.",
+      "locations": "Published Methods Telo-seq and Telomere identification and length determination; the two matched HG002 NCBI SRA experiment packages returned together by efetch.",
+      "findings": "The original submission filenames verify one Bonito 0.6.2 Telo-seq FASTQ per matched HG002 run and separately listed normalized archive copies. Scoped old kit and exact model searches did not locate the NBD111 preparation instructions or an exact historical URL. No new required access-blocked original verified.",
+      "deferred": [
+        "Exact historical SQK-NBD111 suffix/revision, installed AMII stock and 5′ boundary, and native trim coordinates. No FASTQ or signal payload was acquired."
+      ]
+    },
+    {
+      "round": "2026-12-20-teloseq-hg002-flowcell-and-terminal-selection",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous HG002 Telo-seq library only. No raw read or signal analysis.",
+      "locations": "Published Methods Telo-seq and Telomere identification and length determination; original published MOESM1 PDF p. 19 Supplementary Table 1, visually checked; published MOESM2 Peer Review File pp. 20 and 23 author responses. Existing workbook and archival experiments provide the previously reviewed HG002 replicate matches.",
+      "oligo_scraper": "Reran on the protocol bundle. Existing Table 7 oligo orders, Fig. 1A contacts and exact vendor patent comparator remain scoped as before.",
+      "findings": "Authors confirm a MinION-format flow cell on the GridION and an HG002 distal EcoRV distribution compatible with the nearest predicted cut for most fragments. Final Table 1 identifies FAV29018 and FAR62417 and reports 99.19% and 99.07% C-strand telomeric reads. The diagram shows the two study bead-recovery handoffs before motor attachment and scopes its representative distal dA apart from a sample-specific last basecall.",
+      "deferred": [
+        "The exact SQK-NBD111 document, suffix and revision remain unlocated. Independent indexed searches returned Kit 12/14 or software names with no verified period original URI. Full AMII 5-prime terminus, native loading mixture and basecall trimming remain open. No new access-blocked original verified."
+      ]
+    },
     {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
@@ -180,6 +310,65 @@
       "deferred": [
         "Exact SQK-NBD111 revision and complete AMII motor and junction occupancy remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-teloseq-ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Schmidt et al. version-of-record Figure 1a (PDF p. 3), Results and JATS Methods Telo-seq line 169; Supplementary Information Table 7 lines 1780–1796; ONT NBE_9065_v109_revAP_14Aug2019 Native barcode sequences and §6 Adapter ligation and clean-up.",
+      "oligo_scraper": "Ran bundle scraper. Verified all six 5′-phosphorylated telorette orders and the S1 order against Supplementary Table 7. The published duplicate T3 labels are retained.",
+      "findings": "Figure 1a places the dA at the distal 3′ end of the C-rich telorette-bearing strand. Model connects the representative EcoRV half-site and dA to that same strand through S1 annealing, ligation and loading. The printed S1 extends 3′ by AGCAAT and the source figure depicts cohesive ligation. The inferred AMII 3′ ATTGCT tip is independently compatible with the matching six-base barcode-side tip in the earlier ONT manual. Complete AMII distal branches are symbolic and neither guide details nor barcode molecules are inherited.",
+      "deferred": [
+        "Exact historical SQK-NBD111 sequencing adapter guidance and study revision/suffix, needed for ligation and cleanup recipe. No identified access-gated original URL.",
+        "Physical 5′ motor adapter terminus and complete AMII strand orders. Cited library preparation is incomplete, so no publicly deposited reads were sampled."
+      ],
+      "scope": "Schmidt et al. endogenous human terminal chromosome DNA after extraction; no comparison libraries or later commercial multiplex Telo-seq chemistry.",
+      "verification": "Scratch native suite passes 112 checks, independent page renders 5 concrete open production steps with zero bad duplexes. Focused sequencing ends test retains exactly one review finding for the motor-bearing strand."
+    },
+    {
+      "round": "2026-12-20-telo-seq-amii-patent",
+      "reviewer": "telo-seq-amii-patent-followup",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous human terminal chromosome DNA from the published example. Only the local comparator telomere chemistry and retained library recovery were applied.",
+      "locations": "Article Fig. 1A, Methods and Competing interests; published Supplemental Table 7; ONT WO 2023/222657 Example 1, Fig. 3, SEQ IDs 23–24. Prior NBE_9065 revAP §6 review reused.",
+      "findings": "The associated ONT patent shows the same S1 with a lettered six-base AMII-H tip and an unlettered motor body. Example 1 uses distinct product and workup settings, so no complete stock, buffer recipe or novel native terminal bases are added. Two AMII workups support showing isolated bead-associated recovery of the adapter-ligated product and its recovered eluate, marked inferred for this study.",
+      "deferred": [
+        "Exact SQK-NBD111 preparation guide revision/suffix, kit-specific ligation reagents, cleanup and loading settings, complete native AMII arms and motor-side physical end. No verified exact guide URL; no download request or raw reads."
+      ],
+      "verification": "116 native checks passed, graph and page build, visible route, oligo and pairing lint. Expected single AMII 5′ hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "NCBI SRA experiment packages SRR26842346/SRR26842347 (SRAFiles); published Methods/Data availability (PMC11189484).",
+      "scope": "Read-processing statement (adapter trimming, raw signal deposit) and AMII placeholder labels.",
+      "findings": "Only basecalled FASTQ files are deposited; no raw signal files; adapter trimming is not stated. ONT does not publish AMII strand sequences.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "ont_kit=B",
+      "documents": 0,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMII ligating strand now carries the 17-nt stem ACTTCGTTCAGTTACGT before the ATTGCT cohesive end, the stretch shared by the Dorado LSK109/LSK110 templates (class b) and the printed Native Adapter top strand (class a); its partner stem follows the printed NA bottom strand by analogy (class d). The readout strand starts at that stem. The AMII 5′ start (AATGT or CCTGT) is not assigned for SQK-NBD111 and stays in the 5′ label. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
   "checkpoint_5420_scope": "Native human telomere library. Added the assigned flow-cell loading handoff. Exact historical AMII ligation kit guide remains unavailable and related chemistry stays open.",
@@ -194,5 +383,12 @@
     "assessment": "Sequencing annotation separates Bonito strand basecalls, terminal-repeat filtering and merging eligible repeat segments within one read for a reported length.",
     "open": "No additional molecular concatemer, fixed acquired length or primer assignment is inferred.",
     "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  },
+  "checkpoint_6400_sequencing_ends": {
+    "date": "2026-12-20",
+    "scope": "Presentation of the sequenced C-rich strand for the sequencing-ends gate; no new source was read.",
+    "assessment": "The readout strand is drawn from its first inferred base (the six-base AMII tip supported by Figure 1A, Supplementary Table 7 S1 and WO 2023/222657) to the EcoRV dA end. The undisclosed AMII 5′ body is kept as a separate placeholder row paired at the AMII duplex window. The view boundary is a drawing boundary, not the physical 5′ terminus.",
+    "open": "Physical AMII 5′ strand terminus and the SQK-NBD111 study guide remain open.",
+    "verification": "audit_sequencing_readouts --ends passes; selftest, lint_pairing, source-oligo and flow audits pass."
   }
 }

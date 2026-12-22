@@ -122,6 +122,17 @@
   "conclusion": "The cited 2019 and 2020 MapR sources cover the selected native front end through recovered-material resuspension, with the child-specific RNase A omission and bisulfite route preserved. The explicit paired sequencing terminal remains. The historical adapter, effect of abasic-site formation on hairpin opening, dual-index occupancy and study-era vendor revisions keep the pending_originals publication hold open. No reads were sampled.",
   "bounded_checks": [
     {
+      "round": "disabled-wave3",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Discharge of graph hold pending_originals",
+      "locations": "BisMapR Methods 152 (Library preparation and sequencing) re-read; NEB E7600 manual v6.0 pp. 2-3 (already in checklist); MapR 2019/2020 originals already read",
+      "findings": "All cited originals read. Remaining items are standard NEBNext adapter/index-primer chemistry, modelled as inferred per the 2026-12-20 rule. UDG-only opening of the adapter loop is drawn as an inferred heat-induced break at the abasic site.",
+      "deferred": [],
+      "verification": "protocol.py test 7/7, build, require_publishable passes, ends gate passes, lint 0, PCR primer audit assigned, protocol audit 0 findings."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "expansion_dna_round09",
       "date": "2026-10-29",

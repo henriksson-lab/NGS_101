@@ -138,6 +138,18 @@
         "Exact transposome adapters and productive original contacts across the alternative supplied stock preparations."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose round",
+      "date": "2026-12-20",
+      "scope": "Prose row: Tn5 transposome adapter oligos and off-target fragment fate",
+      "locations": "Zheng et al. 2022 Methods Mol Biol 2520 Table 1 (p. 237), section 3 tagmentation step and Note 10",
+      "findings": "Transposome drawn as Illumina TDE1 Nextera S5-ME/S7-ME adapters (inferred, standard vendor chemistry); printed index-primer arm requires S7-ME. Other-vendor/in-house adapters are not given by the chapter. Off-target fate text rewritten to its structural consequence. Conditions moved out of reaction and reagent labels.",
+      "documents": 1,
+      "deferred": [
+        "Adapter sequences when a non-Illumina or in-house Tn5 is used (not given by the chapter)"
+      ]
     }
   ]
 }

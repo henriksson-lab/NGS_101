@@ -1,180 +1,226 @@
 {
-  "dir": "clash__10.1073+pnas.1017386108",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "read_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/clash__10.1073+pnas.1017386108/pnas.1017386108_PMC3116431.html.txt",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published PMC full article HTML",
-      "pass_1": {
-        "reviewer": "rna_round06_reader",
-        "date": "2026-10-29",
-        "locations": "Title/abstract1121, rationale1127–1129, Fig1caption1137, Results1142–1151, Methods1218–1220, ref2",
-        "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5460",
-        "date": "2026-12-06",
-        "locations": "Published PNAS DOI-matched Edinburgh institutional publisher PDF text lines 89–109 and 1324–1347",
-        "finding": "The paper records yeast native-RNA linker and cDNA-stage logic and 50-nt Solexa reads, with detailed material specifications delegated. Do not assign an unrelated secondary structure validation PCR primer or its sequence to the sequencing library."
-      }
-    },
-    {
-      "id": "blocked_0",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "blocked_1",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_sd01.xls",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_sd01.xls",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "blocked_2",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/supp_108_24_10010__index.html",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/supp_108_24_10010__index.html",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "crac_main",
-      "role": "predecessor",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published PNAS original, DOI 10.1073/pnas.0901997106",
-      "pass_1": {
-        "reviewer": "checkpoint_4040_source_reader",
-        "date": "2026-12-06",
-        "locations": "Granneman et al. Figure 1C; Results on Rrp9 and deep sequencing; Discussion of crosslink lesions, printed p. 9618",
-        "finding": "The directly cited yeast CRAC original recovers linker-flanked RNA by proteinase K before RT and allows residual crosslink-derived peptide. CLASH explicitly delegates the yeast snoRNP CRAC preparation. Exact CLASH gel, protease and linker conditions remain open pending the defining supplement."
-      },
-      "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5460",
-        "date": "2026-12-06",
-        "locations": "Published PMC2688437 Results, deep sequencing lines 1169–1173, and Materials and Methods lines 1209–1211",
-        "finding": "CRAC explicitly distinguishes Solexa-compatible linkers from other linkers and delegates oligo identities to SI Text and Table S5. Main article does not establish exact polymer identities for the selected CLASH branch."
-      }
-    },
-    {
-      "id": "crac_deep_sequencing_si",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact cited predecessor supporting information includes deep-sequencing scope and oligo table. Repository source manifest reports HTTP 404. PMC and the direct publisher route failed on recheck.",
-      "pass_1": null,
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "rna_round06_reader",
-      "date": "2026-10-29",
-      "locations": "Exact source_checklist and protocol note locations; actual linked targets retained",
-      "finding": "Defining/chemistry material inspected within cap; unresolved linked originals/version applicability retained explicitly. No second independent pass."
-    },
-    "pass_2": null
-  },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
-      "scope": "Cited CRAC predecessor supporting procedures and Table S5 Solexa oligos; the predecessor main article has been checked."
-    }
-  ],
-  "open_questions": [
-    "Defining CLASH SI Materials and Methods and cited CRAC SI Text and Table S5 still needed for exact native RNA linker conditions, PCR and readout geometry."
-  ],
-  "conclusion": "Bounded source/model hold. No missing-information claim accepted; direct SI/CRAC originals remain unresolved targets.",
-  "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-28-ngs-expansion-06",
-      "reviewer": "rna_round06_reader",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Bounded originals-first source review; partial protocol-owned model with explicit unreviewed SourceItems",
-      "locations": "Title/abstract1121, rationale1127–1129, Fig1caption1137, Results1142–1151, Methods1218–1220, ref2",
-      "findings": "SI Materials/Methods and cited CRAC predecessor needed for exact ligase, RNA ends/adapters, PCR and read geometry. Direct RNA joining only; no RT-switch inheritance.",
-      "deferred": [
-        "https://doi.org/10.1073/pnas.0901997106"
-      ],
-      "oligo_scraper": "Mandatory complete downloaded-bundle scan; selected source hits verified in Methods/original tables as noted.",
-      "verification": "Local suites: CLASH4, hiCLIP8, Smart-seq-total9 checks pass. Across three graphs source guard3 exact input oligos pass; one typed modified TSO lacks Construct state. Chemistry audit11 unresolved claims,0contradictions; no shared reaction relations declared. Notes/ref docs build. Not validation of full preparation/readout."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch11",
-      "reviewer": "bounded-publication-pass",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Published defining HTML only; not a complete source/linked-source/absence review.",
-      "locations": "Published PMC3116431 HTML original1121–1153 abstract/rationale/Fig1/Results and1215–1226 strains/library/bioinformatics. One existing original; actualmanifestURL/MD5qualified, notsuperseded2013ArgonauteCLASH.",
-      "findings": "Main reports UV/HTPcapture/IgG-TEV/6Mguanidine/Niaffinity and16°C/25°C linkerligation with retainedRNAduplexes. Readsare IlluminaSolexa50nt; RNAarmjoining is physical anddistinct frombioinformaticchimeraassignment, notRTtemplateswitching proof bymodel. Source-dependent purification/library, controls and realSI/CRACdocument identity/scope remain directdeferredtargets; no2013miRNACLASH defaults.",
-      "deferred": [
-        "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf",
-        "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_sd01.xls",
-        "https://doi.org/10.1073/pnas.0901997106"
-      ],
-      "oligo_scraper": "/tmp/unlinked11-clash-scraper.log; no libraryadapter extracted from unrelatedNorthernprobe.",
-      "verification": "Module unchanged; actual unreviewed_chemistry, unreviewedligationinput gaps and missingsequencingterminal remain. Review schema and normalgate checked by coordinator."
-    },
-    {
-      "round": "15400",
-      "reviewer": "checkpoint_15400_source_reader",
-      "date": "2026-12-10",
-      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
-      "documents": 1,
-      "scope": "Native yeast CLASH data readout and continuation of the selected snR55–RDN18 chimera.",
-      "locations": "Published PMC3116431 Results lines 1142–1156 and Figure 2A, plus Materials and Methods lines 1218–1224 and data availability. Official 1017386108_pnas.201017386SI.pdf locator attempted.",
-      "findings": "Complement both of the printed RNA intervals through the selected first-strand view and retain their copied join in the cDNA duplex. Expose a structured 50-base Solexa measurement before three visible linked reactions. The paper describes Dataset S1 as processed sequence/folding data and makes raw reads available on request.",
-      "deferred": [
-        "The identified PMC supplemental PDF returns browser verification. Actual CLASH ligase, occupied termini, linker and primer orders and native acquisition layout remain open. No reads sampled."
-      ],
-      "verification": "7 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 7 source and reagent-inventory findings."
-    },
-    {
-      "round": "16760",
-      "reviewer": "round16760_rna",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Ordinary S. cerevisiae endogenous RDN18–snR55 RNA junction and its analytical DNA copy.",
-      "locations": "Published pnas.1017386108 Figure 2A, Cross-Linking and Library Construction, and Bioinformatic Analyses; cited Granneman et al. PMC2688437 CRAC Figure 1C release context.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
-      "findings": "Preserves the unresolved linker and RNA flanks as paired DNA intervals in the selected duplex and places the conditional proteinase handoff on the visible route. Readout identifies two separately mapped intervals in one 50-base read.",
-      "deferred": [
-        "Exact defining supplement and cited CRAC deep-sequencing supplement, native linker and ligase stocks, actual termini, reagent provenance, and occupied Solexa read sites remain open. No reads sampled. The original PMC supplement listing was visible, but PMC verification and the direct PNAS and BioStudies attachment attempts did not yield an inspected PDF."
-      ],
-      "verification": "8 native checks, direct private build and notes render, structured readout before 4 open reactions, visible sequence and 0 pairing findings. Seven graph findings remain."
-    }
-  ],
-  "integration_verification": {
+ "dir": "clash__10.1073+pnas.1017386108",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "read_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clash__10.1073+pnas.1017386108/pnas.1017386108_PMC3116431.html.txt",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published PMC full article HTML",
+   "pass_1": {
+    "reviewer": "rna_round06_reader",
     "date": "2026-10-29",
-    "source_collected": true,
-    "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
-    "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+    "locations": "Title/abstract1121, rationale1127–1129, Fig1caption1137, Results1142–1151, Methods1218–1220, ref2",
+    "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5460",
+    "date": "2026-12-06",
+    "locations": "Published PNAS DOI-matched Edinburgh institutional publisher PDF text lines 89–109 and 1324–1347",
+    "finding": "The paper records yeast native-RNA linker and cDNA-stage logic and 50-nt Solexa reads, with detailed material specifications delegated. Do not assign an unrelated secondary structure validation PCR primer or its sequence to the sequencing library."
+   }
   },
-  "blocking_condition": "Actualunreviewed_chemistry item plus absentsequencingterminal and two unreviewedligation-condition/ligase inputs remain. Definingmain1218–1220 explicitlydelegateslibrary to CRAC2009 ref2(10.1073/pnas.0901997106) andSImethods. RealSI PDF/dataXLS/index havepriorrecordedPMCdownload gates; no freshrequest and no missinginformationclaim. Exactenzyme/ends/adapters/RT/PCR/sourceproducer scope cannot be assigned from highlevelmain alone.",
-  "checkpoint_5460_scope": "Selected downstream native yeast RNA analytical route. The defining SI attachment remains behind PMC browser verification, the alternative direct publisher route failed, and the CRAC SI original remains unavailable. Retained disabled status."
+  {
+   "id": "blocked_0",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clash__10.1073+pnas.1017386108/user_pnas.201017386si.pdf.txt",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "SI Materials and Methods pp. 1-2: Plasmids and Strains; Cross-Linking, Library Preparation, and Sequencing; Reference Sequences; Bioinformatic Analyses; 3′ Mapping of Truncated U2; Figs. S1-S7 legends; Table S1",
+    "finding": "Prints Solexa 5′/3′ linkers, Solexa RT oligo and Solexa PCR Forw/Rev; delegates purification and cDNA library generation to the CRAC SI; RNase-IT 1 U 5 min; 16/25 °C linker ligations preserve stems; single-end 50-nt Illumina–Solexa reads; UV 1.6 mJ/cm2 (CRAC SI: 1.6 J/cm2). miRCat33 only in the U2 3′-end assay."
+   },
+   "pass_2": null,
+   "source_version": "Published PNAS SI (user browser download, MANIFEST moredocs6, md5 e4e3eae800094e5026b718e562ddeee4)"
+  },
+  {
+   "id": "blocked_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clash__10.1073+pnas.1017386108/user_clash_sd01.xls.txt",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_sd01.xls",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "Sheet \"253 snoRNA-rRNA clusters\" header and rows; snR55 clusters",
+    "finding": "Cluster scoring and chimera data; no oligonucleotides or library chemistry."
+   },
+   "pass_2": null,
+   "source_version": "Published Dataset S1 (user browser download, MANIFEST moredocs6)"
+  },
+  {
+   "id": "blocked_2",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/supp_108_24_10010__index.html",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/supp_108_24_10010__index.html",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "PMC supplementary index lists the SI PDF and Dataset S1; both read from the user downloads."
+  },
+  {
+   "id": "crac_main",
+   "role": "predecessor",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published PNAS original, DOI 10.1073/pnas.0901997106",
+   "pass_1": {
+    "reviewer": "checkpoint_4040_source_reader",
+    "date": "2026-12-06",
+    "locations": "Granneman et al. Figure 1C; Results on Rrp9 and deep sequencing; Discussion of crosslink lesions, printed p. 9618",
+    "finding": "The directly cited yeast CRAC original recovers linker-flanked RNA by proteinase K before RT and allows residual crosslink-derived peptide. CLASH explicitly delegates the yeast snoRNP CRAC preparation. Exact CLASH gel, protease and linker conditions remain open pending the defining supplement."
+   },
+   "pass_2": {
+    "reviewer": "bounded-precursor-source-check-5460",
+    "date": "2026-12-06",
+    "locations": "Published PMC2688437 Results, deep sequencing lines 1169–1173, and Materials and Methods lines 1209–1211",
+    "finding": "CRAC explicitly distinguishes Solexa-compatible linkers from other linkers and delegates oligo identities to SI Text and Table S5. Main article does not establish exact polymer identities for the selected CLASH branch."
+   }
+  },
+  {
+   "id": "crac_deep_sequencing_si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clash__10.1073+pnas.1017386108/user_crac_0901997106si.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "md6_A",
+    "date": "2026-12-22",
+    "locations": "SI Text pp. 1-3 (Extract Preparation and Affinity Purifications; Cloning of Cross-Linked RNA Fragments; Sequencing) and Table S5 (rendered page 11 for RNA italics)",
+    "finding": "Detailed on-bead TSAP, 3′ linker (no ATP, 25 °C), PNK, 5′ linker (ATP, 16 °C), elution, TCA/NuPAGE/membrane, proteinase K, SuperScript III RT, LA Taq PCR and gel steps; Table S5 Solexa oligos identical to the CLASH SI with the 5′ linker DNA/RNA boundary GTT|CAG."
+   },
+   "pass_2": null,
+   "original": "https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf",
+   "source_version": "Published PNAS SI of Granneman et al. 2009 (user download, md5 8ef08fafcccba7b96d85a6ab7b419bae)"
+  },
+  {
+   "id": "crac_si_refs",
+   "role": "linked_material",
+   "locator": "https://doi.org/10.1126/science.1132839 ; https://doi.org/10.1126/science.1090095",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "discovered_from": "crac_deep_sequencing_si",
+   "reason": "CRAC Table S5 cites Pak and Fire 2007 and Ule 2003 only for the Sanger-route miRCat-33, RL5 and DP5 oligos, not for the Solexa oligos used by CLASH."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "md6_A",
+   "date": "2026-12-22",
+   "locations": "Defining article, CLASH SI, Dataset S1, cited CRAC main and SI",
+   "finding": "All library oligos, reactions and read layout are in the CLASH SI and the cited CRAC SI. Only the timing of the arm-to-arm join is inferred from end chemistry. No missing-information claim."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [],
+ "open_questions": [
+  "Which linker-ligation reaction formed the chimeras is not stated; the page infers the ATP-containing 5′ linker reaction from end chemistry.",
+  "UV dose: CLASH SI 1.6 mJ/cm2 vs CRAC SI 1.6 J/cm2 (declared discrepancy)."
+ ],
+ "conclusion": "CLASH SI, Dataset S1 and cited CRAC SI read 2026-12-22. Graph rebuilt with the printed Solexa oligos and CRAC SI chemistry; require_publishable passes; two published discrepancies declared.",
+ "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-28-ngs-expansion-06",
+   "reviewer": "rna_round06_reader",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Bounded originals-first source review; partial protocol-owned model with explicit unreviewed SourceItems",
+   "locations": "Title/abstract1121, rationale1127–1129, Fig1caption1137, Results1142–1151, Methods1218–1220, ref2",
+   "findings": "SI Materials/Methods and cited CRAC predecessor needed for exact ligase, RNA ends/adapters, PCR and read geometry. Direct RNA joining only; no RT-switch inheritance.",
+   "deferred": [
+    "https://doi.org/10.1073/pnas.0901997106"
+   ],
+   "oligo_scraper": "Mandatory complete downloaded-bundle scan; selected source hits verified in Methods/original tables as noted.",
+   "verification": "Local suites: CLASH4, hiCLIP8, Smart-seq-total9 checks pass. Across three graphs source guard3 exact input oligos pass; one typed modified TSO lacks Construct state. Chemistry audit11 unresolved claims,0contradictions; no shared reaction relations declared. Notes/ref docs build. Not validation of full preparation/readout."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch11",
+   "reviewer": "bounded-publication-pass",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Published defining HTML only; not a complete source/linked-source/absence review.",
+   "locations": "Published PMC3116431 HTML original1121–1153 abstract/rationale/Fig1/Results and1215–1226 strains/library/bioinformatics. One existing original; actualmanifestURL/MD5qualified, notsuperseded2013ArgonauteCLASH.",
+   "findings": "Main reports UV/HTPcapture/IgG-TEV/6Mguanidine/Niaffinity and16°C/25°C linkerligation with retainedRNAduplexes. Readsare IlluminaSolexa50nt; RNAarmjoining is physical anddistinct frombioinformaticchimeraassignment, notRTtemplateswitching proof bymodel. Source-dependent purification/library, controls and realSI/CRACdocument identity/scope remain directdeferredtargets; no2013miRNACLASH defaults.",
+   "deferred": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_sd01.xls",
+    "https://doi.org/10.1073/pnas.0901997106"
+   ],
+   "oligo_scraper": "/tmp/unlinked11-clash-scraper.log; no libraryadapter extracted from unrelatedNorthernprobe.",
+   "verification": "Module unchanged; actual unreviewed_chemistry, unreviewedligationinput gaps and missingsequencingterminal remain. Review schema and normalgate checked by coordinator."
+  },
+  {
+   "round": "15400",
+   "reviewer": "checkpoint_15400_source_reader",
+   "date": "2026-12-10",
+   "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+   "documents": 1,
+   "scope": "Native yeast CLASH data readout and continuation of the selected snR55–RDN18 chimera.",
+   "locations": "Published PMC3116431 Results lines 1142–1156 and Figure 2A, plus Materials and Methods lines 1218–1224 and data availability. Official 1017386108_pnas.201017386SI.pdf locator attempted.",
+   "findings": "Complement both of the printed RNA intervals through the selected first-strand view and retain their copied join in the cDNA duplex. Expose a structured 50-base Solexa measurement before three visible linked reactions. The paper describes Dataset S1 as processed sequence/folding data and makes raw reads available on request.",
+   "deferred": [
+    "The identified PMC supplemental PDF returns browser verification. Actual CLASH ligase, occupied termini, linker and primer orders and native acquisition layout remain open. No reads sampled."
+   ],
+   "verification": "7 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 7 source and reagent-inventory findings."
+  },
+  {
+   "round": "16760",
+   "reviewer": "round16760_rna",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Ordinary S. cerevisiae endogenous RDN18–snR55 RNA junction and its analytical DNA copy.",
+   "locations": "Published pnas.1017386108 Figure 2A, Cross-Linking and Library Construction, and Bioinformatic Analyses; cited Granneman et al. PMC2688437 CRAC Figure 1C release context.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+   "findings": "Preserves the unresolved linker and RNA flanks as paired DNA intervals in the selected duplex and places the conditional proteinase handoff on the visible route. Readout identifies two separately mapped intervals in one 50-base read.",
+   "deferred": [
+    "Exact defining supplement and cited CRAC deep-sequencing supplement, native linker and ligase stocks, actual termini, reagent provenance, and occupied Solexa read sites remain open. No reads sampled. The original PMC supplement listing was visible, but PMC verification and the direct PNAS and BioStudies attachment attempts did not yield an inspected PDF."
+   ],
+   "verification": "8 native checks, direct private build and notes render, structured readout before 4 open reactions, visible sequence and 0 pairing findings. Seven graph findings remain."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Recheck of the four unavailable supplements.",
+   "locations": "PNAS_2011_Beggs.pdf.txt Materials and Methods (Cross-Linking and Library Construction delegates to CRAC ref. 2 and SI Materials and Methods).",
+   "findings": "PMC Cloud has no objects for PMC3116431 or PMC2688437; Europe PMC supplementaryFiles returns HTTP 500 and europepmc.org/pnas.org file routes serve challenge pages. The CLASH SI and the CRAC 2009 SI (Table S5 Solexa linkers) remain needed and unavailable; listed for manual download.",
+   "deferred": [
+    "CLASH SI 1017386108_pnas.201017386SI.pdf",
+    "CRAC SI 0901997106_0901997106SI.pdf"
+   ]
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_A",
+   "date": "2026-12-22",
+   "documents": 3,
+   "scope": "User-supplied CLASH SI, Dataset S1 and the delegated CRAC SI",
+   "locations": "user_pnas.201017386si.pdf(.txt) SI Materials and Methods; user_clash_sd01.xls(.txt); user_crac_0901997106si.pdf(.txt) SI Text and Table S5",
+   "findings": "Library oligos printed verbatim in the CLASH SI and identical to CRAC Table S5; procedure delegated to the CRAC SI; single-end 50-nt reads; UV unit conflict with CRAC SI; P5 position-9 difference in Solexa PCR Forw.",
+   "oligo_scraper": "tools/scrape_primers.py run on the source directory; hits verified in the SI text.",
+   "deferred": [],
+   "verification": "clash selftest 12/12; protocol.py audit 0 findings; audit_pcr_primers assigned; ends gate passes; source oligo guard 5 checked 0 failed."
+  }
+ ],
+ "integration_verification": {
+  "date": "2026-10-29",
+  "source_collected": true,
+  "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
+  "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+ },
+ "blocking_condition": "Actualunreviewed_chemistry item plus absentsequencingterminal and two unreviewedligation-condition/ligase inputs remain. Definingmain1218–1220 explicitlydelegateslibrary to CRAC2009 ref2(10.1073/pnas.0901997106) andSImethods. RealSI PDF/dataXLS/index havepriorrecordedPMCdownload gates; no freshrequest and no missinginformationclaim. Exactenzyme/ends/adapters/RT/PCR/sourceproducer scope cannot be assigned from highlevelmain alone.",
+ "checkpoint_5460_scope": "Selected downstream native yeast RNA analytical route. The defining SI attachment remains behind PMC browser verification, the alternative direct publisher route failed, and the CRAC SI original remains unavailable. Retained disabled status."
 }

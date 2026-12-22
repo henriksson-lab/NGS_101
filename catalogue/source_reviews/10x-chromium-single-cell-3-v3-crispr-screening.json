@@ -46,10 +46,10 @@
       "role": "linked_material",
       "locator": "10x CRISPR Screening capture oligo lot or SKU-specific barcode assignment",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Exact purchased oligo/barcode member allocation not established in the inspected guide.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x CRISPR capture chemistry is documented in the vendor guide; lot/SKU barcode allocation is vendor-undisclosed and the page shows the barcode as a placeholder. Earlier: Exact purchased oligo/barcode member allocation not established in the inspected guide.",
       "discovered_from": "cg000184"
     }
   ],
@@ -94,6 +94,16 @@
       ],
       "scope": "Capped vendor-guide pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 5/5 and page build pass; pairing 0 problems; chemistry 2 established/1 conditional/12 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, 3 unrepresented (bead_primer, tso, index_pcr_reverse); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "capture_product=B",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

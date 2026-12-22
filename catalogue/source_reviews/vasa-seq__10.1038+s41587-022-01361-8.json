@@ -98,12 +98,19 @@
     {
       "id": "briggs_v3",
       "role": "linked_material",
-      "locator": "Briggs et al 2018 doi:10.1126/science.aar5780, inDrop v3 bead barcoding",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20220419014509id_/https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Main JATS is local but original detailed bead supplement remains PMC-gated.",
+      "reason": "The archived NCBI copy is the 39-page Science First Release supplement, 26 April 2018, DOI 10.1126/science.aar5780. The live PMC route returns the download gate.",
       "pass_2": null,
-      "discovered_from": "table_s14"
+      "discovered_from": "table_s14",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf",
+      "pass_1": {
+        "reviewer": "bounded-vasa-briggs-source-recovery",
+        "date": "2026-12-19",
+        "locations": "Cover; printed p. 4 InDrops single cell barcoding, library preparation, and sequencing; Figure S1; Table S1 (p. 32); ref. 1; publisher archived supplementary index.",
+        "finding": "Methods delegate the capture and library preparation to Klein 2015, describe local specimen handling changes, and link updated inDrops demultiplexing code. Figure S1 shows capture optimization. Table S1 summarizes samples and cell counts. These locators give no ordered v3 bead or PCR stock. The separate Supplementary Data files carry gene/transcript annotations and mapping. No files are embedded in the PDF."
+      }
     },
     {
       "id": "celseq_plate",
@@ -183,6 +190,69 @@
         "locations": "GEO GSM5369495 barcode TSV, complete 384-row inspection by direct parsing, independently read",
         "finding": "Exactly 384 unique eight-base barcode strings map one-to-one to well IDs 001–384, from CGTCTAAT/001 to CTCTGTCT/384. This resolves the plate mapping in the GEO source; it does not resolve remaining VASA source gaps."
       }
+    },
+    {
+      "id": "briggs_geo_v3_pools",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3095835",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Briggs GSE113074, GSM3095835 Data processing, same publication and separate V2/V3 pools.",
+      "finding": "The deposit describes two v3 pools and attributes v3 configuration and example YAML to the published supplement. The recovered Science SOM shows the generic inDrops lineage and links the updated software. Keep deposit version evidence separate from written physical oligo evidence."
+    },
+    {
+      "id": "tattikota_indrops_v3_stock_comparator",
+      "role": "other",
+      "locator": "https://elifesciences.org/articles/54818#s4",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Tattikota et al. eLife 2020, Single hemocyte encapsulation and sequencing, endogenous inDrops v3 arm, exact bead, random second RT and terminal PCR orders.",
+      "finding": "The independently disclosed v3 bead motif GGGTGTCGGGTGCAG sits immediately 5′ of barcode 1 and equals the printed v3 PCR primer tail. All 46 VASA i7 orders have the same tail, with the VASA sample i7 index in the added segment. VASA Extended Data Figure 1b provides the 15-base common-region scope. Two sources support the inferred local i7 contact, without equating all bead stocks. The other study introduces the S5 segment by a random-primed R1-N6 chemistry; this cannot supply the actual VASA i5 connection."
+    },
+    {
+      "id": "klein_2015_briggs_delegate",
+      "role": "predecessor",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005000-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "briggs_v3",
+      "source_version": "Klein et al. Cell 2015 exact original Supplementary Information mmc1.",
+      "inspection_scope": "DNA-Library Preparation p. 12, Table S5 p. 7 and early processing p. 13. Briggs 2018 original p. 4 limits inheritance to native procedure with explicitly named v3 bead changes. VASA itself delegates only the route through IVT.",
+      "finding": "The technical supplement supplies specific ExoI/HinfI before SPRI and second-strand synthesis, and IVT context. It still refers to Jaitin et al. for the underlying recipe where local steps are not specified. Its flipped P5/P7 assignment and post-IVT library chemistry cannot establish the VASA-drop i5 contact, because VASA names its own separate RA3/RTP and indexing reagents."
+    },
+    {
+      "id": "jaitin_2014_original_supplement",
+      "role": "predecessor",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.1247651/suppl_file/jaitin-sm.pdf",
+      "source_version": "Jaitin et al. Science 343:776–779 (2014), complete 35-page Supplementary Material (XP002722806)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "klein_2015_briggs_delegate",
+      "reason": "Recovered 2026-12-20 (request 215): complete 35-page Supplementary Material and Tables S1–S6 from the publisher supplement URLs, stored in the protocol source directory. Earlier unavailable attempts retained below.",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Weizmann Esploro original institutional record https://weizmann.esploro.exlibrisgroup.com/esploro/outputs/journalArticle/Massively-Parallel-Single-Cell-RNA-Seq-for-Marker-Free/993263166703596; EPO document list https://register.epo.org/application?number=EP14704388&lng=en&tab=doclist; public Teichlab mirror file history https://api.github.com/repos/Teichlab/scg_lib_structs/commits?path=data%2FMARS-seq%2Fjaitin-sm.pdf&per_page=10.",
+          "result": "Esploro lists only the DOI and a restricted publisher proxy and does not host an attachment. The EPO dossier search returned HTTP 403 before any downloadable document was identified. Teichlab's path has one add commit adf45d33eaac9ccd84c316af755bf8ee263b978c; its parent has no Jaitin-named file. No alternate complete PDF or new exact supplement download locator was verified. Prior MARS-seq review had seen original Methods in the coauthor's rendered listing, but those sections could not be re-opened in this pass. Request 215 remains open."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Weizmann institutional publication record, original GEO GSE54006, and public WIPO and USPTO document indexes.",
+          "result": "The institutional record at https://weizmann.elsevierpure.com/en/publications/massively-parallel-single-cell-rna-seq-for-marker-free-decomposit/ lists the article DOI. GSE54006 at https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE54006 lists data and design files. The WIPO citation https://patentimages.storage.googleapis.com/d6/59/23/c48697c728c95a/WO2014108850A3.pdf#page=4 confirms XP002722806 as the 35-page attachment of 14 February 2014. The WIPO dossier https://patentscope.wipo.int/search/en/WO2014108850 and USPTO document index https://api.uspto.gov/api/v1/patent/applications/18304695/documents returned HTTP 403. Request 215 remains open."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "Coauthor ResearchGate Download asset https://www.researchgate.net/profile/Alexander-Mildner-2/publication/279842956_Jaitin-SM/data/559b95d608ae5d8f393826fe/Jaitin-SM.pdf?origin=publication_list; public teichlab mirror https://teichlab.github.io/scg_lib_structs/data/MARS-seq/jaitin-sm.pdf.",
+          "result": "The direct coauthor-linked asset returned HTTP 403 HTML on ordinary GET. Internet Archive availability returned no capture for the exact PDF with or without its origin query, or for the coauthor publication page. The public mirror resolves to an authentic two-page publisher excerpt, 144606 bytes and MD5 140f91e5c81f7678a3e1d20619f0fe4a. Its cover lists Materials and Methods for the complete file, but the mirrored PDF contains only the cover and tables. Neither retrieved the required Methods. Request 215 remains open."
+        }
+      ],
+      "inspection_scope": "Jaitin-SM.pdf (35 pp., MD5 060ceeff47924ff7e59ab1b982c9122d), .txt twin: Methods 'MARS-Seq: 384-well plates automation setup and library construction' steps 1–5 (pp. 2–6; lines 41–206), Figure S2 steps 1–10 (p. S3), Tables S7–S9 (lines 1567–1627); Jaitin-table_s1..s6.xls text twins (headers and contents scanned); scrape_primers.py hits on the bundle verified against Table S7/S8.",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Jaitin-SM.pdf (35 pp., MD5 060ceeff47924ff7e59ab1b982c9122d), .txt twin: Methods 'MARS-Seq: 384-well plates automation setup and library construction' steps 1–5 (pp. 2–6; lines 41–206), Figure S2 steps 1–10 (p. S3), Tables S7–S9 (lines 1567–1627); Jaitin-table_s1..s6.xls text twins (headers and contents scanned); scrape_primers.py hits on the bundle verified against Table S7/S8.",
+        "finding": "Recovered complete Methods establish the background second-strand/T7 High Yield IVT/DNase/SPRI recipe that Klein delegates; VASA delegates only the route through IVT, so no modelled VASA molecule changes. Jaitin's post-IVT ligation, second-RT (Table S7 second RT primer is the adapter reverse complement written 3'->5') and nested P5_Rd1/P7_Rd2 PCR are MARS-seq chemistry replaced by VASA's RA3/RTP/VD_ILMN8 reagents. Jaitin cannot establish the VASA-drop i5-to-insert junction. Separately (VASA Table 12 + reported Index 2 demultiplexing + standard Illumina chemistry) the drop library now shows the printed P5 as an inferred 5' terminus; the junction remains open. Tables S1–S6 contain no chemistry."
+      }
     }
   ],
   "linked_information": {
@@ -198,17 +268,35 @@
       "date": "2026-10-15",
       "locations": "Original MOESM15 Table S14 lines 79–87; Muraro supplement; NCBI GEO GSE176588 filelist and 384-row mapping",
       "finding": "Followed table to exact VASA-plate GEO barcode mapping and Muraro SORT-seq source. Hashimshony 2012 RTP/RA3 and Briggs 2018 v3 supplement remain unavailable."
+    },
+    "followup_2026_12_19": {
+      "finding": "The previously gated original Briggs 2018 supplement was recovered and read. Its direct Klein 2015 procedural delegate remains a separate source-review item. The 2020 independent v3 stock and VASA sources establish an inferred local i7 contact. Native VASA i5 chemistry is still unresolved."
     }
   },
   "missing_claims": [
     {
-      "claim": "Inherited VASA-drop v3 bead and VASA-plate RTP/RA3 identities remain open; exact 384 plate barcodes are published in GEO, and drop index primers in Table S12.",
+      "claim": "The full VASA-drop v3 bead stock and native i5 junction remain open.",
       "disposition": "blocked",
-      "evidence": "Authors point to predecessor protocols; the exact inherited branches still need original-source comparison."
+      "evidence": "The Briggs supplement is now read; its source-linked older method remains to be scoped. The printed VASA RA3/RTP and i5 oligos do not establish the needed S5-complement site on the represented cDNA. The available evidence does establish a local i7-side inference."
     }
   ],
-  "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
+  "conclusion": "Plate library remains modeled using the compatible cited primer family. The recovered original Briggs supplement and separate GEO v3 metadata are distinguished. The native VASA i7 table and independent v3 stock support the inferred common tract through capture, IVT and cDNA and an i7-initiated PCR daughter. The native bead inventory, i5 handoff and completed reciprocal library remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Salmen et al. published VASA-seq Methods, post-IVT library preparation, PMC9750877 JATS line 390 and already-reviewed Supplementary Tables 12/14; Muraro et al. SORT-seq, Single-Cell mRNA Sequencing, PMC5092539 line 250; Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RA5, RA3/RTP and RP1/RPI.",
+      "scope": "Source-backed plate end inference and unresolved VASA-drop PCR handoff.",
+      "oligo_scraper": "Ran the bundle scraper; checked reported plate precursor and terminal primer-family attribution in primary Methods.",
+      "findings": "The original Methods delegates plate PE1/PE2 to CEL-seq and SORT-seq. Muraro directly identifies the 5′ TruSeq Small RNA adaptor on its capture primer and the Illumina Small RNA primers for library finishing. The common regions support the inferred plate transfer, reverse transcription and PCR route. The eight reported index cycles do not assign an eight-base RPI oligo. The printed drop RTP/RA3 still fails to establish the reported 3′ i5 landing site, so the drop readout retains source-reported identifier order with unresolved termini.",
+      "deferred": [
+        "Briggs et al. 2018 inDrop v3 supplemental materials NIHMS967693, https://pmc.ncbi.nlm.nih.gov/articles/instance/6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf, remains gated. The printed AAAS supplement route https://science.sciencemag.org/content/suppl/2018/04/25/science.aar5780.DC1 did not open through the web reader. Check the original supplement for bead linker and retained 15-nt site.",
+        "Study-specific drop ligation/RT adapter identity and original plate sample index width/member."
+      ],
+      "verification": "Native self-test, pairing lint, PCR primer audit and plate contact audit pass. Combined page remains held by the drop readout end audit."
+    },
     {
       "round": "post-7680",
       "reviewer": "checkpoint_7680_source_reader",
@@ -305,7 +393,41 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard capped at25s, incomplete"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-vasa-briggs-i7-followup",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Archived exact Briggs 2018 NIHMS supplement, original Briggs GEO v3 metadata and independent inDrops v3 stock. Native VASA Extended Data Figure 1b and Table S12 were rechecked for the i7 contact.",
+      "locations": "Briggs SOM cover, Methods p. 4, Fig. S1 and Table S1 at p. 32. GSM3095835 Data processing. Tattikota eLife e54818 Single hemocyte encapsulation and sequencing. VASA Table S12 i7 family rows and Extended Data Figure 1b.",
+      "oligo_scraper": "Scraped the VASA bundle and archival Briggs PDF text; read exact cited sources and manually compared all VASA i7 orders to the printed comparator tract.",
+      "findings": "Draw the inferred 15-base tract immediately 5′ of BC1, transfer it through the retained route and align the VASA i7 primer to its reverse complement on the recovered cDNA. The inferred founding daughter carries sample i7 and P7. The regional readout shows the P7 complement and holds the i5-to-insert junction open. The original source reports two initial PCR cycles. The i7 interpretation is derived from the matched common tract.",
+      "deferred": [
+        "Klein 2015 selected library Methods cited by Briggs 2018; distinguish old workflow inheritance from v3-specific oligo composition and library preparation.",
+        "Identify study-specific reagent or step creating a compatible i5/S5-bearing template for Table S12 VASA-drop PCR. No public sequencing reads sampled."
+      ],
+      "verification": "Native oligo/source regressions, local diagram build, focused terminal/readout, PCR assignment and duplex lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "VASA published Methods, branch handoff through IVT, post-IVT finish and 247/31/8/14 run; Klein official mmc1 pp. 7, 12–13; surviving Jaitin 2014 supplementary cover and oligo table excerpt. Briggs scope already read in prior pass.",
+      "findings": "Klein describes the early enzyme/cleanup changes in the original inDrop method and points to Jaitin for its underlying unmodified operations. VASA takes the droplet predecessor through IVT and prints a separate downstream ligation and RT. The selected mouse E6.5-1_i1 (GSM5369497) ENA paired run SRR14783061 reports 44,142,501 spots / 11,874,332,769 called bases, exactly 269 per spot. This is compatible with the 247-base cDNA mate and a 22-base combined barcode/UMI mate described in VASA processing. The ENA record lists no submitted read objects. Trim status and exact i5-side contact remain unverified. No reads were sampled with the inherited Methods dependency open.",
+      "deferred": [
+        "Exact Jaitin 2014 complete supplement (request 215).",
+        "Native VASA-drop i5-compatible handoff and outer end."
+      ],
+      "scope": "Selected endogenous mouse VASA-drop RNA library and its own acquisition."
     }
   ],
-  "checkpoint_5340_scope": "Read the exact directly cited institutional publisher original for the plate kit handoff. Selected VASA plate historical ordering details and Briggs bead supplement remain open."
+  "checkpoint_b91_vasa_drop_first_strand_and_readout_route": {
+    "scope": "Native mouse VASA-drop first-strand synthesis and retained library, up to three sources.",
+    "locations": "Salmen et al. 2022 published Methods, second picoinjection and downstream library preparation (PMC9750877 JATS lines 386 and 390); exact coauthor Jaitin-SM asset attempt and public two-page Jaitin excerpt as recorded above.",
+    "findings": "Shows the named droplet RT and nucleotide supply, the defined incubation and a separate heat-inactivation before emulsion breaking. The open droplet route now reaches both 0.8× PCR cleanups and the same output shown in the readout. The exact i5 contact, native P5 side and complete Jaitin Methods remain open.",
+    "verification": "Reran original bundle oligo scraper. No reads loaded or sampled."
+  },
+  "checkpoint_5340_scope": "Read the exact directly cited institutional publisher original for the plate kit handoff. Selected VASA plate historical ordering details and Briggs bead supplement remain open. This history predates the 2026-12-19 archived Briggs source recovery."
 }

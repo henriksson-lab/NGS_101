@@ -234,6 +234,19 @@
         "Exact period NEB manual, selected index stock and raw read geometry."
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Unresolved-primer prose queue: NEBNext reverse index primer member and PCR geometry.",
+      "locations": "Enroth 2019 PMC6847341 Methods 'Small RNA library preparation' (xml.txt line 92); Supplementary file Table 1 (pdf.txt lines 435-500, PCR_reverse_index1-11); ENA SRR8130782 first 100,000 reads (bounded read-through screen).",
+      "oligo_scraper": "Supplementary Table 1 oligos rechecked directly; PCR_reverse_index8 matched by --find-equivalent grep.",
+      "findings": "Read-through after the 3' adapter body: 20,379 of 29,847 adapter-containing reads in the first 100,000 continue AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC + ACTTGA + AT. Index ACTTGA is the reverse complement of TCAAGT in NEBNext Index Primer 8 and the study's PCR_reverse_index8. Model now draws Index Primer 8 (inferred, read-supported) and exact PCR geometry with the NEBNext SR primer.",
+      "deferred": [
+        "The study does not name the NEB index set, kit revision or programmed cycles; whether an index read was acquired is not deposited."
+      ]
     }
   ],
   "hela_small_rna_read_check": {

@@ -26,8 +26,8 @@
       "role": "vendor",
       "locator": "https://www.qiagen.com/en-US/resources/download/KitHandbook/hb-1306-003-hb-replig-singlecell-0424-ww",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Current QIAGEN 2024 handbook route redirects to a search SPA; get_sources rejects returned HTML. Original PDF not locally read.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): QIAGEN REPLI-g MDA (random-primer chemistry); EN handbook already on disk Earlier: Current QIAGEN 2024 handbook route redirects to a search SPA; get_sources rejects returned HTML. Original PDF not locally read.",
       "pass_1": null,
       "pass_2": null
     },
@@ -217,6 +217,29 @@
       ],
       "scope": "Historical named-kit Nextera path with the MinElute option. No substitute 2018 Advanced DNA route, no claim of sample-specific index or read cycles.",
       "verification": "7 local checks passed; page and Markdown build passed; 5 visible sequence-bearing reactions; pairing no issues; source review schema passes."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "REPLI-g Single Cell Handbook 10/2012 text lines 290-300 (exonuclease-resistant primers), 227 and 1175-1180 (ref. 1 Dean et al. 2002); Dean et al. 2002 PNAS PMC122757 Materials line 1318 (thiophosphate-modified random hexamer 5'-NpNpNpNpsNpsN-3').",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Unresolved-primer prose review: MDA primer, Nextera PCR Primer Cocktail and index-primer family text; condition text in visible labels.",
+      "findings": "QIAGEN cites Dean et al. 2002 for MDA but does not print the kit primer; the model now draws Dean's printed protected random hexamer as an inferred stand-in. Illumina's PPC composition is unprinted, recorded as a PCR_PRIMER_EXCEPTIONS entry; N5XX/N7XX family states (vendor, inferred) now carry the index-PCR contacts. Reaction conditions moved from reaction titles and reagent names into CONDITION inputs.",
+      "deferred": [
+        "QIAGEN kit primer composition (manufacturer does not disclose)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "qiagen_2024_handbook=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

@@ -49,6 +49,15 @@
       "relevance": "relevant",
       "discovered_from": "geo_k562_15620",
       "inspection_scope": "GSM9040774 K562 Replicate 1, NovaSeq 6000, 18 archived runs from SRR33943399 to SRR33943416 with fixed 100/200 mates. Individual tag versus cDNA route assignments remain open."
+    },
+    {
+      "id": "published_table_s1",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1016/j.cell.2025.06.042 (Supplemental information, Table S1 / mmc1.xlsx)",
+      "source_version": "Published Cell 2025 supplemental Table S1 (oligonucleotides); Key Resources Table \"Oligonucleotides: See Table S1\" (typeset PDF text line 1798)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "2026-12-21: not on disk. PMC12396178 is an NIHMS author manuscript; its MMC1–MMC7 supplement links are recorded (manual) in MANIFEST.tsv and the PMC Cloud bucket holds only the json/txt/xml. The published typeset PDF has no oligo sequences (scraper found none). Needs manual retrieval of the publisher supplement."
     }
   ],
   "linked_information": {

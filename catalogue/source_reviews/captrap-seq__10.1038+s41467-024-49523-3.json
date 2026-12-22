@@ -58,8 +58,8 @@
       "role": "linked_material",
       "locator": "ONT Direct RNA and SQK-LSK108/109 kit protocol and adapter specifications",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Named by preprint lines 1118-1142; original vendor guides unavailable locally.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard ONT Direct RNA and SQK-LSK108/109 ligation kits named by the study; adapter composition is vendor-proprietary. Earlier: Named by preprint lines 1118-1142; original vendor guides unavailable locally.",
       "discovered_from": "preprint"
     },
     {
@@ -210,6 +210,39 @@
       "deferred": [
         "Scope covers only the native bead-capture route. Endpoint-specific commercial adapter assignments remain open."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "bounded-CapTrap-prose-placeholders",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "ONT SQK-LSK108/109 and PacBio SMRTbell Express 2.0 adapter placeholders and visible 'unassigned' adapter text.",
+      "locations": "Carbonell-Sala 2024 Methods, ONT and PacBio sequencing (PMC11211341 lines 252-260); lib/pacbio.py and lib/nanopore_library.py standard vendor parts.",
+      "findings": "The article names the kits only. Under the 2026-12-20 standard-chemistry rule the SMRTbell Overhang Adapter v3 is drawn as the standard hairpin body plus 3' dT (inferred) with a cohesive A/T ligation geometry; the ONT adapter is drawn as the conserved arm plus 3' dT (inferred) with the AMX leader/motor labelled as not disclosed by ONT. The ONT kit end preparation is not described by the article, so the joined cDNA end is not drawn. Reaction amounts moved from RNA/hybrid labels into a condition input.",
+      "deferred": [
+        "ONT SQK-LSK108/109 historical cDNA instructions (end preparation) remain unread."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "ont_guides=B",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK108/109). The adapter stock is now a duplex (top strand with dT and 22-nt partner). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

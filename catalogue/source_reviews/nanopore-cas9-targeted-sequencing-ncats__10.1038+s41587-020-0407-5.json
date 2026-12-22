@@ -44,11 +44,11 @@
       "id": "other_tables",
       "role": "supplement",
       "locator": "NIHMS1548342 Supplementary Tables 2-8",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Tables 2-8 present experiment configurations/results; not all fully inspected for linked chemistry in this pass.",
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5/s41587-020-0407-5_supp_NIHMS1548342-supplement-Sup_Tab2.xlsx (through Sup_Tab8.xlsx); Supplementary Tables 2-8 are on disk via PMC Cloud; read for crRNA/chemistry content. Earlier: Tables 2-8 present experiment configurations/results; not all fully inspected for linked chemistry in this pass.",
       "discovered_from": "paper"
     },
     {
@@ -75,11 +75,39 @@
       "role": "vendor",
       "locator": "Oxford Nanopore Ligation Sequencing Kit SQK-LSK109 historical guide",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original names kit but no local guide/adapter oligo sequence available.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT SQK-LSK109 ligation adapter; Dorado custom-primer documentation on disk prints the adapter motifs. Earlier: Original names kit but no local guide/adapter oligo sequence available.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "ends_gate_guide_table_ends",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5/s41587-020-0407-5_supp_NIHMS1548342-supplement-Sup_Tab1.xlsx.txt",
+      "source_version": "Supplementary Table 1 (NIHMS1548342)",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Sheet TableS1_GuideRNASequences, rows GPX1 gpx1_fwd1 and gpx1_rev1.",
+        "finding": "Both guides printed with strand and coordinates. With SpCas9 cleavage 3 bp from the NGG PAM, retained ends are ACCNGG and CCNATA (representative, inferred). Adapter bodies remain proprietary and undisclosed; kept in the strand 5' label."
+      }
+    },
+    {
+      "id": "ont_dorado_2_1_0_custom_primers",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nanopore-cas9-targeted-sequencing-ncats__10.1038+s41587-020-0407-5/custom_primers.html.txt",
+      "source_version": "ONT Dorado 2.1.0 documentation, barcoding/custom_primers (https://software-docs.nanoporetech.com/dorado/2.1.0/barcoding/custom_primers/)",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Example adapter sequences, lines 1390-1393 and 1449-1476 (LSK109_front, LSK109_rear).",
+        "finding": "Prints SQK-LSK109 front motif AATGTACTTCGTTCAGTTACGTATTGCT and rear motif AGCAATACGTAACTGAACGAAGT. Rear = insert dA + revcomp(front[5:-1]); the 22-base AMX arm ACTTCGTTCAGTTACGTATTGC, its 3' dT and five leader bases AATGT are drawn as inferred standard vendor chemistry. Software recognition templates, not oligo orders; ONT does not disclose the remaining leader, motor or modifications."
+      }
     }
   ],
   "linked_information": {
@@ -135,6 +163,41 @@
       ],
       "scope": "Regional example from the published human assay, no redesigned guides or public read analysis.",
       "verification": "Normal build, two checks, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Replace the symbolic LSK109 adapter label with standard ONT chemistry inferred per the 2026-12-20 vendor-chemistry rule.",
+      "locations": "ONT Dorado 2.1.0 custom_primers lines 1390-1476; cited protocols.io V.2 step 13 (AMX identity) previously read.",
+      "findings": "Library now draws inferred AMX arm + dT at both ends and five Dorado leader bases; only the AMX leader remainder and motor protein stay a role token labelled as not disclosed by ONT. Step labels no longer carry incubation conditions (CONDITION inputs).",
+      "deferred": [
+        "Remaining AMX leader bases, motor protein and adapter modifications (not disclosed by Oxford Nanopore)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "other_tables=C; lsk109=B",
+      "documents": 0,
+      "deferred": [
+        "other_tables: available, unread"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The separate leader row is replaced by AATGT on both strands of the doubly adapted target. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

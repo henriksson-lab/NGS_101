@@ -63,13 +63,14 @@
     {
       "id": "adaptase_manual",
       "role": "linked_material",
-      "locator": "Swift Biosciences Adaptase kit 33096 original 2018 manual/component sequences",
+      "locator": "https://swiftbiosci.com/wp-content/uploads/2019/11/PRT-018-Adaptase-Protocol-Rev-2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The defining Methods name Swift 33096. The historical 2018 manual has not been recovered. Later transition and current user guide are separately recorded.",
-      "discovered_from": "paper"
+      "reason": "standard vendor chemistry (2026-12-20 rule): Swift Accel-NGS Adaptase module (unmodified); IDT xGen Adaptase successor protocol on disk (sn-m3c-seq, scmethyl-hic); adaptase tail composition is vendor-undisclosed. Earlier: The defining Methods name Swift 33096. The original contemporary scNOMe reference points to this exact historical same-module PDF. The Swift host does not resolve, and exact URL checks on Wayback and Arquivo found no archived PDF. Request #218 tracks recovery. The IDT successor is separate.",
+      "discovered_from": "scnome_adaptase_reference",
+      "source_version": "Swift Accel-NGS Adaptase Module for Single-Cell Methyl-Seq, PRT-018 Rev. 2 as cited by scNOMe; the snmC-seq2 study-used revision is unspecified."
     },
     {
       "id": "swift_idt_transition_2021",
@@ -98,6 +99,15 @@
         "locations": "Defining PMC6147798 Methods lines 149–154. IDT/Swift September 2021 product-transition notice p. 2. Current xGen Adaptase Module instructions v2, product description and pp. 6–7, 17 (extracted lines 521–537, 1235).",
         "finding": "The defining 2018 procedure already identifies historical Swift Adaptase 33096 and the later vendor notice maps its successor to IDT 10009826. The current guide supports product-line continuity and a synthetic tail plus adapter stage. It does not identify the original G1–G5 chemistry, original tail composition, or a historical lot."
       }
+    },
+    {
+      "id": "scnome_adaptase_reference",
+      "role": "other",
+      "locator": "https://s3.amazonaws.com/protocols-files/public/83706ed0a7fe5af737522c77e2f080255c67f37d78b6aa199683a94917302a09/b2drbbnkx.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Cites the same-module historical Swift guide and verifies its original locator. The independent scNOMe preparation supplies no native snmC-seq2 chemistry or proof of its revision.",
+      "inspection_scope": "Original reference-list PDF, reference 4 and its exact Swift PRT-018 Rev. 2 hyperlink."
     }
   ],
   "linked_information": {
@@ -246,6 +256,41 @@
       "deferred": [
         "Native P7 footprint and additional copy boundaries remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "retained-snmC2-pool-and-adaptase-scope",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous methylome route, conditional primer-defined representative indexed product and source-reported Read 1/Read 2. No read sequences sampled.",
+      "locations": "Published PMC6147798 Results and Figure 1, Methods line 153, and original Supplementary Methods steps 17–26 and Supplementary Table 2. Technical comparison limited to Swift application 14/384,113 patent US9896709B2, Fig. 9 and Table 10. Exact historical document identity checked against the scNOMe citation listed separately.",
+      "findings": "The open route had stopped at the PCR material instead of the normalized sequencing terminal. Exposing the existing retained states carries the representative ends through all three SPRI cleanups and identifies the physical library pool. The variable synthetic Adaptase tail lies at the start of the reverse read. The patent example differs in its model adapter and does not give a commercial 33096 assignment.",
+      "deferred": [
+        "Native Adaptase stub and junction, P7 first-copy binding site, selected run read/index mask and historical Swift guide request #218."
+      ],
+      "verification": "Native test and scratch page verify continuity between the two known terminal primer-derived arms and the retained sequencing pool. The new rendering keeps the unresolved native junction open."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the unassigned Adaptase P7 stub with scoped inferred bases under the 2026-12-20 standard-chemistry rule",
+      "locations": "Published PMC6147798 Results lines 192-199 (two-nucleotide tail of about 8 bp at the beginning of reverse reads); original MOESM1 Supplementary Table 2 P7 primer 1",
+      "findings": "The tail lies at the start of reverse reads, so the standard Illumina Read 2 primer ends at the tail; the printed P7 primer's 3' 27 bases equal the first 27 bases of the TruSeq Read 2 primer. The stub is therefore drawn INFERRED as the TruSeq Read 2 site (AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC), and the indexing PCR now uses exact geometry with both printed primers. Swift does not print the stub.",
+      "deferred": [
+        "Exact Swift 33096 stub 5' end chemistry and any bases beyond the Read 2 site (historical guide request #218); the tail sequence and length remain variable by design."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "adaptase_manual=B",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

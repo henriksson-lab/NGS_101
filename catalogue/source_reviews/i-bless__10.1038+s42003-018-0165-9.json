@@ -119,7 +119,8 @@
             "finding": "Independent source read confirms blocked5′ stem-loops,3′ nick, extension/cleavage/PCR and both single/dual options. Guide-to-study revision/product assignment remains open."
           }
         }
-      ]
+      ],
+      "inspection_scope": "Same named Rubicon kit, QAM-108-003 Sept 2016. Original rendered pp. 27 and 30 (PDF pp. 28 and 31), Figures 9 and 14, visibly print single- and dual-indexed whole terminal arms. Both share full P5 and P7, full TruSeq read constant arms and an eight-base i7 position. The P5-side eight bases are fixed AGGCGAAG in Figure 9 and variable i5 in Figure 14. Exact adapter cut and PCR orders remain open. Text extraction has figure captions and omits the bases."
     },
     {
       "id": "bless",
@@ -178,7 +179,7 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1385/0-89603-229-9:129",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "audit_nanocut_closeout",
@@ -186,7 +187,8 @@
         "locations": "Actual referring original CR15 and registered retrieval manifest",
         "finding": "Identified encapsulation predecessor; registered route found publisher page but no retrieved full original. Availability check only; no source-content reading or absence acceptance."
       },
-      "reason": "Registered route found publisher page but no open full original."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): agarose-embedding physical method; it supplies no sequence or molecular change in the drawn route. Earlier: Registered route found publisher page but no open full original.",
+      "inspection_scope": "The defining study Methods give the selected yeast immobilization procedure directly. The Discussion cites Overhauser as an example for larger human cell input. Existing unavailable locator remains a human-preparation source question and does not determine the selected yeast sequencing ends."
     },
     {
       "id": "bless_supporting_protocol",
@@ -201,7 +203,7 @@
         "locations": "Actual BLESS Methods131 named supporting-page URL; registered fetch manifest",
         "finding": "Actual detailed-protocol target; registered route DNS failure. No scientific-content reading or global absence inference."
       },
-      "reason": "Registered route failed DNS resolution for the actual named supporting URL."
+      "reason": "Registered route failed DNS resolution for the actual named supporting URL. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "later_vendor_faq",
@@ -215,6 +217,15 @@
         "locations": "Actual landing page title/date2023-09-28 and extracted navigation/body inventory",
         "finding": "Prior note claimed later final adapter architecture checked, but current inspected extraction establishes title/date/navigation only. Substantive article content and source-child identity remain pending; not evidence for historical2018 geometry."
       }
+    },
+    {
+      "id": "wildtype_G1_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR6313645",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Study Data availability SRP125409, ENA Portal API filereport (result=read_run). Matched native wild-type G1 untreated yeast, sample SAMN08042305, SRX3413578, paired HiSeq 2500 SRR6313645. Metadata inspection only. No raw read sampling until applicable low-diversity procedural originals are scoped."
     }
   ],
   "linked_information": {
@@ -243,7 +254,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Bounded source-local correction complete. Original i-BLESS reaction order/whole oligos and conditional ThruPLEX mechanism checked; actual linked originals and unassembled study choices keep review in_progress. No missing-information claim accepted.",
+  "conclusion": "The original dated named-kit guide resolves both shared physical termini directly in the rendered library drawings. The study tags carry through finishing and into the inferred terminal class. The exact historical configuration and native mate phasing remain open with no absence claim.",
   "history": [
     {
       "date": "2026-10-16",
@@ -379,6 +390,47 @@
         "No raw sequencing reads sampled."
       ],
       "verification": "10 native checks, direct build, visible sequence and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-curator-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected yeast i-BLESS finishing chemistry and named kit-family distal ends.",
+      "locations": "Published i-BLESS Methods JATS 129–139, published Table 4 from prior checked exact oligos, original printed QAM-108-003 Sept 2016 pp. 6–7, 27 and 30 including rendered Figures 9 and 14. Cited PMC4393298 Materials and Methods 384–399 confirms its HiSeq 2000 TruSeq worked example is a distinct preparation.",
+      "findings": "Same-kit Figures 9 and 14 establish the identical full P5/P7 and TruSeq Read 1/Read 2 arms. Single-index Figure 9 contains AGGCGAAG at the P5-side position, dual-index Figure 14 has variable i5, and both place an eight-base variable i7 at the other side. The two full published read motifs support retaining both tags. The two tagged ends now persist through inferred blunt repair, nicked stem-loop ligation, extension/cleavage, and productive indexed duplex before the 2×75 readout. Quantification aliquots are separate from retained library.",
+      "archive_check": "Matched untreated wild-type G1 SRR6313645 / SRX3413578 / SAMN08042305, ENA Portal API study SRP125409, PE HiSeq 2500. No reads sampled because the applicable legacy low-diversity recipe and read handling are still being scoped. Mitra’s standard manufacturer context does not identify this study’s proximal/distal mate phase.",
+      "oligo_scraper": "Ran the original source bundle scraper. Manually read the 2016 guide figures because the library base strings are absent from PDF text extraction.",
+      "deferred": [
+        "Native kit order/lot, index word and recipe, exact cleaved adapters and PCR primer contacts, native tag versus mate phase, and applicability of remaining directly linked low-diversity details."
+      ],
+      "verification": "Native 15 checks, focused end/contacts/PCR/source/pairing and visible output checks."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Unresolved-primer prose pass: ThruPLEX index-PCR primers, opened adapter windows, insert-PCR polymerase label.",
+      "locations": "i-BLESS PMC6208412 Methods (pdf.txt lines 975-990); ThruPLEX guide QAM-108-003 Principle and Library Amplification; Takara FAQ 110112 local copy (index adapter sequences); original BLESS nmeth.2408 Online Methods article.xml.txt line 135.",
+      "findings": "The Takara FAQ prints both ThruPLEX indexing oligos (P5/P7 + N8 + full TruSeq Read 1/Read 2 arm, 3' T*C*T phosphorothioates). These match the finished arms already modelled from the 2016 guide figures. They are used as the inferred index-PCR primer family with exact geometry on 18-nt opened-adapter windows; the PCR exception was removed. The i-BLESS Methods name no insert-PCR polymerase or purification method; original BLESS used Phusion (NEB), 18 cycles at Ta 55 C and Qiagen gel extraction; labels now state this precisely.",
+      "deferred": [
+        "Stem-loop adapter body and cleavage positions (not printed by Takara/Rubicon).",
+        "Study ThruPLEX index member and index-read cycles (not reported).",
+        "I-SceI released-end geometry for the insert PCR (enzyme cut is known; not modelled this pass)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "overhauser1992=D; bless_supporting_protocol=A",
+      "documents": 2,
+      "deferred": [
+        "bless_supporting_protocol: still needed (download requested)"
+      ]
     }
   ],
   "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes.",

@@ -1,193 +1,272 @@
 {
-  "dir": "mad-dash__10.1093+nar+gkz425",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_PMC6698666.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/PMC6698666.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round19",
-        "date": "2026-10-29",
-        "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
-        "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_supp_gkz425_supplemental_files_Hardigan-et-al_MAD_DASH_Supplemental_Materials_v3.pdf.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/gkz425_supplemental_files.zip#Hardigan-et-al_MAD_DASH_Supplemental Materials_v3.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round19",
-        "date": "2026-10-29",
-        "locations": "PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.",
-        "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_supp_gkz425_supplemental_files_Hardigan-et-al_MAD_DASH_Supplemental_Tables_v2.xlsx.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/gkz425_supplemental_files.zip#Hardigan-et-al_MAD_DASH_Supplemental_Tables_v2.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round19",
-        "date": "2026-10-29",
-        "locations": "OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
-        "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "kapa_kr0405_v817",
-      "role": "vendor",
-      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
-      "source_version": "KAPA Library Quantification Kit for Illumina platforms KR0405 v8.17, January 2017",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "mad_dash_source_reader",
-        "date": "2026-12-05",
-        "locations": "Contents, Product Description and Process Workflow, pp. 2 and 5–7.",
-        "finding": "The premix provides two oligos facing inward from intact P5 and P7 ends. Quantification compares the library assay with separate standards."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "kapa_kr0405_v917_comparison",
-      "role": "vendor",
-      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
-      "source_version": "KR0405 v9.17, September 2017",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "matched_brain_archive",
-      "role": "other",
-      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116029/soft/GSE116029_family.soft.gz",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "GSM3207685 title, source, preparation, instrument and BioSample fields match the brain bead-cleanup multiplex adapter sample. The matched metadata leave hard index assignment and raw cycles open."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "coordinator_round19",
-      "date": "2026-10-29",
-      "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
-      "finding": "Source points to Roberts2015,Alon2011 andDASH;direct predecessors remain deferred/no constructors imported. This selected enumeration is not a full linked-source audit."
-    },
-    "pass_2": null
-  },
-  "missing_claims": [],
-  "conclusion": "Three publishedoriginals readwithin cap;privateincomplete mainstudy model with literalSIpolarity/volumewording andsourcevariants;no fullaudit/absenceclaim.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-19",
-      "reviewer": "coordinator_round19",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Publishedmain+chemistrySI+oligoworkbook,preprintexcluded; sourceinvestigationclosed.",
-      "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.; PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.; OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
-      "findings": "LimitedPCR/Cas9/RNase/PKinactivation/PCR2 physicalorder,sourcecohort/readout,syntheticRNAdiversityvs7ntsampleindex retained;3adapterendpolarityunresolved ratherthansilentlyrepaired.",
-      "deferred": [
-        "DirectRoberts2015/Alon2011 andsourcecitedDASHoriginals",
-        "Authoritativecompleteadapterordering/endchemistry",
-        "CompleteRNA/RT/ligation/PCR/guideinventory/readgeometry",
-        "ExactSIpostMAD20+1+1plus30PCRadditionsversusnominal50ulcleanupallocation"
-      ],
-      "oligo_scraper": "Mandatoryscraperallpublishedbundle;wholeoriginalTableS1rN/RT/PCRrows independentlyreadbycoordinator,13localchecks.",
-      "verification": "13localchecks;sourceguard10checked0failed0exempt;chemical21unresolved0contradictory. Independentselectedimplementationreviewclosed;notfullsourceorabsenceaudit."
-    },
-    {
-      "round": "molecular-audit-640",
-      "reviewer": "plac_repair",
-      "date": "2026-12-03",
-      "documents": 3,
-      "locations": "Hardigan et al. version-of-record Methods, MAD-DASH small RNA sequencing; published Supplemental Materials v3 Reverse Transcription and First PCR steps 8–10; Roberts et al. reference 22 DOI 10.1093/nar/gkv724 Materials and Methods conventional small-RNA library preparation and Fig. 1. Bundle oligo scraper run; no new oligo transcription.",
-      "findings": "The PCR1 fallback now carries a representative primer-extended first-copy precursor directly from the actual RT product, with the published RT primer represented as the cDNA 5′ segment. The RNA and other carried-through companions remain in the reaction mixture. The predecessor documents conventional step order; local study takes priority for allocation.",
-      "deferred": [
-        "Exact ligation and adapter-junction topology; exact PCR1 and PCR2 footprints and full duplex assemblies.",
-        "Further predecessor supplements and historical adapter-order originals."
-      ],
-      "scope": "Ordinary human small-RNA RT-to-PCR1 handoff only. No nuclease, guide or target changes; no public reads or accepted absence claim.",
-      "verification": "Protocol private self-test, source-review schema, Markdown build and git diff --check."
-    },
-    {
-      "round": "2026-12-05-molecular-transition-post-2880",
-      "reviewer": "mad_dash_source_reader",
-      "date": "2026-12-05",
-      "documents": 3,
-      "scope": "Human brain library quantified before study normalization.",
-      "locations": "Published main Methods PDF lines 234–252 and 282–296; published Supplemental Materials pp. 1464–1468 in text; historical KAPA KR0405 v8.17 pp. 2 and 5–7.",
-      "findings": "The study distinguishes KAPA library quantification and production normalization from adapter-dimer-specific qPCR. The private graph records measurement as a separate assay and checks the expected primer contacts on the selected indexed duplex.",
-      "deferred": [
-        "Actual KAPA edition, predecessor applicability, native adapter-end geometry and study index mapping. No reads sampled."
-      ],
-      "oligo_scraper": "Ran the acquired defining source bundle scraper.",
-      "verification": "14 tests, private build/visible sequence, zero duplex lint and normalization input checks."
-    },
-    {
-      "round": "post-4920",
-      "reviewer": "checkpoint_4920_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
-      "findings": "Both period revisions describe a primer premix, master mix and separate DNA standards. Both analytical contacts fit the selected intact indexed library. The published generic kit designation does not identify which reference-dye configuration was used.",
-      "deferred": [
-        "Establish exact KAPA configuration and analytical assay population; retain physical separation from adapter-dimer measurement."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "15720",
-      "reviewer": "checkpoint-15720-first-reading",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Bead-cleaned endogenous human-brain small-RNA library from first cDNA to retained HiSeq pool",
-      "locations": "Published PMC6698666 Methods lines 56–66; published Supplemental Materials v3 general end-polarity discussion lines 1130–1147 and Reverse Transcription/First and Second PCR/double-sided bead cleanup lines 1349–1468; published Supplemental Tables v2 Table S1 RT and Index 01 primer rows",
-      "findings": "Read 1 now precedes three retained cDNA/library reactions. The 50-cycle brain HiSeq read, source custom sample-index role and six-base RNA-adapter diversity interval are explicit. The seven-base index drawn is a table example. Native adapter-end polarity discrepancy remains visible; selected retained DNA is tracked without equating failed amplification with physical disappearance. Added source inventory for the documented copying, bead selection and pooling.",
-      "deferred": [
-        "Historical native adapter ordering and polarity, full occupied contacts, sample-index mapping and cycles, and remaining original predecessor scope. No public reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/mad-dash__10.1093+nar+gkz425-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
-      "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 29 graph findings; visible sequence present; 0 pairing findings."
-    },
-    {
-      "round": "16480",
-      "reviewer": "bounded_publication_followup",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Endogenous small-RNA library from the bead-cleaned human brain cohort.",
-      "locations": "PMC6698666 published Methods and Data analysis, JATS lines 54–66. Published Supplemental Materials v3 ligation, first and second PCR, and bead cleanup. Matched original GSE116029 family record, GSM3207685 fields.",
-      "findings": "The retained insert-bearing duplex continues through dimer cleavage, subsequent handling and PCR2. Cleavage makes dimers discontinuous. Empty reads after trimming are the sequencing classification. The sample record links the selected route to the reported platform. Source inventory now accounts for the positive observations only.",
-      "deferred": [
-        "Exact A3 terminal chemistry; native occupied PCR/read contacts and index cycles.",
-        "Alon 2011 and remaining predecessor supplements. No reads sampled."
-      ],
-      "oligo_scraper": "Full cached bundle scan yielded 50 sequence candidates across four files. No oligo transcription changed.",
-      "verification": "14 native checks, direct private build, sequence gate passes, first view has four retained reactions after readout and zero pairing findings. One source obligation holds publication."
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "independent_multi_reader_round19",
+ "dir": "mad-dash__10.1093+nar+gkz425",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source0",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_PMC6698666.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/PMC6698666.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round19",
     "date": "2026-10-29",
-    "scope": "Publishedmain52–62,SI1135–1145 andTableS1rN rows; selected implementationreview,notnotes/fullsource/absenceaudit",
-    "finding": "13checks pass;retainedRTprimer,mainstudyallocation/4PCR/cleanup/RNP/RNase/PK/heat/11PCR2/noinventedprePCR2cleanup,serialbeadfractions/QC/pool/sourcevariantsconsistent. Endpolarityunresolvedasprinted;no silent repair or idealdepletion."
+    "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
+    "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_supp_gkz425_supplemental_files_Hardigan-et-al_MAD_DASH_Supplemental_Materials_v3.pdf.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/gkz425_supplemental_files.zip#Hardigan-et-al_MAD_DASH_Supplemental Materials_v3.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round19",
+    "date": "2026-10-29",
+    "locations": "PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.",
+    "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/nar_gkz425_supp_gkz425_supplemental_files_Hardigan-et-al_MAD_DASH_Supplemental_Tables_v2.xlsx.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6698666.1/gkz425_supplemental_files.zip#Hardigan-et-al_MAD_DASH_Supplemental_Tables_v2.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round19",
+    "date": "2026-10-29",
+    "locations": "OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
+    "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "kapa_kr0405_v817",
+   "role": "vendor",
+   "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+   "source_version": "KAPA Library Quantification Kit for Illumina platforms KR0405 v8.17, January 2017",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "mad_dash_source_reader",
+    "date": "2026-12-05",
+    "locations": "Contents, Product Description and Process Workflow, pp. 2 and 5–7.",
+    "finding": "The premix provides two oligos facing inward from intact P5 and P7 ends. Quantification compares the library assay with separate standards."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "kapa_kr0405_v917_comparison",
+   "role": "vendor",
+   "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
+   "source_version": "KR0405 v9.17, September 2017",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "matched_brain_archive",
+   "role": "other",
+   "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116029/soft/GSE116029_family.soft.gz",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "GSM3207685 title, source, preparation, instrument and BioSample fields match the brain bead-cleanup multiplex adapter sample. The matched metadata leave hard index assignment and raw cycles open."
+  },
+  {
+   "id": "roberts2015_main",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/PMC4666382_PMC4666382.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4666382.1/PMC4666382.1.xml",
+   "source_version": "Published NAR 2015 43:e145, PMC Cloud PMC4666382.1",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "mad_dash_disabled_review",
+    "date": "2026-12-20",
+    "locations": "Materials and Methods library preparation (text line 59) and Results line 73-79",
+    "finding": "MAD-DASH ref. 22. Library preparation follows Vigneault 2012 and Eminaga 2013 with modification; full protocol in its Supplementary Methods. Alon 2011 is cited as the basis of an earlier plasma library set."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "roberts2015_supplement",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/PMC4666382_supp_supp_gkv724_nar-01082-met-k-2015-File007.pdf.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4666382.1/supp_gkv724_nar-01082-met-k-2015-File007.pdf",
+   "source_version": "Published Roberts 2015 Supplementary Methods, PMC Cloud",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "mad_dash_disabled_review",
+    "date": "2026-12-20",
+    "locations": "General considerations (text lines 330-365) and oligo table (lines 4100-4180)",
+    "finding": "Oligo table orders the 3prime adapter as /5rApp/ACGGGCTAATATTTATCGGTGG/3SpC3/ with the same four multiplex 5prime RNA adapters and RT primer as MAD-DASH Table S1. Its prose carries the same reversed sentence (adenylated on its 3prime end) that MAD-DASH SI reproduces."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "vigneault2012",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/mad-dash__10.1093+nar+gkz425/PMC3673877_PMC3673877.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3673877.1/PMC3673877.1.xml",
+   "source_version": "Curr Protoc Hum Genet 2012 unit 11.12, author manuscript PMC3673877",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "mad_dash_disabled_review",
+    "date": "2026-12-20",
+    "locations": "Basic protocol steps 1-12 (lines 127-201), commentary (381-395) and oligo table (lines 493-527)",
+    "finding": "BCmiRNA_3prime rApp-adapter /5rApp/ACGGGCTAATATTTATCGGTGG/3SpC3/; RT primer annealed after 3prime ligation; single-pass read through insert, adapter and barcode with standard TruSeq Read 1 primer or optional custom index primer."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "alon2011",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1101/gr.121715.111",
+   "original": "https://doi.org/10.1101/gr.121715.111",
+   "source_version": "Genome Res 2011 21:1506-1511, PMC3166835",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "reason": "Named by MAD-DASH SI lines 1104-1107 only as the original basis of the Roberts protocol; no text reproduced and no reagent or step drawn from it. Not in PMC Cloud; Europe PMC fullTextXML HTTP 500; genome.cshlp.org behind a challenge page.",
+   "pass_1": {
+    "reviewer": "mad_dash_disabled_review",
+    "date": "2026-12-20",
+    "locations": "Retrieval attempts only",
+    "finding": "Lineage attribution; not a procedural delegate for any drawn step."
+   },
+   "pass_2": null
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "coordinator_round19",
+   "date": "2026-10-29",
+   "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.",
+   "finding": "Source points to Roberts2015,Alon2011 andDASH;direct predecessors remain deferred/no constructors imported. This selected enumeration is not a full linked-source audit."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "conclusion": "Three publishedoriginals readwithin cap;privateincomplete mainstudy model with literalSIpolarity/volumewording andsourcevariants;no fullaudit/absenceclaim.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-19",
+   "reviewer": "coordinator_round19",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Publishedmain+chemistrySI+oligoworkbook,preprintexcluded; sourceinvestigationclosed.",
+   "locations": "PublishedVORMethods52–62/main study brain/multiplex/bead route; sourceguide preparation scope positive only.; PublishedSI1085–1468: sourceidentity/reproducedprotocol,adapterpolarity1135–1145,allocation1351–1354,mainvsSIformulations,cleavage/PK/PCR/cleanup/normalization.; OriginalworkbookTableS1ordering/RT/PCRrows,sharedstrings/rowassociations;Index01wholefixedflanks give7ntCAAACGC,not6ntadapterdiversity.",
+   "findings": "LimitedPCR/Cas9/RNase/PKinactivation/PCR2 physicalorder,sourcecohort/readout,syntheticRNAdiversityvs7ntsampleindex retained;3adapterendpolarityunresolved ratherthansilentlyrepaired.",
+   "deferred": [
+    "DirectRoberts2015/Alon2011 andsourcecitedDASHoriginals",
+    "Authoritativecompleteadapterordering/endchemistry",
+    "CompleteRNA/RT/ligation/PCR/guideinventory/readgeometry",
+    "ExactSIpostMAD20+1+1plus30PCRadditionsversusnominal50ulcleanupallocation"
+   ],
+   "oligo_scraper": "Mandatoryscraperallpublishedbundle;wholeoriginalTableS1rN/RT/PCRrows independentlyreadbycoordinator,13localchecks.",
+   "verification": "13localchecks;sourceguard10checked0failed0exempt;chemical21unresolved0contradictory. Independentselectedimplementationreviewclosed;notfullsourceorabsenceaudit."
+  },
+  {
+   "round": "molecular-audit-640",
+   "reviewer": "plac_repair",
+   "date": "2026-12-03",
+   "documents": 3,
+   "locations": "Hardigan et al. version-of-record Methods, MAD-DASH small RNA sequencing; published Supplemental Materials v3 Reverse Transcription and First PCR steps 8–10; Roberts et al. reference 22 DOI 10.1093/nar/gkv724 Materials and Methods conventional small-RNA library preparation and Fig. 1. Bundle oligo scraper run; no new oligo transcription.",
+   "findings": "The PCR1 fallback now carries a representative primer-extended first-copy precursor directly from the actual RT product, with the published RT primer represented as the cDNA 5′ segment. The RNA and other carried-through companions remain in the reaction mixture. The predecessor documents conventional step order; local study takes priority for allocation.",
+   "deferred": [
+    "Exact ligation and adapter-junction topology; exact PCR1 and PCR2 footprints and full duplex assemblies.",
+    "Further predecessor supplements and historical adapter-order originals."
+   ],
+   "scope": "Ordinary human small-RNA RT-to-PCR1 handoff only. No nuclease, guide or target changes; no public reads or accepted absence claim.",
+   "verification": "Protocol private self-test, source-review schema, Markdown build and git diff --check."
+  },
+  {
+   "round": "2026-12-05-molecular-transition-post-2880",
+   "reviewer": "mad_dash_source_reader",
+   "date": "2026-12-05",
+   "documents": 3,
+   "scope": "Human brain library quantified before study normalization.",
+   "locations": "Published main Methods PDF lines 234–252 and 282–296; published Supplemental Materials pp. 1464–1468 in text; historical KAPA KR0405 v8.17 pp. 2 and 5–7.",
+   "findings": "The study distinguishes KAPA library quantification and production normalization from adapter-dimer-specific qPCR. The private graph records measurement as a separate assay and checks the expected primer contacts on the selected indexed duplex.",
+   "deferred": [
+    "Actual KAPA edition, predecessor applicability, native adapter-end geometry and study index mapping. No reads sampled."
+   ],
+   "oligo_scraper": "Ran the acquired defining source bundle scraper.",
+   "verification": "14 tests, private build/visible sequence, zero duplex lint and normalization input checks."
+  },
+  {
+   "round": "post-4920",
+   "reviewer": "checkpoint_4920_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
+   "findings": "Both period revisions describe a primer premix, master mix and separate DNA standards. Both analytical contacts fit the selected intact indexed library. The published generic kit designation does not identify which reference-dye configuration was used.",
+   "deferred": [
+    "Establish exact KAPA configuration and analytical assay population; retain physical separation from adapter-dimer measurement."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "15720",
+   "reviewer": "checkpoint-15720-first-reading",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Bead-cleaned endogenous human-brain small-RNA library from first cDNA to retained HiSeq pool",
+   "locations": "Published PMC6698666 Methods lines 56–66; published Supplemental Materials v3 general end-polarity discussion lines 1130–1147 and Reverse Transcription/First and Second PCR/double-sided bead cleanup lines 1349–1468; published Supplemental Tables v2 Table S1 RT and Index 01 primer rows",
+   "findings": "Read 1 now precedes three retained cDNA/library reactions. The 50-cycle brain HiSeq read, source custom sample-index role and six-base RNA-adapter diversity interval are explicit. The seven-base index drawn is a table example. Native adapter-end polarity discrepancy remains visible; selected retained DNA is tracked without equating failed amplification with physical disappearance. Added source inventory for the documented copying, bead selection and pooling.",
+   "deferred": [
+    "Historical native adapter ordering and polarity, full occupied contacts, sample-index mapping and cycles, and remaining original predecessor scope. No public reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/mad-dash__10.1093+nar+gkz425-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
+   "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 29 graph findings; visible sequence present; 0 pairing findings."
+  },
+  {
+   "round": "16480",
+   "reviewer": "bounded_publication_followup",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Endogenous small-RNA library from the bead-cleaned human brain cohort.",
+   "locations": "PMC6698666 published Methods and Data analysis, JATS lines 54–66. Published Supplemental Materials v3 ligation, first and second PCR, and bead cleanup. Matched original GSE116029 family record, GSM3207685 fields.",
+   "findings": "The retained insert-bearing duplex continues through dimer cleavage, subsequent handling and PCR2. Cleavage makes dimers discontinuous. Empty reads after trimming are the sequencing classification. The sample record links the selected route to the reported platform. Source inventory now accounts for the positive observations only.",
+   "deferred": [
+    "Exact A3 terminal chemistry; native occupied PCR/read contacts and index cycles.",
+    "Alon 2011 and remaining predecessor supplements. No reads sampled."
+   ],
+   "oligo_scraper": "Full cached bundle scan yielded 50 sequence candidates across four files. No oligo transcription changed.",
+   "verification": "14 native checks, direct private build, sequence gate passes, first view has four retained reactions after readout and zero pairing findings. One source obligation holds publication."
+  },
+  {
+   "round": "2026-12-20-disabled-reenable",
+   "reviewer": "mad_dash_disabled_review",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Hold 'Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals'.",
+   "locations": "Roberts 2015 main Methods and Supplementary Methods oligo table; Vigneault 2012 protocol and oligo table; Alon 2011 retrieval attempt.",
+   "findings": "3prime adapter end chemistry resolved from two predecessor ordering records (5prime rApp, 3prime SpC3); MAD-DASH SI prose declared as a published discrepancy. Alon 2011 recorded as lineage attribution, unavailable.",
+   "deferred": [
+    "Eminaga et al. 2013 (cited by Roberts 2015; depth two)",
+    "Alon et al. 2011 original (unavailable; attribution only)"
+   ],
+   "oligo_scraper": "scrape_primers --find ACGGGCTAATATTTATCGGTGG over the bundle including the new predecessor files"
+  }
+ ],
+ "independent_implementation_recheck": {
+  "reviewer": "independent_multi_reader_round19",
+  "date": "2026-10-29",
+  "scope": "Publishedmain52–62,SI1135–1145 andTableS1rN rows; selected implementationreview,notnotes/fullsource/absenceaudit",
+  "finding": "13checks pass;retainedRTprimer,mainstudyallocation/4PCR/cleanup/RNP/RNase/PK/heat/11PCR2/noinventedprePCR2cleanup,serialbeadfractions/QC/pool/sourcevariantsconsistent. Endpolarityunresolvedasprinted;no silent repair or idealdepletion."
+ }
 }

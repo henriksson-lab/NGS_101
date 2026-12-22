@@ -93,6 +93,36 @@
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
       "reason": "Published Term-seq original in author first-party repository; why: Verify printed final title/DOI/version before chemistry use; associated manuscript only qualified fallback."
+    },
+    {
+      "id": "ena_prjeb12568",
+      "role": "linked_material",
+      "discovered_from": "source_6",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB12568&result=read_run",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_repair_term",
+        "date": "2026-12-20",
+        "locations": "Full read_run report (149 runs); per-run reports for ERR1232477, ERR1248362, ERR1248363 with submitted_ftp.",
+        "finding": "Submitted files Dar2016_lib1-3 and sample titles BS_termseq_LB1-3 match Table S10 Dar_lib1-3; SINGLE layout, fixed 60-base stored reads, instrument label Illumina HiSeq 2000 (Methods list MiSeq/HiSeq 1500/NextSeq 500; declared as a SourceDiscrepancy)."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "err1232477_reads",
+      "role": "linked_material",
+      "discovered_from": "ena_prjeb12568",
+      "locator": "https://ftp.sra.ebi.ac.uk/vol1/run/ERR123/ERR1232477/Dar2016_lib1.fastq.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_repair_term",
+        "date": "2026-12-20",
+        "locations": "First 4,000 reads of the submitted FASTQ (bounded sample, stored outside the repository).",
+        "finding": "Reads begin at RNA-derived sequence (frequent TGG starts; adapter dimers start with AGATCGGAAGAGCACAC), so the 18-base inline adapter tract is absent from stored reads; read-through shows the cDNA adapter after the insert. Header index fields: 8 nt consistent with i7, plus a diverse 6-nt field of unassigned origin."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -108,15 +138,11 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5756622/bin/NIHMS75525-supplement-SOM.docx",
-      "scope": "ActualnamedSOM/TableS9chemistryoligosgatedbyPMCcooldown;notbypassed."
-    },
-    {
       "locator": "HistoricalRibo-ZeroMRZB12424/MICROBExpressAM1905/AffinityScript/KAPAoriginals",
-      "scope": "Namedsourcekitsremainunreviewed;noinventedmodernrecipe."
+      "scope": "Named commercial kits (Ribo-Zero MRZB12424, MICROBExpress AM1905, AffinityScript 600559, KAPA KK2601) add no sequence to the retained molecule; drawn as source-named operations with internals unmodelled. Not needed for the selected route (2026-12-20 review); no absence claim made."
     }
   ],
-  "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
+  "conclusion": "Selected B. subtilis LB route modelled from the published Methods and Table S9 with an inferred full PCR library and standard TruSeq read contacts; run assignment via ENA PRJEB12568. No missing-information absence claim is made.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-19",
@@ -172,6 +198,19 @@
         "Selected historical kit details and physical PCR/sequencing footprint remain open. Table S10 ENA cells are blank for Dar_lib1–3, leaving selected run and acquisition cycles open. No raw reads sampled."
       ],
       "verification": "13 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 2 graph findings (was 15), 0 pairing findings, schema and scoped oligo guard. Native suite checks all five complete printed orders, including indexed shorthand."
+    },
+    {
+      "round": "disabled-repair-2026-12-20",
+      "reviewer": "disabled_repair_term",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph holds 'pending' and 'run_assignment' for the selected B. subtilis LB libraries.",
+      "locations": "Published Methods (Term-seq library preparation; Deep-sequencing, read mapping, and counting; ENA accession in Acknowledgments); associated Table S9 rows 1-5 and Table S10 rows Dar_lib1-3; ENA PRJEB12568 run reports and a 4,000-read sample of ERR1232477.",
+      "oligo_scraper": "Rerun on the full source bundle; Table S9 library rows re-verified by selftest.",
+      "findings": "Full PCR library assembled from Table S9 orders (exact PCR geometry); standard TruSeq Read 1 and Index 1 contacts drawn as inferred (2026-12-20 vendor-chemistry rule). Dar_lib1-3 = ERR1232477/ERR1248362/ERR1248363 by submitted file name; single 60-base reads beginning at the RNA 3' end. Methods-vs-ENA instrument conflict declared.",
+      "deferred": [
+        "Instrument cycle counts; origin of the 6-nt FASTQ header field; how the inline adapter tract was removed from stored reads."
+      ]
     }
   ],
   "implementation_review": {

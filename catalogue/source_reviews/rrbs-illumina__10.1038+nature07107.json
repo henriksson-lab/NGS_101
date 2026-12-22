@@ -318,6 +318,20 @@
       ],
       "verification": "Thirteen native checks and private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. Three native source holds remain.",
       "oligo_scraper": "Three cached publisher bundle candidates, all illustrative source/reference strings. No new exact study oligo order assigned."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of historical_adapter_revision, native_preparative_pcr and native_ga_run_priming under the 2026-12-20 standard-vendor-chemistry rule; publication repair.",
+      "locations": "PMC2896277 JATS Methods line 116 (methylated Illumina adapters, Illumina DNA preparation kit, EpiTect, preparative PCR, NuSieve size selection, Illumina 1G); typeset published article Online Methods (whba1990 mirror p.6) as previously read; SRA SRX000295 single 36-base read.",
+      "findings": "All three holds are standard Illumina genomic-DNA components (adapter, PCR primers 1.1/2.1, GA genomic sequencing primer) and are drawn as inferred from the cited Illumina oligonucleotide documents with the study's 5mC substitution. No study-modified oligo beyond the 5mC change is invented.",
+      "deferred": [
+        "Exact 2008 kit lot and native occupancy are not established and are not claimed; no reads sampled."
+      ],
+      "oligo_scraper": "Not rerun; no new source oligos (vendor components only).",
+      "verification": "protocol test 13/13, protocol audit 0 findings, page checks clean, ends gate passes, pairing lint 0, PCR audit assigned 9."
     }
   ],
   "checkpoint_5960_publication_check": {

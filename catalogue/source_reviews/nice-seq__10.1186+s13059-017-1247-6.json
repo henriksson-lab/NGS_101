@@ -148,9 +148,28 @@
       "id": "neb_product_page",
       "role": "vendor",
       "locator": "https://www.neb.com/en/products/e7370-nebnext-ultra-dna-library-prep-kit-for-illumina",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Registered actual product page returned HTTP403 during2026-10-16 fetch. Original content was not read; this is not a confirmed absence or an invented oligo specification document."
+      "reason": "The official page was readable in the browser on 2026-12-19 after the earlier HTTP 403. It verifies that the end-prep kit supplied neither adapters nor primers and lists separate compatible oligo sets. It cannot identify the 2017 study oligo set.",
+      "inspection_scope": "Official discontinued E7370 product page, Product Information, Kit Components, Materials Required but not Supplied, and Manuals, lines 16–80."
+    },
+    {
+      "id": "e7370_period_guide",
+      "role": "vendor",
+      "locator": "https://studylib.net/doc/18513683/neb-%23e7370s---new-england-biolabs",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original NEB E7370S/L printed Version 4.0 June 2016, required materials and §§1.2 and 1.4.",
+      "reason": "The original Methods names E7370S. The period guide lists the same named NEBNext adaptor across separately supplied oligo families, including E7335. The guide's conditional USER and selection schedule is not carried into the study's direct capture."
+    },
+    {
+      "id": "e7335_period_guide",
+      "role": "vendor",
+      "locator": "https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original NEB Multiplex Oligos Index Primers Set 1 printed revision 3.1 April 2016, Figure 1 and pp. 5 and 7–8.",
+      "reason": "The guide prints E7337A, E6861A and E7314A. The reciprocal Index 4 sequence and fixed arms match the observed paired read-through and support the inferred terminal continuations."
     }
   ],
   "linked_information": {
@@ -169,7 +188,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded local source audit and decoupling complete; full gate remains in_progress for actual linked originals and historical vendor identity. No missing-information claim accepted. The source-positive shared operations are retained, and study-specific index/adapter/read-mask choices remain open.",
+  "conclusion": "Source-backed inferred amplified ends and read contacts are shown for GSM2579632. Historical oligo stock, physical pre-PCR hairpin state, and index acquisition remain open. No missing-information claim accepted.",
   "history": [
     {
       "date": "2026-10-16",
@@ -205,7 +224,7 @@
     {
       "original": "GSE97889 actual SRA/BioSample records, including SRP104141 and SRX2741932–45",
       "from": "Original family series44–45 and sample relation fields405153–405696",
-      "status": "Actual metadata child originals unread; library/read-mask scope remains open. No raw sequencing data required."
+      "status": "Selected GSM2579632/SRX2741932/SRR5453766 linkage and paired read-through checked. Other distinct samples and exact run/index settings remain outside this selected preparation."
     },
     {
       "original": "TrimGalore and the explicitly named analysis/comparator links in original article",
@@ -214,9 +233,9 @@
     }
   ],
   "open_model_questions": [
-    "Study-specific adapter/primer identity, index number/width and selected member remain unassigned.",
-    "Exact NicE run-cycle masks remain unassigned pending linked metadata checks.",
-    "Physical pre-PCR adapter geometry remains unavailable; known amplified endpoint roles do not constitute an initial ligation/PCR template.",
+    "The inferred library carries a six-base TGACCA index for SRR5453766. Exact historical adapter/primer stocks and lot remain open.",
+    "The sampled archive mates have 76 bases. Instrument cycles and index acquisition remain open.",
+    "The reference model shows how reciprocal PCR installs both ends if the compatible adaptor opened. Its exact physical state and USER timing on the bead-bound study substrate remain open.",
     "Three actual article/deposit differences may be run variants or transcription differences; no author-error attribution made."
   ],
   "model_corrections": [
@@ -335,6 +354,44 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 1,
+      "scope": "Recheck the recorded E7370 vendor product-page access failure.",
+      "locations": "Official E7370 discontinued product page, Product Information and Materials Required sections.",
+      "findings": "Product-page access recovered. The manufacturer lists independently purchased oligo sets, so the article’s end-prep kit remains insufficient to select one study library oligo family.",
+      "deferred": [
+        "Historical study adapter and index set assignment. No manual download is needed for the E7370 product page."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-hct116",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Source-linked amplified ends for the endogenous 250,000-cell HCT116 NicE-seq preparation. The archive comparison uses the independently matched deposit evidence and excludes other NicE-seq samples and comparator libraries.",
+      "locations": "Ponnaluri et al. PMC5488340 JATS Methods, lines 158, 168 and 178; NEB E7370 v4.0 June 2016 §§1.2 and 1.4; NEB E7335 v3.1 April 2016 Figure 1 and pp. 5, 7–8. Registered sample GSM2579632 linkage and DNA processing were independently checked against the GEO family record.",
+      "oligo_scraper": "Mandatory cached-bundle scraper ran. Both primer orders were verified in the printed period manual independently of the scraper.",
+      "findings": "The original E7370S delegation and period guide connect the compatible NEBNext adaptor and primer families. HCT116 read-through matches both primer arms, a six-base TGACCA interval matching the copy of the E7335 Index 4 order, and adjacent distal bases. Fixed distal continuations are inferred from the matching compatible orders. The graph retains direct capture and the documented 4-µL bead aliquot, shows the PCR primer contributions, and separates the copied library from original internally biotinylated molecules.",
+      "deferred": [
+        "Historical E7370S/oligo stock and lot, native adapter-opening state and USER timing, exact sequencer cycles, and index-read acquisition."
+      ],
+      "verification": "Ten local tests passed. Open ends pass, all three modelled contacts visible, PCR primers assigned with study-template geometry unavailable, no pairing defects and no early readout. Source-oligo guard passes, with zero exact strand checks because the oligo states are declared inferred."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Unresolved-primer prose pass: adaptor opening on the bead-bound PCR substrate.",
+      "locations": "Ponnaluri et al. 2017 PMC5488340 pdf.txt lines 1234-1256 (NicE-seq library construction); NEB E7370 manual v4.0 manuale7370.pdf.txt lines 180-196 (steps 2.3-2.5).",
+      "findings": "Methods: E7370S adaptor ligation, then capture without further purification; USER not mentioned. E7370 adds USER into the ligation mixture (37 C 15 min) for NEBNext hairpin adaptors, i.e. without a cleanup, consistent with the Methods. Deposited read-through already supports both opened arms and TGACCA. Model now has an inferred USER opening before capture and exact library-PCR geometry with the NEBNext universal and Index 4 primers; selftest updated accordingly.",
+      "deferred": [
+        "USER timing not stated in the article (inferred from the named kit)."
+      ]
     }
   ],
   "checkpoint_6340_renderer_check": {
@@ -342,5 +399,15 @@
     "assessment": "Acquisition table now shows only its two reported genomic mates with graph-declared uses; index uncertainty remains in the note without appearing as an acquired read row.",
     "open": "The printed 75-base NextSeq run is the ATAC comparator. Native cycle and index acquisition values remain unassigned.",
     "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  },
+  "archive_evidence": {
+    "sample": "GSM2579632 (HCT116.250000.NicE-seq)",
+    "experiment": "SRX2741932",
+    "run": "SRR5453766",
+    "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR5453766",
+    "subset": "The first 4 MiB of each compressed ENA mate file yielded 104,226 matching 76 nt pairs.",
+    "method": "Require a trailing opposite-primer motif at or beyond zero-based offset 20, and at most two mismatches between the preceding insert and the reverse complement of the same-length mate prefix. Count exact read-through against the P5 and P7 families plus the inferred index.",
+    "result": "4,005 R1 matched the full 34 nt opposite Read 2 interval, 4,458 R2 matched the full 33 nt opposite Read 1 interval. 1,524 R1 reads show TGACCA and 968 followed it with AT. In 178 pairs both mates match at least eight distal bases beyond the opposite primer or index. No reads in the subset reached either absolute physical end.",
+    "scope": "Observed sequence and inferred physical architecture are separated. Lengths describe sampled deposited mates and do not assign instrument cycles or index acquisition."
   }
 }

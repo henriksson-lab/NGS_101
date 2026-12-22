@@ -5,13 +5,18 @@
     {
       "id": "main",
       "role": "defining",
-      "locator": "https://genome.cshlp.org/content/21/5/748",
-      "availability": "unavailable",
-      "reason": "Actualprimarypublisherfallbackcurlerror47redirectlimit; EPMC500/PMCcooldown/PMCCloudnouseablefile. No validatedoriginal.",
+      "locator": "/husky/henriksson/NGS101_papers/sources/calling-card-seq-genomic-ty5-recovery__10.1101+gr.114850.110/gr.114850.110_PMC3083092.html.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Indexed original HTML excerpts for multiplex Results, Paired-end sequence map back and the GEO data statement. A complete validated chemistry original is still unavailable.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "PMC full-text article page (published Genome Research 21:748, PMC3083092) fetched 2026-12-21 by get_sources; Methods read: donor plasmid pBM5249 (34-bp cassette: partial Illumina sequencing primer 2, 5-bp barcode, Hinp1I/HpaII/TaqI sites), induction/selection, genomic DNA digestion with Hinp1I/HpaII/TaqI, dilute self-ligation, inverse PCR with printed primers OM8714 and OM8827, QIAquick cleanup, 10 nM normalization, pooling, GAII paired-end; read filters (17-bp LTR at Read 1 start; 8-bp barcode plus restriction site on Read 2).",
+      "pass_1": {
+        "reviewer": "w4_01",
+        "date": "2026-12-21",
+        "locations": "PMC3083092 Methods: Plasmids, Induction of Ty5 transposition and inverse PCR, Paired-end sequence map back (text twin lines 1207-1216); data/supplement statement line 1237",
+        "finding": "The library chemistry is fully described in the main Methods with both inverse-PCR primers printed (P5 + Read 1 + Ty5 LTR contact; P7 + PE Read 2 primer arm). The 34-bp cassette sequence, barcode bases and site order are not printed; supplements are cited only for analytical tables and figures."
+      },
+      "pass_2": null,
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3083092/"
     },
     {
       "id": "geo_gse27381",
@@ -30,6 +35,28 @@
       "relevance": "relevant",
       "discovered_from": "geo_gse27381",
       "inspection_scope": "Illumina Genome Analyzer II SRR107274 paired layout, forward and reverse read starts, two different declared spot-length fields, and absent per-read Statistics."
+    },
+    {
+      "id": "publisher_supplement",
+      "role": "supplement",
+      "locator": "http://www.genome.org/cgi/doi/10.1101/gr.114850.110 (publisher supplemental material)",
+      "discovered_from": "main",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Article states supplemental material is at the publisher; PMC exposes no supplement and genome.cshlp.org returns HTTP 403 (2026-12-21). In-text citations are to analytical items only (Supplemental Tables 1-5: P-value cutoffs, insertion counts, target lists; Figures 1-5: clustering, motifs, one-hybrid, controls), but a barcode/cassette table cannot be excluded without reading it.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "wang_2008_calling_cards",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2008.148",
+      "discovered_from": "main",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Cited for Ty5 donor plasmid pBM5218, from which pBM5249 derives. Not in PMC/Europe PMC (PMID 18802438, no PMCID); get_sources found no open full text (2026-12-21). Scope: donor construction upstream of the sequenced inverse-PCR library.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -60,6 +87,20 @@
       ],
       "verification": "Official GEO and exact SRA identity and read descriptors checked; research-note expansion passes. No native suite, schematic build or pairing model exists for this source-blocked entry.",
       "oligo_scraper": "Mandatory cache scraper found no eligible local original text files. Retrieved indexed readout excerpts do not establish oligo absence."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Re-attempt the defining article and linked originals; assess page feasibility.",
+      "locations": "get_sources (PMC article page saved; Europe PMC XML HTTP 500; PMC Cloud no file; publisher 403); PMC3083092 Methods lines 1207-1216; reference list (Wang et al. 2008 Nat Protoc); Europe PMC search for 10.1038/nprot.2008.148.",
+      "findings": "Defining article available and read for library chemistry. Inverse PCR primers OM8714 (P5-Read 1-Ty5 contact) and OM8827 (P7-PE Read 2 arm) give fully known library ends. A wrapper-free page module still has to be written. Publisher supplement (HTTP 403) and Wang 2008 (paywalled, no PMC) remain unavailable.",
+      "deferred": [
+        "Write the protocol module and page (no tools/ directory exists).",
+        "Publisher supplemental material for gr.114850.110.",
+        "Wang et al. 2008 Nat Protoc doi:10.1038/nprot.2008.148."
+      ]
     }
   ],
   "linked_information": {
@@ -69,7 +110,7 @@
     "notes": "Actualpublishermainneeded; exactSIunidentifiednotguessed. No predecessorinheritance."
   },
   "missing_claims": [],
-  "conclusion": "Sourceblockeduncollectedidentity/no fabricatedgraph.",
+  "conclusion": "Main article now on disk and its library Methods read; the inverse-PCR chemistry and both primers are published. No page module exists yet. The publisher supplement and the Wang 2008 predecessor remain unavailable.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round35",
     "date": "2026-10-30",

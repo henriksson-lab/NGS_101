@@ -499,7 +499,7 @@
       "role": "linked_material",
       "locator": "http://compgen.bscb.cornell.edu/~alm253/hubs/grocap/hub.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "core_article",
       "pass_1": null,
       "pass_2": null,
@@ -517,7 +517,7 @@
           "finding": "Browser retrieval upgrades HTTPS and fails; no scientific content read. Referring article identifies this as genomic data tracks/TSS calls."
         }
       ],
-      "reason": "Availability check is not a scientific reading or accepted exclusion. Original referring article locates this as results tracks; source-specific scope remains recorded separately from desired primer/index questions.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): UCSC track hub of processed results tracks; no library chemistry. Earlier: Availability check is not a scientific reading or accepted exclusion. Original referring article locates this as results tracks; source-specific scope remains recorded separately from desired primer/index questions.",
       "checkpoint_5280_access": "The directly cited address did not expose a usable document in the indexed browser. The recovered author track descriptor supports output scope only."
     },
     {
@@ -587,8 +587,8 @@
       "discovered_from": "cshl_grocap_hub",
       "locator": "http://compgen.cshl.edu/GROcap/grocap.html",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Named original hub description returned an empty response in two registered network-enabled retrieval attempts. Content has not been read; alternate author location/version remains to investigate.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): data-portal description page for GRO-cap results tracks; not a procedural source. Earlier: Named original hub description returned an empty response in two registered network-enabled retrieval attempts. Content has not been read; alternate author location/version remains to investigate.",
       "availability_checks": [
         {
           "reviewer": "root",
@@ -652,7 +652,7 @@
       "evidence": "Kruesi's original Methods identifies RA3 and RA5 by name and part number; the official Illumina TruSeq Small RNA page prints both sequences."
     }
   ],
-  "conclusion": "Local GRO-cap reaction order, Core2008 completion and source-declared single-end acquisition retain their independent original checks. Recovered current author hub and genome descriptor have two original reads; actual track descriptor has independent two-pass result-scope checks. Original hub description returns empty content and remains unread. No publication-wide absence or complete linked-scope closure is claimed.",
+  "conclusion": "The selected GRO-cap TAP+ library now shows a complete compatible RTP/RP1/RPI product through PAGE recovery, including both P5/P7 termini and the Read 1 entry at the RA5 junction. The actual 2014 kit revision, primer stocks, index architecture and acquired cycles remain open. The two unavailable results-track originals remain listed separately from the checked library-production route.",
   "additional_checks": [
     {
       "reviewer": "source_reaudit_rna",
@@ -719,6 +719,21 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "grocap_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Core 2014 K562 or GM12878 GRO-cap TAP+ branch and the compatible Small RNA library end family.",
+      "locations": "Core 2014 defining PMC4254663 Methods near JATS lines 534–549; Kruesi 2013 original eLife PDF Methods pp. 22–23, including GRO-cap and shared read processing; Core 2008 published Science Supporting Online Material pp. 18–19, exact author mirror. The previously independently reviewed Illumina v22 table and Rev C kit identities and the four ENA acquisition records supply the existing reference data.",
+      "oligo_scraper": "Ran on the cached GRO-cap source directory. Verified Kruesi's adjacent RP1/RPI orders and the previously recorded Illumina RTP, RP1 and RPI family transcriptions.",
+      "findings": "The selected route retains BrU RNA through RA3 ligation, second capture, Terminator digestion and phosphatase, the physical TAP+/no-TAP split, decapping, RA5 ligation and third capture. Compatible RTP copies across RA5 before RNase digestion. Reciprocal RP1/RPI copying gives a P5/P7 duplex with an exemplary six-base RPI slot through PAGE recovery. The inferred RA5 Read 1 site enters the first transcribed base. The 30-base trimming applies to mapped-read preprocessing. The adjacent GRO-seq RPI order and the matching kit reference support a conditional diagram without assigning an actual 2014 index or width.",
+      "deferred": [
+        "The original Cornell and CSHL results-track descriptions remain outstanding as historical linked originals. No library preparation or instrument setting is known to depend on them.",
+        "No FASTQ reads were sampled within the capped source pass. The run-linked single-end layout is established, while a transcript read would not directly record the outer flow-cell ends or the separate PCR index."
+      ],
+      "verification": "21 native checks, including original vendor order transcription and both library boundaries. PCR assignment, pairing, source review, sequencing ends and visible compatible Read 1 contact, and targeted site sequencing checks passed."
+    },
     {
       "round": "post-7020",
       "reviewer": "checkpoint_7020_source_reader",
@@ -803,6 +818,16 @@
         "Legacy Cornell hub and current description child still did not expose a document. Exact historical acquisition and oligo assignments remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "cornell_grocap_hub=D; cshl_grocap_description=D",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

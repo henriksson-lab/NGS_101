@@ -193,6 +193,18 @@
       ],
       "verification": "Eighteen native checks, private build and updated notes pass. Structured readout precedes seven visible reactions. Qualifying sequence passes and pairing has zero findings. Graph findings fall from four to two.",
       "oligo_scraper": "Scraped defining cached bundle, 200 returned candidates at scanner limit. Exact archive mate statistics do not identify loaded oligos."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of unavailable sources",
+      "locations": "PMC Cloud listing for PMC3205567 (no objects); MANIFEST.tsv; PMC HTML footnote line 1414 (supplement at publisher)",
+      "findings": "The final Genome Research Supplemental Information (Supplemental Methods, Table 1, Data Analysis) is not in PMC Cloud and the publisher route returned 403. The early accepted-PDF supplement does not substitute for the final version. linked_isolation (Invitrogen DNA Prime, Illumina GAII paired-end kit) would be dischargeable as standard vendor chemistry, but the supplement hold and placeholder-only outputs remain. Protocol stays disabled.",
+      "deferred": [
+        "Final Genome Research supplement for doi:10.1101/gr.124644.111 (https://genome.cshlp.org/content/21/11/1822/suppl/DC1)"
+      ]
     }
   ],
   "implementation_review": {

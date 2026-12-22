@@ -388,6 +388,32 @@
       ],
       "verification": "18 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "reenable_disabled_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Murata 2014 chapter access for the pending hold.",
+      "locations": "Springer PDF route (challenge page); local source store (chapter absent).",
+      "findings": "Chapter unavailable from this host; no new section read.",
+      "deferred": [
+        "Murata 2014 §§3.2–3.8 and any sequencing section; needs an interactive download into the source store."
+      ],
+      "verification": "18 native checks pass; pending hold kept."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "User-supplied documents: article PDF, Supplemental Material, Supplemental code, and a file supplied as the SLIC-CAGE MiMB 2025 chapter.",
+      "locations": "user_slic_cage_1943.pdf, user_slic_cage_supp_*_Supplemental_Material.pdf, user_slic_cage_supp_*_Supplemental_code.zip (md5 identical to the reviewed PMC article, Supplemental Material and code); user_nihms-2057918.pdf title page and full-text search.",
+      "findings": "Three files duplicate reviewed originals. user_nihms-2057918.pdf is Ibrahim & Mourelatos, TERA-Seq, Methods Mol Biol 2025;2863:359-372 (doi:10.1007/978-1-0716-4176-7_21); no SLIC-CAGE, CAGE or carrier content; outside procedural scope.",
+      "deferred": [
+        "Murata et al. 2014 nAnT-iCAGE chapter, doi:10.1007/978-1-4939-0805-9_7, sections 3.2-3.8 and any sequencing section; still not in the source store."
+      ],
+      "verification": "No model change; pending hold kept."
     }
   ],
   "independent_implementation_recheck": {

@@ -955,7 +955,7 @@
       "role": "linked_material",
       "locator": "MGIEasy Universal Library Conversion Kit(App-A) user manual, explicitly named by original author protocol Step15/p31; historical revision not specified. Official candidate original URLs: https://en.mgi-tech.com/Uploads/Temp/file/20240410/661609766ec3f.pdf; https://en.mgi-tech.com/Uploads/Temp/file/20250109/677f63fa51c5f.pdf; https://en.mgi-tech.com/Download/download_file_new/id/512?format=pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "mgi_branch_scope",
       "pass_1": null,
       "pass_2": null,
@@ -967,7 +967,7 @@
           "finding": "Registered vendor routes returned HTTP404; web original requests returned503/404. Search snippets are not original-reading passes. No historical manual revision or complete vendor chemistry is established."
         }
       ],
-      "reason": "A genuinely named optional-branch manual, not an invented component specification. The page stops before MGI conversion; this source is not accepted absent or claimed read/excluded by title."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Optional MGI conversion branch; the drawn page stops before MGI conversion. Earlier: A genuinely named optional-branch manual, not an invented component specification. The page stops before MGI conversion; this source is not accepted absent or claimed read/excluded by title."
     },
     {
       "id": "zumis_software",
@@ -1240,6 +1240,16 @@
       "deferred": [
         "Smart-seq3xpress reports 2.8.2 or later for Smart-seq. Exact deployed settings, MGI conversion manual applicability and study-specific acquisition cycles remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "mgi_app_a_manual=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5160_scope": "Clarified the two distinct analytical read classes and kept instrument selection open for the molecular reference.",

@@ -68,9 +68,9 @@
       "id": "predecessor_chemistry",
       "role": "predecessor",
       "locator": "TAPS and hmC-CATCH primary chemistry methods are candidate predecessors for the 5mC and 5hmC conversions; precise citations in Bai et al. full Methods remain inaccessible",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Exact predecessor citations and inherited reaction details cannot be confirmed from the paywalled main Methods; follow-up needed."
+      "reason": "Available unread (2026-12-20 triage): the published article PDF (with main Methods) is now on disk; read it to identify the cited conversion predecessors. Path: /husky/henriksson/NGS101_papers/sources/simple-seq__10.1038+s41587-024-02148-9/s41587-024-02148-9.pdf. Earlier: Exact predecessor citations and inherited reaction details cannot be confirmed from the paywalled main Methods; follow-up needed."
     },
     {
       "id": "geo_gse197740",
@@ -231,6 +231,28 @@
       "findings": "Separated both individually added order-defined primer stocks from the KAPA master-mix component inventory in the native indexing reaction. The original lists both oligo orders but does not establish exact occupied contacts for the converted native genomic precursor.",
       "deferred": [
         "The original lists both oligo orders but does not establish exact occupied contacts for the converted native genomic precursor."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b01",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Rewrite 'primer landing / selected index / controls unassigned' prose from the model and printed oligos.",
+      "locations": "Published article Methods txt lines 2769-2835 (spike-in, final PCR, sequencing, pre-processing, read splitting); Supplementary Table 1_1 rows 12-13 and Table 1_5 rows 230-238 (MOESM2 xlsx).",
+      "findings": "P7 index primer printed with [6nt i7 index] and no per-library values. Universal primer is P5+S5 with no i5 window. Read 1 landing on the S5-ME bridge arm (indicator interval then genomic) and Read 2 landing at the UMI are inferred from the printed oligos and the published processing. T1M/T2H/T3MH controls are printed in Table 1_5.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "predecessor_chemistry=C",
+      "documents": 1,
+      "deferred": [
+        "predecessor_chemistry: available, unread (/husky/henriksson/NGS101_papers/sources/simple-seq__10.1038+s41587-024-02148-9/s41587-024-02148-9.pdf)"
       ]
     }
   ],

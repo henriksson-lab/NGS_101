@@ -1,90 +1,148 @@
 {
-  "dir": "dm-seq__10.1038+s41589-023-01318-1",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "original_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_PMC10763687.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10763687.1/PMC10763687.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.",
-      "pass_1": {
-        "reviewer": "dna_round16",
-        "date": "2026-10-29",
-        "locations": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.",
-        "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "original_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_41589_2023_1318_MOESM1_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-023-01318-1/MediaObjects/41589_2023_1318_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
-      "pass_1": {
-        "reviewer": "dna_round16",
-        "date": "2026-10-29",
-        "locations": "PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
-        "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "dna_round16",
-      "date": "2026-10-29",
-      "locations": "Exactselectedscopes anddirectpendingoriginals innotes",
-      "finding": "Knownphysicaloperations throughacquisition preserved withhistoricalgeometry limits, nofamilyrecipeimport."
-    },
-    "pass_2": null
+ "dir": "dm-seq__10.1038+s41589-023-01318-1",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "original_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_PMC10763687.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10763687.1/PMC10763687.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.",
+   "pass_1": {
+    "reviewer": "dna_round16",
+    "date": "2026-10-29",
+    "locations": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.",
+    "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Private source-qualified incomplete molecular/operational graph andnotes; no full review, public promotion or accepted absence.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-16",
-      "reviewer": "dna_round16",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "At most10minutes/3originals; main+chemistrySI first, no recursive retrieval.",
-      "locations": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.; PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
-      "findings": "Native/installedmodifications/copies and physicalfraction/workup identity are distinct; unreviewedkit geometry remains explicit.",
-      "deferred": [
-        "Directly named historicalkit/capture/primer/A3Aconditions andexactcompletegeometrytargets innote."
-      ],
-      "oligo_scraper": "Mandatory bundle scans: DM15hits (copyv2Table1 originalp2rendered),TAmCzero,Circulomezero text hits. Empty/partialconversionsnotabsenceevidence.",
-      "verification": "25 focused local checks pass across DNA16 (9 DM,8 TAmC,8 Circulome); exact-source guard1checked0failed0exempt across3graphs with8unassembled inputs; literal /5mC/ parser alias independently reviewed against original Table1. Chemistry50unresolved0contradictory; source-review schema3in_progress0blocked; all6 note/ref pages built. This is scoped implementation verification, not a complete chemistry or missing-information review."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch25",
-      "reviewer": "bounded-source-model-review",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Closed selected associated-main/published-SI scope followed by bounded molecular-contributor and physical-stock corrections; no new original or final-equivalence/absence claim.",
-      "locations": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_PMC10763687.xml: Main185unoptimizedKlenow/v1 vs199optimizedBst/v2/glycosylation/MBPCxMTase/A3A50ul;193–195spikeidentity;227GBMNextSeqHighOutputv2.5SE75.; /husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_41589_2023_1318_MOESM1_ESM.pdf: Actualp2Table1/2wholemodifiedv2primer and assayroles independentlyrendered/viewed/tmp/dm38-table2.png; detailedfinalprotocol572–800 sourceendprep/Yadapter/copy/bGT/Cx/deamination/qPCR/indexPCR/QC/Illuminaload;630–635copy-stranddiscussion. OtherMOESMoriginals unopened; mandatoryscraperpointers not adopted as extra originals.",
-      "findings": "Spike addition now explicitly changes no covalent molecule, preserving the three distinct control species. The optimized Bst copy reaction receives actual dATP, dGTP, dTTP and dmCTP contributions rather than hiding all nucleotides inside an enzyme label; the published v2 fully methylated primer remains exact and physically distinct from native genomic methylation. Actual β-GT/UDP-glucose, MBP-M.MpeI-N374K/CxSAM and branch-specific A3A or commercial APOBEC catalyst contributions are explicit. The optimized main A3A dose/conditions remain delegated to the actual ACE reference; no commercial APOBEC/formamide substitution is made. Index PCR consumes enzyme, nucleotide and buffer components from one actual named KAPA Uracil+ ReadyMix allocation, not fresh duplicate component additions. The SI states a 25µL master allocation; the optimized-main physical allocation volume is left unassigned rather than declaring full branch equivalence. Selected loading material and an untransferred production remainder follow actual analytical QC. The SI 10µL deamination elution versus 19µL indexing-DNA allocation remains unassembled and is not silently normalized. Original `pending` remains exact and uncovered: full 5pyC adapter/indexing-primer originals, ACE applicability and full copy/end/read geometry still require review. No copy-strand disappearance is inferred from poor amplification or computational filtering.",
-      "deferred": [
-        "Actualsource5pyCIDTxGENadapterwholeorders/endgeometry and IDTi5/i7indexingprimeroriginals/version; not canonicalTruSeqbyname.",
-        "DirectACEreference25 optimizedA3A50ulconditions, noSIcommercial100ul/formamidemerge.",
-        "ExactSIvolumeallocation/wholecopy/readgeometry and finalVOR applicability; gatedNIHMSsupplementalias not equated to inspectedpublishedSI."
-      ],
-      "oligo_scraper": "Wholebundle15hits/1file; selectedactualTable1sourceorder inspected"
-    }
-  ],
-  "qpcr_cycle_feedback_review": {
-    "locator": "Published MOESM1 Supplementary Note, qPCR steps 1–3 and Indexing PCR, extracted lines 752–784; associated optimized JATS Methods line 199",
-    "finding": "The detailed guide names KK4621 and instructs the reader to estimate the half-maximum qPCR cycle and use it to set preparative indexing cycles. An independent analytical template now feeds the terminal qPCR result and only its cycle decision enters PCR on retained DNA. The optimized main text states a different deamination branch; no primer stock or numerical cycle result is projected."
+  {
+   "id": "original_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_41589_2023_1318_MOESM1_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-023-01318-1/MediaObjects/41589_2023_1318_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
+   "pass_1": {
+    "reviewer": "dna_round16",
+    "date": "2026-10-29",
+    "locations": "PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
+    "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
+   },
+   "pass_2": null
   },
-  "checkpoint_6060_acquisition_check": {
-    "source_scope": "Defining PMC10763687 Methods, GBM tissue library comparison and acquisition line 227 only.",
-    "assessment": "Typed the selected loading aliquot as a library; the separately prepared BS-Seq comparative library shares the reported NextSeq acquisition configuration.",
-    "open": "Exact adapter and historical primer assignments and source-attribution gate remain open. No upstream tagging or enzyme work."
+  {
+   "id": "vor_dm_seq_pdf",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/dm-seq.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Version of record (author-hosted copy, printed DOI 10.1038/s41589-023-01318-1): Methods General gDNA processing, Initial and Optimized DM-Seq workflow, Spike-in controls, BS-Seq, GBM bioinformatics, reference list (refs 25 and 42 identified)."
+  },
+  {
+   "id": "ace_seq_supp_protocol",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/ace-seq__10.1038+nbt.4204/nbt.4204_supp_NIHMS979615-supplement-1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "vor_dm_seq_pdf",
+   "inspection_scope": "ACE-Seq Supplementary Protocol 2 lines 1340-1440: snap cooling (DMSO, 95 C, freezing) and A3A conversion with the 4-50 C ramp. Used as the printed form of the A3A method that ref. 42 (Wang et al. 2021, same laboratory) reprints; equality with the chapter is not verified."
+  },
+  {
+   "id": "ref42_wang_mimb_2021",
+   "role": "detailed_protocol",
+   "locator": "https://doi.org/10.1007/978-1-0716-0876-0_27",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "discovered_from": "vor_dm_seq_pdf",
+   "reason": "Springer protocols chapter (Methods Mol Biol 2198:349-367) has no open full text; get_sources.py --doi returned a publisher page only. The delegated A3A snap-cool and ramp were read in ACE-seq Supplementary Protocol 2 instead.",
+   "inspection_scope": "Not inspected."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "dna_round16",
+   "date": "2026-10-29",
+   "locations": "Exactselectedscopes anddirectpendingoriginals innotes",
+   "finding": "Knownphysicaloperations throughacquisition preserved withhistoricalgeometry limits, nofamilyrecipeimport."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "conclusion": "Private source-qualified incomplete molecular/operational graph andnotes; no full review, public promotion or accepted absence.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-16",
+   "reviewer": "dna_round16",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "At most10minutes/3originals; main+chemistrySI first, no recursive retrieval.",
+   "locations": "Associated accepted manuscriptNIHMS1948388: Results91–109, optimizedMethods199 versus unoptimized185, and GBMacquisition227.; PublishedSI identity/DOI, Table1 originalp2 rendered (/tmp/dm16-table.png), detailedfinalprotocol572–800 and copy-strand discussion630–635.",
+   "findings": "Native/installedmodifications/copies and physicalfraction/workup identity are distinct; unreviewedkit geometry remains explicit.",
+   "deferred": [
+    "Directly named historicalkit/capture/primer/A3Aconditions andexactcompletegeometrytargets innote."
+   ],
+   "oligo_scraper": "Mandatory bundle scans: DM15hits (copyv2Table1 originalp2rendered),TAmCzero,Circulomezero text hits. Empty/partialconversionsnotabsenceevidence.",
+   "verification": "25 focused local checks pass across DNA16 (9 DM,8 TAmC,8 Circulome); exact-source guard1checked0failed0exempt across3graphs with8unassembled inputs; literal /5mC/ parser alias independently reviewed against original Table1. Chemistry50unresolved0contradictory; source-review schema3in_progress0blocked; all6 note/ref pages built. This is scoped implementation verification, not a complete chemistry or missing-information review."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch25",
+   "reviewer": "bounded-source-model-review",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Closed selected associated-main/published-SI scope followed by bounded molecular-contributor and physical-stock corrections; no new original or final-equivalence/absence claim.",
+   "locations": "/husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_PMC10763687.xml: Main185unoptimizedKlenow/v1 vs199optimizedBst/v2/glycosylation/MBPCxMTase/A3A50ul;193–195spikeidentity;227GBMNextSeqHighOutputv2.5SE75.; /husky/henriksson/NGS101_papers/sources/dm-seq__10.1038+s41589-023-01318-1/s41589-023-01318-1_41589_2023_1318_MOESM1_ESM.pdf: Actualp2Table1/2wholemodifiedv2primer and assayroles independentlyrendered/viewed/tmp/dm38-table2.png; detailedfinalprotocol572–800 sourceendprep/Yadapter/copy/bGT/Cx/deamination/qPCR/indexPCR/QC/Illuminaload;630–635copy-stranddiscussion. OtherMOESMoriginals unopened; mandatoryscraperpointers not adopted as extra originals.",
+   "findings": "Spike addition now explicitly changes no covalent molecule, preserving the three distinct control species. The optimized Bst copy reaction receives actual dATP, dGTP, dTTP and dmCTP contributions rather than hiding all nucleotides inside an enzyme label; the published v2 fully methylated primer remains exact and physically distinct from native genomic methylation. Actual β-GT/UDP-glucose, MBP-M.MpeI-N374K/CxSAM and branch-specific A3A or commercial APOBEC catalyst contributions are explicit. The optimized main A3A dose/conditions remain delegated to the actual ACE reference; no commercial APOBEC/formamide substitution is made. Index PCR consumes enzyme, nucleotide and buffer components from one actual named KAPA Uracil+ ReadyMix allocation, not fresh duplicate component additions. The SI states a 25µL master allocation; the optimized-main physical allocation volume is left unassigned rather than declaring full branch equivalence. Selected loading material and an untransferred production remainder follow actual analytical QC. The SI 10µL deamination elution versus 19µL indexing-DNA allocation remains unassembled and is not silently normalized. Original `pending` remains exact and uncovered: full 5pyC adapter/indexing-primer originals, ACE applicability and full copy/end/read geometry still require review. No copy-strand disappearance is inferred from poor amplification or computational filtering.",
+   "deferred": [
+    "Actualsource5pyCIDTxGENadapterwholeorders/endgeometry and IDTi5/i7indexingprimeroriginals/version; not canonicalTruSeqbyname.",
+    "DirectACEreference25 optimizedA3A50ulconditions, noSIcommercial100ul/formamidemerge.",
+    "ExactSIvolumeallocation/wholecopy/readgeometry and finalVOR applicability; gatedNIHMSsupplementalias not equated to inspectedpublishedSI."
+   ],
+   "oligo_scraper": "Wholebundle15hits/1file; selectedactualTable1sourceorder inspected"
+  },
+  {
+   "round": "disabled-wave3",
+   "reviewer": "w3_07_dna",
+   "date": "2026-12-20",
+   "documents": 1,
+   "scope": "Triage of graph hold pending (native 5pyC adapter and indexing geometry, delegated ACE-seq method); no model change.",
+   "locations": "Methods (PMC NIHMS1948388 accepted manuscript) lines 99-109, 167-187; Supplementary Note MOESM1 detailed protocol lines 102-140, 520-773 (xGen duplexed Y-shaped adapters, methylated copy primer v2, NEBNext E7600S dual-index primers); scrape_primers on the source dir. Author-hosted version of record dm-seq.pdf (twangmdphd.com) now on disk.",
+   "findings": "Version of record now available locally (dm-seq.pdf); the earlier review used the accepted manuscript. The detailed protocol names standard vendor components (IDT xGen stubby TruSeq Y adapter with all C as 5pyC, NEBNext E7600S dual-index primers) and prints the copy primer, so the adapter and indexing geometry look resolvable under the 2026-12-20 standard-vendor rule.",
+   "deferred": [
+    "Read the version of record dm-seq.pdf Methods against the manuscript; read the delegated ACE-seq A3A deamination section (Schutsky et al. 2018, doi:10.1038/nbt.4204; local copy ace-seq__10.1038+nbt.4204) and reference 25 named for the optimized A3A reaction; then assemble the 5pyC xGen adapter, copy strand, deamination and E7600 indexing PCR with exact geometry and cover the five unscoped graph inputs (deaminase, deaminate, deaminate_stock, denature, denature_stock)."
+   ],
+   "verification": "No model change in this round; graph still held.",
+   "oligo_scraper": "15 hits incl. OTF2/OTR2 TruSeq control primers and copy primers v1/v2."
+  },
+  {
+   "round": "wave3-rebuild-2026-12-21",
+   "reviewer": "rebuild-agent-05",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "Rebuilt the graph and page from the version of record, MOESM1 Supplementary Note/Table 1 and the ACE-seq A3A protocol.",
+   "locations": "dm-seq.pdf Methods lines 1988-2300; MOESM1 lines 95-120 (Table 1, rendered page 2 checked) and 470-830 (protocol); ACE-seq Supplementary Protocol 2 lines 1340-1440",
+   "findings": "Adapter drawn as INFERRED standard stubby TruSeq Y adapter (5pyC), copy primer v2 as printed (5-base 3' tail after a one-base bulge because the printed body lacks one C relative to the TruSeq complement in OTR2_TruSeq), NEBNext i5/i7 dual-index primers with unassigned index members, A3A snap-cool and ramp from ACE-seq. Three published discrepancies declared. Page carries data-protocol-complete; ends gate passes.",
+   "deferred": [
+    "Ref 42 Wang et al. 2021 chapter text (not open); GBM index read acquisition not reported"
+   ],
+   "verification": "tools/protocol.py test/build/audit, lint_pairing, audit_sequencing_readouts --ends, selftest_source_oligos pass.",
+   "oligo_scraper": "Table 1 v1/v2 copy primers verified against rendered MOESM1 page 2."
+  }
+ ],
+ "qpcr_cycle_feedback_review": {
+  "locator": "Published MOESM1 Supplementary Note, qPCR steps 1–3 and Indexing PCR, extracted lines 752–784; associated optimized JATS Methods line 199",
+  "finding": "The detailed guide names KK4621 and instructs the reader to estimate the half-maximum qPCR cycle and use it to set preparative indexing cycles. An independent analytical template now feeds the terminal qPCR result and only its cycle decision enters PCR on retained DNA. The optimized main text states a different deamination branch; no primer stock or numerical cycle result is projected."
+ },
+ "checkpoint_6060_acquisition_check": {
+  "source_scope": "Defining PMC10763687 Methods, GBM tissue library comparison and acquisition line 227 only.",
+  "assessment": "Typed the selected loading aliquot as a library; the separately prepared BS-Seq comparative library shares the reported NextSeq acquisition configuration.",
+  "open": "Exact adapter and historical primer assignments and source-attribution gate remain open. No upstream tagging or enzyme work."
+ },
+ "pending_sources": [
+  "Ref 42 chapter text (https://doi.org/10.1007/978-1-0716-0876-0_27) not open; ACE-seq Supplementary Protocol 2 used for the A3A snap-cool and ramp"
+ ]
 }

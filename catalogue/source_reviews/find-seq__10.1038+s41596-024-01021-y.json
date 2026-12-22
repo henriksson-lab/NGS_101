@@ -114,10 +114,18 @@
     {
       "id": "defining_2023",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1038/s41586-022-05613-0",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41586-022-05613-0.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The publisher version remains inaccessible through the article link. See defining_2023_manuscript for the parallel institutional copy and the reviewed benign library scope."
+      "reason": "Verified the complete Springer publisher PDF in the external protocol archive.",
+      "source_version": "Nature 614, 326–333 (2023), version of record",
+      "inspection_scope": "Publisher PDF p. 11, scFIND-seq and scFIND-seq analysis, endogenous mouse astrocyte transcriptome library only.",
+      "pass_1": {
+        "reviewer": "codex",
+        "date": "2026-12-20",
+        "locations": "Publisher PDF p. 11, scFIND-seq and scFIND-seq analysis, endogenous mouse astrocyte transcriptome library only.",
+        "finding": "The selected single-cell study uses 26 WTA cycles and sequential 2× and 0.7× AMPure XP recoveries before Nextera XT. A Bioanalyzer checks cDNA size in sampled wells. Indexed wells pool before the reported 0.9× recovery and two paired 150-base NextSeq runs. The paper reports 10-base dual indexes and an eight-base Read 1 UMI. Exact index members and cycles remain open."
+      }
     },
     {
       "id": "defining_2023_manuscript",
@@ -141,18 +149,18 @@
       "id": "smartseq2",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/nprot.2014.006",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Inherited Smart-seq2 chemistry needs source-specific linked audit.",
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/smart-seq2__10.1038+nmeth.2639/nprot.2014.006.pdf (Picelli 2014 Nat Protoc). Earlier: Inherited Smart-seq2 chemistry needs source-specific linked audit.",
       "discovered_from": "original"
     },
     {
       "id": "smartseq3",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/s41587-020-0497-0",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Inherited Smart-seq3 chemistry needs source-specific linked audit.",
+      "reason": "Available, unread (2026-12-20 triage): Published version on disk: sources/smart-seq3__10.1038+s41587-020-0497-0/s41587-020-0497-0-springer-vor.pdf and MOESM1-5. Earlier: Inherited Smart-seq3 chemistry needs source-specific linked audit.",
       "discovered_from": "original"
     },
     {
@@ -163,7 +171,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Illumina document 15031942 v07, April 2023",
-      "inspection_scope": "Cover lines 1–8, assay overview lines 98–169, Tagment Genomic DNA and Amplify Libraries headers and overview lines 917–919 and 1024–1030, library cleanup lines 1174–1175, revision history lines 1718–1738.",
+      "inspection_scope": "Cover lines 1–8, assay overview lines 98–169, Tagment Genomic DNA and Amplify Libraries headers and overview lines 917–919 and 1024–1030, library cleanup lines 1174–1175, revision history lines 1718–1738. The 10-base compatible IDT DNA/RNA UD plate is distinct from 8-base XT/v2 sets, and index adapters are ordered separately (text 885–900, 1024–1034). The guide specifies a 72 °C initial hold before the limited-cycle PCR (text 1108–1138).",
       "reason": "Version 07 is a published reference for the named kit family and identifies tagmentation followed by indexing PCR and cleanup. Step 102 of the defining source delegates to the manufacturer but does not state the study-used guide revision or index stocks. The April 2023 edition postdates publication of the historical January 2023 comparison, so it is not assigned to that predecessor.",
       "pass_1": {
         "reviewer": "Checkpoint 11020 independent bounded source check",
@@ -172,6 +180,24 @@
         "finding": "Version 07 is a published reference for the named kit family and identifies tagmentation followed by indexing PCR and cleanup. Step 102 of the defining source delegates to the manufacturer but does not state the study-used guide revision or index stocks. The April 2023 edition postdates publication of the historical January 2023 comparison, so it is not assigned to that predecessor."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_nextera_adapter_sequences",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "inspection_scope": "Illumina 1000000002694 v22 locally archived in the Nextera XT source bundle, pp. 3–4. Printed Nextera transposase adapters and index primers with their complete P5/P7 termini, S5/S7 contacts, and a compatible 10-base tagmentation UD family. Used for the compatible class and no exact historical primer stock assignment."
+    },
+    {
+      "id": "clark_geo_sample_scope",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5988826",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "defining_2023_manuscript",
+      "inspection_scope": "2023 paper links GSE198971. Associated sample GSM5988826/SRX14687083 is labelled TAAGGCGA_CTCTCTAT and HiSeq 4000. Checked GEO sample metadata only. This sample does not establish identity with the paper’s selected single-cell NextSeq runs; no FASTQ sampled."
     }
   ],
   "linked_information": {
@@ -196,8 +222,21 @@
       "evidence": "The original lists demonstrated capture, RT, amplification and marker-detection oligos; linked coverage remains incomplete."
     }
   ],
-  "conclusion": "The original lists demonstrated capture, RT, amplification and marker-detection oligos; linked coverage remains incomplete.",
+  "conclusion": "The publisher 2023 astrocyte scFIND-seq Methods and compatible Nextera tagmentation and index families support both physical termini of paired 150-base template-switch-retaining and internal classes. The selected route carries amplified cDNA through the original two WTA recoveries, followed by indexed-well pooling and post-pool cleanup. The 2024 protocol independently names Nextera XT. Individual detection assay primer orders, exact study library stock and edition, and index cycles remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Clark et al. accepted manuscript p. 12, Validation of TaqMan assays in drops and Single-cell multiplexed digital droplet PCR.",
+      "scope": "Endogenous mouse astrocyte marker gate adjoining the selected transcriptome readout.",
+      "findings": "The authors selected Bio-Rad Aqp4 dMmuCPE5095061 and Thermo Fisher Edem1 Mm00551797_m1 after comparing multiplex and single-target curves. The selected graph now records both commercial assay mixtures and the representative positive cell fraction, without assigning hypothetical primer orders or transferring settings from another target.",
+      "deferred": [
+        "Exact primer orders and binding footprints of the two named detection assay stocks, and publisher version comparison requested under #211."
+      ],
+      "verification": "Source-scoped marker-PCR exception accepted by the focused primer audit. Both sequencing products pass the end check."
+    },
     {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
@@ -269,6 +308,34 @@
       "findings": "Verified three publisher DWG files are locally present and identify as AutoCAD 2018 format. Corrected their dispositions to available, content unread.",
       "deferred": [
         "Device metadata only. No compatible local viewer was found and no drawing was interpreted."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-curator-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Analytical library finishing for post-selection endogenous mouse astrocyte transcript cDNA only.",
+      "locations": "Verified previously reviewed 2024 Step 102 as the Nextera XT delegation. Clark et al. institutional accepted manuscript printed pp. 13–14, scFIND-seq and scFIND-seq analysis. Illumina Nextera XT 15031942 v07 text 883–899, 1024–1034, 1108–1138 and 1174–1175. Illumina 1000000002694 v22 pp. 3–4 printed S5/S7 ends and index families.",
+      "findings": "WTA oligo supplies S5/ME to the UMI-bearing terminal class. A representative internal class receives both transfer arms. Inferred first 72 °C extension and both S5/S7 primer contacts connect the indexed daughter to full P5 and P7 for both classes. Separate printed 8-base XT/v2 and compatible 10-base tagmentation families, plus the 2023 reported 10-base dual width, support the depicted study-compatible class without assigning an exact stock. The 2023 post-pool 0.9× AMPure cleanup and paired 150-base NextSeq example remain distinct from the 2024 protocol’s guide delegation.",
+      "archive_check": "GSE198971 metadata and GSM5988826/SRX14687083 (HiSeq 4000) checked. This candidate is not assigned to the selected single-cell NextSeq runs. Remaining directly applicable procedural source scope and exact archive identity remain open; no native FASTQs sampled.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Matched relevant exact primer segments with the source order section.",
+      "deferred": [
+        "Exact study guide revision and stock/order, acquired index cycles, selected NextSeq deposit identity and exact VOR comparison (download #211)."
+      ],
+      "verification": "Native 9 checks, focused sequencing-end, visibility, PCR, oligo and source checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "smartseq2=C; smartseq3=C",
+      "documents": 1,
+      "deferred": [
+        "smartseq2: available, still to read (On disk: sources/smart-seq2__10.1038+nmeth.2639/nprot.2014.006.pdf (Picelli 2014 Nat Protoc))",
+        "smartseq3: available, still to read (Published version on disk: sources/smart-seq3__10.1038+s41587-020-0497-0/s41587-020-0497-0-springer-vor.pdf and MOESM1-5)"
       ]
     }
   ]

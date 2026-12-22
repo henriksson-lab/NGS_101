@@ -130,6 +130,33 @@
       "relevance": "relevant",
       "discovered_from": "source_3",
       "inspection_scope": "PRJNA311047, untreated human HeLa comparison SRR3147477, HiSeq 2500, fixed 134/134."
+    },
+    {
+      "id": "wilson_2014_nejm_ref1",
+      "role": "predecessor",
+      "locator": "Wilson MR et al. (2014) Actionable diagnosis of neuroleptospirosis by next-generation sequencing. N Engl J Med, doi:10.1056/NEJMoa1401268; PMC4134948 author manuscript (on disk: PMC4134948_PMC4134948.xml.txt); Supplementary Appendix https://www.nejm.org/doi/suppl/10.1056/NEJMoa1401268/suppl_file/nejmoa1401268_appendix.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Author manuscript JATS line 84 (libraries 'as previously described, 13,14'; 'Full details ... are provided in the Supplementary Appendix'). Supplementary Appendix not in the PMC Cloud bucket (objects: json, txt, xml only); single request to the NEJM appendix URL returned a Cloudflare challenge (HTTP 403).",
+        "finding": "DASH Methods delegate HeLa/CSF cDNA library processing to references 1 and 25; reference 1 puts the library details in its Supplementary Appendix, which is unread. The published NEJM version was not obtained either. The Nextera/indexing details for the DASH input stay open."
+      },
+      "reason": "Supplementary Appendix absent from PMC Cloud; nejm.org returned a Cloudflare challenge (HTTP 403). Published NEJM version also not obtained."
+    },
+    {
+      "id": "wilson_2015_annneurol_ref25",
+      "role": "predecessor",
+      "locator": "Wilson MR et al. (2015) Diagnosing Balamuthia mandrillaris encephalitis with metagenomic deep sequencing. Ann Neurol, doi:10.1002/ana.24499; PMC4624031 author manuscript (on disk)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Author manuscript JATS line 238 (methods paragraph).",
+        "finding": "States NuGEN Ovation v2 cDNA, 'MDS libraries were constructed using the Nextera protocol (Illumina), as previously described.1' (Wilson 2014 NEJM), BluePippin and 135/135 paired-end HiSeq 2500. Adds no adapter or index primer identity; it delegates back to reference 1. Read as an author manuscript only; the Wiley version of record was not obtained."
+      }
     }
   ],
   "linked_information": {
@@ -214,6 +241,20 @@
       ],
       "verification": "7 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 1 graph finding and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Defining bundle queried. The source reference confirms the two-ended and one-ended roles but no exact study adapter sequence in the selected production reaction."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Re-check of unreviewed_full_input_geometry for publication.",
+      "locations": "DASH PMC4778327 JATS Methods lines 191-211; Wilson 2014 PMC4134948 line 84; Wilson 2015 PMC4624031 line 238.",
+      "findings": "Guide transcription is fully printed in DASH Methods line 197 (60-mer, 90-mer, PCR primers, 131-bp template). The Nextera input and dual-indexing primers are delegated to reference 1, whose Supplementary Appendix is unread (NEJM challenge page; not in PMC Cloud).",
+      "deferred": [
+        "Wilson et al. 2014 NEJM Supplementary Appendix and published article (doi:10.1056/NEJMoa1401268), via interactive browser; its references 13/14 may be needed as a depth-two follow-up. Then a sequence-bearing rebuild with Nextera ends and dual-index primers."
+      ],
+      "oligo_scraper": "Not rerun on the new author-manuscript XMLs (no sequences in the methods paragraphs read).",
+      "verification": "No model change."
     }
   ],
   "blocking_condition": "Required unreviewed_full_input_geometry retained: complete NuGEN/Nextera input, printed available guide-transcription producer and historical indexing/read geometry remain unassembled. Actual main Methods197 has guide-template/IVT information; source access is not the sole blocker. Remaining controls/stocks/QC/pooling scope needs local repair; directly cited input/scaffold/assembly originals remain unreviewed."

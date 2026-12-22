@@ -255,6 +255,16 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation and no missing-information claim accepted.",
       "verification": "local suite 28/28 PASS; page builds; pairing 0 problems; chemistry 20 steps, 2 established/6 conditional/24 unresolved/0 contradictory; source guard 11 exact checked, 0 failed, 1 input without exact state; Markdown built/checked; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "STAT-PCR 1 and nested PCR 2 primer geometry for both dsODN orientations.",
+      "locations": "Tsai 2015 corrected supplementary file MOESM21: Supplementary Table 4 (P5_1, P5_2, plus/minus GSP1 and GSP2, P701-P708) and Supplementary Methods PCR 1 / PCR 2.",
+      "findings": "All primers are printed; the former unavailable PCR geometry was a model limitation. Both orientations now have exact geometry: GSP1 + P5_1 on the single-tail capture strand; PCR 2 drawn as GSP2 + P5_2 then P7_# + P5_2 within the same reaction. Step titles no longer carry SPRI ratios, volumes or amounts.",
+      "deferred": []
     }
   ]
 }

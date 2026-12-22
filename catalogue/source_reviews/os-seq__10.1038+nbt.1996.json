@@ -38,6 +38,36 @@
       "relevance": "relevant",
       "discovered_from": "source1",
       "inspection_scope": "Exact NA18507 GAIIx run. One fixed 40-base forward read. Published 40-by-40 and storage remain separate."
+    },
+    {
+      "id": "moesm16_programs",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/os-seq__10.1038+nbt.1996/nbt.1996_41587_2011_BFnbt1996_MOESM16_ESM_OSSEQ_program_p1.xml",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1996/MediaObjects/41587_2011_BFnbt1996_MOESM16_ESM.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Springer ESM zip, programs last updated 15 July 2011",
+      "pass_1": {
+        "reviewer": "reenable_disabled_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "p1.xml and p2.xml chemistry definitions and protocol order",
+        "finding": "Consistent with modelled capture and cluster steps; V4 cluster kit and Phusion only."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/os-seq__10.1038+nbt.1996/user_os_seq_nbt.1996.pdf.txt",
+      "original": "https://doi.org/10.1038/nbt.1996 (user browser download 2026-12-20, user_os_seq_nbt.1996.pdf, md5 650cd6b0efaf2046f3791a73c0bf8fa1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published letter and full Online Methods; sentence-level comparison with PMC4336783 Methods found no content difference. Supplied MOESM13-16 byte-identical to the read supplements.",
+      "pass_1": {
+        "reviewer": "moredocs4_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Online Methods, all subsections"
+      }
     }
   ],
   "bounded_checks": [
@@ -98,6 +128,30 @@
       ],
       "verification": "15 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "reenable_disabled_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Historical cluster-kit applicability and version-of-record check for the pending hold.",
+      "locations": "MOESM16 OSSEQ_program_p1.xml and p2.xml (all chemistry definitions and protocol order); nature.com/articles/nbt.1996 (paywall page).",
+      "findings": "Programs match modelled probe hybridization, 65 °C 20 h capture, V4 extension and standard V4 cluster processing; GAIIx V4 chemistry treated as standard vendor chemistry. VOR paywalled.",
+      "deferred": [
+        "Nature Biotechnology version of record not compared with accepted manuscript PMC4336783; pending hold kept."
+      ],
+      "verification": "15 native checks pass."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 5,
+      "scope": "User-supplied VOR and MOESM13-16.",
+      "locations": "Online Methods (sentence comparison); supplement md5s.",
+      "findings": "VOR Methods identical to the accepted manuscript; supplements identical. 6-base index vs 7-base demultiplexing tag explained by the adapter base after the index.",
+      "deferred": [],
+      "verification": "pending covered as modelled; test 15 PASS; protocol audit clean; ends gate pass; step labels cleaned of conditions; readout moved after workflow."
     }
   ],
   "linked_information": {
@@ -105,10 +159,7 @@
     "notes": "Source-localancestryscope innotes;actualdirectlycitedoriginalsandhistoricalmanualsdeferredwithinoriginalcap. No recursivefollowup,sourceabsencedeclarationorwholeconstructorinheritance."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Fullhistoricalsource-specificadapter/end/read geometry anddirectlycitedcomponentoriginals",
-    "Unreviewedsourcesectionsandactualsample/run/conditionalbranch assignments"
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round22",
     "date": "2026-10-30",
@@ -127,5 +178,6 @@
     "assessment": "Blunt repaired and tailed duplex states are explicit. The purification retains the actual A-tailed substrate that the ligation uses with the source adapter.",
     "open": "Native insert and completed junction are unassigned.",
     "verification": "Focused selftest and private workflow rendering passed."
-  }
+  },
+  "pending_sources_disposition_2026_12_20": "Former pending entries (historical adapter/end/read geometry; cited component originals; unreviewed sections) resolved: adapter, ends and reads are printed in the published Supplementary Methods; the VOR Methods equal the read manuscript. The Methods cite refs 3 (Bentley et al. 2008) and 16 (Fedurco et al. 2006) only for the standard GAIIx C/D flow-cell lawn, which is standard vendor chemistry (user decision 2026-12-20), so no procedural original remains unread."
 }

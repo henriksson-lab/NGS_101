@@ -1,7 +1,51 @@
 {
   "dir": "tt-seq__10.1126+science.aad9841",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
+    {
+      "id": "ncbi_tt_seq_rep1_original_pair",
+      "role": "linked_material",
+      "discovered_from": "gse75792_runinfo_checkpoint3920",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5243202&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA SRX1470562 full experiment package, archived as ncbi_SRR5243202_experiment.xml; MD5 3787c66887526174886c02bed900ac6f.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "GSM1967863 title and PLATFORM; RUN SRR5243202 and SRR2981115–16, SRAFiles Original and Statistics.",
+        "finding": "SRR5243202 lists two original K562 mate files with sample substring AAGCCT_7. Both have mean 50 bases, SD 0, and 165,495,877 records. The 50-base-per-spot entries have the same spot count. SRR2981116 declares 0 bases in its first field and 50 in its second. The paired file names support the barcode label without establishing the adapter register or index-file content. No reads sampled."
+      }
+    },
+    {
+      "id": "ncbi_tt_seq_rep2_original_pair",
+      "role": "linked_material",
+      "discovered_from": "gse75792_runinfo_checkpoint3920",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5243203&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA SRX1470563 full experiment package, archived as ncbi_SRR5243203_experiment.xml; MD5 6cd1b59f75229fe336edc8e57677315b.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "GSM1967864 title and PLATFORM; RUN SRR5243203 and SRR2981117–18, SRAFiles Original and Statistics.",
+        "finding": "SRR5243203 lists both original K562 mate files with sample substring GTCGTA_8. Both have mean 50 bases, SD 0, and 168,591,290 records. The earlier entries have the same spot count and no exact per-mate statistics. The physical adapters, sequence register and barcode-read file remain open. No reads sampled."
+      }
+    },
+    {
+      "id": "nugen_rrbs_v6_barcode_word_comparator",
+      "role": "vendor",
+      "locator": "https://www.syntezza.com/wp-content/uploads/2020/02/M01394_v6_User_Guide__Ovation_RRBS_Methyl-Seq_System_1285.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NuGEN M01394 v6, Ovation RRBS Methyl-Seq System 1–16; original 44-page PDF mirrored by Syntezza; MD5 b17a1fb9e6183474a103939087b891e9.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Cover, printed p. 34, Table 11 Barcode sequences for Ovation RRBS Methyl-Seq adaptors.",
+        "finding": "The distinct RRBS product labels AAGCCT as BC7 and GTCGTA as BC8, consistent with the TT-seq filename labels. This confirms NuGEN's reuse of the words, with no transfer of the RRBS physical register or full stock to TT-seq. Exact M01345 v5 remains unavailable; its download request 210 stands."
+      }
+    },
     {
       "id": "science_supp",
       "role": "supplement",
@@ -71,18 +115,49 @@
     {
       "id": "nugen_guide",
       "role": "linked_material",
-      "locator": "Historical NuGEN Ovation Human Blood RNA-Seq Library Systems 1-8 (part 0337-32) and 9-16 (part 0338-32) original user guide; product was formerly Encore Whole Blood RNA-Seq Library Systems. NuGEN/Tecan original manual URL not located.",
+      "locator": "https://www.nugen.com/sites/default/files/M01345_v5%20-%20User%20Guide%2C%20Ovation%20Human%20Blood%20RNA-Seq%20Library.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original TT-seq supplement names this kit, but a historical NuGEN/Tecan user guide or oligo table for part 0337-32/0338-32 has not been found through vendor, distributor, archived-name, and part-number searches. A distributor product description identifies barcoded adapters but does not print bases and is not a replacement for the original guide.",
+      "reason": "NuGEN's original March 2016 product page for 0337-32 and 0338-32 explicitly links M01345 v5. The live file timed out and Wayback's PDF replay gave HTTP 404. CDX has no successfully archived file under the M01345 identifier. The manual's content remains unread. The original December 2016 manual index also lists the exact revision under UG_v5-Ovation_Universal_Human_Blood.pdf. Live alternate retrieval timed out and Wayback returned 404 with no CDX match. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "discovered_from": "science_supp",
+      "catalogue_capture": "https://web.archive.org/web/20160326234046id_/http://www.nugen.com:80/products/ngs/ovation-human-blood-rna-seq-library-systems",
       "recovery_attempt": {
         "reviewer": "fisseq_ribo_recovery",
         "date": "2026-10-16",
         "locations": "Original TT-seq supplement lines 29–33; searched NuGEN/Tecan original manual routes, former Encore Whole Blood name, part numbers 0337-32 and 0338-32; distributor product listing https://bmlabosis.com/en/product/ovation%C2%AE-human-blood-rna-seq-library-systems-p2746 lines 374–384",
         "finding": "The exact historical guide remains unavailable. Distributor listing identifies eight barcoded adaptors in each part-numbered system and describes strand selection with a nucleotide analogue; it provides no adapter/index bases. Related Ovation RNA-Seq V2 or Encore Complete manuals are distinct products and cannot supply this kit’s oligos."
+      },
+      "alternate_locator": "http://www.nugen.com/sites/default/files/UG_v5-Ovation_Universal_Human_Blood.pdf",
+      "alternate_index_capture": "https://web.archive.org/web/20161207223719id_/http://www.nugen.com:80/support/user-manuals",
+      "b96_archive_followup": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Both exact filenames in Arquivo.pt version history and Common Crawl CC-MAIN-2016-07, CC-MAIN-2017-26, CC-MAIN-2018-26 and CC-MAIN-2020-05.",
+        "finding": "Arquivo.pt returned HTTP 200 with zero indexed versions for each exact URL. Common Crawl returned HTTP 503 or timeouts rather than a valid inventory. No new exact guide URL or recovery."
+      },
+      "independent_archive_followup": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Exact URL version-history queries at Arquivo.pt for both known manufacturer filenames; Common Crawl exact queries for CC-MAIN-2016-26, CC-MAIN-2017-13 and CC-MAIN-2019-13; Tecan public documentation searches by M01345, 0337-32 and 0338-32.",
+        "finding": "Arquivo.pt returned HTTP 200 with zero indexed captures for each exact URL. Common Crawl returned one HTTP 404, one timeout and HTTP 503 for both filenames in the two later queried indexes, so its partial responses do not establish archive absence. Tecan searches returned unrelated guides. Tecan phase-out listings for Ovation Whole Blood Solution part 3100 identify a different product. The previously verified live timeouts and Wayback 404 outcomes remain the direct access evidence for request #210. The exact document stays unavailable and the study kit revision was not reported. No raw read records sampled."
+      }
+    },
+    {
+      "id": "michel_2016_ttseq_native_handoff",
+      "role": "other",
+      "locator": "https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "Michel_Margaux.pdf",
+      "source_version": "Margaux Michel, Transient transcriptome sequencing: development and applications in human cells, LMU dissertation 2016, DOI 10.5282/edoc.19932. Exact 100-page 4,496,673-byte PDF, MD5 30b64fc8ef7d56a6e35bf6b66e3fcbcb matching the repository record.",
+      "reason": "Coauthor and experimenter describes the shared K562 and Jurkat TT-seq procedure; the cited sections provide studied RNA-to-library custody and amplification handling distinct from the delegated commercial kit details.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Publications and contribution statement p. 7; §§2.2.3.1, 2.2.3.4 and 2.2.3.6, printed pp. 34, 36–39.",
+        "finding": "The TT-seq method covers K562 and Jurkat. It inactivates Turbo DNase, centrifuges away the reagent before preparing the NuGEN library, optionally concentrates over-volume RNA, and uses Qubit dsDNA BR from cycle 13 onward to guide PCR stopping. The shared capture description uses AMPure XP after DTT, while the defining supplement delegates to Dölken's MinElute procedure. No selected NuGEN SKU, ordered adapters or final PCR cycle number is reported in these sections."
       }
     },
     {
@@ -139,6 +214,23 @@
         "locations": "Defining Science Supplementary Materials RNA-seq, lines 18–33. Historical NuGEN distributor product listing, Formerly Encore and Description/Technical Details sections.",
         "finding": "The study applies the same named Ovation Human Blood RNA-Seq family after four distinct RNA preparations. Distributor material cross-references the old Encore name and 0337-32/0338-32 stock variants. It is an identification lead and does not establish a selected variant, historical supplement manual or exact adaptor members."
       }
+    },
+    {
+      "id": "encore_whole_blood_patent_example4",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/US20150299767A1/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NuGEN US20150299767A1 Example 4, paragraphs 0214–0215. The named Encore Whole Blood reaction has analogue second-strand marking, adaptor ligation/fill-in, marked-strand cleavage, insert-dependent adaptor depletion and PCR. Oligos listed for other worked examples are from different kits or custom designs and do not assign a TT-seq stock."
+    },
+    {
+      "id": "fruehauf_0337_0338_independent_comparison",
+      "role": "other",
+      "locator": "https://edoc.ub.uni-muenchen.de/19272/1/Fruehauf_Katja.pdf#page=37",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Katja Frühauf, LMU München 2015 dissertation, original university PDF",
+      "inspection_scope": "Table 9 and §6.5.3, Drosophila DTA, pp. 26 and 37. The same product family 0337/0338 is used to make double-stranded cDNA, followed by sonication and downstream preparation. That experiment uses a replaced SS5 probe mix, 15-cycle PCR and HiSeq 2500. Neither those settings nor adapter sequences transfer to the human K562 TT-seq run."
     }
   ],
   "linked_information": {
@@ -169,7 +261,8 @@
       "reviewer": "fisseq_ribo_recovery",
       "locations": "TT-seq supplement 29–33; NuGEN/Tecan guide searches by exact product title, former Encore title and part numbers; distributor product description 374–384",
       "finding": "Historical guide not retrieved. The linked kit has barcoded adaptors according to the distributor description, but neither the adaptor base strings nor which kit barcode was used in TT-seq is verified; missing claim remains blocked."
-    }
+    },
+    "notes": "The published article, original supplement and delegated Dölken capture method are read. The exact NuGEN library-kit guide remains the outstanding relevant procedural original. The actual adapter and primer orders are open assignments."
   },
   "missing_claims": [
     {
@@ -178,7 +271,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Supplied published originals received and bounded chemistry/readout follow-up recorded2026-10-22. See latest bounded check for resolved and remaining model tasks. Full linked-source and independent review remain incomplete; no absence conclusion accepted.",
+  "conclusion": "The selected open TT-seq route reaches the retained paired-end HiSeq 1500 library. The coauthor's TT-seq methods supply DNase inactivation and reagent removal and late-cycle concentration checks. The kit-family reconstruction leaves the physical 5′ and 3′ adapter boundaries and barcode register unresolved. The contemporaneous M01345 v5 guide is confirmed by two publisher indexes and remains unavailable under request #210. No accepted source-absence claim.",
   "bounded_checks": [
     {
       "round": "post-7060",
@@ -344,9 +437,93 @@
       "deferred": [
         "Native Ovation adapter and primer orders, exact contacts, control ends, and later recovery remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-end-source-pass",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "K562 TT-seq production and original HiSeq 1500 acquisition. Contemporary kit-family comparisons only.",
+      "locations": "Published Schwalb Science Supplementary Methods pp. 2–3, RNA-seq and sequencing data processing, lines 19–49; NuGEN patent US20150299767A1 Example 4, paragraphs 0214–0215, comparison to Examples 1–3; Frühauf 2015 LMU dissertation Table 9 and p. 37 §6.5.3.",
+      "findings": "The original TT-seq protocol names the commercial library kit and reports paired-end 50-base reads and a separate 6-base barcode read. The contemporary same-family examples support ordered kit stages but do not assign actual TT-seq adapter or PCR oligo sequences. The generic TruSeq shell and added dA junction are removed from the native plan. The open graph-backed readout uses the same kit-family cDNA duplex as the retained post-PCR product. The workflow retains RNA through MinElute cleanup and DNase treatment and distinguishes source-proven RNA shearing from conditional kit-family cDNA shearing.",
+      "deferred": [
+        "Exact original Ovation Human Blood RNA-seq 0337-32/0338-32 instruction manual and variant assignment. No verified direct download target recovered.",
+        "Actual adapter, barcode register, PCR and sequencing primer sequences. Public sequencing reads not sampled because the procedural guide remains open."
+      ],
+      "verification": "Four native checks, local page and notes builds, zero pairing/open-flow findings, step-specific PCR primer exception and source-review schema checks. Sequencing-end gate remains open.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Supplement hits belong to reporter and other non-library oligos; neither the scraper nor this pass establishes absence of the library oligos."
+    },
+    {
+      "round": "2026-12-20-tt-exact-manual-alternate",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Authenticate a second historical publisher URL for the already named M01345 v5 guide.",
+      "locations": "Archived NuGEN User Manuals page, 2016-12-07 snapshot, original HTML lines 419–425.",
+      "findings": "The publisher names M01345 v5 and links an alternate filename. The live file timed out. Wayback replay returned HTTP 404 and the exact CDX had no captures. The alternate is recorded as another route for request 210.",
+      "deferred": [
+        "The original M01345 v5 guide PDF and study adapter stock."
+      ]
+    },
+    {
+      "round": "2026-12-20-native-hiseq-endpoint-and-guide-access",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous K562 TT-seq library acquisition and exact kit guide availability. No unrelated sample workflows.",
+      "locations": "Published Science supplement pp. 2–3 RNA-seq and sequencing data processing; NuGEN archived March 2016 product page and December 2016 manuals index checked for exact filenames and scope; independently queried public archives.",
+      "findings": "The open retained route now reaches the acquired library and distinguishes the paper's separate six-base barcode read from an assigned physical index register. The full chemistry remains in a closed workflow. The two independent archive routes did not recover the period guide, so the existing post-PCR boundaries, kit variant and primer sites remain open.",
+      "deferred": [
+        "Exact 0337-32/0338-32 historical guide M01345 v5 (#210), study variant and physically ordered library primers and stock adapters. No raw reads analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-20-tt-seq-b96-coauthor-handoff",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous K562 TT-seq route, preparation of the fragmented labelled RNA and retained cDNA amplification only.",
+      "locations": "Science supplement pp. 2–3 RNA-seq and sequencing data processing; Michel dissertation §§2.2.3.1, 2.2.3.4 and 2.2.3.6; NuGEN original patent Example 4 steps from cDNA synthesis to acquisition. Queried Arquivo.pt and Common Crawl archive indexes for the two exact M01345 v5 filenames.",
+      "oligo_scraper": "Reran the source-bundle oligo tool. No new selected sequencing end order. Dissertation spike-in or other assay oligos are outside the commercial adapter assignment.",
+      "findings": "Shows transfer of the cleared labelled RNA after DNase inactivation. The native library PCR handoff separates the late-cycle Qubit sample and retains the template during the stop decision. The coauthor's use of AMPure XP in the shared capture method is recorded separately from the publication's Dölken MinElute route. Exact manufacturer guide remains unresolved; Arquivo returns no versions and Common Crawl requests time out or return 503.",
+      "deferred": [
+        "Existing #210, exact Ovation Human Blood RNA-seq M01345 v5 original, actual kit variant, exact adapter and PCR/occupied read contacts. No raw archive reads were sampled."
+      ],
+      "verification": "Native graph and scratch render, retained route and paired chemistry, source schema and primer audit."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Schwalb et al. 2016 supplementary Methods (library preparation); NuGEN 2016 product catalogue page and user-manual index (links to M01345 v5).",
+      "scope": "NuGEN Ovation adaptor, InDA-C adaptor site and PCR primer sequences.",
+      "findings": "No adaptor, InDA-C or PCR-primer sequences are printed in the sources on disk. The M01345 v5 guide URL is known but the document is not retrieved. Labels reworded to name the missing disclosure.",
+      "deferred": [
+        "NuGEN M01345 v5 Ovation Human Blood RNA-Seq user guide (unavailable; manual request 210)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "nugen_guide=A",
+      "documents": 1,
+      "deferred": [
+        "nugen_guide: still needed (download requested)"
+      ]
     }
   ],
   "pending_sources": [],
+  "checkpoint_b91_tt_seq_dtt_release_and_legacy_nugen": {
+    "scope": "Native endogenous K562 captured TT-seq RNA and the exact historical Ovation Human Blood guide inventory.",
+    "locations": "Schwalb 2016 published supplementary Methods, RNA-seq lines 18–33; delegated Dölken 2008 published Methods, Biotinylation and purification of 4sU-labeled RNA (PMC2525961 local text line 1325); NuGEN vendor announcement of 16 October 2013 linking http://www.nugeninc.com/nugen/index.cfm/products/encore/encore-wb/ on SEQanswers.",
+    "findings": "Dölken specifies a second DTT elution five minutes after the first. The retained material shows both eluates feeding MinElute recovery while the timing of any pooling remains unspecified. The 2013 vendor post links the former Encore product page, not an instruction file. Wayback's availability API returned HTTP 200 without a snapshot of that exact product URL. Takara Korea's current entry lcode 0337 identifies the retired kit and shows no manual.",
+    "outstanding": "M01345 v5 remains under request #210. The added locator is a historical product page and does not provide another exact guide file. Study kit revision, PCR/adapter orders and both physical boundaries remain unassigned.",
+    "verification": "Reran the source-bundle oligo tool. No raw read files opened and no new authenticated blocked original file URL identified."
+  },
   "checkpoint_3580": {
     "source": "Science supplementary materials aad9841-Schwalb-SM PDF text 25–33; NuGEN US20150299767A1 Example 4, text lines 1832–1837.",
     "finding": "Added explicit post-PCR analytical allocation under the same kit-family evidence as the inferred strand-selection workflow and named the study sequencer. PCR footprint remains unresolved.",

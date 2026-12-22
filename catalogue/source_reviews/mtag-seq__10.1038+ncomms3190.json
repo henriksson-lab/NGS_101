@@ -165,6 +165,19 @@
       ],
       "verification": "15 native checks, private build, structured readout ahead of 7 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "round": "2026-12-21-disabled-w3",
+      "reviewer": "disabled-protocol-review-w3",
+      "date": "2026-12-21",
+      "documents": 3,
+      "locations": "Published mTAG-seq Methods (human brain NGS library), Illumina 2009 catalogue pp. 71–72, Cummings et al. 2010 Adapter and Primer Sequences (PMC3012606)",
+      "oligo_scraper": "Not re-run; kit-family oligos already transcription-checked by selftest against PMC3012606.",
+      "deferred": [
+        "Sample index member and index-read acquisition (not reported)"
+      ],
+      "scope": "Discharge of the historical Illumina multiplexing hold and page completion",
+      "findings": "Historical multiplexing kit hold discharged under the 2026-12-20 standard vendor chemistry rule; index member and index-read acquisition remain open questions."
     }
   ],
   "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open.",

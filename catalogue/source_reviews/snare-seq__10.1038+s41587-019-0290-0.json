@@ -249,6 +249,16 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b01",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Assign the RNA library PCR primers from the delegated Drop-seq method; move RT/ligation and ExoI conditions into CONDITION inputs.",
+      "locations": "Chen et al. author manuscript (PMC6893138 pdf txt lines 363-392, Sequencing library preparation and NGS Sequencing); Macosko et al. 2015 Extended Experimental Procedures (mmc1 txt lines 151-154 and Table S6 lines 758-790).",
+      "findings": "Chen et al. build the RNA library 'with Nextera XT kit as described previously' (ref. 3). Macosko replace the kit primers with P5-TSO_Hybrid and Nextera_N70x (N701-N703 printed). The graph now carries both primer states, inherited and marked inferred; the N70x member used by SNARE-seq is not reported. PCR geometry stays limited because the tagmented input is drawn only at its bead end; the paired contacts are checked on the Drop-seq reference view.",
+      "deferred": []
     }
   ],
   "checkpoint_3480": {

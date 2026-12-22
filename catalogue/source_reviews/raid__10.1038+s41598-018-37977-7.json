@@ -49,6 +49,41 @@
       "inspection_scope": "RAID published Methods; Supplementary Methods Library Pre-amplification and Library Prep PCR Mix pp. v–vi; Agilent Materials Provided and PCR Protocol",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "idseq_ref13",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6008431.1/PMC6008431.1.xml",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_PMC6008431.xml.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published version of record, Nat Commun 9:2384 (2018)",
+      "inspection_scope": "Methods, CEL-seq2 mRNA quantification (converted line 162); full-text search for second-strand and in vitro transcription procedures.",
+      "pass_1": {
+        "reviewer": "disabled-protocol-repair",
+        "date": "2026-12-20",
+        "locations": "Methods line 162 and full-text search.",
+        "finding": "RAID cites ref. 13 for second-strand synthesis and IVT. ID-seq Methods contain no second-strand or IVT procedure and defer to CEL-seq2. Its RT primer has N8 plus a six-base sample barcode and 14 nt in Read 2, matching the 14-base Read 2 printed by RAID. The RAID SI Detailed Protocol supplies the second-strand and IVT steps for this study."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_srr7357194",
+      "role": "linked_material",
+      "discovered_from": "article",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX4230282&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model,read_count,base_count&format=tsv",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/raid__10.1038+s41598-018-37977-7/filereport.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA read_run report for GSM3195605 (GSE115981)",
+      "inspection_scope": "Run metadata row only; no reads sampled.",
+      "pass_1": {
+        "reviewer": "disabled-protocol-repair",
+        "date": "2026-12-20",
+        "locations": "SRR7357194 row.",
+        "finding": "Paired NextSeq 500 run, 33,727,716 spots and 2,664,489,564 bases: 79 bases per spot on aggregate, equal to 63 + 16."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -151,6 +186,21 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "12 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-repair",
+      "reviewer": "disabled-protocol-repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge of unassembled_source: full library/read assembly, F5 identity, IVT TTP label and cited predecessor scope.",
+      "locations": "Published Methods JATS 90 and 98; SI Detailed Protocol pp. 8–12 (primer list, IVT Reaction Mix, library RT, preamp, indexing); Supplementary Table 1 Plate Specs (384 rows); ID-seq PMC6008431 Methods 162; ENA SRR7357194 run row.",
+      "findings": "Representative library assembled from the printed primers with TruSeq sequencing primers (standard vendor chemistry). Supplementary Table 1 is the published primer list the SI calls file F5. Two printed conflicts declared as SourceDiscrepancy and shown on the page: 14-base Read 2 versus 16 identifier positions (predecessor ID-seq used N8 + 6-base barcode; 380 distinct six-base prefixes; ENA 79 bases/spot), and TTP in a T7 IVT mix. Ref. 13 holds no second-strand/IVT procedure; RAID SI supplies those steps. unassembled_source covered as modelled.",
+      "oligo_scraper": "scrape_primers.py rerun on the source bundle; RT primer, compensation primer, octamer, preamp and indexing primers verified in the originals.",
+      "deferred": [
+        "Per-read lengths in GSE115981 deposits and the sample-to-well allocation of the 384 primers remain open; no reads sampled.",
+        "SORT-seq (ref. 23) and CEL-seq2 (ref. 24) are lineage citations; the RAID SI supplies every modelled step."
+      ],
+      "verification": "require_publishable passes; native selftest (12), protocol audit, pairing lint, PCR-primer audit, source-oligo guard and sequencing-readout ends gate pass."
     }
   ],
   "linked_information": {

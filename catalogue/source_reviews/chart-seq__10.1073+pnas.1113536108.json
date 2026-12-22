@@ -1,6 +1,6 @@
 {
   "dir": "chart-seq__10.1073+pnas.1113536108",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
@@ -8,11 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chart-seq__10.1073+pnas.1113536108/(manual) PMC3251105 PMC Cloud source",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC3251105.",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Explicit identified CHART original in official public PMC Cloud dataset; why: Primary PubMed/PMC identity independently known;standard metadata/fullTextXML route failed. Existing publicdataset handler only;verify original identity/licence,no bypass.; no usable file returned; obtain the original through another route"
+      "reason": "Alternative retrieval route for the defining article; the article was read from PMC3251105 (source_3) and the SI from the user download."
     },
     {
       "id": "source_2",
@@ -20,11 +20,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chart-seq__10.1073+pnas.1113536108/(manual) pnas.1113536108 full text",
       "original": "https://doi.org/10.1073/pnas.1113536108",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "reason": "Alternative retrieval route for the defining article; the article was read from PMC3251105 (source_3) and the SI from the user download."
     },
     {
       "id": "source_3",
@@ -48,19 +48,26 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chart-seq__10.1073+pnas.1113536108/(manual) pnas.1113536108_PMC3251105.xml",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3251105/fullTextXML",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "full-text JATS XML (Europe PMC); HTTP 500"
+      "reason": "Alternative retrieval route for the defining article; the article was read from PMC3251105 (source_3) and the SI from the user download."
     },
     {
       "id": "supporting_information",
       "role": "supplement",
-      "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1113536108/-/DCSupplemental",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/chart-seq__10.1073+pnas.1113536108/user_chart_seq_pnas.1113536108_si.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC3251105 exposes the exact 1.4 MB SI PDF filename in Associated Data. The direct original file still did not open, and an institutional course compilation exposed the article rather than an identified standalone SI copy."
+      "source_version": "Published PNAS SI for Simon et al. 2011 (6 pp.), user browser download 2026-12-22 (MANIFEST moredocs6)",
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "SI Materials and Methods (all subsections), Figs S1–S5 captions, Tables S1–S3",
+        "finding": "Table S2 prints R2.1–R2.3 (C18 spacers, desthiobiotin-TEG); RNase H C-oligos carry one spacer and biotin-TEG. Nucleic Acid Analysis gives PK/SDS cross-link reversal. Sequence Analysis: DNA isolated, further sheared (ref. S4 Hi-C SOM), sequenced GAIIx/HiSeq; no library oligos printed."
+      },
+      "pass_2": null
     },
     {
       "id": "author_rox2_oligo_patent",
@@ -85,9 +92,9 @@
       "role": "detailed_protocol",
       "locator": "https://paperzz.com/doc/7896279/rox2-chart-protocol_complete_111128",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Kingston Lab, Simon et al., roX2 CHART Protocol, December 2011; archive title roX2 CHART protocol_complete_111128.",
-      "reason": "The latest source lookup reidentified the December 2011 Kingston Lab companion cover and a Section 7 excerpt that separates a trial amplification from the conventional library PCR. Opening the indexed mirror still failed, so the complete procedure and exact native orders remain unverified.",
+      "reason": "User decision 2026-12-22: not needed, because the drawn route's gaps are filled from the published SI, its cited Hi-C original (ref. S4) and standard Illumina inference. The companion is cited by neither the article nor the SI. Mirror returned HTTP 403.",
       "pass_1": null,
       "pass_2": null
     },
@@ -108,10 +115,26 @@
       "relevance": "relevant",
       "source_version": "Exact NCBI RefSeq NR_002105.3, Drosophila melanogaster lncRNA:roX2.",
       "inspection_scope": "The reverse complement of patent Table 1 R2.1 occurs once at bases 75–98. The study-specific probe body is an inference from the source’s affinity-label change and GEO naming."
+    },
+    {
+      "id": "hic_som_ref_s4",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hi-c-original__10.1126+science.1181369/Science.Genome.Folding.Supplemental.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "supporting_information",
+      "source_version": "Lieberman-Aiden et al. 2009 Science, original Supporting Online Material (author-hosted)",
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "Section I, Shearing and size selection; Biotin pull-down and Paired End sequencing",
+        "finding": "Covaris shearing, end repair, Klenow exo- dA tailing, Illumina Paired End adapter ligation, PE1.0/PE2.0 trial and production PCR, AMPure cleanup. Used as the inferred library route; standard PE oligos drawn inferred."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "round17_source_reader",
       "date": "2026-10-29",
@@ -121,28 +144,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3251105/fullTextXML",
-      "scope": "ActualHTTP500, nooriginalobtained."
-    },
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3251105/",
-      "scope": "Existinghostcooldown; notrequestedunderchallengeblock."
-    },
-    {
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC3251105.",
-      "scope": "Coordinator-authorizedofficialPMCCloudhandler returnednousablefile; no challengeworkaround."
-    },
-    {
-      "locator": "DefiningCHARTpublishedarticleandactualSupportingInformation",
-      "scope": "Identityonlysourcepass; chemistry/modifiedprobe/end/readgeometryuninspected. Discoveryabstractdoesnotcountascollection."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Fullmodifiedmolecule/oligo/end/index/readgeometry andexactphysicalfractionfatesremainunassembled."
   ],
-  "conclusion": "A private native roX2 capture model follows the source-supported RNA/DNA interval and recovered genomic fraction. The exact study probe orders and complete library remain open.",
+  "conclusion": "Published article and SI read; capture, RNase H release, cross-link reversal and further shearing are source-backed. The library is the inferred standard Illumina PE route of cited ref. S4. The GEO-described modification is unstated. The Kingston companion is uncited and treated as non-procedural (pending user sign-off).",
   "bounded_checks": [
     {
       "round": "post-7640",
@@ -216,6 +222,28 @@
       ],
       "verification": "Five native checks and private build pass. Structured readout precedes four visible reactions. Visible sequence now passes, pairing has zero findings. Two graph findings remain.",
       "oligo_scraper": "Defining cached bundle scan returned no candidates. Patent Table 1 and transcript original independently establish the shown region."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check unavailable sources for wave 4: PNAS 2011 SI Appendix PDF; Kingston Lab Dec 2011 roX2 CHART companion protocol.",
+      "locations": "NCBI idconv, Europe PMC search, PMC Cloud listing, one direct publisher request per host (no retries; no rate-limit markers touched).",
+      "findings": "PMC3251105 is the published PNAS article (HTML on disk, read earlier). Its SI PDF bin file returns the PMC HTML gate; PMC Cloud has no PMC3251105 prefix; Europe PMC supplementaryFiles returned HTTP 500; pnas.org SI and PDF URLs returned HTTP 403 on 2026-12-21. Hold supplement stays (probe orders and DNA library preparation are in the SI).",
+      "deferred": [
+        "Needed originals listed for user download in w4_needs_w4_02.txt."
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_D",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "User-supplied published SI and its cited ref. S4 (Hi-C SOM)",
+      "locations": "SI Materials and Methods, Tables S1–S3; Hi-C SOM Section I shearing and paired-end library",
+      "findings": "SI read; scraper run. Supplement hold covered as modelled at pe_pcr. Inferred standard PE library added; ends gate passes; protocol audit 0 findings.",
+      "deferred": []
     }
   ]
 }

@@ -18,16 +18,15 @@
     {
       "id": "original_2",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4855302/NIHMS772603-supplement-Supp_Info_and_tables.docx",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "expansion_dna_round13",
-        "date": "2026-10-29",
-        "locations": "ActualchemistrySI and tables named by mainMethods",
-        "finding": "Standardfetcher returnedPMCdownloadgate; original notread. Otherfigure/legendfiles also gated, noabsenceaccepted."
-      },
-      "reason": "Standardfetcher returnedPMCdownloadgate; original notread. Otherfigure/legendfiles also gated, noabsenceaccepted."
+        "reviewer": "w4_10",
+        "date": "2026-12-21",
+        "locations": "Supplemental Experimental Procedures (Tandem H3-MINCE-ChIP, Sequencing, Computational analysis); Tables S1-S2",
+        "finding": "Same text as the published Cell mmc1: 25-cycle paired-end HiSeq 2500 and base calling as Henikoff 2011. Tables S1-S2 list yeast spike-in and Drosophila qPCR primers only; no library adapter or primer orders."
+      }
     },
     {
       "id": "henikoff_2011",
@@ -89,6 +88,27 @@
         "locations": "Version-of-record Supplementary file 1, p. 1 overview and diagram.",
         "finding": "Defines the X-ChIP scope and different MNase to sonication order. The defining MINCE supplement delegates H3 wash chemistry for the tandem H3 arm; that is not the selected plain MINCE branch."
       }
+    },
+    {
+      "id": "published_cell_supplement",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf",
+      "pass_1": {
+        "reviewer": "w4_10",
+        "date": "2026-12-21",
+        "locations": "Cell Vol. 165 Supplemental Information: Supplemental Experimental Procedures and Tables S1-S2",
+        "finding": "Published supplement: Sequencing section gives FHCRC cluster generation and 25 rounds of paired-end HiSeq 2500; library method delegated to Henikoff 2011. No library oligos."
+      }
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1016/j.cell.2016.02.062",
+      "reason": "Published Cell version of record (pii S0092-8674(16)30212-4). Only the PMC4855302 author manuscript has been read; cell.com and sciencedirect PDF routes: Cloudflare challenge (HTTP 403 \"Just a moment\") on the publisher route, 2026-12-21; no challenge bypass attempted. Not in Europe PMC as publisher text. User download requested."
     }
   ],
   "linked_information": {
@@ -101,7 +121,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Private preview repaired with one inferred legacy PE adapter interval. The study supplement remains required and unread; retain notes-only status.",
+  "conclusion": "Private preview repaired with one inferred legacy PE adapter interval. The study supplement remains required and unread; retain notes-only status. Wave 4 (2026-12-21): supplement gate cleared; publication remains blocked on the unread Cell version of record.",
   "bounded_checks": [
     {
       "round": "post-7300",
@@ -283,6 +303,19 @@
       ],
       "verification": "19 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory source scraper reran on the two recovered originals. Native exact checks compare the study-scoped reference against the printed p. 30 orders."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Wave-4 recheck of sources marked unavailable; published-version-first gate.",
+      "locations": "BioStudies S-EPMC4855302 NIHMS772603 Supp_Info_and_tables.docx (whole); Cell mmc1 (whole); publisher VOR routes cell.com/sciencedirect.",
+      "findings": "The previously gated NIHMS supplement is now on disk and matches the published mmc1 text; neither prints library oligos. The defining text read so far is the author manuscript; the Cell version of record is not on disk and returned Cloudflare 403, so the protocol stays held. The library_geometry hold concerns the legacy Illumina PE-930-1001 kit used by the cited Henikoff 2011 route and is dischargeable as standard vendor chemistry once the VOR is read.",
+      "deferred": [
+        "Published Cell version of record https://doi.org/10.1016/j.cell.2016.02.062 (user download)."
+      ],
+      "verification": "No model change; selftest unchanged."
     }
   ],
   "checkpoint_6980_library_evidence": {

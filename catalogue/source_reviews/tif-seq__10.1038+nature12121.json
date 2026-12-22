@@ -8,11 +8,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-10.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-10.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 10 = Supplementary Data S9 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 9, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_1",
@@ -20,11 +25,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-11.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-11.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 11 = Supplementary Data S10 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 10, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_2",
@@ -32,11 +42,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-4.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-4.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 4 = Supplementary Data S3 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 3, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_3",
@@ -44,11 +59,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-5.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-5.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 5 = Supplementary Data S4 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 4, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_4",
@@ -56,11 +76,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-6.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-6.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 6 = Supplementary Data S5 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 5, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_5",
@@ -68,11 +93,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-7.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-7.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 7 = Supplementary Data S6 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 6, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_6",
@@ -80,11 +110,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-8.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-8.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.8 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 8 = Supplementary Data S7 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 7, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_7",
@@ -92,11 +127,16 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/(manual) nature12121_supp_NIHMS460779-supplement-9.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3705217/bin/NIHMS460779-supplement-9.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "PMC3705217 JATS supplementary-material section and Supplementary Data xrefs; published MOESM99 Supplementary Data list (SI pp. 43–44).",
+        "finding": "Identity mapped to a published result table; outside chemistry scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "Associated-manuscript attachment label 9 = Supplementary Data S8 (AM JATS supplementary-material list and xref labels)",
+      "reason": "Superseded author-manuscript copy of published Supplementary Data 8, which was read from the publisher MOESM99 container (published version first). The AM text cites these files only for downstream isoform/annotation results; they carry no library chemistry. Still gated at PMC; not used."
     },
     {
       "id": "source_9",
@@ -510,14 +550,38 @@
       "role": "detailed_protocol",
       "availability": "read",
       "relevance": "relevant",
-      "locator": "https://doi.org/10.1038/nprot.2014.121",
+      "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/PMC4111111_PMC4111111.xml.txt",
       "reason": "Authors' separately dated procedure. Later final library pooling and read instructions apply to that source's route.",
       "pass_1": {
         "reviewer": "checkpoint 5480 native analytical source review",
         "date": "2026-12-06",
         "locations": "2013 publisher supplement DOI 10.1038/nature12121, extracted native circularization and library instructions lines 23574–23602; versioned 2014 detailed author PMC4111111 Fig. 1 and steps 108–109; Illumina TIF-Seq sequencing methods explorer.",
         "finding": "The final 2013 supplement puts NotI before pooling and defines a paired-end study run. The later author protocol distinguishes final pooling of finished sample libraries and its own acquisition recommendations. The manufacturer summary compresses earlier preparation order and is not a substitute for the defining supplement."
+      },
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4111111.1/PMC4111111.1.xml",
+      "source_version": "Pelechano et al. 2014 Nat Protoc 9:1740, author manuscript PMC4111111 (PMC Cloud)",
+      "pass_2": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "Procedure steps 75–110 (end repair, Klenow exo− dA tailing, barcoded Illumina adaptor ligation, PCR with Illumina PE1.0/PE2.0, eGel selection, ≥100 nt paired-end sequencing, demultiplexing and barcode removal), Table 1 oligos and Table 2 chimera configurations.",
+        "finding": "Same mp forked adapter orders as the 2013 Table 2; enrichment uses Illumina PE1.0/PE2.0; sample barcodes are read inline and removed after demultiplexing. Its A/B RT/biotin oligos (random barcodes, GsuI capping oligo) differ from 2013 and are not imported. Supports the inferred standard-kit primers and read geometry for the 2013 route."
       }
+    },
+    {
+      "id": "scotto_lavino_2006_new_race",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2006.479",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "source_version": "Scotto-Lavino, Du & Frohman, Nat Protoc 1:3056 (2006), published SI ref. 28",
+      "reason": "Cited in SI p. 26 as the \"popular and established oligo-capping method\" (attribution). The 2013 Methods specify every oligo-capping reaction locally (SAP 6 U, TAP 5 U, T4 RNA ligase 1 20 U with the study 5oligocap DNA/RNA oligo, 10% DMSO) and Table 2 prints the oligo, so no step depends on the cited protocol. Outside procedural scope.",
+      "pass_1": {
+        "reviewer": "disabled_hold_review_tif",
+        "date": "2026-12-20",
+        "locations": "Published SI p. 26 method overview and reference 28; PMC3705217 Methods lines 230–243.",
+        "finding": "Attribution citation; local Methods self-sufficient for the drawn steps."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -531,17 +595,8 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nature12121",
-      "scope": "Published final main original not inspected; selected AM main retains explicit version qualification."
-    },
-    {
-      "locator": "TIF-seq oligo-capping predecessor and exact study adapter orders following the inspected Supplementary Information ref. 37 (Lefrançois et al.)",
-      "scope": "Direct cited method originals deferred; no inherited full chemistry."
-    }
-  ],
-  "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
+  "pending_linked_targets": [],
+  "conclusion": "Published supplement, version-of-record Methods, associated manuscript and 2014 author protocol reviewed for the drawn native capped-RNA route. Standard Illumina library components are inferred and labelled; graph holds discharged. No confirmed-absence claim is made.",
   "bounded_checks": [
     {
       "round": "15160",
@@ -846,6 +901,20 @@
         "Native terminal geometry, exact A/B acquisition spans, historical kit and occupied run-primer sites, and the mp1 run assignment remain open. No raw reads sampled."
       ],
       "verification": "13 native checks, direct private build and notes render, structured readout before 5 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "disabled-hold-2026-12-20",
+      "reviewer": "disabled_hold_review_tif",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the graph hold on historical kit, substrate, sequencing geometry and A/B acquisition spans.",
+      "locations": "PMC3705217 Methods lines 282–290; published SI pp. 26–29 and Table 2 (mp forked adaptors); 2014 author protocol PMC4111111 steps 75–110 and Tables 1–2; Illumina PE oligo listing doc. 1000000002694.",
+      "oligo_scraper": "Table 2 orders re-read in the rendered supplement text; the 2014 Table 1 mp orders compared directly.",
+      "findings": "The 2013 library uses the standard Illumina DNA-Seq protocol with NEBNext master mixes and the printed mp forked adapters; per the 2026-12-20 standard-vendor-chemistry rule the PE PCR 1.0/2.0 and PE Read 1/2 primers are drawn as inferred. The 2014 author protocol corroborates PE1.0/PE2.0 enrichment and inline barcode demultiplexing. The A/B controls sit inside the insert next to the circle junction, at sonication-dependent read cycles; the SI states reads were kept only when both ends and the control combination were identified. Holds covered as standard_library_kit and read_geometry.",
+      "deferred": [
+        "No raw reads sampled; exact mp member per YPD run not assigned (only the mp1 example is drawn)."
+      ],
+      "verification": "13 native checks, protocol audit 0 graph/0 pairing findings, ends gate passes, PCR primers assigned 3/3."
     }
   ],
   "implementation_review": {

@@ -119,6 +119,18 @@
       ],
       "verification": "28 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence, 2 graph findings and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Defining bundle queried; existing native fixtures check published IgG orders, bead architecture, P5 hybrid and custom Read 1 from the exact published originals."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Published detailed protocol MOESM3 (NIHMS1512056 supplement-2) materials line 56 and section 5 lines 248-257 (Nextera XT FC-131-1096, custom P5 hybrid, custom Read 1, NextSeq 20/130); Supplementary Table 1 (IgG primer/splint) as previously transcribed",
+      "finding": "Holds native_capture_and_library_assembly and native_paired_primer_assignment discharged: the representative poly(A)-derived class is carried to an exact index PCR (custom P5 hybrid on the bead handle, Nextera XT N7xx primer on the transferred i7-side adaptor) and a P5...P7 final library; custom Read 1, Nextera Read 2 and unassigned Index 1 are declared. The Nextera XT i7 end and N7xx primer are standard vendor chemistry drawn as inferred under the 2026-12-20 user rule. Other targeted-panel members share the IgG member's route and stay in the notes.",
+      "open": "N7xx member, index-read cycles and exact panel occupancy per bead remain unassigned (stated on the page).",
+      "scope": "2026-12-20-disabled-wave3",
+      "findings": "Holds native_capture_and_library_assembly and native_paired_primer_assignment discharged: the representative poly(A)-derived class is carried to an exact index PCR (custom P5 hybrid on the bead handle, Nextera XT N7xx primer on the transferred i7-side adaptor) and a P5...P7 final library; custom Read 1, Nextera Read 2 and unassigned Index 1 are declared. The Nextera XT i7 end and N7xx primer are standard vendor chemistry drawn as inferred under the 2026-12-20 user rule. Other targeted-panel members share the IgG member's route and stay in the notes.",
+      "deferred": []
     }
   ],
   "linked_information": {

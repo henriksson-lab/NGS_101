@@ -356,10 +356,10 @@
     {
       "claim": "Hybrid BAG adapter or index bases are absent from the original sources",
       "disposition": "resolved",
-      "evidence": "The author protocols.io PDF Primers section lines 77–89 and attached workbook lines 1–406 print the hybrid capture primers, three barcode families, P5-Adapter3, N701–N712 and custom Read1 primer. The remaining role-level final library is a model gap, not evidence of publication absence."
+      "evidence": "The author protocols.io PDF Primers section lines 77–89 and attached workbook lines 1–406 print the hybrid capture primers, three barcode families, P5-Adapter3, N701–N712 and custom Read1 primer. The author protocol identifies Nextera XT FC-131-1024, whose transferred N7 arm is supported by Illumina document 1000000002694 v22."
     }
   ],
-  "conclusion": "Two independent checks of the defining article, its author protocol/workbook, the original BAG predecessor and Supplemental Methods, and all listed publisher supplements found the hybrid-specific oligo and indexed PCR families. The final duplex still needs model assembly; no source-missing claim is accepted.",
+  "conclusion": "Two independent checks of the defining sources found the hybrid-specific capture, barcode and indexed PCR families. A bounded follow-up assembled the representative Nextera XT terminal product and both PCR daughters against the author protocol, workbook and vendor adapter table. The repair leaves sample-specific index assignment, loaded Read 2 primer and index acquisition open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",
@@ -380,6 +380,22 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 6/6 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, 5 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid-bag-terminal-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Author protocols.io rm7vzqr92vx1/v1 PDF pp. 3–4 and 16–19, Primers, FC-131-1024 reagent list and steps 35–41 (text lines 77–129 and 704–840). Author attachment 1 t9bacpj97, N70x indexes sheet, text lines 393–406. Illumina Adapter Sequences #1000000002694 v22 Nextera Transposase Adapters and PCR Primers (https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm, text lines 30–53).",
+      "oligo_scraper": "Ran the source bundle scraper with --known-only and checked the P5-Adapter3 and N70x hits against the originating PDF and workbook.",
+      "findings": "The named Nextera XT kit and workbook N70x priming suffix support the inferred transferred N7 arm on the terminal fragment that retains Adapter3. Draw its stagger and short mosaic-end partner. Compute P5-Adapter3 extension through the transferred end and the reciprocal N701 contact. The author PCR starts with denaturation and its program lacks a separately reported gap-fill incubation. The original workbook allows N701 as one constructed i7 example. Open graph-driven sequencing shows both biological reads and the compatible i7 contact as a candidate.",
+      "deferred": [
+        "Sample-specific N70x member, exact loaded Read 2 primer and index acquisition.",
+        "Exact cut site and post-CATG varietal-base provenance for TSO-cut cDNA.",
+        "Full round-2 Bst contact and exact phases of round-3 product assembly."
+      ],
+      "scope": "Capped repair of the source-backed linear terminal library and its connected route from round-3 PCR. The represented tag-retaining cut is inferred and individual pool members remain unassigned.",
+      "verification": "Native self-test 11 passes, diagram build passes, end gate passes, visible computed primer contacts 3/3, both PCRs assigned and pairing lint reports zero problems."
     }
   ],
   "checkpoint_4980_scope": "The physical pre-PCR templates now refer to the actual incoming tagged or tagmented populations. The conditional local contact does not assign occupancy of the paired native product."

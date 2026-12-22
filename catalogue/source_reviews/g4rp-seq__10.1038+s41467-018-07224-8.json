@@ -160,6 +160,15 @@
       "relevance": "relevant",
       "source_version": "Official NCBI GEO author-deposited GSE112898 family SOFT.",
       "inspection_scope": "GSM3090943, GSM3090944 and GSM3090949 sample identity, treatment, extraction, study kit label, data processing and exact SRA links."
+    },
+    {
+      "id": "selth_2009_rip",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/pdb.prot5234",
+      "original": "https://doi.org/10.1101/pdb.prot5234",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Cited in Results (line 60) as the RIP protocol G4RP modifies; Methods lines 138-140 state the complete G4RP procedure without delegating a step, and the reference covers no library preparation. Background attribution, outside procedural scope (2026-12-20)."
     }
   ],
   "linked_information": {
@@ -173,21 +182,12 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Historical TRIZOL,RiboZero and TruSeqRNA manufacturer documents named in Methods138/148",
-      "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
-    },
-    {
-      "locator": "Main explicitly cited RIP-predecessor reference30; exact linked original not followed in cap",
-      "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Exact kit editions, full molecular geometry and input-control aliquot exposure timing remain unassembled. Distinct from rG4 RT-stall frontend.",
     "Study-specific Ribo-Zero kit variant, supernatant cleanup and the fates of residual material remain open. The 2016 guide supplies a conditional probe and magnetic bead mechanism."
   ],
-  "conclusion": "Private preview includes a contemporaneous TRIzol reference workup with study settings open. Historical Ribo-Zero cleanup, the exact TruSeq workflow and read geometry remain open. No missing-information claim accepted.",
+  "conclusion": "Capped source review; kit hold discharged on the standard-vendor-chemistry rule (2026-12-20). No missing-information claim; no reads sampled.",
   "bounded_checks": [
     {
       "round": "post-7340",
@@ -366,5 +366,10 @@
     "assessment": "Confirmed the reported Ribo-Zero depletion followed by TruSeq RNA Library Prep for captured RNA. Supplementary Figure 7 addresses computational analysis. No transfer of kit mechanics from the independently extracted input branch.",
     "open": "unreviewed_kit remains unaccounted for. Exact Ribo-Zero and TruSeq editions and resulting native library preparation remain open.",
     "verification": "Private testing and render passed with 1 sequence-bearing states; ordinary publication gate remains open."
+  },
+  "publication_review_2026_12_20": {
+    "hold": "unreviewed_kit",
+    "disposition": "modelled (library_submitted): Methods line 148 and GEO name the TruSeq RNA Library Prep kit (non-stranded); standard TruSeq LT adapters/primers drawn as inferred from Illumina Adapter Sequences v00 under the 2026-12-20 rule; index member unassigned; PPC oligos undisclosed (scoped exceptions); Ribo-Zero probes not library components.",
+    "reference_30": "background attribution, outside procedural scope"
   }
 }

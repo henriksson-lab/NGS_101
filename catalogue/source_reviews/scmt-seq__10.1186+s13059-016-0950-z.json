@@ -62,10 +62,30 @@
     {
       "id": "supp",
       "role": "supplement",
-      "locator": "Original PMC supplementary figure/table PDF MOESM1",
-      "availability": "unavailable",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4858893.1/13059_2016_950_MOESM1_ESM.pdf",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Present locally but not yet fully inspected for molecular chemistry."
+      "reason": "Original Additional File 1 is validated in the external protocol archive. Prior review inspected figures S1–S5 for scope; a full independent source checklist remains open."
+    },
+    {
+      "id": "cytosol6",
+      "role": "linked_material",
+      "discovered_from": "published",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026402",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE76483 Cytosol-6 SOFT, sample identity, matched-cell note, Smart2-seq and archive link; ENA SRX1514134/SRR3082214.",
+      "reason": "Official matched-cell library metadata and bounded read-through for the selected endogenous cytosolic library."
+    },
+    {
+      "id": "nucleus6",
+      "role": "linked_material",
+      "discovered_from": "published",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026504",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSE76483 Nucleus-6 SOFT, sample identity, matched-cell note and library scope; ENA SRX1514236/SRR3309845.",
+      "reason": "Official matched-cell scRRBS archive provides reproduced TruSeq-arm, Index 3-compatible and distal P7 sequence evidence."
     }
   ],
   "linked_information": {
@@ -90,7 +110,7 @@
       "evidence": "Original explicitly inherits predecessor chemistry, which has not yet been independently read and reconciled."
     }
   ],
-  "conclusion": "Original explicitly inherits predecessor chemistry, which has not yet been independently read and reconciled.",
+  "conclusion": "Both matched sample library boundaries are source-backed and modelled with archive observations clearly separated from inferred arms. Independent source gate and open historical details remain in their recorded dispositions.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -172,6 +192,32 @@
       "deferred": [
         "The local protocol gives the changed cycle counts and delegates parent primer identities and precursor details. Keep unresolved occupied geometry."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-scmt-neuron6",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous mouse neuron, matched cytosolic transcriptome and nuclear methylome fractions.",
+      "locations": "Hu et al. PMC4858893 Methods, lines 205–219, and GSE76483 accession line 243. Picelli et al. exact nprot.2014.006 equipment and steps 28–36; Guo et al. exact nprot.2015.039 Materials, Table 1, Steps 16–20 and 24–31. Verified both in source-available mirrors. Recorded the matched GEO and ENA public archive evidence after the procedural comparison.",
+      "oligo_scraper": "Mandatory full defining bundle scraper ran. Relevant printed orders and cited-method chemistry verified in the appropriate original versions.",
+      "findings": "The Picelli precursor specifies Nextera XT with N5xx/N7xx, initial extension and AMPure recovery. The selected RNA archive contains Nextera mosaic-end read-through without full outer boundaries. The selected DNA read-through physically supports the complete TruSeq arm, six-base TTAGGC and all 24 P7-complement bases in 2,190 records. The Guo protected Y-adapter and QP1/QP2 references explain the opposed ends in the final methylome duplex.",
+      "deferred": [
+        "Precise reagent stocks, native run cycles, index acquisitions, Cytosol-6 index members, nuclear inter-round handling and design of co-recovered populations. No new verified access failure."
+      ],
+      "verification": "Nine local tests passed. Both open sequencing ends and all five modelled contacts passed. Four PCR primer assignments passed, plus readout order and duplex lint."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "scMT-seq methylome PCR polymerase labels and cDNA aliquot label (queue row kind=prose).",
+      "locations": "Hu 2016 PMC4858893 Methods line 219; Guo 2013 Genome Research PMC3847781 Methods (PfuTurbo Cx round 1, Phusion round 2; background citation ref 13); Guo 2015 nprot.2015.039 (ref 19) not re-read: ResearchGate copy HTTP 403.",
+      "findings": "Hu et al. do not name either PCR polymerase. Guo 2013 names PfuTurbo Cx and Phusion but is a background citation, so it does not assign them. The labels now state that Hu et al. do not name the enzymes. QP1/QP2 primer assignments are unchanged. The cDNA amount moved out of the product label.",
+      "deferred": [
+        "Guo 2015 Steps 24–31 polymerase names (full text not on disk; ResearchGate returned HTTP 403 on 2026-12-20)."
+      ]
     }
   ],
   "checkpoint_4960_scope": "The methylome graph no longer represents one unassigned polymerase supply as common to both PCR rounds. Exact local QP primer stock handoff and geometry remain conditional.",
@@ -180,5 +226,12 @@
     "corrections": "Mark executed acquisition unspecified on both selected branches and keep the MiSeq example scoped to the separate experiment.",
     "deferred": "The selected cytosol RNA instrument and native read/primer settings remain open. The nuclear branch reports HiSeq 2500 without its cycle program.",
     "verification": "4 checks and public preview passed."
+  },
+  "archive_evidence": {
+    "subset": "One 4,194,304-byte compressed prefix per run, official ENA HTTPS HTTP 206.",
+    "method": "Count complete FASTQ records and exact expected Nextera/TruSeq read-through motif prefixes beginning at offset 12 or later. Count adjacent TTAGGC and full distal P7 complement in the matched nuclear library.",
+    "cytosol": "GSM2026402/SRX1514134/SRR3082214, 99,080 51-base reads, 300 Nextera 12-base and 36 full 19-base hits; no full 33-base match.",
+    "nucleus": "GSM2026504/SRX1514236/SRR3309845, 75,209 100-base reads, 37,471 complete 34-base TruSeq read-through matches, 29,610 adjacent exact TTAGGC, 2,190 followed by all 24 P7-complement bases.",
+    "limits": "Archive lengths and converted insert sequences do not establish instrument cycles or index acquisition. Read-through in the nucleus directly supports the P7-facing boundary and index interval, while the opposite end and complete cytosolic arms are inferred using the published delegates."
   }
 }

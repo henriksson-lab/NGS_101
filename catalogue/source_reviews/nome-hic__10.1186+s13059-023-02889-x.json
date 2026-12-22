@@ -1,358 +1,403 @@
 {
-  "dir": "nome-hic__10.1186+s13059-023-02889-x",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "idt_stubby_2019_guide",
-      "role": "vendor",
-      "locator": "https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-stubby-adapter-and-udi-primer-pairs-quick-reference-guide.pdf#page=1",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "IDT NGS-10178-QR 11/2019",
-      "pass_1": {
-        "reviewer": "checkpoint_3020_source_reader",
-        "date": "2026-12-05",
-        "locations": "p. 1, use and methylation notes; compared with defining Additional file 1 lines 119–139",
-        "finding": "Supports conditional terminal dT for the named Stubby TA ligation family. Exact stock oligo bodies and study junction remain unassigned."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/PMC10018866.1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published Genome Biology 24:50 PDF, selected DNA route",
-      "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; references 5 and 14, p. 16",
-        "finding": "The DNA branch uses bead-associated end repair, dA tailing, and the named methylated Stubby adapter; the article establishes methodological ancestry and gives local reagent choices."
-      },
-      "pass_2": null,
-      "reason": "article PDF (PMC Cloud)"
-    },
-    {
-      "id": "source_2",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/PMC10018866.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Publishedoriginal selectedsections only",
-      "pass_1": {
-        "reviewer": "round15_source_reader",
-        "date": "2026-10-29",
-        "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.",
-        "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
-      },
-      "pass_2": null,
-      "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
-    },
-    {
-      "id": "source_3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM1_ESM.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Publishedoriginal selectedsections only",
-      "pass_1": {
-        "reviewer": "round15_source_reader",
-        "date": "2026-10-29",
-        "locations": "PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
-        "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
-      },
-      "pass_2": null,
-      "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
-    },
-    {
-      "id": "source_4",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM2_ESM.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM2_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published original, selected sections",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-06",
-        "date": "2026-12-06",
-        "locations": "Additional file 2, Table S1 public-data inventory and Table S2–S5 headings",
-        "finding": "Data/analysis inventory. No native adapter assignment follows from these headings."
-      },
-      "pass_2": null,
-      "reason": "Scoped read of the original; no source-absence claim."
-    },
-    {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM3_ESM.docx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM3_ESM.docx",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published original, selected sections",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-06",
-        "date": "2026-12-06",
-        "locations": "Additional file 3, peer-review response, lines 245–257, reply on quality controls",
-        "finding": "Authors report Bioanalyzer after conversion before and after DNA library construction and a separate shallow MiSeq QC. Exact aliquot volumes and read schedule remain open."
-      },
-      "pass_2": null,
-      "reason": "Scoped read of the original; no source-absence claim."
-    },
-    {
-      "id": "methyl_hic_predecessor",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.1038/s41592-019-0502-z",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6765429.1/PMC6765429.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated author manuscript, PMC6765429, bulk Methyl-HiC Methods",
-      "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "Bulk Methyl-HiC Methods, JATS text line 81",
-        "finding": "The cited work establishes on-bead adapter ligation before bisulfite conversion and PCR as a design precedent. It names different kit identifiers and does not specify the NOMe-HiC Stubby oligo or primer footprints."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "takara_smarter_634413_040822",
-      "role": "vendor",
-      "locator": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
-      "original": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian manual 040822",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-05",
-        "date": "2026-12-05",
-        "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
-        "finding": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "kelly_nome_seq_original",
-      "role": "predecessor",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3514679.1/PMC3514679.1.xml",
-      "source_version": "Genome Research 22:2497–2506, final published JATS",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "zymo_d5006_manual_2021",
-      "role": "vendor",
-      "locator": "https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf",
-      "source_version": "Zymo instruction manual v2.1.5 revised July 28, 2021",
-      "relevance": "relevant",
-      "availability": "read",
-      "inspection_scope": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
-      "reason": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1.",
-      "pass_1": {
-        "reviewer": "checkpoint_11760_source_a",
-        "date": "2026-12-07",
-        "locations": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
-        "finding": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "nome_hic_srr16978255_run_xml",
-      "role": "other",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978255&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Official SRA SRR16978255, GSM5695532, IMR90 replicate 1 RNA fraction.",
-      "inspection_scope": "Sample title, paired HiSeq X Ten library and Statistics/Read show two fixed 150-base mates. The archive describes stored length and does not establish original recipe acquisition settings."
-    },
-    {
-      "id": "magmax_man0015877_d0",
-      "role": "vendor",
-      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0015877_MagMAX_FFPE_DNA_RNA_Ultra_UG.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Thermo Fisher MagMAX FFPE DNA/RNA Ultra Kit A31881, MAN0015877 Rev. D.0, 19 April 2021.",
-      "inspection_scope": "Cover and product numbers, manual RNA isolation and Tables 1, 7–9 support the local component roles. The guide starts from FFPE material, while the defining study uses isolated nuclei and its own bead handling. Study guide revision and exact stock provenance remain open."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "round15_source_reader",
-      "date": "2026-10-29",
-      "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
-      "finding": "Direct named linkedpredecessors/vendors deferred at cap; no recursion or accepted absence."
-    },
-    "pass_2": null
+ "dir": "nome-hic__10.1186+s13059-023-02889-x",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "idt_stubby_2019_guide",
+   "role": "vendor",
+   "locator": "https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-stubby-adapter-and-udi-primer-pairs-quick-reference-guide.pdf#page=1",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "IDT NGS-10178-QR 11/2019",
+   "pass_1": {
+    "reviewer": "checkpoint_3020_source_reader",
+    "date": "2026-12-05",
+    "locations": "p. 1, use and methylation notes; compared with defining Additional file 1 lines 119–139",
+    "finding": "Supports conditional terminal dT for the named Stubby TA ligation family. Exact stock oligo bodies and study junction remain unassigned."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Main reference 5, Kelly et al. original NOMe-seq, DOI 10.1101/gr.143008.112",
-      "scope": "Footprinting scope reviewed in post-5000; the Kelly predecessor does not supply the local NOMe-HiC library. Kelly supplemental material is retained as a deferred target if needed for a specific local dependency."
-    },
-    {
-      "locator": "SIpp3–6MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
-      "scope": "Historical kit/oligo/end/acquisitiongeometry unreviewed; sourceprinted procedure controls localbranches."
-    },
-    {
-      "locator": "PublishedAdditionalfile2TableS1andAdditionalfile3reviewhistory",
-      "scope": "Available but uninspected originaldata/review documents; outside selectedchemicalreadingcap, no irrelevant-source verdict."
-    }
-  ],
-  "open_questions": [
-    "Fullstrand/end/primer/index/readgeometry and unreviewedhistoricalkit details remain unassembled, not confirmed absent."
-  ],
-  "conclusion": "Publishedsource-qualified notes and incomplete local graph through sourceknownacquisition only; no fullpublication/sourcecoverage claim.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-15",
-      "reviewer": "round15_source_reader",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Bounded max10min/3originals; selectedoriginals only; samearticlePDF/XML oneoriginal.",
-      "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
-      "findings": "Physicalmodification/copy/readout andphysicalfraction distinctions retained; deferredgeometry explicit. Independent implementation review corrected recapture inventory to retain original Silane beads and add binding buffer/isopropanol only; no fresh beads.",
-      "deferred": [
-        "Main85references5and14 originalNOMe-seq/MethylHiC",
-        "SIpp3–6MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
-        "PublishedAdditionalfile2TableS1andAdditionalfile3reviewhistory"
-      ],
-      "oligo_scraper": "Mandatoryscraper fullcache; pointers independentlychecked in originalselectedMethods/SI; emptyhits are not absence.",
-      "verification": "9 local behavior/transcription checks pass. Combined three-protocol source guard4checked/0failed/0exemptions/8unassembled inputs; chemistry71unresolved/0contradictory; schema3pass, notes build and diff whitespace check pass. Independent selected-source implementation review is not a second missing-information audit."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch23",
-      "reviewer": "unlinked_root",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Published main plus selected published Additionalfile1 paragraphs; no acquisition or new rendered-image claim.",
-      "locations": "Main preparativeMethods within151–153 and SItext73–104.",
-      "findings": "Actual initial/secondM.CviPI/SAM contributions, molecularfix/quench/stop supplies, RNAprotease/buffer and10ngstock allocation. DedicatedRNAQA notasserted fromDNAQAanalogy; exactkitQAunreviewed. Mainone-third vsSI300/1200 split stays explicit. Originalpending/wholegeometry remains; literal reviewedsubset only.",
-      "deferred": [
-        "HistoricalNOMe/MethylHiC,MagMAX,SMARTerv2,IDTstubby,TruSeq,Zymo originals.",
-        "Whole molecular/end/primer/acquisition geometry; actualRNAkitQA and exactsourceallocation reconciliation."
-      ],
-      "oligo_scraper": "/tmp/unlinked23-nome-scraper.log0reportedsequences/fileswithhits; originalselectedparagraphs read directly, no absenceinference.",
-      "verification": "12focusedPASS; privateRNA/DNAworkflows preserve sourceallocationnotice, pairing0. Constructor caught step/material ID collision and pool-role mismatch, both corrected without relaxing invariants. Originalpendinguncovered, no publicmarker; combinedchecks follow."
-    },
-    {
-      "round": "2026-12-03-molecular-pcr",
-      "reviewer": "cap_repair",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Local DNA PCR fallback and physical parent/product geometry only. No absence conclusion, read analysis, or complete publication claim.",
-      "locations": "Published NOMe-HiC JATS Methods153; published Additional file 1 Supplemental Methods lines 119–144; bulk Methyl-HiC original PMC6765429 JATS Methods81.",
-      "oligo_scraper": "NOMe-HiC original bundle reviewed through the mandatory scraper; zero calls do not establish sequence absence.",
-      "findings": "NOMe-HiC DNA remains associated with streptavidin beads through conversion and is recovered before separately supplied truncated TruSeq-compatible primers, ReadyMix and supplemental MgCl2. PCR uses the actual recovered converted-strand scene. A newly copied DNA lineage and possible residual converted template lineage are drawn independently. Methyl-HiC is explicit precedent but names different preparation/reagent variants and provides no matching exact primer footprint.",
-      "deferred": [
-        "Historical IDT methylated truncated X-gene Universal Stubby Adapter order/sequence and source-specific truncated TruSeq-compatible indexing primers",
-        "Historical Zymo and KAPA kit originals and exact physical primer/adapter footprints"
-      ],
-      "verification": "12 tests, source guard, direct graph state/lineage checks, chemistry, Markdown, schema and diff."
-    },
-    {
-      "round": "post-2680",
-      "reviewer": "checkpoint_2680_source_reader",
-      "date": "2026-12-05",
-      "documents": 3,
-      "scope": "Selected DNA branch physical end preparation and applicability of the cited bulk Methyl-HiC precedent.",
-      "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; Additional file 1 pp. 4–5, text lines 119–130; Li et al. bulk Methyl-HiC original PMC6765429 JATS Methods line 81.",
-      "findings": "Model the selected blunt duplex and opposing 3-prime dA overhangs through both source washes, retaining that substrate at methylated Stubby ligation. Show the named adapter, Quick Ligase, and buffer separately, with adapter ends and exact joined structure open.",
-      "deferred": [
-        "Original NOMe-seq and historical vendor kit procedures",
-        "Exact methylated Stubby oligos, truncated TruSeq-compatible primers, and native library geometry"
-      ],
-      "oligo_scraper": "NOMe-HiC source bundle and associated bulk Methyl-HiC Methods searched. No source-absence claim.",
-      "verification": "12 graph checks, source review validator and diff check passed."
-    },
-    {
-      "round": "2026-12-05-smarter-rna-library",
-      "reviewer": "bounded-curator-2026-12-05",
-      "date": "2026-12-05",
-      "documents": 3,
-      "scope": "Named kit 634413 RNA library production on the separate NOMe-HiC RNA fraction.",
-      "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
-      "findings": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open.",
-      "oligo_scraper": "Reran defining cached bundle scan. Selected named guide stages checked directly, with no stock oligo sequences asserted.",
-      "deferred": [
-        "Exact study RNA oligos, read cycles and indexes; remaining historical vendor originals and selected DNA and RNA end geometry. No public sequence reads sampled."
-      ],
-      "verification": "12 local checks, direct RNA workflow and parent provenance check, pairing lint, notes build and source review validation. Publication gate remains blocked by remaining authoritative inventory."
-    },
-    {
-      "round": "post-5000",
-      "reviewer": "checkpoint_5000_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
-      "findings": "Kelly establishes native GpC footprinting and the separate endogenous methylation readout. Its bulk bisulfite library uses a different input and preparation and cannot supply NOMe-HiC Stubby adapters, primers or acquisitions. The local protocol controls the on-bead DNA branch.",
-      "deferred": [
-        "Local methylated Stubby and TruSeq extract, exact study library runs and linked vendor revisions."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "6220",
-      "reviewer": "checkpoint_6220_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Fu et al. Genome Biology published Methods Quality controls (QC) for NOMe-HiC, JATS line 163.",
-      "findings": "The paper performs shallow MiSeq checks of both finished DNA and RNA-derived libraries before deep sequencing. Add a separate physically reserved QC aliquot and QC result on each route. Preserve the independent production stocks without assigning a threshold, shallow cycles, or production dependency on an undocumented result.",
-      "deferred": [
-        "Final historical reagent, native junction and sequencing contacts plus remaining linked originals."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "12 focused checks; private build and pairing lint; visible sequence passes; direct QC independence checks and pending graph source hold"
-    },
-    {
-      "round": "6420",
-      "reviewer": "checkpoint_6420_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
-      "locations": "Defining Lee et al. PMC10018866, library construction JATS line 151; existing period xGen Stubby guide applicability scope.",
-      "findings": "Retain the intended PNK end class through dA tailing and the two washes into ligation. Preserve the regional paired duplex after Stubby addition through the sequential washes and resuspension, leaving seals unresolved.",
-      "deferred": [
-        "Exact historical methylated Stubby strand configuration, site occupancy and complete PCR contacts."
-      ],
-      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
-      "verification": "12 focused checks, private build and end-geometry inspection"
-    },
-    {
-      "round": "7620",
-      "reviewer": "audit_7620_disabled_graph_gate_review",
-      "date": "2026-12-06",
-      "scope": "Native analytical original-source and single graph publication issue review",
-      "documents": 2,
-      "locations": "Genome Biology PMC10018866 main NOMe-HiC Methods and Additional file 1, Library amplification and sequencing",
-      "findings": "The amplified product now shows a paired DNA interval with unassigned sequence, alongside the possible residual converted parent. The source-defined converted aliquot continues to feed PCR. Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open.",
-      "deferred": [
-        "Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open."
-      ]
-    },
-    {
-      "round": "16540",
-      "reviewer": "checkpoint_16540_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Ordinary human IMR90 replicate 1, with separate DNA and RNA library routes.",
-      "locations": "Published Additional file 1, Nuclei RNA Isolation pp. 2–3; Thermo Fisher MagMAX MAN0015877 Rev. D.0, manual RNA branch and Tables 1, 7–9; official SRR16978255 XML, sample identity, platform, paired layout and Statistics/Read fields. The already modeled SRR16978250 DNA archive scope is retained.",
-      "findings": "Both structured readouts now identify the selected IMR90 replicate 1 archives and two fixed 150-base mates on HiSeq X Ten. The guide supports the RNA binding, DNase and rebinding component roles; the study-specific nuclei and bead handling retain the published supplement as authority.",
-      "deferred": [
-        "Exact methylated Stubby and TruSeq-compatible end and index contacts, actual MagMAX revision, and historical study stock identities remain open. No reads were sampled."
-      ],
-      "verification": "Thirteen native checks and the private build pass. Structured readouts precede nine visible molecular reactions, with qualifying sequence and zero pairing findings. One graph source hold remains.",
-      "oligo_scraper": "Six defining-bundle candidates and no hits in the MagMAX guide. No study-specific full order is asserted from these outputs."
-    }
-  ]
+  {
+   "id": "source_1",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/PMC10018866.1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Genome Biology 24:50 PDF, selected DNA route",
+   "pass_1": {
+    "reviewer": "checkpoint_2680_source_reader",
+    "date": "2026-12-05",
+    "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; references 5 and 14, p. 16",
+    "finding": "The DNA branch uses bead-associated end repair, dA tailing, and the named methylated Stubby adapter; the article establishes methodological ancestry and gives local reagent choices."
+   },
+   "pass_2": null,
+   "reason": "article PDF (PMC Cloud)"
+  },
+  {
+   "id": "source_2",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/PMC10018866.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Publishedoriginal selectedsections only",
+   "pass_1": {
+    "reviewer": "round15_source_reader",
+    "date": "2026-10-29",
+    "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.",
+    "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
+   },
+   "pass_2": null,
+   "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
+  },
+  {
+   "id": "source_3",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM1_ESM.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Publishedoriginal selectedsections only",
+   "pass_1": {
+    "reviewer": "round15_source_reader",
+    "date": "2026-10-29",
+    "locations": "PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+    "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
+   },
+   "pass_2": null,
+   "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
+  },
+  {
+   "id": "source_4",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM2_ESM.xlsx",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM2_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published original, selected sections",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-06",
+    "date": "2026-12-06",
+    "locations": "Additional file 2, Table S1 public-data inventory and Table S2–S5 headings",
+    "finding": "Data/analysis inventory. No native adapter assignment follows from these headings."
+   },
+   "pass_2": null,
+   "reason": "Scoped read of the original; no source-absence claim."
+  },
+  {
+   "id": "source_5",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM3_ESM.docx",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM3_ESM.docx",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published original, selected sections",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-06",
+    "date": "2026-12-06",
+    "locations": "Additional file 3, peer-review response, lines 245–257, reply on quality controls",
+    "finding": "Authors report Bioanalyzer after conversion before and after DNA library construction and a separate shallow MiSeq QC. Exact aliquot volumes and read schedule remain open."
+   },
+   "pass_2": null,
+   "reason": "Scoped read of the original; no source-absence claim."
+  },
+  {
+   "id": "methyl_hic_predecessor",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1038/s41592-019-0502-z",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6765429.1/PMC6765429.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated author manuscript, PMC6765429, bulk Methyl-HiC Methods",
+   "pass_1": {
+    "reviewer": "checkpoint_2680_source_reader",
+    "date": "2026-12-05",
+    "locations": "Bulk Methyl-HiC Methods, JATS text line 81",
+    "finding": "The cited work establishes on-bead adapter ligation before bisulfite conversion and PCR as a design precedent. It names different kit identifiers and does not specify the NOMe-HiC Stubby oligo or primer footprints."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "takara_smarter_634413_040822",
+   "role": "vendor",
+   "locator": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
+   "original": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian manual 040822",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-05",
+    "date": "2026-12-05",
+    "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
+    "finding": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "kelly_nome_seq_original",
+   "role": "predecessor",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3514679.1/PMC3514679.1.xml",
+   "source_version": "Genome Research 22:2497–2506, final published JATS",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "zymo_d5006_manual_2021",
+   "role": "vendor",
+   "locator": "https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf",
+   "source_version": "Zymo instruction manual v2.1.5 revised July 28, 2021",
+   "relevance": "relevant",
+   "availability": "read",
+   "inspection_scope": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
+   "reason": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1.",
+   "pass_1": {
+    "reviewer": "checkpoint_11760_source_a",
+    "date": "2026-12-07",
+    "locations": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
+    "finding": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "nome_hic_srr16978255_run_xml",
+   "role": "other",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978255&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Official SRA SRR16978255, GSM5695532, IMR90 replicate 1 RNA fraction.",
+   "inspection_scope": "Sample title, paired HiSeq X Ten library and Statistics/Read show two fixed 150-base mates. The archive describes stored length and does not establish original recipe acquisition settings."
+  },
+  {
+   "id": "magmax_man0015877_d0",
+   "role": "vendor",
+   "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0015877_MagMAX_FFPE_DNA_RNA_Ultra_UG.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Thermo Fisher MagMAX FFPE DNA/RNA Ultra Kit A31881, MAN0015877 Rev. D.0, 19 April 2021.",
+   "inspection_scope": "Cover and product numbers, manual RNA isolation and Tables 1, 7–9 support the local component roles. The guide starts from FFPE material, while the defining study uses isolated nuclei and its own bead handling. Study guide revision and exact stock provenance remain open."
+  },
+  {
+   "id": "takara_smarter_634413_050619",
+   "role": "vendor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/endoviper-seq__10.1021+jacs.9b13406/source_pdf_b3abfbe594e9349efa2c.pdf",
+   "original": "https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Takara SMARTer Stranded Total RNA-Seq Kit v2 - Pico Input Mammalian user manual, revision (050619), Cat. Nos. 634411-634419",
+   "pass_1": {
+    "reviewer": "rebuild_04b",
+    "date": "2026-12-21",
+    "locations": "Fig. 2 and Fig. 3 (rendered page 6), the index tables (D501-D508, D701-D712) and Protocols A-F, text lines 213-260 and 600-780 of the .txt twin.",
+    "finding": "Standard kit chemistry under the 2026-12-20 rule; the study does not modify it, so 050619 is used and the 040822 revision is not required. The manual shows the library as P7-i7-Read 2-XXX-RNA-Read 1-i5-P5 with Read 1 antisense and the first three Read 2 bases from the Pico v2 SMART Adapter. It prints the Illumina index bases only; the kit random primer, SMART Adapter and PCR primer sequences are not printed."
+   },
+   "pass_2": null
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "round15_source_reader",
+   "date": "2026-10-29",
+   "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+   "finding": "Direct named linkedpredecessors/vendors deferred at cap; no recursion or accepted absence."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [
+  {
+   "locator": "Main reference 5, Kelly et al. original NOMe-seq, DOI 10.1101/gr.143008.112",
+   "scope": "Footprinting scope reviewed in post-5000; the Kelly predecessor does not supply the local NOMe-HiC library. Kelly supplemental material is retained as a deferred target if needed for a specific local dependency."
+  },
+  {
+   "locator": "SIpp3–6MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
+   "scope": "Historical kit/oligo/end/acquisitiongeometry unreviewed; sourceprinted procedure controls localbranches."
+  },
+  {
+   "locator": "PublishedAdditionalfile2TableS1andAdditionalfile3reviewhistory",
+   "scope": "Available but uninspected originaldata/review documents; outside selectedchemicalreadingcap, no irrelevant-source verdict."
+  }
+ ],
+ "open_questions": [
+  "Fullstrand/end/primer/index/readgeometry and unreviewedhistoricalkit details remain unassembled, not confirmed absent."
+ ],
+ "conclusion": "Rebuilt 2026-12-21 as a finished schematic with scoped inferences: standard truncated TruSeq Stubby and indexing primers, Takara 050619 RNA library structure. Study-specific adapter and primer orders and index values stay unreported and are drawn as inferred or placeholder.",
+ "bounded_checks": [
+  {
+   "round": "large-rebuild-2026-12-21",
+   "reviewer": "rebuild_rb00",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Rebuild assessment for the DNA and RNA library ends; no model change in this pass.",
+   "locations": "Published Additional file 1 lines 100-145 (stubby ligation, D5006, KK2801 indexing PCR, PE150); Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian manual 050619 (takarabio.com), Introduction Fig. 3 legend, Section III index table, Appendix A.",
+   "findings": "DNA branch can be completed under the 2026-12-20 vendor rule: methylated xGen Stubby as canonical truncated TruSeq Y adapter (TRUSEQ_READ1 / 5'P CANONICAL_ARM_READ2, all C 5mC) and truncated TruSeq-compatible indexing primers as P5+i5+TRUSEQ_READ1 / P7+i7+TRUSEQ_READ2, giving exact PCR contacts on the converted strand. Takara 050619 manual: PCR1 adds full Illumina adapters and D501-D508/D701-D709 indexes; Read 1 antisense, Read 2 sense, first 3 nt of Read 2 from the Pico v2 SMART Adapter; adapter, random-primer and PCR-primer sequences not printed. The cited 040822 revision URL (uth.edu) returned HTTP 403 to automated fetch in this pass.",
+   "oligo_scraper": "Not rerun (no new source file added).",
+   "deferred": [
+    "Rewrite DNA branch with inferred standard Stubby/UDI chemistry and both-end ligation, conversion and exact indexing-PCR geometry.",
+    "RNA branch: Illumina P5/P7/index ends can be drawn as inferred; SMARTer PCR1/PCR2 3' primer contacts are proprietary and need PCR_PRIMER_EXCEPTIONS with the manual's explanation; obtain the 040822 manual on disk (https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf) or record 050619 as the vendor revision under the standard-chemistry rule."
+   ],
+   "verification": "No model change; existing private preview untouched."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-15",
+   "reviewer": "round15_source_reader",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Bounded max10min/3originals; selectedoriginals only; samearticlePDF/XML oneoriginal.",
+   "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+   "findings": "Physicalmodification/copy/readout andphysicalfraction distinctions retained; deferredgeometry explicit. Independent implementation review corrected recapture inventory to retain original Silane beads and add binding buffer/isopropanol only; no fresh beads.",
+   "deferred": [
+    "Main85references5and14 originalNOMe-seq/MethylHiC",
+    "SIpp3–6MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
+    "PublishedAdditionalfile2TableS1andAdditionalfile3reviewhistory"
+   ],
+   "oligo_scraper": "Mandatoryscraper fullcache; pointers independentlychecked in originalselectedMethods/SI; emptyhits are not absence.",
+   "verification": "9 local behavior/transcription checks pass. Combined three-protocol source guard4checked/0failed/0exemptions/8unassembled inputs; chemistry71unresolved/0contradictory; schema3pass, notes build and diff whitespace check pass. Independent selected-source implementation review is not a second missing-information audit."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch23",
+   "reviewer": "unlinked_root",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Published main plus selected published Additionalfile1 paragraphs; no acquisition or new rendered-image claim.",
+   "locations": "Main preparativeMethods within151–153 and SItext73–104.",
+   "findings": "Actual initial/secondM.CviPI/SAM contributions, molecularfix/quench/stop supplies, RNAprotease/buffer and10ngstock allocation. DedicatedRNAQA notasserted fromDNAQAanalogy; exactkitQAunreviewed. Mainone-third vsSI300/1200 split stays explicit. Originalpending/wholegeometry remains; literal reviewedsubset only.",
+   "deferred": [
+    "HistoricalNOMe/MethylHiC,MagMAX,SMARTerv2,IDTstubby,TruSeq,Zymo originals.",
+    "Whole molecular/end/primer/acquisition geometry; actualRNAkitQA and exactsourceallocation reconciliation."
+   ],
+   "oligo_scraper": "/tmp/unlinked23-nome-scraper.log0reportedsequences/fileswithhits; originalselectedparagraphs read directly, no absenceinference.",
+   "verification": "12focusedPASS; privateRNA/DNAworkflows preserve sourceallocationnotice, pairing0. Constructor caught step/material ID collision and pool-role mismatch, both corrected without relaxing invariants. Originalpendinguncovered, no publicmarker; combinedchecks follow."
+  },
+  {
+   "round": "2026-12-03-molecular-pcr",
+   "reviewer": "cap_repair",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Local DNA PCR fallback and physical parent/product geometry only. No absence conclusion, read analysis, or complete publication claim.",
+   "locations": "Published NOMe-HiC JATS Methods153; published Additional file 1 Supplemental Methods lines 119–144; bulk Methyl-HiC original PMC6765429 JATS Methods81.",
+   "oligo_scraper": "NOMe-HiC original bundle reviewed through the mandatory scraper; zero calls do not establish sequence absence.",
+   "findings": "NOMe-HiC DNA remains associated with streptavidin beads through conversion and is recovered before separately supplied truncated TruSeq-compatible primers, ReadyMix and supplemental MgCl2. PCR uses the actual recovered converted-strand scene. A newly copied DNA lineage and possible residual converted template lineage are drawn independently. Methyl-HiC is explicit precedent but names different preparation/reagent variants and provides no matching exact primer footprint.",
+   "deferred": [
+    "Historical IDT methylated truncated X-gene Universal Stubby Adapter order/sequence and source-specific truncated TruSeq-compatible indexing primers",
+    "Historical Zymo and KAPA kit originals and exact physical primer/adapter footprints"
+   ],
+   "verification": "12 tests, source guard, direct graph state/lineage checks, chemistry, Markdown, schema and diff."
+  },
+  {
+   "round": "post-2680",
+   "reviewer": "checkpoint_2680_source_reader",
+   "date": "2026-12-05",
+   "documents": 3,
+   "scope": "Selected DNA branch physical end preparation and applicability of the cited bulk Methyl-HiC precedent.",
+   "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; Additional file 1 pp. 4–5, text lines 119–130; Li et al. bulk Methyl-HiC original PMC6765429 JATS Methods line 81.",
+   "findings": "Model the selected blunt duplex and opposing 3-prime dA overhangs through both source washes, retaining that substrate at methylated Stubby ligation. Show the named adapter, Quick Ligase, and buffer separately, with adapter ends and exact joined structure open.",
+   "deferred": [
+    "Original NOMe-seq and historical vendor kit procedures",
+    "Exact methylated Stubby oligos, truncated TruSeq-compatible primers, and native library geometry"
+   ],
+   "oligo_scraper": "NOMe-HiC source bundle and associated bulk Methyl-HiC Methods searched. No source-absence claim.",
+   "verification": "12 graph checks, source review validator and diff check passed."
+  },
+  {
+   "round": "2026-12-05-smarter-rna-library",
+   "reviewer": "bounded-curator-2026-12-05",
+   "date": "2026-12-05",
+   "documents": 3,
+   "scope": "Named kit 634413 RNA library production on the separate NOMe-HiC RNA fraction.",
+   "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
+   "findings": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open.",
+   "oligo_scraper": "Reran defining cached bundle scan. Selected named guide stages checked directly, with no stock oligo sequences asserted.",
+   "deferred": [
+    "Exact study RNA oligos, read cycles and indexes; remaining historical vendor originals and selected DNA and RNA end geometry. No public sequence reads sampled."
+   ],
+   "verification": "12 local checks, direct RNA workflow and parent provenance check, pairing lint, notes build and source review validation. Publication gate remains blocked by remaining authoritative inventory."
+  },
+  {
+   "round": "post-5000",
+   "reviewer": "checkpoint_5000_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
+   "findings": "Kelly establishes native GpC footprinting and the separate endogenous methylation readout. Its bulk bisulfite library uses a different input and preparation and cannot supply NOMe-HiC Stubby adapters, primers or acquisitions. The local protocol controls the on-bead DNA branch.",
+   "deferred": [
+    "Local methylated Stubby and TruSeq extract, exact study library runs and linked vendor revisions."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "6220",
+   "reviewer": "checkpoint_6220_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+   "locations": "Fu et al. Genome Biology published Methods Quality controls (QC) for NOMe-HiC, JATS line 163.",
+   "findings": "The paper performs shallow MiSeq checks of both finished DNA and RNA-derived libraries before deep sequencing. Add a separate physically reserved QC aliquot and QC result on each route. Preserve the independent production stocks without assigning a threshold, shallow cycles, or production dependency on an undocumented result.",
+   "deferred": [
+    "Final historical reagent, native junction and sequencing contacts plus remaining linked originals."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "12 focused checks; private build and pairing lint; visible sequence passes; direct QC independence checks and pending graph source hold"
+  },
+  {
+   "round": "6420",
+   "reviewer": "checkpoint_6420_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+   "locations": "Defining Lee et al. PMC10018866, library construction JATS line 151; existing period xGen Stubby guide applicability scope.",
+   "findings": "Retain the intended PNK end class through dA tailing and the two washes into ligation. Preserve the regional paired duplex after Stubby addition through the sequential washes and resuspension, leaving seals unresolved.",
+   "deferred": [
+    "Exact historical methylated Stubby strand configuration, site occupancy and complete PCR contacts."
+   ],
+   "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+   "verification": "12 focused checks, private build and end-geometry inspection"
+  },
+  {
+   "round": "7620",
+   "reviewer": "audit_7620_disabled_graph_gate_review",
+   "date": "2026-12-06",
+   "scope": "Native analytical original-source and single graph publication issue review",
+   "documents": 2,
+   "locations": "Genome Biology PMC10018866 main NOMe-HiC Methods and Additional file 1, Library amplification and sequencing",
+   "findings": "The amplified product now shows a paired DNA interval with unassigned sequence, alongside the possible residual converted parent. The source-defined converted aliquot continues to feed PCR. Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open.",
+   "deferred": [
+    "Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open."
+   ]
+  },
+  {
+   "round": "16540",
+   "reviewer": "checkpoint_16540_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Ordinary human IMR90 replicate 1, with separate DNA and RNA library routes.",
+   "locations": "Published Additional file 1, Nuclei RNA Isolation pp. 2–3; Thermo Fisher MagMAX MAN0015877 Rev. D.0, manual RNA branch and Tables 1, 7–9; official SRR16978255 XML, sample identity, platform, paired layout and Statistics/Read fields. The already modeled SRR16978250 DNA archive scope is retained.",
+   "findings": "Both structured readouts now identify the selected IMR90 replicate 1 archives and two fixed 150-base mates on HiSeq X Ten. The guide supports the RNA binding, DNase and rebinding component roles; the study-specific nuclei and bead handling retain the published supplement as authority.",
+   "deferred": [
+    "Exact methylated Stubby and TruSeq-compatible end and index contacts, actual MagMAX revision, and historical study stock identities remain open. No reads were sampled."
+   ],
+   "verification": "Thirteen native checks and the private build pass. Structured readouts precede nine visible molecular reactions, with qualifying sequence and zero pairing findings. One graph source hold remains.",
+   "oligo_scraper": "Six defining-bundle candidates and no hits in the MagMAX guide. No study-specific full order is asserted from these outputs."
+  },
+  {
+   "round": "2026-12-21-large-rebuild",
+   "reviewer": "rebuild_04b",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Rebuild of the DNA and RNA branches into a finished schematic.",
+   "locations": "Takara 050619 manual Figs. 2-3 and index tables (original rendered); NOMe-HiC Additional file 1 pp. 3-6 and main Methods already read; IDT xGen Stubby guide already on the checklist.",
+   "findings": "Stubby adapter drawn as the inferred canonical truncated TruSeq Y; DNA indexing primers P5-i5-Read 1 and P7-i7-Read 2 with exact strand PCR contact on the converted strand; the sealed contact junction is carried through end repair, dA tailing, ligation and conversion. RNA library drawn from Fig. 3 with placeholders for unprinted kit oligos and PCR_PRIMER_EXCEPTIONS for the two kit PCRs. Main Methods one-third RNA versus Additional file 1 300/1200 uL declared as SourceDiscrepancy.",
+   "deferred": [
+    "Exact Stubby and indexing primer orders, index values and RNA cycles remain unreported."
+   ],
+   "verification": "Self-test (20 checks), protocol audit, pairing lint, ends gate, flow audit and PCR primer audit pass.",
+   "oligo_scraper": "Not rerun; no new study sources."
+  }
+ ]
 }

@@ -124,7 +124,7 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "Historicalkit/wholeend/readgeometryandsource-specificsampleallocationsunassembled; no recursivechase."
+    "NEBNext oligo set (single vs dual index) and index members not reported; no claim of publication absence."
   ],
   "missing_claims": [],
   "conclusion": "The defining study and its cited detailed procedure support the private preparation. Historical adapter contents and native occupied contacts remain unresolved.",
@@ -207,6 +207,19 @@
       ],
       "verification": "18 native checks, private build and updated note render, structured readout ahead of 4 open steps, 1 graph finding and 0 pairing findings. Visible-sequence gate remains negative.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Hold pending: native adapter stock, USER use, ligation and PCR primer contacts, run mask",
+      "locations": "Published PMC11098753 Methods line 319 (library preparation and sequencing); ArrayExpress E-MTAB-12912 IDF and SDRF (no index or adaptor fields); author-posted Protocol Exchange v1 library steps as previously recorded.",
+      "findings": "Methods: NEBNext Ultra II DNA Library Prep (E7645L), 1/10 adaptor dilution, seven PCR cycles, NovaSeq PE50. The 1/10 dilution is the E7645 setting for the NEBNext hairpin adaptor, which is opened by USER. Under the 2026-12-20 standard-vendor-chemistry rule the hairpin adaptor, USER opening, NEBNext Universal/Index primers and standard Illumina Read 1/Read 2/Index 1 primers are drawn as inferred (lib/illumina.py). Not reported: which NEBNext oligo set (single or dual index) and index members/cycles; the page draws the single-i7 Universal/Index pair and states that a dual-index set would add an i5 window. Hold covered as modelled at the PCR step. The existing NovaSeq-vs-NextSeq 500 SourceDiscrepancy is now rendered on the page (INTRO slot).",
+      "deferred": [
+        "NEBNext oligo set (single or dual index) and index members not reported."
+      ],
+      "oligo_scraper": "scrape_primers.py run 2026-12-21: 35 hits, all Supplementary Table 6/other workbooks for CRISPRi, genotyping, siRNA and RT-qPCR; none for the DPC library."
     }
   ],
   "independent_implementation_recheck": {

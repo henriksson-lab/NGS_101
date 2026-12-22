@@ -224,6 +224,20 @@
         "Inspect the other three published image-based supplementary figures and independently verify the recovered Figure 1. Retain the kit-order uncertainty."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Mix A 5' and 3' adapter ends, kit RT primer and first-strand adapter copy in the V1/S1 diagrams.",
+      "locations": "SOLiD Small RNA Expression Kit guide cms_054973 (PN 4399434 Rev C) text lines 425-545 (Procedure overview, Figure 1, cDNA Library amplification) and 1578-1608 (Appendix A primer sequences); published Supplementary Methods MOESM294 lines 90-128.",
+      "oligo_scraper": "Reused the bundle scrape; P1 and the shared reverse-primer 3' adapter part verified in the guide text.",
+      "findings": "Replaced 'MixA5'adapter/MixA3'adapter; native sequence/geometry unassigned' and 'adapter-derived copy beyond RT site; extent unassigned' with inferred bases: P1 (guide: the 5' PCR primer is 'the P1 adapter'), the complement of the reverse primers' 3'-side 'adapter sequence', and an RT primer drawn as that adapter complement. P1 PCR contact on the actual first strand now checked with StrandPCRGeometry. The barcode member stays an N6 placeholder because the paper does not report the primer set used.",
+      "deferred": [
+        "Mix A degenerate partner strands, any adapter bases beyond primer-matched intervals, kit RT primer order, barcode set per library: not printed in the guide or paper."
+      ],
+      "verification": "selftest 4/4, page build, lint_pairing 0 problems, audit_pcr_primers assigned 4, ends gate passes, presentation flow screen no matches."
     }
   ]
 }

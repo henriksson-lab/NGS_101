@@ -91,7 +91,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "The corrected TCC methods and cited Quail protocol establish preparative PCR conditions and distinguish qPCR. Illumina gives a compatible historical PE reference; the exact TCC kit identity and read geometry stay open.",
+  "conclusion": "The corrected TCC methods and cited Quail protocol establish preparative PCR conditions and distinguish qPCR. The study names unmodified Illumina PE adapters and primers; under the 2026-12-20 rule the standard Illumina PE orders are drawn inferred without an exact kit revision.",
   "bounded_checks": [
     {
       "round": "post-7640",
@@ -190,6 +190,18 @@
       ],
       "verification": "Nineteen native checks and private build pass. Structured readout precedes six connected open reactions. Visible sequence passes and pairing has no findings. One graph source hold remains.",
       "oligo_scraper": "No candidates in the local defining cache scrape. The fates and junction were checked in the corrected original."
+    },
+    {
+      "round": "disabled-wave3",
+      "reviewer": "w3_07_dna",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Graph hold pending: historical Illumina kit identity, TCC adapter/primer selection and sequencing geometry.",
+      "locations": "Corrected July 2012 publisher MOESM22 pp. 43-45 (lines 1868-1942): adapter ligation, PE primer PCR, GAIIx PE 2x40. Illumina PE oligo sheet 1000000002694 v22 (PE adapters, PE PCR Primers 1.0/2.0, PE Read 1/Read 2 sequencing primers), already read 2026-12-03. scrape_primers on the source dir: 0 hits.",
+      "findings": "The study uses unmodified Illumina paired-end adapters and PE primers. Under the 2026-12-20 standard-vendor-chemistry rule these are drawn inferred from the Illumina PE sheet without an exact kit revision. Hold covered as modelled at the library: dT/dA cohesive ligation, exact computed PCR primer sites, known P5/P7 ends and PE read primers.",
+      "deferred": [],
+      "verification": "Native selftest 19/19, protocol audit 0 findings, lint_pairing 0, PCR primer audit assigned, source-oligo guard clean, ends gate passes, require_publishable passes, page carries data-protocol-complete.",
+      "oligo_scraper": "0 candidates; no printed oligos in the corrected SI."
     }
   ],
   "source_revision_disposition": {

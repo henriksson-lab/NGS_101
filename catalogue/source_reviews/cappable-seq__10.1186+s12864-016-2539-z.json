@@ -210,6 +210,20 @@
       ],
       "verification": "10 native checks passed, direct private build, structured readout ahead of 3 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran. Existing kit reference sequences were used on a conditional contact, with no new exact study oligos assigned."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-review",
+      "reviewer": "disabled_hold_reviewer",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of the pending native small-RNA kit/sequencing-contact hold for publication. No missing-information conclusion.",
+      "locations": "Published PMC4782308 JATS Methods lines 150–190 (capping, capture, RppH, RNA sequencing library prep); complete Additional file 1 Supplemental text docx (Notes A–D, Supplemental Figure legends 1–10, Tables S1–S2, references).",
+      "findings": "Library preparation names only the standard NEBNext Small RNA Library Prep kit and 15 PCR cycles, with no study modification. Standard vendor chemistry rule (2026-12-20) allows the November 2015 NEBNext Multiplex Small RNA manual as the inferred kit reference. Supplemental text contains no further library chemistry. Pending item covered as modelled at library. Published 100-base read versus 101-base ERR930221/ERR930222 deposits declared as SourceDiscrepancy.",
+      "deferred": [
+        "Study kit catalogue number (E7300/E7330), index member and index acquisition remain open questions."
+      ],
+      "oligo_scraper": "Scraper rerun on the source directory; no study-printed library oligo; the Cutadapt search string remains an analysis string.",
+      "verification": "selftest 10 PASS, require_publishable passes, page marker present, ends gate passes, protocol audit 0 findings, pairing 0, PCR primer audit assigned."
     }
   ],
   "implementation_review": {

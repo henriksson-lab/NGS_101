@@ -108,9 +108,9 @@
       "id": "manual_7",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11323187/bin/NIHMS2006647-supplement-Supplemental_Information.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/gage-seq__10.1101+2023.07.20.549578/s41588-024-01745-3_41588_2024_1745_MOESM1_ESM.pdf. publisher Supplementary Information on disk (MOESM1); needs reading. Earlier: PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -119,9 +119,9 @@
       "id": "manual_8",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11323187/bin/NIHMS2006647-supplement-Supplementary_Tables.xlsx",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/gage-seq__10.1101+2023.07.20.549578/s41588-024-01745-3_41588_2024_1745_MOESM3_ESM.xlsx. publisher Supplementary Tables on disk (MOESM3); needs reading. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null
@@ -151,6 +151,20 @@
   ],
   "conclusion": "First-pass review in progress. No missing-information claim accepted; linked source checks and independent pass 2 remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Zhou et al. 2024 Supplementary Methods MOESM1 pp. 3–4, scHi-C and scRNA-seq library construction, and MOESM3 Supplementary Table 1b–i.",
+      "scope": "Distinct source-qualified contact and RNA library branches from the same streptavidin separation.",
+      "findings": "The first view previously exposed only the contact-library production route. Its short shared platform caps allowed it to satisfy the independent RNA readout. Both indexed arms now come from their separate visible workflows. The representative AD-2 and RNA tag intervals remain visible at separation, preamplification or tagmentation as applicable. Read 1 and Read 2 primer contacts appear in the open readout.",
+      "deferred": [
+        "Complete transferred-strand and tagmentation-gap geometry, the exact DNA Read 1 trim register and run-specific index acquisition."
+      ],
+      "oligo_scraper": "Bundle scan with the large source workbook enabled. Printed adapter and PCR rows checked in Supplementary Table 1.",
+      "verification": "Fifteen focused checks, both readout ends pass full shared-arm comparison, no placeholder-only visible outputs and no duplex pairing issues."
+    },
     {
       "round": "post-7720",
       "reviewer": "checkpoint_7720_source_reader",
@@ -296,6 +310,32 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks and public build"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Unresolved-primer prose pass: index-PCR primer contacts and index-read wording.",
+      "locations": "Published Supplementary Methods MOESM1 Fig. S1 legend (txt lines 535-550) and library construction pp. 3-4; Supplementary Table 1 MOESM3 index primers; PMC11323187 line 171 (PE150).",
+      "findings": "Fig. S1 legend states the Nextera i5 end serves read 1 and index 2 and the TruSeq i7 end read 2 and index 1 (scHi-C), and the TruSeq i5 end read 1 and index 2 (RNA). The printed Table 1 index primers (Nextera-P5-2A, TruSeq-8bp-R1, TruSeq-F-L-1, Nextera-P7-6A) end in Nextera S5, TruSeq Read 2, TruSeq Read 1 and Nextera S7, so each library's retained fragment must carry the barcode end and one Tn5 end of the matching type. The model now draws that inferred tagmented duplex, the 72 C gap fill (initial hold of the printed programme) and exact index-PCR geometry for both libraries. Index-read cycle counts are not printed in the article or supplements.",
+      "deferred": [
+        "Index-read cycle counts (not printed).",
+        "DNA read-1 start versus the published 12-nt trim."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "manual_7=C; manual_8=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "manual_7: read /husky/henriksson/NGS101_papers/sources/gage-seq__10.1101+2023.07.20.549578/s41588-024-01745-3_41588_2024_1745_MOESM1_ESM.pdf",
+        "manual_8: read /husky/henriksson/NGS101_papers/sources/gage-seq__10.1101+2023.07.20.549578/s41588-024-01745-3_41588_2024_1745_MOESM3_ESM.xlsx"
+      ]
     }
   ],
   "checkpoint_4960_scope": "Separate analytical Qubit branches now supply the production mass allocations. The displayed first PolyC12-S contact is conditional; G-tail length and full occupied PCR geometry remain open."

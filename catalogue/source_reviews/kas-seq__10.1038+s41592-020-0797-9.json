@@ -50,19 +50,27 @@
     {
       "id": "published_vor",
       "role": "other",
-      "locator": "https://doi.org/10.1038/s41592-020-0797-9",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41592-020-0797-9.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher article identity and abstract indexed. Direct publisher HTML did not expose corrected Methods, and the ResearchGate record supplies preview access. The PMC PDF identifies itself as the accepted manuscript. Complete corrected VOR Methods remain uninspected."
+      "reason": "Recovered and verified the complete publisher PDF; the exact file and text extract are in the external protocol source archive.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Nature Methods 17, 515–523 (2020). Online Methods: KAS-seq, Low-input KAS-seq and KAS-seq data processing and peak calling.",
+        "finding": "The published bulk Methods confirm Swift 30024 and single-end NextSeq 500 at 80 bases. The distinct low-input Methods specify Illumina 20027213 and on-bead Q5 PCR without assigning an 80-base run to that separate preparation. The analysis describes single-end adapter and quality preprocessing and removes reads shorter than 50 bases. This does not resolve the bulk archive average of 83 bases, selected index or instrument mask."
+      }
     },
     {
       "id": "protocol_exchange_v1",
       "role": "linked_material",
-      "locator": "https://doi.org/10.21203/rs.2.24141/v1",
-      "availability": "unavailable",
+      "locator": "https://content.protocols.io/files/sz7ycicn7.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "accepted_manuscript",
-      "reason": "Reference 43 cites version 1. DOI resolver and explicit Research Square /article/rs-24141/v1 and /v1.pdf did not expose the original in this pass. ResearchGate confirms DOI identity and requires requesting its file. The 2022 Nature Protocols article is a later source and does not establish version 1 equivalence."
+      "reason": "Legacy 10.21203/rs.2.24141/v1 and canonical v1 DOI redirect to the official protocols.io v1 page. Version-specific PDF export identifies integer ID 122322, date April 8, 2020 and the Manuscript.Pdf attachment. Original attachment verified and cached, 327470 bytes, MD5 2ab1c839356ea79de8212bde72f4e4bb.",
+      "source_version": "Original Protocol Exchange, April 8, 2020, printed 10.21203/rs.3.pex-835/v1",
+      "inspection_scope": "Original printed title, authors, DOI and preparation. Materials lines 100–110 and bulk/low-input methods lines 194–198 and 260–316 confirm Swift 30024, TDE1 15027865 and 20027213 index family and single-end sequencing. Later v2 remains distinct."
     },
     {
       "id": "keth_seq_synthesis",
@@ -112,8 +120,8 @@
       "locator": "Weng et al. 2020, Supplementary Information to https://www.nature.com/articles/s41589-019-0459-3, N3-kethoxal synthesis and characterization",
       "discovered_from": "keth_seq_synthesis",
       "availability": "unread",
-      "relevance": "relevant",
-      "reason": "Methods cite its Supplementary Information for preparative reagent synthesis and characterization. No synthesis details transferred in checkpoint 4600."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Reagent (N3-kethoxal) organic synthesis/characterization; the reagent's synthesis is not drawn chemistry. Earlier: Methods cite its Supplementary Information for preparative reagent synthesis and characterization. No synthesis details transferred in checkpoint 4600."
     },
     {
       "id": "swift_30024_v2",
@@ -127,7 +135,17 @@
         "date": "2026-12-06",
         "locations": "Original Swift v2.0, workflow p. 2 and reagent kit contents",
         "finding": "The guide distinguishes Adaptase attachment, extension, opposite-strand ligation and indexing PCR. Named study kit family does not identify native genomic fragment occupancy or study index members."
-      }
+      },
+      "inspection_scope": "Named Swift 30024 version 2.0 p. 2 workflow and Appendix D pp. 18–19, both LT classes and HT printed adapter structures. All share the outer 25 P5 bases, the far terminal 22-base P7 interval, and both insert-facing read arms. HT adds ACAC and i5 between the common P5 and Read 1. Guide Appendix E p. 20 places variable Adaptase tail next to the first adapter and explains read trimming. Exact historical choice and truncated adapter bodies remain open."
+    },
+    {
+      "id": "illumina_tagmentation_udi_series",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher_supplementary_protocol",
+      "inspection_scope": "Original Illumina #1000000002694 v22 pp. 3–4, cached in nextera-xt-dna-library-prep source bundle. Exact transfer sequences and full P5/i5/S5 and P7/i7/S7 families, with 10-base tagmentation UD indexes. Manufacturer catalogue correspondence for 20027213 is previously archived in the KAS review."
     }
   ],
   "linked_information": {
@@ -140,7 +158,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Capped first pass builds a source-qualified partial graph, not a chemically validated complete library. No two-reader review or missing-information acceptance claimed.",
+  "conclusion": "The Swift LT/HT common terminal intervals and the low-input Nextera-compatible 20027213 primer family support both productive ends. Exact historical versions, selected index words, run masks and occupied bulk PCR contacts remain open. The original cited Protocol Exchange v1 was recovered.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -211,6 +229,30 @@
       "deferred": [
         "Exact cited Protocol Exchange v1 and corrected version-of-record method applicability remain open."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-curator-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Analytical library finishing for ordinary endogenous human bulk and low-input input and captured DNA fractions.",
+      "locations": "Swift 30024 v2 Appendix D/E pp. 18–20; exact Protocol Exchange v1 original title and bulk/low-input library steps; Illumina Adapter Sequences v22 pp. 3–4. Defining published supplement and associated manuscript remain previously inspected sources.",
+      "findings": "Common Swift LT/HT physical 25-base P5 and terminal 22-base P7 intervals carried by productive bulk PCR despite variant adjacent positions. Low-input source-specified 20027213 is compatible with printed Nextera transposition and 10-base index primer architecture. Both low-input preparations carry these through on-bead or solution extension, source preheat, branch-specific PCR and purification. The 80-base source and 83-base bulk archive discrepancy remains visible.",
+      "deferred": [
+        "Native stock member and index/read masks, bulk truncated oligomers and exact contacts, and version-of-record final main-text comparison (request #213)."
+      ],
+      "oligo_scraper": "Ran defining source bundle scraper. Verified exact Swift reference oligos in Appendix D and standard Nextera families in Illumina adapter orders.",
+      "verification": "Focused native, source review, source guard, readout, product ends, PCR and pairing checks. No new read sampling was done."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "keth_seq_synthesis_supplement=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "publication_preparation_recheck": {

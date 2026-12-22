@@ -1,6 +1,6 @@
 {
   "dir": "simsen-seq__10.1093+nar+gkw224",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source1",
@@ -42,9 +42,57 @@
         "source2"
       ],
       "inspection_scope": "Exact 88-base UCSC hg19 plus-strand record keyed by Table S1; both terminal primer footprints verified. Scope is genomic reference interval."
+    },
+    {
+      "id": "figure_legends_file007",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/simsen-seq__10.1093+nar+gkw224/nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File007.pdf.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Supplementary Figures S1–S7 and legends: barcoding principle, analysis workflow and results; no library oligo or reaction detail beyond the Methods.",
+      "pass_1": {
+        "reviewer": "disabled_restoration_simsen",
+        "date": "2026-12-20",
+        "locations": "Figure S1–S7 legends",
+        "finding": "No additional library chemistry."
+      }
+    },
+    {
+      "id": "table_s2_file009",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/simsen-seq__10.1093+nar+gkw224/nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File009.xlsx.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Table S2 lists observed variants and their DNA source; no library chemistry.",
+      "pass_1": {
+        "reviewer": "disabled_restoration_simsen",
+        "date": "2026-12-20",
+        "locations": "Sheet1 all rows",
+        "finding": "Variant table only."
+      }
+    },
+    {
+      "id": "safe_seqs_ref20",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1105422108",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Cited as a comparator (Introduction line 53, Discussion line 117) that SiMSen-Seq replaces; the defining Methods specify every SiMSen reaction without delegating to it."
     }
   ],
   "bounded_checks": [
+    {
+      "round": "disabled-restoration-2026-12-20",
+      "reviewer": "disabled_restoration_simsen",
+      "date": "2026-12-20",
+      "documents": 5,
+      "scope": "Discharge of the native_target_assignments and native_read_register holds, cited-predecessor scope, and finished-page restoration.",
+      "locations": "Published PMC4914102 JATS lines 53, 65–75 (barcoding and library construction, sequencing, sequence analysis), 81–85 (hairpin design, Figure 1), 95–117; PDF text lines 193 and 253; Supplementary Table S1 File008 all rows; supplementary figure legends File006/File007; Table S2 File009.",
+      "findings": "The Methods specify the complete library route and cite no procedural predecessor or kit protocol: Safe-SeqS (ref. 20) is a comparator the authors could not reproduce, and Schmitt et al. (ref. 19) is cited only as conceptually similar consensus analysis. AMPure XP is used per manufacturer instructions with stated ratios (standard vendor chemistry). File007 holds figure legends, File009 lists observed variants; neither adds library chemistry. TP_4 is shown as one representative of the Table S1 targets sharing the same route. Other target arms, forward-primer GG variants, the sample-index allocation and the per-pool run mode are not reported and are shown as open study values; both holds are covered as excluded with this reason. The text/legend hairpin Tm conflict (74.0 ± 0.3 °C vs 70.01 ± 0.24) is declared as a SourceDiscrepancy and shown on the page. Conditions moved from step labels into condition inputs; readout placed after the graph-derived workflow.",
+      "oligo_scraper": "Previously run on the whole bundle; TP_4 target arms and universal primer bodies rechecked against Table S1 by the native self-test.",
+      "deferred": [],
+      "verification": "Native self-test 20/20, page build, protocol audit 0 findings, pairing lint 0, PCR primer audit assigned, source-oligo guard 2/0, ends gate pass."
+    },
     {
       "round": "2026-10-29-ngs-expansion-20",
       "reviewer": "bounded-source-model-pass",
@@ -126,12 +174,8 @@
     "notes": "Directsource-linkedpredecessorsandhistoricalkitdetailsdeferredwithordinaryavailableunreadscope;no recursivechase oracceptedabsence. Sharedprimers/computedstem similaritydonotauthorizeancestryorrecipereuse."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
-    "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
-    "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
-  ],
+  "pending_sources": [],
   "blocking_condition": "Original unassembled sourceinputs/targetmixtures/variant-polymers/PCRproducts/readlanding/directlinkedtarget scope remains. Source67/69 supports actualPCRclasses andsequencer-readyDNA, but correctlibrarytyping/literalinventory/stockviews do not assemble fullgeometry orallnoGG/GGGtarget variants. No requireditemrenamed/excluded andno sourceabsenceclaim.",
-  "conclusion": "Bounded model/source hold with source-positive typed reactions and inventory corrections; no acceptedabsenceclaim.",
+  "conclusion": "Bounded publication review completed 2026-12-20. Defining article, Table S1, supplementary legends and Table S2 were read; the Methods cite no procedural predecessor or kit protocol for library construction. Both native holds are recorded as excluded: TP_4 is the representative target, and other target arms, index allocation and per-pool run mode remain unassigned study values shown on the page. The published hairpin Tm conflict is declared and displayed. No missing-information claim is accepted; the two-pass absence gate is not claimed.",
   "checkpoint_5680_scope": "The analytical acquisition is separate from full production. Exact native production route and index acquisition remain open."
 }

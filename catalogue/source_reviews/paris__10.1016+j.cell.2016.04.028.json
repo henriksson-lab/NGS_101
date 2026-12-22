@@ -526,6 +526,18 @@
         "P3 contact and copying through either non-nucleotide spacer."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "b06_C",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "PARIS 2016 selected HEK293/mES route: linker 3′ block, recovery and final library structure (queue row kind=prose).",
+      "locations": "PARIS Cell 2016 mmc1 lines 90–110 (library preparation, Flynn step 26 delegation); Flynn 2016 PMC4896316 reagent list lines 140–144, Step 26 critical step (line 554), Steps 43–50; Lu 2018 Methods Mol Biol adapter table (supporting).",
+      "findings": "The 3′-biotin linker variant is inferred: Flynn assigns it to samples in which every RNA is recovered, and PARIS chimeras lack click biotin; the authors' 2018 protocol also prints a 3′-biotin adapter. The final library is computed from the P5-Solexa contact on the circle (19-nt 3′ footprint on the RT body) and P3-Solexa annealing across the full 20-nt adapter core; extension runs away from both iSp18 spacers. Flynn ligation conditions moved from the ligase label into a CONDITION input.",
+      "deferred": [
+        "The 2016 barcode member and NextSeq read lengths are not printed in the PARIS supplement."
+      ]
     }
   ],
   "checkpoint_5460_scope": "Native RNA-derived library only. Kept later optional pooling and acquisition instructions scoped to the author method edition."

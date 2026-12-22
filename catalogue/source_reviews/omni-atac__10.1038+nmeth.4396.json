@@ -235,6 +235,20 @@
         "locations": "Defining Omni-ATAC Supplementary Protocol 1 MOESM3 lines 163–185. Roche KAPA Library Quantification KR0405 v8.17 January 2017, pp. 1–2 and 6–7.",
         "finding": "Independently confirmed the exact KK4854 analytical library-quantification family, distinct primer premix and separately dispensed standards. This postproduction measurement is separate from the earlier cycle-selection qPCR. The named quantification kit supplies no production Ad1/Ad2 member mapping."
       }
+    },
+    {
+      "id": "picelli_2014_tn5",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cut-tag__10.1038+s41467-019-09982-5/PMC4248319_PMC4248319.xml.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Corces 2017 Online Methods, Transposase production (refs 26); Picelli 2014 Methods, Tn5 transposome assembly",
+        "finding": "Omni-ATAC states its Tn5 was produced as described by Picelli et al. 2014; that Methods prints Tn5MErev, Tn5ME-A and Tn5ME-B."
+      },
+      "discovered_from": "article"
     }
   ],
   "linked_information": {
@@ -255,8 +269,13 @@
   "missing_claims": [
     {
       "claim": "Omni-ATAC Ad1/Ad2 primer bases are not source available",
+      "disposition": "resolved",
+      "evidence": "Original ATAC 2013 supplement prints the families; Tn5ME-A/B/rev oligos printed in cited Picelli 2014 Methods."
+    },
+    {
+      "claim": "Which Ad2 index member each Omni-ATAC library received",
       "disposition": "blocked",
-      "evidence": "Original ATAC 2013 supplement prints the families; exact sample index and independent review remain open."
+      "evidence": "Not reported in the article or supplementary tables read by one curation pass (2026-12-20); independent second reading still required before the absence is accepted."
     }
   ],
   "conclusion": "Original ATAC 2013 supplement prints the families; exact sample index and independent review remain open.",
@@ -350,6 +369,19 @@
         "Study-specific production index members, independent cycle-decision source record and scope of remaining cited preparation sources."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace the 'in-house Tn5 loading oligos not printed' mosaic-end placeholder text and the 'index members unassigned' PCR note; move PCR conditions out of the polymerase input name.",
+      "locations": "Corces 2017 PMC5623106 JATS lines 585–587 (Transposase production, cites ref. 26) and 1019 (ref. 26 = Picelli 2014); Picelli et al. 2014 Genome Res PMC4248319 Methods, Tn5 transposome assembly paragraph (local copy in the cut-tag__10.1038+s41467-019-09982-5 source bundle, PMC4248319_PMC4248319.xml.txt line 111); MOESM3 Supplementary Protocol 1 lines 98–124 (preamplification program).",
+      "findings": "Picelli 2014 prints Tn5MErev 5′-[phos]CTGTCTCTTATACACATCT-3′, Tn5ME-A TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG and Tn5ME-B GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG. Omni-ATAC states its transposase was produced as described in that reference, so the loaded duplexes are now drawn (inherited, inferred applicable) on the adapter material. PCR note rewritten: the study does not report the Ad2 index member per library. Gap-fill and preamplification programs moved into CONDITION inputs.",
+      "deferred": [
+        "Per-library Ad2 index member (not reported in article or supplementary tables).",
+        "Protocol Exchange protex.2017.096 not read."
+      ]
     }
   ]
 }

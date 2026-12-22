@@ -7,36 +7,36 @@
       "role": "defining",
       "locator": "https://genome.cshlp.org/content/20/6/861.full.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "Defining published HT-SELEX PDF identified by primary publisher index; why: Standard DOI/PMC routes failed;verify exact returned published original within cap;no challenge bypass.; HTTP 403"
+      "reason": "Alternative retrieval route for the defining article. The same 2010 version of record was read from the publisher-typeset copy recorded as published_unito."
     },
     {
       "id": "blocked2",
       "role": "defining",
       "locator": "https://doi.org/10.1101/gr.100552.109",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "reason": "Alternative retrieval route for the defining article. The same 2010 version of record was read from the publisher-typeset copy recorded as published_unito."
     },
     {
       "id": "blocked3",
       "role": "defining",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2877582/",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "PMC article page: full text; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "reason": "Alternative retrieval route for the defining article. The same 2010 version of record was read from the publisher-typeset copy recorded as published_unito."
     },
     {
       "id": "blocked4",
       "role": "defining",
       "locator": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC2877582/fullTextXML",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "full-text JATS XML (Europe PMC); HTTP 500"
+      "reason": "Alternative retrieval route for the defining article. The same 2010 version of record was read from the publisher-typeset copy recorded as published_unito."
     },
     {
       "id": "published_unito",
@@ -54,7 +54,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "linked_from": "published_unito",
-      "reason": "Publisher supplement page could not be opened during this review.",
+      "reason": "Supplemental Table S3 (ligand, nested SELEX primers, SELEX sequencing primer) is cited by the Methods. genome.cshlp.org DC1 page: Cloudflare challenge (HTTP 403 \"Just a moment\") on the publisher route, 2026-12-21; no challenge bypass attempted. Europe PMC reports hasSuppl=N and the PMC2877582 page links no supplementary files. User download requested.",
       "inspection_scope": "Table S3 identifies the required custom primer and library oligos. Original attachment not inspected."
     }
   ],
@@ -88,6 +88,19 @@
       ],
       "verification": "6 native tests, private build, structured readout before 2 open steps, visible sequence present, 2 graph findings, 0 pairing findings.",
       "oligo_scraper": "3 hits/1 file"
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Wave-4 recheck of unavailable entries.",
+      "locations": "PMC2877582 article page (supplement links, Methods \"Sequencing sample preparation\"); Europe PMC search/supplementaryFiles; genome.cshlp.org DC1.",
+      "findings": "Defining VOR already read; the four blocked routes are duplicates of it. Table S3 holds the only printed ligand and primer sequences and remains inaccessible, so the ligand ends, the SELEX primer and the final library ends cannot be drawn. The MinElute cleanup hold is standard vendor silica cleanup with no molecular change and was covered as not applicable.",
+      "deferred": [
+        "Supplemental Table S3 https://genome.cshlp.org/content/suppl/2010/04/01/gr.100552.109.DC1 (user download)."
+      ],
+      "verification": "selftest updated for the covered cleanup item."
     }
   ],
   "linked_information": {

@@ -30,19 +30,103 @@
       ]
     },
     {
+      "id": "nihms445444_full_amplicon_figure",
+      "role": "linked_material",
+      "locator": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/1a40/3600412/bf26cab484c3/nihms445444f1.jpg",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "cached_file": "NIHMS445444-MALBAC-Figure-1.jpg",
+      "source_version": "Original Figure 1 image asset linked in PMC3600412 HTML and corresponding JATS graphic href for the Zong et al. author manuscript. JPEG 800 × 894, 74,570 bytes, MD5 bf26cab484c3d48f59273d3d8af3f954.",
+      "pass_1": {
+        "reviewer": "bounded-library-end-review",
+        "date": "2026-12-20",
+        "locations": "Figure 1 semiamplicon extension, 94 °C full-copy melting and 58 °C complementary handle pairing; original SOM printed 27-base common handle and article's eight variable 3′ positions.",
+        "finding": "The semiamplicon is copied through its terminal handle to form the complementary stem. The representative copy must traverse the intervening parent primer-derived N8 region before that handle. The eight bases themselves remain unknown. The image separately shows melting the full copy off its template before intramolecular pairing. It does not show downstream vendor finishing or actual primer retention in sequenced fragments."
+      }
+    },
+    {
       "id": "supplement",
       "role": "supplement",
-      "locator": "NIHMS445444-supplement-supplementary_data.docx, PMC article attachment",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20241207225053id_/https://pmc.ncbi.nlm.nih.gov/articles/instance/3600412/bin/NIHMS445444-supplement-supplementary_data.docx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "MANIFEST marks DOCX manual; attempted fetched file was HTML challenge, not a DOCX.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original SOM amplification and Further Amplification sections, local text lines 18–27, with document-native Table S1.",
+        "finding": "Prints the 27-base common handle, 18 cycles for PCR, submission of amplified DNA to a vendor for standard Illumina library preparation, and HiSeq 2000 for the Illumina branch. Table S1 distinguishes Single cell 1 from cells 3–5 for which the source reports restriction-based primer removal. Vendor/kit identity, adapter orders, and physical sequencing contacts remain open."
+      },
       "pass_2": null,
-      "discovered_from": "paper"
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "Original Supplementary Online Material Table S1, lines 522–541 of the archive text.",
+          "finding": "Table S1 lists cells 1–5 as the five Illumina MALBAC SW480 single-cell libraries. Its caption specifies restriction enzyme removal of the MALBAC primer before library construction for cells 3, 4 and 5. The caption leaves cell 1 primer retention in the sequenced fragment unassigned."
+        }
+      ],
+      "discovered_from": "paper",
+      "prior_access": "Previous attempt returned an HTML challenge. Exact archived 2024-12-07 author DOCX validated with SHA1 base32 ASQBUPUCPBXUHO6ZBUBHQN3W75NUWHSM."
+    },
+    {
+      "id": "ncbi_srx202787_cell1",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=270030&rettype=full&retmode=xml",
+      "inspection_scope": "Harvard University experiment SRX202787, alias 30x, title SW480 single cell 1. SRS373654, SRR611492, original study SRA060929. Spot descriptor nominal length 200, two application reads with 1 and 101 starts, and run-level statistics 545657134 reads per mate, average 90 bases and standard deviation zero. Original file entries for run alias MZH11209_HUMcdvR list I315_FCB020CACXX_L1 mates 1 and 2, and I283_FCC00MVACXX_L1 mate 2 only. The filename groups do not assign provider, index or cycles."
+    },
+    {
+      "id": "ena_srr611492_cell1",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR611492",
+      "inspection_scope": "Run title SW480 single cell 1 paired-end HiSeq 2000, alias MZH11209_HUMcdvR, links to SRX202787, SRP017032/SRA060929 and SRS373654. First public 2012-12-30. Archive reports the same 545657134 spots and 98218284120 bases."
+    },
+    {
+      "id": "malbac_inventor_us20140200146a1",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/51/0c/a8/e3f50f8b57e1bb/US20140200146A1.pdf",
+      "source_version": "USPTO US20140200146A1, published 2014-07-17, 47 pages; archived as US20140200146A1-2014-07-17.pdf; MD5 0e8369cdc93b3d09112b7aa053cad6b9.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The original inventors disclose SW480 whole-genome methods and several sequencing preparations. The selected Science library must be matched by more than its cell number.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed cover, [0204] and Table 6, original PDF pp. 1, 32–33.",
+        "finding": "The inventor example describes DNA fragmentation and end repair followed by suppression of sequencing adapter ligation to 5′ biotin-blocked amplification primer termini. Table 6 assigns its Single cell 1 to SOLiD, whereas the Science publication's selected SW480 Single cell 1 is the HiSeq 2000 paired-end library. The patent does not identify a study-matched Illumina vendor, kit, adapter order or physical termini."
+      }
+    },
+    {
+      "id": "hou_2015_sw480_reanalysis",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ncbi_srx202787_cell1",
+      "locator": "Hou et al., GigaScience 4:37 (2015), doi:10.1186/s13742-015-0068-3. Publisher Version of Record: https://link.springer.com/content/pdf/10.1186/s13742-015-0068-3.pdf; archived as s13742-015-0068-3.pdf and .pdf.txt.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Results, downloaded SW480 paragraph (archive text lines 163–166); Table 1, SW480-1 through SW480-5; Methods, Read processing and mapping, Paired-ended reads generated by Illumina sequencer (lines 1280–1295).",
+        "finding": "Hou et al. downloaded five SW480 MALBAC datasets from Zong's SRA060929 and report removing 35 bases from the 5′ end of each mate with Trimmomatic during their downstream analysis. Table 1 lists SW480-1 through SW480-5 and reports alignment summaries. The article does not give SRR611492-resolved trimming products, a sequence-confirmed 35-base interval on every mate, or pre-deposition processing. The original Table S1 separately specifies physical restriction removal of the MALBAC primer before library construction for cells 3–5. This comparator identifies an analysis operation only. Vendor, kit, adapters, and native sequencing contacts remain open. No reads were sampled."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "lu_2012_diss_sw480_wga",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://dash.harvard.edu/bitstreams/3dca82f6-210e-458a-88a1-d8f5d2d2395b/download",
+      "source_version": "Sijia Lu, Label-Free Optical Imaging of Chromophores and Genome Analysis at the Single Cell Level, Harvard University doctoral dissertation, 2012. Harvard DASH item 73120378-a38a-6bd4-e053-0100007fdf3b, permanent identifier urn-3:HUL.InstRepos:9830348, official 216-page PDF, archived as lu-2012-harvard-dissertation-original.pdf, 24024435 bytes, MD5 ec52ae6df6f8fa834a145d9beefeea89.",
+      "inspection_scope": "Chapter 6, section 6.2, printed pp. 104–106 only. Coauthor's contemporaneous methods corroborate the amplified SW480 pool and approximately 3 µg sent to a vendor for an Illumina HiSeq 2000 library. The dissertation refers to standard library construction and does not identify a vendor, kit, primer order or instrument recipe for the selected run. The separate SOLiD details do not apply."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-15",
@@ -54,16 +138,35 @@
       "date": "2026-10-15",
       "locations": "Original JATS lines 38-40, 65-68; source MANIFEST supplementary DOCX row",
       "finding": "Followed article reference to supplementary data; attachment remains unavailable. Downstream kit identity cannot be resolved from inspected original text."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original SOM amplification and Further Amplification sections, local text lines 18–27, with document-native Table S1.",
+        "finding": "Prints the 27-base common handle, 18 cycles for PCR, submission of amplified DNA to a vendor for standard Illumina library preparation, and HiSeq 2000 for the Illumina branch. Table S1 distinguishes Single cell 1 from cells 3–5 for which the source reports restriction-based primer removal. Vendor/kit identity, adapter orders, and physical sequencing contacts remain open."
+      }
+    ]
   },
   "missing_claims": [
     {
-      "claim": "MALBAC common-handle bases and downstream library adapter identity remain unresolved",
+      "claim": "Common 27-base MALBAC handle",
+      "disposition": "resolved",
+      "evidence": "Recovered original Supplementary Online Material prints the common primer sequence."
+    },
+    {
+      "claim": "Exact Illumina vendor conversion, adapter orders and sequencing contacts for SW480 Single cell 1",
       "disposition": "blocked",
-      "evidence": "First source pass only; any unavailable listed originals or linked chemistry documents remain unchecked."
+      "evidence": "The original SOM delegates standard library preparation to an unnamed vendor and kit. The page draws only the interval shared by the period Illumina PE and TruSeq designs as inferred; the design-specific Read 2 arm, index and Read 2 contact remain open."
     }
   ],
-  "conclusion": "Bounded main-source curation confirms MALBAC architecture and corrects unsupported publication-absence/run assertions. Original SOM and downstream choices remain unresolved; no absence accepted.",
+  "conclusion": "Recovered the exact original SOM. The visible SW480 single cell 1 route follows the amplified duplex through vendor preparation and reaches the retained HiSeq 2000 library. NCBI reports fixed 90-base deposited mates. The same-numbered patent example is assigned to SOLiD and cannot establish the native Illumina vendor or library termini. No reads were sampled.",
+  "author_dissertation_locator_followup": {
+    "date": "2026-12-20",
+    "scope": "Optional same-author comparison for the selected human WGA sequencing finish.",
+    "locator": "https://nrs.harvard.edu/urn-3:HUL.InstRepos:9830348",
+    "result": "The Harvard NRS resolver returned HTTP 403 and the legacy DASH item route https://dash.harvard.edu/handle/1/9830348 returned HTTP 405. No exact repository PDF URL was verified. The indexed Lu thesis passage describing standard library preparation repeats an unnamed vendor and HiSeq 2000. This optional comparison does not resolve a new necessary procedural original or support a download request for either adapter."
+  },
   "superseded_source_rows": [
     {
       "id": "library_kit",
@@ -78,7 +181,7 @@
     }
   ],
   "open_model_questions": [
-    "Which downstream preparation and acquired run were used? No named kit document is established until the original SOM is inspected."
+    "Identify the study’s actual Illumina vendor preparation, retained adapter termini, occupied sequencing-primer sites, and original acquisition and trimming settings. The native kit and work-order locator remain unidentified."
   ],
   "bounded_checks": [
     {
@@ -134,6 +237,89 @@
         "Publisher supplement and NIHMS attachment did not open. Exact study order, occupied incoming strand and downstream library geometry remain open."
       ],
       "verification": "Focused cached and empty-source checks, page build, pairing lint and chemistry passed. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-malbac-original-cell1",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original human SW480 single cell 1, endogenous whole-genome amplification and Illumina vendor handoff. No raw reads.",
+      "locations": "Recovered author SOM sections on MALBAC and regular PCR and Table S1; original NCBI SRX202787 experiment package and original ENA SRR611492 run record.",
+      "oligo_scraper": "Ran the full source bundle scraper after adding the recovered DOCX. Verified the printed common handle in the original amplification paragraph.",
+      "findings": "Corrected the stale precursor diagram in the readout, carried amplified DNA visibly to vendor submission, and showed the actual selected study scope with unknown final physical ends and fixed 90-base deposited mate lengths.",
+      "deferred": [
+        "Exact vendor finishing work order or procedure, adapter stocks and occupied contacts, and run-specific trimming. No verified direct locator for the vendor procedure."
+      ],
+      "verification": "Verified archive digest and external manifest, focused native graph and visible readout audits, source guard, PCR assignment, pairing and source schema."
+    },
+    {
+      "round": "2026-12-20-malbac-sw480-original-file-groups",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous human SW480 single cell 1 amplification, vendor submission and matched original archive metadata. No read sequences opened.",
+      "locations": "Original study Acknowledgements; exact recovered SOM Further Amplification, Table S1 and Table S3; NCBI SRX202787 run SRR611492 SRAFiles Original entries and Statistics.",
+      "findings": "The original SOM assigns the 18-cycle production PCR, approximate 500–1500 bp amplified product span, and independent 16-locus amplification-uniformity qPCR. These are upstream of vendor library preparation. Readout now records original run alias MZH11209_HUMcdvR and the two submitted filename groups. The SRA package has three Original file entries while its spots remain paired and each stored mate averages 90 bases with zero standard deviation. The article distinguishes sequencing assistance by BIOPIC from the unnamed finishing service; submission-center metadata gives Harvard. Exact original filename/flow cell and study custody searches did not identify a kit, index or vendor work order.",
+      "oligo_scraper": "Reran the source bundle scraper. Verified the full 27-nt common primer in the original prose; Table S3 loci belong to the separate analytical assay.",
+      "deferred": [
+        "Original finishing work order or procedure and ordered adapter stocks, native termini and occupied read sites, and the exact pre-deposition run recipe. No new identified gated original URL."
+      ],
+      "verification": "Focused native graph tests, exact matched run file-group and read layout tests, scratch pairing and readout order, source and PCR audits, expected sequencing-end hold."
+    },
+    {
+      "round": "2026-12-20-malbac-dash-sw480-preparation",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous SW480 single cell 1 and its vendor-prepared Illumina library. No reads sampled.",
+      "locations": "Lu 2012 Harvard DASH dissertation, Chapter 6 §6.2, pp. 104–106; exact Zong et al. Science SOM, preamplification, further amplification and Table S1; original NCBI SRX202787 package, SRR611492 Original file labels and run statistics.",
+      "findings": "The recovered coauthor dissertation corroborates the 500–1500 bp amplified pool and 3 µg vendor handoff for HiSeq 2000. It has no additional vendor identification or finishing chemistry for the chosen library. The original SOM specifies a new addition of the same preamplification polymerase mix after the first melt and ice quench. Added this input to the visible semiamplicon-to-full-amplicon reaction without assigning which supplied formulation the selected cell used.",
+      "oligo_scraper": "Reran on the cached originals and the scoped thesis section; the exact published common primer remains attributed to the SOM.",
+      "deferred": [
+        "Original finishing work order or procedure, selected adapters and native sequencing contacts, and run-specific acquisition and trimming. No exact new access-blocked original identified."
+      ],
+      "verification": "Seven native checks, one source oligo, PCR assignment, source schema and scratch pairing/readout checks. Zero split flows, two pre-existing role-only vendor outputs and expected incomplete physical-end finding."
+    },
+    {
+      "round": "sequencing-library-ends-b109",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Native endogenous SW480 single cell 1 and representative MALBAC precursor model. No reads obtained or analyzed.",
+      "locations": "Article Figure 1 original NIHMS445444 image and its caption; recovered Supplementary Online Material text lines 19–27 and Table S1.",
+      "findings": "Corrected the representative full-amplicon strand to retain the copied parental N8 next to the complementary common handle and carried both N8 blocks through hairpin geometry and PCR. Added the source-depicted second melt between full-copy extension and 58 °C intramolecular pairing. The vendor finish, actual terminal oligos and occupied sequencing contacts remain open.",
+      "oligo_scraper": "Reran on defining text and original supplement. The recovered common handle and published N8 family support the precursor geometry only.",
+      "deferred": [
+        "Study-matched original vendor finish, P5/P7 termini, sequencing-primer contacts and exact acquisition. The optional Harvard publisher PDF mirror failed TLS validation and the Zhejiang mirror timed out; the original PMC figure and SOM already cover the reviewed mechanics, so no additional required download is identified."
+      ],
+      "verification": "Original image archived and revalidated; native, focused source and PCR checks, scratch pairing and readout order. Expected final-library physical-end hold remains."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "standard-illumina-inference",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "SW480 single cell 1 vendor Illumina library ends; standard-vendor-chemistry inference under the 2026-12-20 user decision. No reads sampled.",
+      "locations": "Original SOM author DOCX text line 27 (vendor standard Illumina library preparation, HiSeq 2000) and Table S1 note line 540; Illumina 1000000002694 v22 TruSeq universal/index adapters and obsolete Paired End DNA oligos (as transcribed in lib/illumina.py).",
+      "oligo_scraper": "Not rerun; no new study source.",
+      "findings": "The vendor library is now drawn as the inferred interval shared by the period Illumina PE and TruSeq DNA designs: P5/Read 1 arm (PE PCR Primer 1.0 = TruSeq universal adapter), dA junction with the shared adapter stem, a placeholder for the design-specific Read 2 arm and any index, and the P7 complement. Only the common Read 1 site is computed; Read 2 is an unplaced source read. The sequencing-ends gate passes. The 3 µg submission amount moved from the step label to a condition input.",
+      "deferred": [
+        "Vendor and kit identity, Read 2 arm and index, vendor fragmentation/PCR, and MALBAC handle retention at sequenced ends for cell 1; a vendor work order for alias MZH11209_HUMcdvR or matched read sampling would resolve them."
+      ],
+      "verification": "Native selftest (10), page build, pairing lint, PCR primer audit, sequencing-ends gate (passes), readout contact audit, source-oligo guard and flow presentation audit (one pre-existing ice-quench label retained as a retained-molecule setting)."
+    },
+    {
+      "documents": 2,
+      "scope": "Vendor Illumina library Read 2 arm and index for SW480 single cell 1 (visible 'unassigned PE or TruSeq Read 2 arm')",
+      "locations": "Original SOM, Sequencing library preparation; ENA SRR611492 mates 1 and 2, first 200,000 spots each (untrimmed ENA FASTQ, $CHEM_DATA/reads/malbac__10.1126+science.1229164/SRR611492/MANIFEST.tsv)",
+      "findings": "SOM names only a vendor's standard Illumina preparation (no cited method to review). Bounded read sample: mate 1 read-through contains the TruSeq Read 2 arm (107 reads) and in all 18 long-enough reads the TruSeq single-index adapter with index ATCACG; obsolete PE arm 0 reads; mate 2 read-through is the TruSeq universal adapter complement (115). MALBAC handle starts ~10% of mate 2 reads. Library now drawn as an inferred TruSeq single-index library; Read 1/Index 1/Read 2 sites computed; Index 1 acquisition unassigned (archive reports no index read).",
+      "deferred": [
+        "Vendor kit name, fragmentation and PCR (not published)"
+      ],
+      "verification": "selftest 11/11 incl. read-motif check (skips without sample), page build, lint_pairing, audit_pcr_primers assigned, ends gate pass, readout contacts visible 3/3, flow screen clean",
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose pass",
+      "date": "2026-12-20"
     }
   ],
   "checkpoint_5000_scope": "No schematic change. The exact NIHMS445444 supplementary DOCX still returned an HTML download interstitial rather than an inspectable original; the accessible lab-mirrored article does not substitute for the supplement. No additional study-specific priming or library details were assigned."

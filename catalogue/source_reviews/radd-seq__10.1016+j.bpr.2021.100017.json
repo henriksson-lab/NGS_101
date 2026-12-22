@@ -166,6 +166,20 @@
       ],
       "verification": "Twenty-six native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. One graph source hold remains.",
       "oligo_scraper": "No candidates in the defining cache. Kit arm inference continues to be explicitly regional."
+    },
+    {
+      "documents": 2,
+      "scope": "Discharge of the 'pending' hold (TruSeq Nano adapter/primer orders; GenElute/QIAquick guides; volume bridge).",
+      "locations": "Published PMC8651515 Methods lines 76-108; Document S1 figure captions; Illumina TruSeq Nano guide 15041110 Rev. D and Illumina Adapter Sequences (already read).",
+      "findings": "TruSeq single-index Y adapter and P5/P7 cocktail drawn inferred (2026-12-20 rule); exact ligation and PCR strand geometry. Silica cleanup guides add no molecular geometry. Volume bridge is an unassigned quantity, not missing chemistry. 'pending' covered as modelled at nano_amplify.",
+      "deferred": [
+        "Index member and 50 vs 51 base read length remain read limitations."
+      ],
+      "verification": "protocol.py test 23/23, audit 0 findings, ends gate passes, page checks pass, PCR primer audit assigned, pairing 0, flow screen 0.",
+      "oligo_scraper": "Prior mandatory scan retained.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "independent_implementation_recheck": {

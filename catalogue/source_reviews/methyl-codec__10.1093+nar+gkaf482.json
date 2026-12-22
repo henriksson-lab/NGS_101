@@ -61,6 +61,19 @@
         "finding": "E7645 supplies end-preparation and ligation reagents separately from adapters. The local Supplementary Methods select the CODEC adapter and the distinct downstream protection and conversion, so standard guide assumptions about the adapter, addition order and amplification cannot supply the actual reported molecule."
       },
       "pass_2": null
+    },
+    {
+      "id": "codec_predecessor",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/codec__10.1038+s41588-023-01376-0/s41588-023-01376-0_PMC10181940.xml.txt",
+      "original": "https://doi.org/10.1038/s41588-023-01376-0",
+      "source_version": "Bae et al., Nat Genet 2023, published PMC10181940",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_0",
+      "inspection_scope": "Results 'Adapter quadruplex and workflow' (JATS line 112) and Methods 'CODEC' (line 210). Confirms ligation seals both insert ends and extension starts at the remaining 3' ends; the same base sequences as Methyl-CODEC Table S1 set 1. No CODEC model chemistry imported; Methyl-CODEC Table S1 used directly.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -69,8 +82,20 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive selected preparation/private incomplete graph; no full linked-source or absence review/public promotion.",
+  "conclusion": "Selected NA12878 hydroxy-dCTP route modelled from the published article, supplement (Table S1 rendered), NEB E7645 manual and CODEC predecessor; standard Illumina primers inferred. No accepted missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "large-rebuild-2026-12-21",
+      "reviewer": "rebuild_rb00",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Full rebuild of the selected NA12878 hydroxy-dCTP route from Table S1, Supplementary Methods and Figure S1A.",
+      "locations": "Published PMC12135180 JATS lines 75-99, 111, 141, 145; published Supplementary Methods p. 1, Figure S1A-C p. 2, rendered Table S1 p. 9 at 400 dpi; NEB E7645 v7.0 manual steps 2.1-2.6 (USER step 2.5); CODEC PMC10181940 lines 112 and 210.",
+      "findings": "Transcribed all four set-1 oligos with mC/PS/5Phos marks; brid 5' ends are reverse complements of the adap inline indexes and the two bridge cores pair, so the quadruplex, all four seals and the Phi29 linkage are assembled by computation. Table S1 prints no dU: USER is modelled as the carried-over E7645 kit step without a drawn target. Conversion applied to unmodified C (inserts, adap inline indexes, spacers, cores); copies and 5mC arms protected. KK2623 drawn as inferred standard P5/P7 primers and TruSeq Read 1/2 as inferred standard sequencing primers (2026-12-20 rule). Read layout matches the earlier 5mC-library read-start observation. Published discrepancies declared: 16 vs 20 uL PCR input, 25 uL M0515 vs vendor enzyme format, '1 DTT' without unit.",
+      "oligo_scraper": "Reran on the bundle; Table S1 is image-only (no hits), rendered original read instead.",
+      "deferred": [],
+      "verification": "Native self-test 7/7, build, protocol audit 0 findings, ends gate passes, PCR primer audit assigned, source-oligo guard (4 exempted image-only strands), pairing lint 0."
+    },
     {
       "round": "13760",
       "reviewer": "checkpoint_13760_source_reader",

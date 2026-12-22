@@ -23,18 +23,18 @@
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC2794170.1/gkp802_index.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "supplementary file (PMC Cloud); no article content (442 characters of text)"
+      "reason": "PMC supplementary-data index wrapper (gkp802_index.html, 442 characters). The JATS supplementary-material element lists it with the single associated file gkp802_1.pdf, which is on disk and read (source2). The wrapper carries no chemistry content (w4_01, 2026-12-21)."
     },
     {
       "id": "blocked2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2794170/bin/gkp802_index.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "reason": "Same PMC supplementary-data index wrapper as blocked1 via the PMC article host; its only associated file gkp802_1.pdf is read (source2). No chemistry content (w4_01, 2026-12-21)."
     },
     {
       "id": "original_korf_bns_archive",
@@ -44,7 +44,7 @@
       "relevance": "relevant",
       "discovered_from": "source1",
       "source_version": "Author-named original historical Bind-n-Seq scripts and sequencing deposit",
-      "reason": "Both the literal article URL and HTTPS form were inaccessible through the checked browser lookup. No reads downloaded and no claim that files are absent."
+      "reason": "Author-named scripts (htsAnalysis.pl constant-region filters) and raw sequence files. Rechecked 2026-12-21 (w4_01): korflab.ucdavis.edu does not respond (connection failure on HTTP and HTTPS); the Internet Archive CDX service was offline. The later KorfLab/Mermade GitHub repository (Bind-n-Seq processing) was checked and contains no constant-region sequences. The archive is the only cited source that would verify the Primer A/B flank bases; no reads downloaded and no claim that files are absent."
     }
   ],
   "bounded_checks": [
@@ -106,6 +106,19 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
       "verification": "13 native checks, direct private build, structured readout before 5 visible reactions, visible sequence, 1 graph finding and zero pairing, oligo and schema failures."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Reassess the three unavailable entries; scrape the bundle; assess whether the flanks can be drawn.",
+      "locations": "PMC2794170 JATS supplementary-material element; Methods lines 33-59 (93-mer design, Illumina primers Pr4-f/Pr3-r, Bioinformatics archive URL, GA I/GA II v1 reagents); scrape_primers on the whole bundle (one non-oligo hit); korflab.ucdavis.edu and web.archive.org CDX; GitHub KorfLab/Mermade tree and scripts.",
+      "findings": "The two index pages are wrappers of the read supplement (not relevant). No flank or primer bases are printed in the article or supplement. The design arithmetic fits the legacy Illumina single-read genomic layout exactly (33-nt sequencing-primer site + AA + 3-nt barcode + N21 + 34-nt complement of PCR primer 2.1 = 93 nt), and the paper calls Pr4-f/Pr3-r Illumina primers, but this is an inference that the unavailable author archive would confirm or refute. Hold 'unassembled' is not discharged.",
+      "deferred": [
+        "Korf lab BnS archive (http://korflab.ucdavis.edu/BnS) for constant-region confirmation, or a user decision to draw the legacy Illumina single-read flanks as inferred standard vendor chemistry from the 93-nt arithmetic.",
+        "Production normalization PCR and pool/library assembly in the graph."
+      ]
     }
   ],
   "linked_information": {

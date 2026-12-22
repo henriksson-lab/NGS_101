@@ -124,6 +124,15 @@
       "relevance": "relevant",
       "source_version": "NEB E7335/E7500/E7710/E7730, Version 8.0_6/24.",
       "inspection_scope": "Pages 5–6, Index 1 read and primer stock sequence, Universal primer order and terminal phosphorothioate. Post-study compatibility reference only."
+    },
+    {
+      "id": "published_vor_pdf",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41588-023-01437-4.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Automated fetch returned an HTML subscription page (MANIFEST manual row); no interactive browser download in this session. The HAL deposit is a pre-publication typeset copy and cannot substitute.",
+      "inspection_scope": "Version of record Methods, G4access library preparation; not inspected."
     }
   ],
   "bounded_checks": [
@@ -264,6 +273,18 @@
       ],
       "verification": "Nine native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes, note expands and pairing lint reports zero. The native stock hold precludes restoration.",
       "oligo_scraper": "211 candidates in the defining bundle; 28 in the exact recovered manufacturer guide. Verified both reported orders and their terminal phosphorothioate bond in guide pp. 5–6."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication readiness check for the 'open' adapter/PCR oligo hold",
+      "locations": "MANIFEST rows for the published article PDF and full text; HAL hal-04793061v1 cover and title page; existing source-review checklist.",
+      "findings": "The cached HAL deposit is a publisher-typeset pre-publication copy ('Published online: xx xx xxxx'), not the version of record. The published Nature Genetics PDF returned an HTML page to the automated fetcher and remains a (manual) row; the subscription preview was read only for identity and abstract. Under the 2026-12-20 rule the HAL copy cannot substitute for the paywalled published version, so the library-preparation Methods of record remain unread and the hold stays. The adapter/PCR oligo part of the hold could otherwise be discharged under the standard vendor chemistry rule (E7645S named; read-through supports NEBNext Index 1).",
+      "deferred": [
+        "Published version of record https://www.nature.com/articles/s41588-023-01437-4.pdf (doi:10.1038/s41588-023-01437-4) needs an interactive institutional download."
+      ]
     }
   ],
   "linked_information": {

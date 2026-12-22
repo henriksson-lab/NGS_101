@@ -142,6 +142,28 @@
         "locations": "Cached bioRxiv v2 2023.09.26.559493_v2.full.pdf.txt lines 456–514 (IVT branch) and 701–735 (TS branch), plus 3075–3099/3172–3184 (barcode synthesis/read parsing); source-bundle scraper run",
         "finding": "Preprint is chemistry-relevant: it describes photo-released T7p–cell-barcode–UMI–poly(dT19) primers, RT→second strand→IVT and Zn2+ fragmentation for IVT branch, and distinct template-switching branch; it points to preprint Supplementary Tables S1/S7–S9. Corrected published supplemental tables take precedence for final oligo sequences, but this preprint should not be excluded from the source checklist."
       }
+    },
+    {
+      "id": "neb_e7805_2023",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6177-e7805.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The published TS Methods directly cite the kit manual for E7805 fragmentation, end prep and ligation. Study manual revision unspecified; the matching E7805/E6177 v4.0 July 2023 period guide supports the kit-stage handoff.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-19",
+        "locations": "Verified cached exact PDF manuale6177-e7805-v4.0-2023-07.pdf, §§1.1–1.2, especially §§1.2.4–1.2.5.",
+        "finding": "Fragmentation and 65 °C end prep occur in the same enzyme mixture. Ligation mix is added to the resulting product; 20 °C for 15 minutes. Stock NEB adapters and stock-adapter USER treatment do not apply to the study-specific modified duplex or PCR."
+      }
+    },
+    {
+      "id": "zilionis_2017_v1_beads",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nprot.2016.154.pdf",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Reference 42 supplies the v1 bead-fabrication precedent and its 3′ poly(dT) FISH check. Exact version of record is cached in indrop-v2 as nprot.2016.154.pdf with MD5 1ff0ff8cab387e7bc85ed4240c07f686. Those specified sections remain pending in this pass. The model uses inDrops-2 native capture orders and defers the fabrication inheritance. 2026-12-20 triage: nprot.2016.154.pdf (MD5 1ff0ff8c...) on disk in indrop-v2__10.1038+nprot.2016.154 and indrop-v1; read specified bead sections."
     }
   ],
   "linked_information": {
@@ -161,12 +183,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact IVT/TS read construct and primer roles",
-      "disposition": "blocked",
-      "evidence": "The original corrected oligo table provides broad sequences; full branch-by-branch model comparison and independent second check remain."
+      "claim": "Whether both inDrops-2 branches have supported indexed library termini and read-entry roles",
+      "disposition": "resolved",
+      "evidence": "Published corrected Table S1 and both native Methods establish independent selected products with both fixed terminal sequences. Calculated IVT PE1 then PE2-Ind and TS PE2-ind then forward-primer copying recreate complete Read 1 and Read 2 arms. Inferred contacts and open identifiers are shown separately."
     }
   ],
-  "conclusion": "Independent second source review recorded where originals were read; inaccessible originals or linked evidence remain blocked.",
+  "conclusion": "Both inDrops-2 branches have inferred P5/P7 termini and sequencing-entry sites derived from the published branch-specific production oligos. Exact selected sample-index members, v1 synthesis and processing discrepancies, v2 stub/poly(dT) differences and TS companion ligation remain open. Zilionis reference 42 is cached for the next targeted bead-fabrication and FISH review. No access blocker was established in this pass.",
   "bounded_checks": [
     {
       "round": "post-7480",
@@ -255,6 +277,33 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "Normal construction self-test and public build, visible sequence and publication gate, direct branch handoff assertions and zero duplex lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Independent endogenous mammalian inDrops-2 IVT and TS libraries.",
+      "locations": "Published PMC11724362 JATS Methods lines 105, 113, 117, 121–125 and 157. Corrected Supplementary Workbook Table S1 and headers of its barcode-primer sheets. Supplementary Protocol 1 Table 2 and §§7–11. The parent reviewer independently verified the vendor manual as a companion check.",
+      "oligo_scraper": "Mandatory source-bundle oligo scraper run; corrected workbook used for the actual primer orders and chemical modifications.",
+      "findings": "IVT PE1 forms a 14-base contact shared by the copied v1 handle variants in the published Methods/workbook and Supplementary Protocol 1, and PE2-Ind binds through its 13-base tail after PE1 copying. TS PE2-ind binds directly to the FWD adapter on the covalently joined barcode-end strand. Its extension supplies the reciprocal forward-PCR contact. Both products carry complete P5 and P7 ends with shared instrument contacts. The IVT branch now uses the inDrops-2 90-second fragmentation, Maxima H minus and ten indexing cycles.",
+      "deferred": [
+        "Zilionis 2017 native reference 42: v1 hydrogel bead fabrication and 3′ poly(dT) FISH scope, exact original cached.",
+        "Actual sample index member; IVT v1 width and preprocessing discrepancies; TS reciprocal ligation and exact working FS manual revision. No read sampling undertaken."
+      ],
+      "verification": "Native graph test and scratch readout, ends, PCR and pairing checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "zilionis_2017_v1_beads=C",
+      "documents": 0,
+      "deferred": [
+        "zilionis_2017_v1_beads: available, unread"
+      ]
     }
   ]
 }

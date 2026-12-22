@@ -47,9 +47,9 @@
       "role": "supplement",
       "discovered_from": "science_article",
       "locator": "Published Science PMC8269303 NIHMS1717416 Table_S3.xlsx (24.2 KB); https://pmc.ncbi.nlm.nih.gov/articles/instance/8269303/bin/NIHMS1717416-supplement-Table_S3.xlsx; /husky/henriksson/NGS101_papers/sources/microsplit__10.1126+science.aba5257/MANIFEST.tsv manual row",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Original publisher-hosted oligo workbook needed to verify mirror byte identity and printed modifications. Original PMC attachment returns a download gate; local manifest records a manual row and PMC Cloud licence TDM excludes attachment bytes. Direct PMC/Europe PMC web opens inaccessible. A 2021 source-repository mirror exists only for Table S3 and its byte identity is unverified.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/microsplit__10.1126+science.aba5257/scg_aba5257_table_s3.xlsx. Table S3 oligo workbook mirrored (publisher file, 24,814 bytes = listed 24.2 KB) as scg_aba5257_table_s3.xlsx; needs reading. Earlier: Original publisher-hosted oligo workbook needed to verify mirror byte identity and printed modifications. Original PMC attachment returns a download gate; local manifest records a manual row and PMC Cloud licence TDM excludes attachment bytes. Direct PMC/Europe PMC web opens inaccessible. A 2021 source-repository mirror exists only for Table S3 and its byte identity is unverified.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -69,8 +69,8 @@
       "discovered_from": "science_article",
       "locator": "Published Science PMC8269303 NIHMS1717416 Table_S4.csv (15 KB); https://pmc.ncbi.nlm.nih.gov/articles/instance/8269303/bin/NIHMS1717416-supplement-Table_S4.csv; /husky/henriksson/NGS101_papers/sources/microsplit__10.1126+science.aba5257/MANIFEST.tsv manual row",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original published table relevance and any additional protocol-linked information remain unchecked. Original PMC attachment returns a download gate; local manifest records a manual row and PMC Cloud licence TDM excludes attachment bytes. Direct PMC/Europe PMC web opens inaccessible. A 2021 source-repository mirror exists only for Table S3 and its byte identity is unverified.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Table S4.csv (15 KB) matches preprint media-3.csv (15,170 bytes: cluster marker-gene scores) Earlier: Original published table relevance and any additional protocol-linked information remain unchecked. Original PMC attachment returns a download gate; local manifest records a manual row and PMC Cloud licence TDM excludes attachment bytes. Direct PMC/Europe PMC web opens inaccessible. A 2021 source-repository mirror exists only for Table S3 and its byte identity is unverified.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -225,6 +225,32 @@
         "Original published supplements remain gated. Exact 2021 acquisition, fragment breakpoints, native adapter junctions and precursor PCR contacts remain open. No raw read sampling."
       ],
       "verification": "Native build, shared SPLiT suite, two native readout/retention checks, 12 guarded source oligos, publication, visible sequence and closed-view pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose queue: native library-PCR binding sites on the adapter-ligated precursor.",
+      "locations": "Mirrored 2021 Science Table S3, General Oligonucleotides rows 15-16 (BC_0243/BC_0244) and BC_0027/BC_0076 rows, as already transcribed in the module; split-seq shared R3_HEAD handle.",
+      "oligo_scraper": "No new source; existing Table S3 transcriptions rechecked by source-oligo guard (12 checked, 0 failed).",
+      "findings": "Adapter-ligated state now models the BC_0243/BC_0244 3'-T adapter on both dA-tailed fragment ends (inferred junctions). Library PCR uses StrandPCRGeometry: BC_0027 3' end (BC_0243+T) pairs to BC_0244 on the bottom strand; BC_0076 3' end (round-3 handle) pairs to the handle complement on the top strand. Visible 'remain unresolved' text removed.",
+      "deferred": [
+        "Published 2021 Supplementary DOCX (publisher-gated) unread: 2021 run layout and BC_0244 5' phosphorylation not checked there."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "science_supplementary_docx=A; science_table_s3_original=C; science_table_s4_original=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "science_supplementary_docx: download needed (Science supplementary materials (methods); PMC TDM gate, publisher 403)",
+        "science_table_s3_original: read /husky/henriksson/NGS101_papers/sources/microsplit__10.1126+science.aba5257/scg_aba5257_table_s3.xlsx"
+      ]
     }
   ]
 }

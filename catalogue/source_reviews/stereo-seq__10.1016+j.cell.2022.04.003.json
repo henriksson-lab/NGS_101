@@ -147,19 +147,26 @@
     {
       "id": "published_table_s1",
       "role": "supplement",
-      "locator": "Final Cell Table S1, explicitly cited for sample-specific sequencing readlength at originalMethods1725",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867422003993-mmc1.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual named TableS1 has not been recovered/inspected; originalpublisherpage403. mmc1.pdf guessedretrievalroute404 does not establish documentidentity or absence. Preprint resultworkbooks are not substitutes for this finaltable."
+      "reason": "Exact Table S1 workbook linked by the Cell version of record; the failed guessed PDF route is historical.",
+      "local_original": "/husky/henriksson/NGS101_papers/sources/stereo-seq__10.1016+j.cell.2022.04.003/1-s2.0-S0092867422003993-mmc1.xlsx",
+      "pass_1": {
+        "reviewer": "primary-curator",
+        "date": "2026-12-19",
+        "locations": "Table S1, Read length column in all populated metadata rows",
+        "finding": "All 56 rows with reported read lengths give Read 1 at 35 bp and Read 2 at 100 bp. These are reported read lengths, distinct from the separate chip SE25 run and the unresolved native read register."
+      }
     },
     {
       "id": "mgi_tx_manual",
       "role": "linked_material",
       "discovered_from": "published_article",
       "locator": "MGI DNBSEQ-Tx sequencer manual, explicitly named at originalMethods1683–1690 for initialarrayRCA/loading and basecalling",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual cited source title is known, historical revision/URL unresolved. Do not substitute a current adaptercomponentguide or assign finalRNA-library chemistry by platformfamily."
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): MGI DNBSEQ-Tx array RCA/loading/basecalling platform operation. Earlier: The paper gives the DNBSEQ-Tx family. The matched MOSTA dataset metadata gives DNBSEQ-T1 and the 2021 MGI issuer filing makes T1x5 a candidate. The exact historical sequencer submodel, guide revision and genuine original URL remain unidentified. T7/T7RS, T1+ and standard T10×4RS guides do not assign this preparation."
     },
     {
       "id": "cambridge_entry",
@@ -188,6 +195,222 @@
         "locations": "Chen published Cell 2022 STAR Methods printed pp. e4–e5 (cached download.pdf text 1705–1723). Official STOmics large-chip manual ver A library schematic and DNB preparation pointer p. 47.",
         "finding": "Purified tissue RNA-derived amplification products feed transcriptome DNB generation and sequencing. The original points to its own Table S1 for acquisition. The later large-chip commercial manual documents a different read structure and reagent reference as a comparator; its printed layout is not assigned to the 2022 biological library."
       }
+    },
+    {
+      "id": "bgi_ep4455306a1",
+      "role": "other",
+      "locator": "https://data.epo.org/publication-server/rest/v1.2/publication-dates/2024-10-30/patents/EP4455306NWA1/document.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original BGI EP4455306A1 (2024-10-30; CN priority 2021-12-24), Ao Chen among inventors, Example 2 printed pp. 49–52, Table 2-1 SEQ IDs 15–22 and paragraphs [0436], [0442]–[0444].",
+      "finding": "The capture probe has a fixed 15-base handle immediately between the position barcode and the 10-base UMI. The related MGISEQ 2000 example reports 25 imaged cycles, 15 dark cycles, then 10 imaged UMI cycles. It independently prints the exact Cell library R sequence followed by the 19-base mosaic end as the transfer oligo, its phosphorylated short complement, and the same PCR R primer. It reports 50 bases in Read 2 and differs from the original Cell mouse DNBSEQ-Tx run. Use the local adapter geometry and dark cycles as comparative inference, without importing reagent concentrations, the instrument, read length or physical MDA initiation."
+    },
+    {
+      "id": "stomics_ff_stum_lp002_oct2024",
+      "role": "vendor",
+      "locator": "https://enfile.stomics.tech/STUM-LP002%20Stereo-seq%20Fresh%20Frozen%20Library%20Preparation%20Ver%20A%20Oct.2024.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "STOmics Stereo-seq Transcriptome Fresh Frozen Library Preparation, STUM-LP002 version A Oct 2024. Original Figure 2, PDF p. 15, with sequencing DNB manual pointers.",
+      "finding": "Figure 2 shows the physical CID25 / fixed15 / MID10 order, the dark reaction at cycles 26–40 of Read 1 and Read 2 length of 100. The later commercial branch has its own sample-barcode and sequencing kits; the common local read architecture corroborates the inferred 2022 dark interval."
+    },
+    {
+      "id": "mgi_us20210189483a1_second_strand",
+      "role": "vendor",
+      "discovered_from": "published_article",
+      "locator": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20210189483",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "USPTO original US20210189483A1, printed publication date June 24 2021, abstract and Figure 2 (PDF p. 3).",
+        "finding": "MGI’s illustrated embodiment extends MDA oligos after the first read on preformed array concatemers. The primer is for second-strand copying in this example. The example does not identify native Tx supplies."
+      }
+    },
+    {
+      "id": "mgi_t10x4rs_h020000494_v2",
+      "role": "vendor",
+      "discovered_from": "mgi_tx_manual",
+      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20240111/659f901ba7c43.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "Official full text in the indexed PDF: H-020-000494-00 cover, manual 2.0 kit 1.0, Table 2, components Tables 3–4 and §4.4.",
+        "finding": "Kit separates DNB making mix from MDA cartridge and Read 2 synthesis. Its direct asset returns HTTP 404 and Wayback shows no capture. The indexed official text can be read. The later T10×4RS guide is a distinct standard kit and leaves the historical Tx study manual unassigned."
+      },
+      "reason": "Later related instrument or library product; applicability to the original 2022 Tx preparation is unassigned. Its printed initial release is May 31, 2022, after the Cell paper was published May 4, and v2.0 is dated March 6, 2023."
+    },
+    {
+      "id": "stomics_chip_on_slide_vc_2023",
+      "role": "vendor",
+      "discovered_from": "published_article",
+      "locator": "https://enfile.stomics.tech/STOmics%20Stereo-seq%20Transcriptomics%20Set%20User%20Manual_C%20August%202023.pdf.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "Original Version C August 2023 revision table and printed p. 50 Figure 4.",
+        "finding": "The later branch reports dark cycles 26–40 and 100-base Read 2 toward the insert. It delegates to the 940-000037-00 primer kit and does not supply the 2022 native Read 2 order."
+      },
+      "reason": "Later related instrument or library product; applicability to the original 2022 Tx preparation is unassigned."
+    },
+    {
+      "id": "stomics_94000003700_primer_manual",
+      "role": "vendor",
+      "discovered_from": "stomics_chip_on_slide_vc_2023",
+      "locator": "High-throughput Sequencing Primer Kit (STOmics), Cat. 940-000037-00, named by later August 2023 Version C guide.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Later related instrument or library product; applicability to the original 2022 Tx preparation is unassigned. Exact catalogue-number and Chinese/English manual-title searches found referring guides and WO2024138523 A1 Example 2, with no identifiable direct original manual URL."
+    },
+    {
+      "id": "bgi_wo2024138523a1_94000003700",
+      "role": "other",
+      "discovered_from": "stomics_94000003700_primer_manual",
+      "locator": "https://patentimages.storage.googleapis.com/b1/01/5e/8cd0ad29bc2c6e/WO2024138523A1.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "BGI Shenzhen original WIPO WO2024138523 A1, PCT/CN2022/143374, published 4 July 2024. PDF view 23 pages, 1,011,295 bytes, MD5 9996e803eb861d73e4b8ced72faca323.",
+      "reason": "Post-publication exact stock comparator in a distinct endogenous mouse FFPE quality workflow on MGISEQ-2000RS. This patent is separate from the named manufacturer instruction manual and does not assign the selected native E2S1 preparation.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Verified WIPO cover and visually inspected scan PDF p. 10, printed p. 9, Example 2 step 6 and Example 3 mouse specimen context.",
+        "finding": "The example names kit 940-000037-00 as the source of Make DNB/RCA and stop buffers, ATP and One Step Enzyme. Its MGISEQ-2000RS workflow gives no historical T10 setup or occupied primer order."
+      }
+    },
+    {
+      "id": "mosta_stds0000058_platform",
+      "role": "other",
+      "locator": "https://db.cngb.org/stomics/datasets/STDS0000058/summary",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official STOmicsDB MOSTA STDS0000058 Summary, dataset metadata and platform field. Mouse embryo Stereo-Seq, CNP0001543 and original Cell DOI 10.1016/j.cell.2022.04.003. Record gives a 2021-10-22 submission date and lists DNBSEQ-T1 in the rendered table and dataset platforms field. No sample-level model, guide edition, or run-specific geometry identified."
+    },
+    {
+      "id": "cnsa_cnp0001543_project_metadata",
+      "role": "linked_material",
+      "locator": "https://db.genomics.cn/cnsa/ajax/project/public_view/?q=CNP0001543",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "source_version": "Official public project metadata JSON, CNP0001543, PMID 35512705, HTTP 200 validated, MD5 faa55b8bcd7e252a6d64d9d2bb06ac2a",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Project identity, references, related_data counts and public metadata directory link",
+        "finding": "The original CNSA project matches the published mouse expression atlas and links the current metadata directory. It reports 69 samples, 264 experiments and 305 runs. Project summary does not give a single platform assignment."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "cnsa_cnp0001543_experiment_metadata",
+      "role": "linked_material",
+      "locator": "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0001543/metadata_CNP0001543_experiment.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cnsa_cnp0001543_project_metadata",
+      "source_version": "Official CNSA experiment export for CNP0001543, HTTP 200 validated, 94,607 bytes, MD5 e5489c36324508d28bbf2ea1bd367237",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "experiment export accession, sample_name, experiment_accession, run_accession, library_layout, instrument_model, design_description, file_name and file2_name columns; compare Cell Table S1 Data and Read length columns",
+        "finding": "The 305 paired RNA-seq run records report 248 DNBSEQ-T10, 55 DNBSEQ-G400(MGISEQ-2000) and 2 DNBSEQ-T1 records. Matching existing Table S1 Data labels with read lengths to sample_name after removing spaces/underscores and case-folding gives 237 runs across 50 section names, all DNBSEQ-T10. E10.5 E2S1 matches CNS0520767, CNX0422055–CNX0422058 and CNR0505689–CNR0505692. Only the latter pair bears read_trim in this example. The exact instrument submodel, sequencing reagent stock, and trim operations/cycles remain unassigned. No files containing reads were opened."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "cnsa_cnx0422058_experiment",
+      "role": "linked_material",
+      "discovered_from": "cnsa_cnp0001543_experiment_metadata",
+      "locator": "https://db.genomics.cn/cnsa/ajax/experiment/public_view/?q=CNX0422058",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official public experiment JSON, HTTP 200 validated, 490 bytes, MD5 2f5e1bb8dd2be359c06a7f2ebfb6fcdd.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Accession, lib_name, instrument/platform, layout, design_desc, archive release and update date.",
+        "finding": "CNX0422058 is the fourth selected E10.5 E2S1 library, paired DNBSEQ-T10, released May 13, 2024. The design description is empty and the archive date does not establish historical instrument settings."
+      }
+    },
+    {
+      "id": "cnsa_cnr0505692_run",
+      "role": "linked_material",
+      "discovered_from": "cnsa_cnp0001543_experiment_metadata",
+      "locator": "https://db.genomics.cn/cnsa/ajax/run/public_view/?q=CNR0505692",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official public run JSON, HTTP 200 validated, 168 bytes, MD5 698af74132b3a0054e09848d4bca0e1a.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Run title, summary inventory and release/update date; accession joined using the earlier verified CNSA export.",
+        "finding": "The exact endpoint for the run with both read_trim file labels gives the E10.5 title and matching archive date, with no trimming protocol, run recipe, external accession or occupied read register."
+      }
+    },
+    {
+      "id": "mgi_sse_2021_tx_model_filing",
+      "role": "other",
+      "locator": "https://static.sse.com.cn/stock/disclosure/announcement/c/202103/000792_20210320_ELN3.pdf#page=153",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original MGI issuer response filed March 2021 at the Shanghai Stock Exchange, printed page 8-2-153, heading 3) DNBSEQ-Tx sequencer and table note. Lists T1x5 and T5x4 sold to the BGI Research Institute organization and T10x4 to BGI Genomics. This is a corporate sales breakdown, leaving the study’s instrument and procedure unassigned."
+    },
+    {
+      "id": "stomics_carrier_201st114_v12_a0",
+      "role": "vendor",
+      "locator": "https://cdn-newfile.stomics.tech/Stereo-seq%20%E8%BD%AC%E5%BD%95%E7%BB%84%E8%AF%95%E5%89%82%E5%A5%97%E8%A3%85%EF%BC%88%E8%BD%BD%E4%BD%93%E7%89%88%EF%BC%89%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=42",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Manufacturer PDF, publisher-indexed title/revision and PDF p. 42, Figure 4 and §§5.1–5.3. Carrier-format 201ST114 V1.2 guide A0, initial release February 2023.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Printed cover, revision history and Chapter 5 library/read diagram.",
+        "finding": "The later commercial preparation shows a 25-base CID, 15-base dark interval and 10-base MID in Read 1 and a 100-base Read 2 entering the cDNA insert. It delegates DNB preparation to a separate 940-000037-00 manual and leaves exact physical contacts open. The printed February 2023 release does not establish historical applicability to the original 2022 native libraries. Exact 43-page manufacturer PDF archived (MD5 4192582641b6dab014d55753373dca06)."
+      }
+    },
+    {
+      "id": "cas_ciomp_original_tx_launch_2020",
+      "role": "other",
+      "locator": "https://ciomp.cas.cn/xwdt/zhxw/202003/t20200303_5507649.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "CAS Changchun Institute of Optics, Fine Mechanics and Physics, official 3 March 2020 DNBSEQ-Tx launch report.",
+      "inspection_scope": "Report identity and release paragraphs, especially the instrument architecture and configurable read lengths. The original collaboration report identifies the T10 imaging subsystem, open immersion-based architecture and configurable read lengths. It supplies neither the exact executed T1/T1x5 configuration nor a guide or oligo assignment."
+    },
+    {
+      "id": "saw_860fe73_multi_lane_v2.1",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/BGIResearch/SAW/860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57/bin/stereoRun_multiLane_v2.1.sh ; original author repository pinned at 860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57. Cache SAW-860fe73cbdb0-stereoRun_multiLane_v2.1.sh, 9925 bytes, MD5 0cfd04511aba4ca28ffb09d6e5b32109.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Argument help and mapper parameter body lines 137–163. Commit selected from author Repository API as latest before 2022-05-04 UTC.",
+        "finding": "Inputs two mate FASTQs and a coordinate mask to the mapper. Sets platform=T10 and uses barcodeStart=0, barcodeLen=25, umiStart=25, umiLen=10, umiRead=1. These are offsets on the already-called FASTQ input. They do not specify base calling, hardware submodel, pre-input trimming, the executed mask or exact software invocation for E2S1."
+      }
+    },
+    {
+      "id": "saw_860fe73_multi_lane_v4.0.0",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/BGIResearch/SAW/860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57/bin/stereoRun_multiLane_v4.0.0.sh ; original author repository pinned at 860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57. Cache SAW-860fe73cbdb0-stereoRun_multiLane_v4.0.0.sh, 11614 bytes, MD5 5821211ca284214a3f546d41434fa064.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Argument help and mapper parameter body lines 145–171. Commit selected from author Repository API as latest before 2022-05-04 UTC.",
+        "finding": "Inputs two mate FASTQs and a coordinate mask to the mapper. Sets platform=T10 and uses barcodeStart=0, barcodeLen=25, umiStart=25, umiLen=10, umiRead=1. These are offsets on the already-called FASTQ input. They do not specify base calling, hardware submodel, pre-input trimming, the executed mask or exact software invocation for E2S1."
+      }
     }
   ],
   "linked_information": {
@@ -203,10 +426,18 @@
       "date": "2026-10-16",
       "locations": "ActualCellreagent/Methods/readlayout and MOSTAbody/table exactsections inadditional_checks",
       "finding": "Independentprimer/tail/reaction/readrolechecks complete; actualSAW andMGIlinksidentifiedbutnotnewlyopened. This does not complete all linkedsource dispositions."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Official MOSTA STOmicsDB STDS0000058 Summary Platform and Accessions plus embedded platforms data. MGI March 2021 original SSE filing, printed p. 8-2-153, DNBSEQ-Tx model and buyer note.",
+        "finding": "The matched study archive designates DNBSEQ-T1 at dataset level. The MGI filing lists T1x5 and T5x4 among the early BGI Research Institute instruments, making T1x5 a candidate expansion. Neither source identifies the exact native guide or occupied RCA, second-strand and Read 2 sites. Later T10×4RS H-020-000494-00 has an initial release dated May 31, 2022, after paper publication, and remains a separate comparison."
+      }
+    ]
   },
   "missing_claims": [],
-  "conclusion": "Published article and MOSTA original support ownprotocolprimer/reaction declarations. Published S1–S7 recovered in38pagePDF, oldunavailablewhole-supplementassertion corrected. Publicsourcevariants preserved; finalmoleculargeometry remains explicit modelgap. Fullaudit in_progress for actualTableS1, historicalMGImanual and boundedprocessing/linkscope; no missinginformation accepted.",
+  "conclusion": "The selected endogenous expression library carries the CID, capture handle and MID onto the complementary copy of the inferred F-initiated circle. The published Read 1 primer fits this candidate repeat and places the first called base at CID. The printed MDA primer fits its R-derived region, consistent with later second-strand synthesis. The exact CNSA experiment metadata identifies DNBSEQ-T10 for 237 paired runs across 50 named Table S1 sections, including the E10.5 E2S1 example. The MOSTA overview DNBSEQ-T1 assignment applies at dataset-summary level. The article-period SAW scripts corroborate adjacent CID25 and MID10 input fields and use a T10 mapper platform label. Native RCA initiation, executed cycle mask, expression Read 2 entry, exact submodel and historical Tx manual remain open with no verified direct asset.",
   "history": [
     {
       "previous_review": {
@@ -460,6 +691,165 @@
       "deferred": [
         "Native DNB strand, molecular nick register and arrays with the intended sealed junction remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "primary-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published expression DNB read lengths, precursor choice, and causal connection to the library template.",
+      "locations": "Cell Key Resources Table, STAR Methods library construction and raw data processing; official linked MOSTA protocol's Capture probe and library primer table; Cell Table S1 from the exact published supplemental link.",
+      "findings": "Restored the published TTGAACT precursor while preserving the explicit MOSTA TTGNAACT comparison. The phosphorylated F-strand reference survives library PCR and bead recovery before candidate closure. The terminal readout describes the native repetitive DNB and 35/100-base expression reads. The 15-base physical capture handle between CID and MID is unaccounted for in the adjacent reported read fields.",
+      "deferred": [
+        "Historical named DNBSEQ-Tx guide revision; exact in-house Tn5 interface and native DNB initiation, capture-handle handling and Read 2 site."
+      ],
+      "oligo_scraper": "Reran the entire cached bundle including the newly retrieved Cell workbook.",
+      "verification": "Nine native checks and pairing passed. A regression test verifies the published SE25 CID window against the retained chip repeat. The separate expression-library repeat still lacks native read boundaries and remains held."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-stereo-dark-cycle-and-tn5-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original Cell design and related BGI evidence for the 15-base interval, candidate Tn5 transfer, and printed Read 2 sequence.",
+      "locations": "Cell author repository PDF STAR Methods Key Resources and raw data processing. EP4455306A1 Example 2 Table 2-1 and paragraphs [0436], [0442]–[0444]; STOmics STUM-LP002 ver. A 2024 Figure 2. Previously inspected author-linked MOSTA oligo table independently agrees on the two published read primer orders.",
+      "oligo_scraper": "Scraped published Cell and MOSTA bundle before rechecking source oligo rows. Original patent Figure Table 2-1 inspected visually because the sequence cells for the Tn5 transfer strand and capture probe are graphical.",
+      "findings": "A 25-CID / dark15 / 10-MID model explains 35 reported output bases with the actual retained capture handle. Patent SEQ ID 19 and 20 show a compatible Tn5 transfer duplex with the exact native Library-R prefix; the actual native stock is open. The published Read 2 order exactly concatenates the final 12 bases of chip oligo2 and initial 16 of chip oligo1. Its match is on the chip closure. The printed expression library F/R boundary model supplies neither an exact binding site nor a known Read 2 interval. The surviving native repeat and MDA initiation remain unassigned.",
+      "deferred": [
+        "Identify the exact historical DNBSEQ-Tx model, guide revision and native cycle settings.",
+        "Resolve the occupied expression-library Read 2 landing, native Tn5 transfer stock and native MDA initiation on the selected circle. No study reads downloaded."
+      ],
+      "verification": "Native regression checks retain source read lengths and add the regional 25/15/10 layout and exact chip seam match. Local schematic builds with no duplex pairing findings. Unresolved native repeat still requires review."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "smart_seq3",
+      "round": "2026-12-19-sequencing-library-ends",
+      "documents": 3,
+      "scope": "Endogenous tissue transcript readout only; no assignment of the independent chip RCA.",
+      "locations": "US20210189483A1 abstract and Fig. 2; H-020-000494-00 v2.0 Table 2 and §§2.1/4.4; STOmics Chip-on-a-slide Version C August 2023 Figure 4.",
+      "findings": "Qualify the published MDA order at the compatible R-derived arm of the newly displayed DNB repeat, and remove it from initial rolling-circle formation. The printed Read 2 oligo has no full match in either known expression orientation. 2021 generic platform orders were not imported. The later kit manual names 940-000037-00 but does not identify the original DNBSEQ-Tx reagent, custom primer order or published run execution.",
+      "oligo_scraper": "Run over the bundle. Native R, MDA and Read 2 orders already source-verified in Cell Key Resources.",
+      "deferred": [
+        "Exact historical DNBSEQ-Tx manual and reagent use, occupied RCA and second-strand initiation, actual Read 2 footprint and native Tn5 library assembly. No raw reads were sampled."
+      ],
+      "verification": "17 focused native checks, zero mismatched duplexes and expected internal repeat hold."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-tx-dataset-platform",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous mouse expression cohort, dataset platform and historical institutional instrument identity. No reads sampled.",
+      "locations": "Official MOSTA STOmicsDB STDS0000058 Summary Platform and Accessions plus embedded platforms data. MGI March 2021 original SSE filing, printed p. 8-2-153, DNBSEQ-Tx model and buyer note. Previously indexed official T10×4RS H-020-000494-00 v2.0, revision history on PDF page 3.",
+      "findings": "The matched study archive designates DNBSEQ-T1 at dataset level. The MGI filing lists T1x5 and T5x4 among the early BGI Research Institute instruments, making T1x5 a candidate expansion. Neither source identifies the exact native guide or occupied RCA, second-strand and Read 2 sites. Later T10×4RS H-020-000494-00 has an initial release dated May 31, 2022, after paper publication, and remains a separate comparison.",
+      "deferred": [
+        "Direct study-linked DNBSEQ-T1/T1x5 work order or procedure, published manual or stable original locator, and actual RCA and expression Read 2 contacts."
+      ],
+      "verification": "Matched exact archive identifiers and model names in the original records, revalidated the stored originals and checked the source-review schema."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-expression-retained-path",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected original endogenous mouse expression library, downstream cDNA through readout. No sequence sampling or chip-RCA assignment.",
+      "locations": "Chen et al. Cell 2022 Key Resources, lines 1463–1472, and STAR Methods Amplification and Library construction and sequencing, lines 1706–1725; same-study author MOSTA original Read 2 order line 1336; later manufacturer 201ST114 V1.2 guide A0 cover, February 2023 revision history and Chapter 5.",
+      "findings": "The Cell Methods explicitly carry amplified cDNA through Qubit allocation and selection for Tn5, then recover the F/R PCR product with beads before DNB production and DNBSEQ-Tx acquisition. The model now carries an inferred first PCR copy from the known copied TSO site to the selected tagmentation aliquot. The open workflow extends through retained bead recovery and transfer of the DNB product to the sequencing context. The same Read 2 order in Cell and MOSTA only matches the displayed separate chip seam. The later carrier-kit diagram does not identify a corresponding nucleotide contact for the 2022 expression repeat. A searched manufacturer T1+ resource belongs to a later platform. The exact historical Tx original has no verified public locator in this pass.",
+      "oligo_scraper": "Searched the cached defining source bundle for the literal printed Read 2 order; verified the two hits in Cell Key Resources and the author linked MOSTA oligo table.",
+      "deferred": [
+        "Historical DNBSEQ-Tx guide and exact submodel, occupied RCA and Read 2 contacts and actual in-house Tn5 loading adapter. The later 940-000037-00 manual remains unlocated."
+      ],
+      "verification": "Native graph, source-derived sequence transcriptions, retained readout-route and expected unresolved internal-boundary checks. No generated checkout edits."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-expression-repeat-read1",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native mouse expression library, candidate Read 1 occupancy and historical Tx model identification.",
+      "locations": "Published Chen et al. Key Resources Table (Library F, capture, Read 1 and Read 2 orders), expression library preparation and raw data processing. Official CAS 3 March 2020 Tx launch report. MGI H-020-000155-00 v4.0 official cover and applicability statement. Existing EP4455306A1 and October 2024 STOmics dark-cycle comparisons maintained as previously scoped.",
+      "findings": "The published Library F sequence exactly matches the first 21 Read 1 primer bases. The selected candidate fragment carries the rest of that site, then CID, capture handle and MID through library PCR, closure and RCA. On the complementary repeat the complete printed Read 1 primer has a candidate site immediately before CID. The 25 called, 15 skipped and 10 called model remains inferred for the 2022 run. The CAS announcement identifies a T10 imaging subsystem, independently of a native sequencer submodel. The checked official PDF https://mgi-tech.com/uploads/files/20240328/78882f387957e6424224dacdf4f3494d.pdf is T7RS v4.0. No selected historical manual or exact access-blocked original URL was located.",
+      "oligo_scraper": "Reran on available originals and verified F and Read 1 directly in the printed table.",
+      "deferred": [
+        "Exact Tx sequencer submodel/manual, native RCA initiation and repeat orientation, native actual Read 1 cycle mask, and occupied Read 2 entry. No raw read sampling."
+      ],
+      "verification": "Native, source and rendered workflow checks including the candidate 3′ adjacency, repeat output, pairing and readout order. The remaining unresolved expression repeat still triggers the end audit."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-matched-instrument",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native mouse expression library, section-resolved original archival metadata. No read sampling.",
+      "locations": "Linked official CNSA CNP0001543 project metadata and experiment export; published Cell Table S1 Data and Read length columns. Existing Cell STAR Methods scope remains the original authority for construction.",
+      "findings": "Shows the verified DNBSEQ-T10 instrument family in the selected expression handoff. The broader archive has multiple platform labels. Separates reported Read 1 and Read 2 base counts from actual cycle settings, as the reported 35 bases are compatible with a longer physical traverse of CID, the called or skipped capture handle and MID. Unresolved biochemical contacts remain explicitly open.",
+      "oligo_scraper": "Mandatory cached source bundle scan and existing printed Read 1/Read 2 orders rechecked in the published Key Resources.",
+      "deferred": [
+        "No historical T10 submodel, native exact reagent revision or 940-000037-00 original URL identified. Native read contacts and actual trim boundaries remain unresolved. No raw samples downloaded."
+      ],
+      "verification": "Native tests, scratch pairing and readout order, schema/oligo/PCR audits and expected open repeat gate."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-b94-t10-and-kit-940",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native mouse E10.5 E2S1 and a separately scoped later mouse endogenous FFPE kit comparison.",
+      "locations": "CNSA direct public JSON CNX0422058 and CNR0505692, joined to the prior verified experiment export; BGI original WIPO WO2024138523 A1 cover and printed p. 9, Example 2 step 6.",
+      "oligo_scraper": "Reran on the existing defining-source bundle. No new native primer assignment. Patent scan was checked visually.",
+      "findings": "The E2S1 branch includes four DNBSEQ-T10 paired runs. The direct original record for the sole pair labelled read_trim does not report a trim rule, primer register, read-cycle mask or earlier settings. The 2024 patent names exact kit 940-000037-00 for a separate MGISEQ-2000RS application. Neither inspected source assigns its use to the selected native run.",
+      "deferred": [
+        "Historical T10 submodel/manual, manufacturer 940-000037-00 original and exact historical chemistry/run evidence. No exact genuine access-blocked original URL or raw reads in this pass."
+      ],
+      "verification": "Native and scratch readout checks, paired sequence, expected retained repeat hold, source schema and primer audit."
+    },
+    {
+      "round": "2026-12-20-stereo-seq-e2s1-saw-input-offsets",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Selected reference mouse E10.5 E2S1 published expression scope. The historical SAW repository snapshot describes analysis inputs; no reads were opened.",
+      "locations": "Cell 2022 STAR Methods lines 1748–1755 and resource-table SAW link; exact author SAW repository commit 860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57, v2.1 and v4.0.0 multi-lane mapper parameter bodies.",
+      "oligo_scraper": "Reran on defining SOP and library-oligo bundle. No new oligo assignment.",
+      "findings": "The historical source identifies the software T10 platform field, brings each mate in separately and expects adjacent CID25 and MID10 called input after the physical 15-base handle has been omitted from the portion passed to the identifier extractor. This does not distinguish an imaging mask from filtering/trimming before the input or show which implementation generated the selected run. No support for revising a molecular handoff or assigning the native expression Read 2 or RCA registers was found.",
+      "deferred": [
+        "Historical T10 submodel/manual, native run/cycle and trim records, RCA initiation and physical Read 2 entry. No newly verified exact relevant gated original."
+      ],
+      "verification": "Two exact pinned HTTP 200 raw script files archived by Folder.keep and independently hash-validated; source schema, native suite and scratch render sequence/pairing/readout gates."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends",
+      "reviewer": "ends-repair agent",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Presentation-only: declared the inferred Read 1 span (25 CID, 15 dark capture-handle cycles, 10 MID) on the expression DNB repeat so the ends gate has internal read boundaries.",
+      "locations": "Existing reviewed Table S1 (35 Read 1 bases), SAW v2.1/v4.0.0 CID25+MID10 offsets and BGI patent dark-cycle example; no new documents opened.",
+      "findings": "Read span is a candidate register, labelled inferred; native cycle mask, RCA initiation and Read 2 entry remain open. Ends gate passes.",
+      "deferred": [],
+      "verification": "stereo-seq selftest 27/27, lint_pairing, audit_sequencing_readouts --ends."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Cell 2022 STAR Methods, Library construction and sequencing (download.pdf text lines 1708-1725); MOSTA detailed protocol primer table (stereo.seq.html.txt lines 1198-1235); BGI patent EP4455306A1 SEQ ID 19/20 (as transcribed in the model).",
+      "scope": "Tn5 loading adapter, library PCR contacts and splint-closure ligase.",
+      "findings": "Neither the Cell Methods nor the MOSTA protocol print the Tn5 loading oligos or name the closure ligase. The loaded adapter is modelled as the patent Library R + mosaic-end duplex (inferred; required for Library R priming), with a checked Library F single contact.",
+      "deferred": [
+        "MGI DNB/circularization kit documentation for the closure ligase (unread)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "mgi_tx_manual=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_5080_scope": "Added declared transcript read roles without assigning exact cycle counts or molecular primer geometry beyond the documented source."

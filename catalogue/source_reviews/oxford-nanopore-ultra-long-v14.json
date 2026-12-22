@@ -130,6 +130,29 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 8/8 pass (RA strand, FRA:FDB dilution, tagmentation programme, RA minutes from source text); page builds; pairing 0 problems; chemistry 0 established/0 conditional/3 unresolved/0 contradictory; source guard 1 exact checked (RA top strand), 0 failed, 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: Rapid Adapter / FRA tag attachment register.",
+      "locations": "CHTD_500 v1 rev AV chemistry-technical-document.html.txt §15 adapter table (lines 2068-2090: RA prints top strand only, no bottom strand), §16 kit reagents (FRA attaches transposase adapters; RA attaches to them; motor protein loaded); lines 417, 423, 1025 (enzyme-free attachment).",
+      "findings": "ONT prints only the RA top strand. No FRA transposase-adapter sequence, RA second strand, motor or attachment chemistry is printed in the inspected vendor documents; no study/predecessor exists for this commercial kit. Not a missing-information claim (single pass). Visible text rewritten from 'unassigned/unresolved' to state exactly what ONT does not publish. A read-backed placement of the RA strand and tag (public SQK-ULK114 reads) was not attempted in this capped pass.",
+      "documents": 1,
+      "deferred": [
+        "Bounded public SQK-ULK114/RAD114 read sample to test RA top-strand read-through and the FRA tag sequence at read starts (unread)"
+      ]
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "Same FRA tag as the Rapid V14 page: GCTTGGGTGTTTAACC + MuA end, from ONT's Dorado RAD template applied to ULK114 (class b), MuA identity inferred (class d). The printed RA top strand stays as class a. Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

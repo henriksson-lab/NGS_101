@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "stergachis_haugen_fiber_seq_native_analysis_v1",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/records/3743228/files/demo2020apr07_02.tgz?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "science_2020",
+      "source_version": "Stergachis and Haugen Zenodo 10.5281/zenodo.3743228 version v1, June 26, 2020; 4354 bytes; MD5 0a0adf5cbf22b5378d173ee7975b6e52, verified against the official record.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "README.txt; single_region_m6A_pipeline.sh, input/alignment, depth filter, and coverage lookup; config/base_mod_thresholds files for DS76915-run1, DS76915-run2 and DS76916.",
+        "finding": "The original code takes insert-subread BAM, groups alignments by ZMW, keeps at least ten mapped subreads per molecule and bounds table lookup to 12–37. The three K562 tables give thresholds 18, 18 and 15 at coverage 20. The archive documents processing after adapter separation. It contains no adapter-bearing file, physical cap or primer order and does not assign System 2.0 to an archive group."
+      }
+    },
+    {
       "id": "science_2020",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/fiber-seq__10.1126+science.aaz1646/2020-single-molecule-regulatory-architectures-captured-by.pdf.txt",
@@ -12,7 +27,7 @@
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
         "locations": "Author-hosted original Science article pp1–6: source text lines 80–145 (MTase and PCR-free CCS construction), end-of-article Supplementary Materials pointer and references 20–23,27–28.",
-        "finding": "Original selects Hia5 for efficient accessible-DNA methylation, then PCR-free high-molecular-weight DNA library construction and PacBio CCS. Full library kit identity is delegated to original Supplementary Materials; main article recovery does not establish historical adapter/primer bases."
+        "finding": "Original selects Hia5 to mark accessible DNA, then PCR-free high-molecular-weight DNA library construction and PacBio CCS. The main article delegates detailed experimental methods to the supplement and leaves the historical adapter and primer bases open."
       },
       "pass_2": {
         "reviewer": "root",
@@ -26,7 +41,7 @@
       "role": "linked_material",
       "locator": "https://fiberseq.github.io/protocol/bench-protocol.html",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -39,14 +54,15 @@
         "locations": "Author bench protocol lines 118-146, https://fiberseq.github.io/protocol/bench-protocol.html",
         "finding": "Current author protocol calls for PCR-free PacBio SMRTbell prep kit 3.0 on Hia5-marked DNA; this is a later implementation."
       },
-      "discovered_from": "science_2020"
+      "discovered_from": "science_2020",
+      "reason": "Living author protocol for a later implementation. Its kit is outside the 2020 K562 route."
     },
     {
       "id": "pacbio_2026",
       "role": "vendor",
       "locator": "PacBio SMRTbell prep kit 3.0 Procedure & checklist, REV09 Aug 2026, https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -59,18 +75,8 @@
         "locations": "PacBio official Procedure 102-166-600 REV09 AUG2026 pp1-2 and adapter/primer sections",
         "finding": "Current 2026 guide describes SMRTbell adapter ligation and primer annealing; no ordered adapter bases in checked sections, and revision cannot establish the 2020 kit."
       },
-      "discovered_from": "author_bench"
-    },
-    {
-      "id": "pacbio_2020",
-      "role": "vendor",
-      "locator": "Version-matched PacBio SMRTbell library and sequencing-primer manuals used in 2020",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original supplementary methods lines 213–224 name Sequel II System 2.0 and 1.0 and assign Sequel sequencing kit 3.0 only to a short alternative control. The latter acquisition insert is tracked separately; exact binding/primer and main library manual remain open.",
-      "pass_1": null,
-      "pass_2": null,
-      "discovered_from": "science_2020"
+      "discovered_from": "author_bench",
+      "reason": "Guide linked by the later author bench workflow. Its products are outside the 2020 K562 route."
     },
     {
       "id": "science_2020_supplement",
@@ -84,6 +90,13 @@
         "date": "2026-12-06",
         "locations": "Published Science supplement aaz1646_stergachis_sm, library preparation text lines 212–226",
         "finding": "Fragment Analyzer checks purified DNA before shearing. The paper names Sequel II System 2.0 and a K562 System 1.0 alternative and separately identifies the untreated S2 Sequel Sequencing Kit 3.0. These sequencing identifiers do not identify the selected library-preparation stock."
+      },
+      "discovered_from": "science_2020",
+      "pass_2": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Published Science Supplementary Materials pp. 5–6, extracted lines 212–233, Fiber-seq library preparation and m6A calling.",
+        "finding": "The 10–15 kb Megaruptor target feeds PCR-free Sequel II System 2.0 circular-consensus sequencing of endogenous K562 DNA. The original specifies the System 1.0 alternate separately. The acquisition name is not an adapter or prep-kit identifier, and the kit and primer stock remain unassigned."
       }
     },
     {
@@ -91,13 +104,202 @@
       "role": "vendor",
       "locator": "https://www.pacb.com/wp-content/uploads/Insert-Sequel-Sequencing-Kit-3.0-4-rxn.pdf",
       "availability": "read",
-      "relevance": "relevant",
-      "reason": "The vendor insert identifies the Sequel Sequencing Kit 3.0 as an acquisition reagent for the Sequel 1M cell. The 2020 supplementary methods assign this kit to the selected short control preparation, separately from the principal Sequel II System 2.0 branch. It does not identify the SMRTbell preparation kit or sequencing-primer stock.",
+      "relevance": "not_relevant",
+      "reason": "The published supplement specifically assigns this Sequel 1M cell acquisition kit to the short untreated S2 control, outside selected K562.",
       "pass_1": {
         "reviewer": "round-7180-original-scope",
         "date": "2026-12-06",
         "locations": "Vendor four-reaction insert p. 1; original aaz1646 Supplementary Methods lines 213–224",
         "finding": "The vendor insert identifies the Sequel Sequencing Kit 3.0 as an acquisition reagent for the Sequel 1M cell. The 2020 supplementary methods assign this kit to the selected short control preparation, separately from the principal Sequel II System 2.0 branch. It does not identify the SMRTbell preparation kit or sequencing-primer stock."
+      },
+      "discovered_from": "science_2020_supplement"
+    },
+    {
+      "id": "pacbio_sequel2_releases",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/technology/hifi-sequencing/sequel-system/previous-system-releases/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "science_2020_supplement",
+      "pass_1": {
+        "reviewer": "library-ends-fiber",
+        "date": "2026-12-19",
+        "locations": "PacBio previous system releases, Sequel II System 2.0 Chemistry and v8.0 Software Release (October 2019).",
+        "finding": "PacBio identifies the named release as instrument chemistry and software. These release details leave the study's exact library preparation reagents and sequencing primer unassigned."
+      }
+    },
+    {
+      "id": "k562_runs",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRX7909608 and https://www.ebi.ac.uk/ena/browser/view/SRX7909609",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "science_2020_supplement",
+      "pass_1": {
+        "reviewer": "library-ends-fiber",
+        "date": "2026-12-19",
+        "locations": "GEO GSE146942/GSE146941 GSM4411222 and GSM4411223; ENA official filereport read_run fields for each selected experiment, including sample title, instrument_model, fastq_ftp, submitted_ftp and submitted_format.",
+        "finding": "Two K562 rep1 run groups in PRJNA612474 are labelled Sequel II. ENA lists 36 and 32 subread FASTQ objects respectively; the checked submitted-file fields are blank. No direct mapping to System 1.0/2.0 or library stock was present in these records. Only metadata was retrieved."
+      }
+    },
+    {
+      "id": "k562_rep1_ncbi_experiment_packages",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=10344498,10344497&retmode=xml&rettype=full",
+      "cached_file": "ncbi-k562-fiber-seq-native-experiments.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "k562_runs",
+      "source_version": "Official exact SRA experiment package XML for SRX7909608 and SRX7909609. HTTP 200 text/xml, 266,466 bytes, MD5 a2254633e886a65a846121bc89b563b9.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "EXPERIMENT title, SAMPLE and PLATFORM; RUN_SET, SRAFiles and CloudFiles.",
+        "finding": "NCBI lists 36 and 32 original pacbio_native insert-subread BAM objects, respectively, in rep1's two groups despite the blank ENA submitted-file fields. There are no original polymerase movie or adapter scraps entries in these exact experiment packages."
+      }
+    },
+    {
+      "id": "pacbio_bam_read_group_v51",
+      "role": "vendor",
+      "locator": "https://www.umassmed.edu/globalassets/deep-sequencing-core/pbce/bam-format-specification-for-pacbio--pacbiofileformats-5.1.0-documentation.pdf#page=3",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "k562_rep1_ncbi_experiment_packages",
+      "source_version": "PacBioFileFormats 5.1.0, spec archived by UMass Chan, print date 11 March 2020.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "PDF pp. 2–3 read-group identifier and DS fields.",
+        "finding": "BINDINGKIT and SEQUENCINGKIT describe acquisition reagents, alongside READTYPE and BASECALLERVERSION. These tags do not establish adapter sequences or the occupied primer register."
+      }
+    },
+    {
+      "id": "k562_srr11304357_header",
+      "role": "linked_material",
+      "discovered_from": "k562_rep1_ncbi_experiment_packages",
+      "locator": "https://sra-pub-src-2.s3.amazonaws.com/SRR11304357/DS76915_run1.ZMW0_4588045.subreads.bam.1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original NCBI pacbio_native BAM entry with total size 6,665,610,163 bytes. Text header extracted exactly, 864 bytes, MD5 2e16f7d6215069a10b4259b9028bf83e.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "HTTP HEAD 200 and HTTP 206 bytes 0–65,535, decoded BAM text header only, @RG DS/PU/PM.",
+        "finding": "Movie m64049_190803_180659, SEQUELII. READTYPE=SUBREAD, BINDINGKIT=101-717-300, SEQUENCINGKIT=101-644-500, BASECALLERVERSION=5.0.0, FRAMERATEHZ=100.000000. No sequence record was examined."
+      }
+    },
+    {
+      "id": "k562_srr11304393_header",
+      "role": "linked_material",
+      "discovered_from": "k562_rep1_ncbi_experiment_packages",
+      "locator": "https://sra-pub-src-2.s3.amazonaws.com/SRR11304393/DS76915_run2.ZMW100009546_105513461.subreads.bam.1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original NCBI pacbio_native BAM entry with total size 4,639,898,562 bytes. Text header extracted exactly, 864 bytes, MD5 0e27ffd0903ae06ddf19a7262d48ccd6.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "HTTP HEAD 200 and HTTP 206 bytes 0–65,535, decoded BAM text header only, @RG DS/PU/PM.",
+        "finding": "Movie m64049_190909_192340, SEQUELII. READTYPE=SUBREAD, BINDINGKIT=101-717-300, SEQUENCINGKIT=101-644-500, BASECALLERVERSION=5.0.0, FRAMERATEHZ=100.000000. No sequence record was examined."
+      }
+    },
+    {
+      "id": "k562_rep2_ncbi_experiment_package",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=10344499&retmode=xml&rettype=full",
+      "cached_file": "ncbi-k562-fiber-seq-native-rep2-experiment.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "k562_runs",
+      "source_version": "Official exact SRA experiment package XML for GSM4411224/SRX7909610. HTTP 200 text/xml, 102,346 bytes, MD5 e3d13ba44bddbdf283fd6a05ea5d4327.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "EXPERIMENT title, SAMPLE and PLATFORM; RUN_SET, SRAFiles and CloudFiles.",
+        "finding": "Sequel II K562 endogenous Fiber-seq rep2 lists 26 original pacbio_native insert-subread BAMs named DS76916. No original polymerase movie or adapter scraps entries in this package."
+      }
+    },
+    {
+      "id": "k562_srr11304425_header",
+      "role": "linked_material",
+      "discovered_from": "k562_rep2_ncbi_experiment_package",
+      "locator": "https://sra-pub-src-2.s3.amazonaws.com/SRR11304425/DS76916.ZMW103942438_111019436.subreads.bam.1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Original NCBI pacbio_native BAM entry with total size 6,362,824,966 bytes. Text header extracted exactly, 864 bytes, MD5 f94a1df7de2cc9bdc75d3f531b7d765c.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "HTTP 206 bytes 0–65,535, decoded BAM text header only, @RG DS/PU/PM.",
+        "finding": "Movie m64018_190624_145310, SEQUELII. READTYPE=SUBREAD, BINDINGKIT=101-717-300, SEQUENCINGKIT=101-644-500, BASECALLERVERSION=5.0.0, FRAMERATEHZ=100.000000. No sequence record examined."
+      }
+    },
+    {
+      "id": "thurman_k562_nuclei",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nature11232",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Supplement p. 3 cites Thurman et al. for isolation upstream of the isolated K562 nuclei that start the schematic. The selected graph contains no nuclei-isolation step and inherits no library preparation from this paper.",
+      "discovered_from": "science_2020_supplement"
+    },
+    {
+      "id": "pacbio_hairpin_comparison_101742600_v04",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "library-ends-pacbio-express",
+        "date": "2026-12-19",
+        "locations": "PacBio 101-742-600 Version 04 November 2021 p. 14, vendor illustration of product 102-009-200 alongside 8A/8B.",
+        "finding": "The original vendor illustration labels the same AACGGAGGAGGAGGA primer for these two adapter families. Used solely as a comparator for the regional target. It gives no K562 library stock or placement evidence."
+      }
+    },
+    {
+      "id": "pacbio_sequel_ii_binding_2_insert",
+      "role": "vendor",
+      "discovered_from": "pacbio_sequel2_releases",
+      "locator": "PacBio product 101-789-500, kit insert 101-811-600 Rev. 03 (2022), p. 1. https://www.pacb.com/wp-content/uploads/Insert-Sequel-II-Binding-Kit-2.0.pdf",
+      "relevance": "relevant",
+      "availability": "read",
+      "reason": "Same-product later document used only to corroborate a standard Sequel II polymerase-binding operation. Actual K562 binding product/revision remain open.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "PacBio product 101-789-500, kit insert 101-811-600 Rev. 03 (2022), p. 1.",
+        "finding": "Kit Description and Configuration list Sequel II DNA polymerase 2.0 and accessory reagents. The inventory includes no sequencing primer."
+      }
+    },
+    {
+      "id": "eche_2023_genomic_sequel_ii",
+      "role": "linked_material",
+      "discovered_from": "pacbio_sequel2_releases",
+      "locator": "Eché et al., Scientific Data 10:369 (2023), doi:10.1038/s41597-023-02249-1, https://link.springer.com/content/pdf/10.1038/s41597-023-02249-1.pdf",
+      "relevance": "relevant",
+      "availability": "read",
+      "reason": "Independent endogenous bovine genomic comparator providing a counterexample to assigning a primer from the acquisition name.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Eché et al., Scientific Data 10:369 (2023), doi:10.1038/s41597-023-02249-1,",
+        "finding": "Methods p. 4, PacBio Sequel II – CCS and CLR Libraries reports Sequel II Binding and Sequencing Kit 2.0 with primer v4 for CLR and primer v2 (101-847-900) for its HiFi preparation. The bovine stocks and junctions are not assigned to K562."
+      }
+    },
+    {
+      "id": "pacbio_2020_101_884_000_v2_comparator",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Multiplexed-Library-Preparation-For-SV-Detection-Using-SMRTbell-Express-TPK-2.0-Customer-Training.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/fiber-seq__10.1126+science.aaz1646/pacbio-101-884-000-v02-april-2020.pdf",
+      "source_version": "PacBio 101-884-000 Version 02 April 2020, 51 pages, MD5 4484a2c2d2d37a697d0c9a4b72e40dee.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Contemporaneous manufacturer comparator for multiplexed endogenous genomic DNA using Sequel II Chemistry 2.0. The application-specific kit and primer choice do not identify the native K562 stock.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and PDF pp. 13 and 28, stock table and chemistry-specific sample-setup recommendations.",
+        "finding": "Uses Sequencing Primer V2 (101-847-900) and Sequel II Binding Kit 2.0 on the separate multiplexed genomic DNA route. The April 2020 long-amplicon guide uses V4 with the same binding and acquisition chemistry. The actual K562 binding and sequencing stock is unassigned."
       }
     }
   ],
@@ -120,17 +322,43 @@
       "date": "2026-10-16",
       "locations": "Original Science article main text pp1–6; Supplementary Materials URL http://science.sciencemag.org/content/suppl/2020/06/24/368.6498.1449.DC1; coauthor Harvard publication page.",
       "finding": "Recovered defining original via coauthor Harvard PDF; main text explicitly delegates full methods to DC1. Earlier statement that article and supplement were both unobtainable is superseded for main article only. No historical vendor sequence absence accepted."
+    },
+    "round_2026_12_19": {
+      "reviewer": "library-ends-fiber",
+      "date": "2026-12-19",
+      "locations": "Published supplement pp. 5–6 and official PacBio and ENA records described above.",
+      "finding": "Earlier retrieval-related blocks on the article and supplement are closed. Sequel II System 2.0 is a sequencing acquisition release. Neither this designation nor the selected run records identify laboratory library-prep stock."
+    },
+    "round_2026_12_20": {
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "locations": "Published Supplement pp. 5–6; Binding Kit 2.0 insert 101-811-600 Rev. 03 p. 1; Eché et al. Methods p. 4, with previously reviewed PacBio April 2020 checklist p. 13.",
+      "finding": "The native insert becomes a two-cap closed template. Primer annealing and loading the polymerase complex are generic instrument setup inferences. The study-selected SMRTbell prep, binding stock, hairpin seams and primer landing remain unassigned. No raw read sampling or new original-access blocker."
     }
   },
   "missing_claims": [
     {
-      "claim": "Exact historical SMRTbell hairpin and primer bases or binding coordinates are unavailable",
+      "claim": "The exact historical SMRTbell hairpin and sequencing-primer entry for the selected K562 library remain unassigned",
       "disposition": "blocked",
-      "evidence": "Current vendor guide names reagents but no bases in inspected passages; 2020 primary source and matched kit manual are still absent."
+      "evidence": "The recovered article and supplement identify native DNA circular-consensus sequencing and the System 2.0 acquisition context. Study-specific preparation stock, native junctions and primer entry remain unresolved. Compatible PacBio primers from other preparations establish a regional reference only."
     }
   ],
-  "conclusion": "Defining 2020 article recovered and first-read from authorized coauthor PDF. Independent second read and original supplementary methods remain required before historical kit identity or absent sequences can be accepted.",
+  "conclusion": "The selected 2020 K562 readout records native bases and kinetics across repeated duplex passes. Its two-cap closure brings both original strands through the same retained library and onto a Sequel II SMRT Cell. Primer annealing and polymerase binding are platform-level inferred setup operations. Both native cap junctions, historical preparation and binding stocks and exact primer landing remain open. No missing-information claim has been accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "library-ends-fiber",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "PCR-free endogenous human K562, original 2020 Sequel II System 2.0. Archived experiment metadata only.",
+      "locations": "Published Science Supplementary Materials pp. 5–6, source-text lines 185–239; PacBio October 2019 release history; official ENA SRX7909608/SRX7909609 metadata linked through GSE146942/GSE146941. Cross-reference to the previously reviewed article, Fig. 5A and caption, extracted lines 398 and 551–555.",
+      "oligo_scraper": "Ran bundle scraper. The Supplement p. 4 Illumina blocking oligo belongs to the separate AdMTase assay; genomic figure/example sequences do not supply a K562 SMRTbell stock. The printed CTCF figure hit supplies only the chosen endogenous interval, with no claimed connection to an adapter or assignment of methylated bases.",
+      "findings": "Put molecular workflow before readout, trace the same native genomic interval and its opposite strand into the finished regional view, and distinguish polymerase acquisition from CCS and computed methylation. The physical boundary remains unresolved. A known internal example from the original printed K562 CTCF inset now appears in each retained DNA output with unknown genomic flanks.",
+      "deferred": [
+        "Identify contemporaneous laboratory documentation matching the K562 preparation stock and sequencing primer if it becomes available. The listed subread FASTQs do not resolve the historical adapter sequence or its native junctions."
+      ],
+      "verification": "Ten native checks, page and notes generation, source review schema, endpoint and visible reaction-output audits, duplex lint and PCR audit pass for the supported claims. The expected historical adapter/primer end warning remains."
+    },
     {
       "round": "2026-12-06-molecular-transition-post-5400",
       "reviewer": "central_curation",
@@ -253,7 +481,82 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-fiber-k562-closed-template-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous K562 2020 PCR-free Sequel II System 2.0 library. No reagent engineering or unrelated branches. No read sequences sampled.",
+      "locations": "Recovered published Supplement pp. 5–6 (lines 212–233); PacBio Sequel II Binding Kit 2.0 Rev. 03 p. 1; Eché et al. published Scientific Data article, Methods, PacBio Sequel II, p. 4.",
+      "oligo_scraper": "Reran full bundle. Illumina assay blocking oligo and genomic figure windows are distinct from the original K562 SMRTbell stock.",
+      "findings": "Model both template closures without seam sequences. Added stage-level priming and polymerase binding without claiming an actual oligo order, selected kit or base-resolved contact. Detached the compatible target interval. Same acquisition components can support distinct primers in independent preparations.",
+      "deferred": [
+        "Exact K562 SMRTbell preparation and binding stock and primer order, both native cap junctions, and occupied site in the closed template.",
+        "Checked archive objects are insert subreads and do not resolve these questions. No new identified original was inaccessible."
+      ],
+      "verification": "13 native checks, graph/presentation checks, visible sequence continuity, hairpin-end gate, pairing and source review checks. Both unresolved native seams remain held."
+    },
+    {
+      "round": "2026-12-20-fiber-k562-sequel-ii-custody",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous K562 PCR-free genomic library and historical Sequel II readout.",
+      "locations": "Published Supplement p. 6, Fiber-seq sequencing and m6A analysis; April 2020 PacBio 101-884-000 v02 pp. 13 and 28 for multiplexed genomic DNA; April 2020 PacBio 101-791-800 v02 p. 13 for long amplicons.",
+      "findings": "Shows the closed polymerase-bound library reaching the Sequel II SMRT Cell and describes methylation calls from interpulse durations grouped by sequencing well. Original PacBio guides recommend different v2/v4 primer stocks in distinct libraries under Sequel II 2.0. Neither guide supplies positive K562 stock, cap-junction or primer-landing evidence.",
+      "oligo_scraper": "Reran on the cached originals. The nearby Illumina validation method does not contribute to the Fiber-seq library.",
+      "deferred": [
+        "Exact selected prep and binding stocks, both closed cap seams and occupied primer contact, first copied base and matched 1.0 versus 2.0 technical-run allocation. No raw reads sampled and no new established download blocker."
+      ],
+      "verification": "Native 15/15, scratch pairing and output sequence, readout order and route checks, native hairpin hold, source schema and primer audit."
+    },
+    {
+      "round": "2026-12-20-fiber-k562-b95-original-headers",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native K562 rep1 technical run pair after the published library/sequencing method review. Parse only original BAM text headers to test acquisition reagent assignment. Thurman nuclei isolation is upstream of the selected schematic and delegates no sequencing library step.",
+      "locations": "Official NCBI SRA SRX7909608 and SRX7909609 experiment package originals, SRAFiles inventory and one original insert BAM header each; PacBioFileFormats 5.1 read-group header definition. Stock identities cross-checked against the PacBio Sequel II Binding Kit 1.0 SDS 101-764-600 Rev01 and Sequel II Sequencing Kit 1.0 SDS 101-764-700 Rev01 public product ID tables.",
+      "oligo_scraper": "Reran on defining originals. This follow-up compares kit IDs, not inferred primer sequences.",
+      "findings": "Listed NCBI original insert BAMs are public and have specimen-matched DS76915_run1 and run2 names. The representative header from each group reports binding kit 101-717-300 and sequencing plate 101-644-500, both 1.0. A bounded request of 65,536 bytes was made per object and only the 864-byte textual headers were decoded. The retained files are header text only. Those results do not assign the illustrated 2.0 branch, caps or first copied base.",
+      "deferred": [
+        "Match an original header for the independent K562 rep2 candidate to the selected 2.0 run and obtain native stock/primer evidence. No adapter-scraps original is listed for the checked rep1 groups. No new identified procedural download blocker and no sequence record sampled."
+      ],
+      "verification": "Native render with original-file provenance and intact held hairpin gate, source schema and scratch pairing/order tests."
+    },
+    {
+      "round": "2026-12-20-fiber-k562-b95-rep2-original-header",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Separate bounded header-only check of the independent endogenous K562 replicate after the same defining library/sequencing source review.",
+      "locations": "Original NCBI EFetch experiment package GSM4411224/SRX7909610 and original SRR11304425 insert-subread BAM text header.",
+      "findings": "Rep2's representative movie also reports chemistry 1.0. None of the three checked representatives assigns the illustrated 2.0 preparation. The headers give no exact physical SMRTbell adapter sequences or primer contacts. Received the first 65,536 bytes once and retained only the 864-byte BAM text header; no sequence record decoded or retained.",
+      "deferred": [
+        "Study-matched original for the reported Sequel II System 2.0 branch and exact cap/primer evidence. The three representative headers do not establish which chemistry every original uses."
+      ],
+      "verification": "Checked exact accession, Content-Range, text-header file identity, original kit field names, notes and the held public molecule route."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "PacBio sequencing primer and its contact on the closed SMRTbell.",
+      "locations": "Stergachis 2020 Supplementary Materials Fiber-seq p. 6 (Sequel II System 2.0); previously recorded PacBio 2020 checklist p. 13 and 101-884-000 v02 pp. 13, 28.",
+      "findings": "The study names neither primer v2 nor v4. Under the 2026-12-20 standard-chemistry rule the sequencing primer is drawn as the standard primer v4 15-base 3-prime contact pairing within the standard hairpin loop, inferred; the primer-annealed state shows that local contact.",
+      "deferred": [
+        "Which Sequel II primer (v2 or v4) and binding-kit lot the K562 library used is not stated by the study."
+      ]
     }
   ],
+  "checkpoint_b109_k562_calibration": {
+    "scope": "Published endogenous K562 PacBio readout and exact author analysis handoff only.",
+    "documents": 3,
+    "locations": "Published Science supplement Fiber-seq library preparation and m6A calling p. 6; author Zenodo v1 archive; GEO GSE146941 and its K562 replicate metadata used to interpret registered NCBI group inventories.",
+    "finding": "The publication, original analysis and archive agree that insert subreads feed a per-well methylation analysis. The original software supplies different thresholds for the exact K562 collections and leaves the physical SMRTbell boundaries open. No raw read payload was sampled.",
+    "outstanding": "Native K562 cap sequences, occupied primer register and a study-matched System 2.0 archive record. No newly verified exact gated original."
+  },
   "checkpoint_5500_scope": "Native analytical marked-DNA readout only. Preserved historical platform and sample distinctions without assigning an exact PacBio template-prep manual."
 }

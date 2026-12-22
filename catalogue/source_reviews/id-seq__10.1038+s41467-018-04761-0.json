@@ -1,194 +1,221 @@
 {
-  "dir": "id-seq__10.1038+s41467-018-04761-0",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "article",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_PMC6008431.xml.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity."
-    },
-    {
-      "id": "si",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design. Supplementary Note 2, section I, and Supplementary Figure 1e describe the PCR2 sequencing sample index used by bcl2fastq. The inline well and antibody barcodes are extracted afterward from the demultiplexed reads."
-    },
-    {
-      "id": "data3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM6_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed."
-    },
-    {
-      "id": "conjugation2016",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.1038/srep22675",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published original p. 6 Fig. 5 and p. 11 Production of TCO-PEG12-dsDNA and conjugation Methods.",
-      "original": "https://pure.tue.nl/ws/files/49991038/srep22675.pdf",
-      "pass_1": {
-        "reviewer": "bounded_idseq_producer",
-        "date": "2026-12-03",
-        "locations": "Fig. 5, p. 6; p. 11 Production of TCO-PEG12-dsDNA and conjugation chemistry",
-        "finding": "Pfu blunt production PCR and Klenow exo− azido-dA at DNA 3′ ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
-      }
-    },
-    {
-      "id": "pkis_antibody_index",
-      "role": "other",
-      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_antibody_barcode_index.txt.gz",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PKIS barcode 1 assigns the FLD0001 barcode to Actin."
-    },
-    {
-      "id": "pkis_well_index",
-      "role": "other",
-      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_well_barcode_index.txt.gz",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PKIS barcode 2 assigns the FLD0151 barcode to well 151 across named sample folders."
-    },
-    {
-      "id": "original_idseq_parser",
-      "role": "other",
-      "locator": "https://raw.githubusercontent.com/jessievb/IDseq/b43d439137a183011c6b182d59253f8a138cae26/R/split_reads_from_FASTQ.R",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Publication-era author code for the anchor, UMI and barcode positions before and after the anchor."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-08",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Collected released antibody reporter through PKIS branch finalpurification;three original documents selected;private unresolved preview.",
-      "locations": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity.; Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design.; Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed.",
-      "findings": "Source-specific direct well-barcodingPCR then perplatepool/column/ExoI/heat/platePCR/column/ExoI and PKIS-only size-selection/finalpurification. Production template and modified releaseddsDNA end assembly explicitly distinct;UMI15,antibody10,well and plate identity structured. No hidden scID recipe reused.",
-      "deferred": [
-        "2016 detailed conjugation/modified dsDNA production original",
-        "Complete released reporter/PCR product end and strand assembly",
-        "Remaining Data3 families/SI graphics and linked material",
-        "Exact sequencing primer/read-cycle geometry",
-        "Independent source review"
-      ],
-      "verification": "Local suites:ID-seq9checks and LoopSeq13checks pass;both privatebuilds pass;sourceguard2checked0failed0exemptions;pairing0;scopedchemistry0established39unresolved0contradictory. Structural validity is not source or molecular completeness.",
-      "oligo_scraper": "/tmp/multi-next-idseq-canonical-hits.log;216 hits across4 files,selected Data3 sequences verified against original workbook transcription."
-    },
-    {
-      "round": "2026-12-03-idseq-producer",
-      "reviewer": "bounded_idseq_producer",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Published 2018 native ID-seq methods and workbook production components, plus cited published 2016 production method.",
-      "locations": "2018 PMC6008431 Methods 126 conjugation; Data 3 FW_primer, Production_barcode_RV, FLD0001 template; 2016 Figure 5 and p. 11 producer/adjacent conjugation procedures.",
-      "findings": "Modeled direct Pfu and Klenow exo− producer steps, both physical recoveries, a derived blunt reference duplex and opposing 3′ azido-dA termini. Reference FLD0001 is not assigned to a specific experimental well.",
-      "deferred": [
-        "Complete post-coupling and DTT-released end structures; well/plate PCR, final sequencing primers and run structure; remaining SI and linked material including 2016 Table S1 for predecessor-specific validation oligos."
-      ],
-      "oligo_scraper": "/tmp/id-seq-checkpoint-oligos.txt covers the 2018 downloaded bundle. Ordered production primers verified against published Data 3.",
-      "verification": "13/13 focused checks, private build, pairing lint, source oligo guard and review schema passed. Required unassembled_source publication failure remains."
-    },
-    {
-      "round": "post-5000",
-      "reviewer": "checkpoint_5000_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "2018 PMC6008431 Methods conjugation and barcoding; published van Buggenum et al. 2016, p. 11 Production of TCO-PEG12-dsDNA, Table S1 citation.",
-      "findings": "The 2016 demonstrator orders support the predecessor method only; the 2018 workbook remains sequence authority for the studied production family. The 2016 main explicitly links Table S1 for demonstrator template and primers; publisher and PMC routes did not return the table in this pass.",
-      "deferred": [
-        "2016 published Supplementary Information Table S1 via DOI 10.1038/srep22675; complete post-release termini and study PCR/read geometry."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "7300",
-      "reviewer": "audit_7300_publication",
-      "date": "2026-12-06",
-      "scope": "Native analytical library and exact remaining publication hold",
-      "documents": 2,
-      "locations": "Published PMC6008431 Immunostainings and release of DNA tags and NGS library preparation lines 132–140, plus Supplementary Note 1",
-      "findings": "Recorded the source 8–15 µL range on the actual released-tag aliquot entering the separate well PCR. Retained the boundary between the native analytical stock and the conditional workbook example. Modified released ends, sample-specific tag membership and complete native read geometry remain open.",
-      "deferred": [
-        "Modified released ends, sample-specific tag membership and complete native read geometry remain open."
-      ]
-    },
-    {
-      "round": "15400",
-      "reviewer": "checkpoint_15400_analytical_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Ordered producer primer contact, conditional identifier windows and PKIS read handling.",
-      "locations": "Published ID-seq Methods specimen and two-stage sample barcoding; published Supplementary Notes 1–2 and Fig. 1; Supplementary Data 3 FLD0001, FLD0151 and plate25 component orders.",
-      "findings": "The printed production reverse primer binds over its 19-base terminal tract to the ordered FLD0001 single strand. The forward site remains on the later copy. The compound reference places the UMI, antibody barcode and well barcode at Read 1 cycles 2–16, 17–26 and 47–56 with a one-base spacer. The native readout distinguishes the reported plate-index demultiplexing from the matched 64-base forward record and separate 14-base unassigned record.",
-      "deferred": [
-        "Actual modified and released reporter ends, physical study well and plate member assignment, occupied run primers and role of the 14-base record remain open. No raw reads sampled."
-      ],
-      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
-      "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
-    },
-    {
-      "round": "16440",
-      "reviewer": "checkpoint_16440_root",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected PKIS read roles and the representative released reporter model.",
-      "locations": "Official GSM2671839 antibody and well assignment tables and publication-era IDseq split_reads_from_FASTQ.R. Compared to previously reviewed Supplementary Data 3 and the exact SRX2929085 archive metadata.",
-      "findings": "The selected inline barcodes are Actin and well 151. Computed both local PCR1 contacts in the conditional workbook duplex, carried the assigned well code forward, and displayed the unassigned plate-index window separately above the retained route. The analysis uses the shared anchor to locate read fields.",
-      "deferred": [
-        "The plate-specific index sequence, exact native primer occupancy, released terminal linker chemistry, native index cycles and the separate 14-base record remain open. No raw reads sampled. Keep disabled."
-      ],
-      "verification": "16 native checks, direct private build and structured readout ahead of three visible reactions. Visible sequence and pairing pass. Two native source obligations remain.",
-      "oligo_scraper": "Ran the 422-hit cached bundle scan. Source orders remain tied to Supplementary Data 3, not sequencing data."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "The cited 2016 conjugation original was checked for the producer preparation. The 2018 workbook and native PKIS tables support the two inline identifiers. The precise plate index and modified released chemistry remain open."
+ "dir": "id-seq__10.1038+s41467-018-04761-0",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_PMC6008431.xml.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity."
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design. Supplementary Note 2, section I, and Supplementary Figure 1e describe the PCR2 sequencing sample index used by bcl2fastq. The inline well and antibody barcodes are extracted afterward from the demultiplexed reads."
+  },
+  {
+   "id": "data3",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM6_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed."
+  },
+  {
+   "id": "conjugation2016",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1038/srep22675",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published original p. 6 Fig. 5 and p. 11 Production of TCO-PEG12-dsDNA and conjugation Methods.",
+   "original": "https://pure.tue.nl/ws/files/49991038/srep22675.pdf",
+   "pass_1": {
+    "reviewer": "bounded_idseq_producer",
+    "date": "2026-12-03",
+    "locations": "Fig. 5, p. 6; p. 11 Production of TCO-PEG12-dsDNA and conjugation chemistry",
+    "finding": "Pfu blunt production PCR and Klenow exo− azido-dA at DNA 3′ ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
+   }
+  },
+  {
+   "id": "pkis_antibody_index",
+   "role": "other",
+   "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_antibody_barcode_index.txt.gz",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PKIS barcode 1 assigns the FLD0001 barcode to Actin."
+  },
+  {
+   "id": "pkis_well_index",
+   "role": "other",
+   "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_well_barcode_index.txt.gz",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PKIS barcode 2 assigns the FLD0151 barcode to well 151 across named sample folders."
+  },
+  {
+   "id": "original_idseq_parser",
+   "role": "other",
+   "locator": "https://raw.githubusercontent.com/jessievb/IDseq/b43d439137a183011c6b182d59253f8a138cae26/R/split_reads_from_FASTQ.R",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Publication-era author code for the anchor, UMI and barcode positions before and after the anchor."
+  },
+  {
+   "id": "conjugation2016_pmc",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/PMC4780193_PMC4780193.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4780193.1/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Sci Rep 6:22675 (2016), PMC Cloud copy PMC4780193 with supplement srep22675-s1",
+   "inspection_scope": "Results 'Production of functionalized dsDNA' (one N3-dATP per 3′ end by Klenow exo−; one or two TCO moieties after SPAAC), DTT release paragraph, Methods 'Production of TCO-PEG12-dsDNA' and 'Barcode release and immuno-PCR'; Supplementary Table S1 (demonstrator barcode 1–3 oligos).",
+   "pass_1": {
+    "reviewer": "disabled_repair_idseq",
+    "date": "2026-12-20",
+    "locations": "PMC4780193 JATS text lines 71–73, 83, 121; srep22675-s1 Table S1",
+    "finding": "Supports inferred released ends: each 3′ azido-dA carries triazole–PEG12–TCO; DTT cuts the NHS-s-s-PEG4-tetrazine disulfide so a conjugated end keeps the tetrazine–PEG4 arm. Table S1 lists only the 2016 demonstrator barcodes, not ID-seq oligos; 2018 Data 3 stays the sequence authority."
+   }
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-08",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Collected released antibody reporter through PKIS branch finalpurification;three original documents selected;private unresolved preview.",
+   "locations": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity.; Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design.; Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed.",
+   "findings": "Source-specific direct well-barcodingPCR then perplatepool/column/ExoI/heat/platePCR/column/ExoI and PKIS-only size-selection/finalpurification. Production template and modified releaseddsDNA end assembly explicitly distinct;UMI15,antibody10,well and plate identity structured. No hidden scID recipe reused.",
+   "deferred": [
     "2016 detailed conjugation/modified dsDNA production original",
     "Complete released reporter/PCR product end and strand assembly",
     "Remaining Data3 families/SI graphics and linked material",
     "Exact sequencing primer/read-cycle geometry",
     "Independent source review"
-  ],
-  "unlinked_page_adjudication": {
-    "date": "2026-10-30",
-    "result": "blocked_model_scope",
-    "source_scope": "s41467-018-04761-0_PMC6008431.xml.txt126–145 fullactualconjugation/staining/DTTrelease/samplebarcodingandanalysis. MOESM1.pdf.txt20–66 sourceDNA-tagandtwoPCRdesign. MOESM6.xlsx.txtREADME andnamedFLD0001/FLD0151/productionFW-RV/plateadapterheaders; existingwholeData3primertranscriptions retainedaspriorproof, remainingfamilies/originalmodificationlayoutnotnewlycurated. No2016conjugationoriginal/vendor/scIDsourceopens orinheritance.",
-    "originals_read": 3,
-    "source_cap": 3,
-    "source_investigation_closed": true,
-    "blocker": "Physical producer expanded, but unchanged required unassembled_source explicitly includes full reporter/read assembly. Known source-component19bp/20nt-primer relation doesnot establish manufacturedN3duplexends/fullfinalreadassembly; mappingthis item toopaqueproducer/finallibrary wouldoverclaim. Normalgate stillfails ONLYthat item.",
-    "verification": "13focusedPASS; privatebuild/no completewrapper PASS; sourceguard1exact0failed4wholeexternalinputs unassembled; chemistry36steps39unresolved0contradictory; pairing0. Normalgate retains requiredunassembled_source. No sourceexpansion.",
-    "source_items_retained": true,
-    "missing_information_claims": [],
-    "implementation_scope": "Actual N3-dsDNA interface/conjugation/staining/release/wellcontributions/PCRstocks/perplatepool/QA/loading; literalcurator inventory replaces runtimeallnodecoverage. Plate25 referenceonly. Computedsource19bp anchor match+unpaired5primeT; actualmodifiedends/fullreadassembly unassigned."
+   ],
+   "verification": "Local suites:ID-seq9checks and LoopSeq13checks pass;both privatebuilds pass;sourceguard2checked0failed0exemptions;pairing0;scopedchemistry0established39unresolved0contradictory. Structural validity is not source or molecular completeness.",
+   "oligo_scraper": "/tmp/multi-next-idseq-canonical-hits.log;216 hits across4 files,selected Data3 sequences verified against original workbook transcription."
   },
-  "conclusion": "Keep notes status. The cited producer now supports explicit blunt PCR and azido-dA tails for the 2018 reference family. Full released reporter and read assembly remain open.",
-  "checkpoint_6160": {
-    "sources_checked": "PMC6008431 JATS Sample barcoding and sequencing library preparation, line 138; defining-bundle oligo scraper rerun.",
-    "corrections": "First digestion receives its own 1× PFU buffer and the second digestion consumes its fresh 1 µL Exonuclease I addition after PCR2 cleanup.",
-    "deferred": "Full released reporter and historical native primer/cycle geometry remain unassembled.",
-    "verification": "13 checks and private build passed."
+  {
+   "round": "2026-12-03-idseq-producer",
+   "reviewer": "bounded_idseq_producer",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Published 2018 native ID-seq methods and workbook production components, plus cited published 2016 production method.",
+   "locations": "2018 PMC6008431 Methods 126 conjugation; Data 3 FW_primer, Production_barcode_RV, FLD0001 template; 2016 Figure 5 and p. 11 producer/adjacent conjugation procedures.",
+   "findings": "Modeled direct Pfu and Klenow exo− producer steps, both physical recoveries, a derived blunt reference duplex and opposing 3′ azido-dA termini. Reference FLD0001 is not assigned to a specific experimental well.",
+   "deferred": [
+    "Complete post-coupling and DTT-released end structures; well/plate PCR, final sequencing primers and run structure; remaining SI and linked material including 2016 Table S1 for predecessor-specific validation oligos."
+   ],
+   "oligo_scraper": "/tmp/id-seq-checkpoint-oligos.txt covers the 2018 downloaded bundle. Ordered production primers verified against published Data 3.",
+   "verification": "13/13 focused checks, private build, pairing lint, source oligo guard and review schema passed. Required unassembled_source publication failure remains."
   },
-  "checkpoint_12560_publication_check": {
-    "source_scope": "Published PMC6008431 Methods sample barcoding (lines 136–142), Supplementary Notes 1–2 and Data 3 FLD0001 entries; referenced 2016 producer publication scope.",
-    "assessment": "Distinguish historical production/modified ends after DTT from the downstream selected well, plate, primer and run. The previously documented inline/plate distinction is supported by the exact published producer and PCR descriptions.",
-    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  {
+   "round": "post-5000",
+   "reviewer": "checkpoint_5000_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "2018 PMC6008431 Methods conjugation and barcoding; published van Buggenum et al. 2016, p. 11 Production of TCO-PEG12-dsDNA, Table S1 citation.",
+   "findings": "The 2016 demonstrator orders support the predecessor method only; the 2018 workbook remains sequence authority for the studied production family. The 2016 main explicitly links Table S1 for demonstrator template and primers; publisher and PMC routes did not return the table in this pass.",
+   "deferred": [
+    "2016 published Supplementary Information Table S1 via DOI 10.1038/srep22675; complete post-release termini and study PCR/read geometry."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "7300",
+   "reviewer": "audit_7300_publication",
+   "date": "2026-12-06",
+   "scope": "Native analytical library and exact remaining publication hold",
+   "documents": 2,
+   "locations": "Published PMC6008431 Immunostainings and release of DNA tags and NGS library preparation lines 132–140, plus Supplementary Note 1",
+   "findings": "Recorded the source 8–15 µL range on the actual released-tag aliquot entering the separate well PCR. Retained the boundary between the native analytical stock and the conditional workbook example. Modified released ends, sample-specific tag membership and complete native read geometry remain open.",
+   "deferred": [
+    "Modified released ends, sample-specific tag membership and complete native read geometry remain open."
+   ]
+  },
+  {
+   "round": "15400",
+   "reviewer": "checkpoint_15400_analytical_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Ordered producer primer contact, conditional identifier windows and PKIS read handling.",
+   "locations": "Published ID-seq Methods specimen and two-stage sample barcoding; published Supplementary Notes 1–2 and Fig. 1; Supplementary Data 3 FLD0001, FLD0151 and plate25 component orders.",
+   "findings": "The printed production reverse primer binds over its 19-base terminal tract to the ordered FLD0001 single strand. The forward site remains on the later copy. The compound reference places the UMI, antibody barcode and well barcode at Read 1 cycles 2–16, 17–26 and 47–56 with a one-base spacer. The native readout distinguishes the reported plate-index demultiplexing from the matched 64-base forward record and separate 14-base unassigned record.",
+   "deferred": [
+    "Actual modified and released reporter ends, physical study well and plate member assignment, occupied run primers and role of the 14-base record remain open. No raw reads sampled."
+   ],
+   "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+   "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+  },
+  {
+   "round": "16440",
+   "reviewer": "checkpoint_16440_root",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected PKIS read roles and the representative released reporter model.",
+   "locations": "Official GSM2671839 antibody and well assignment tables and publication-era IDseq split_reads_from_FASTQ.R. Compared to previously reviewed Supplementary Data 3 and the exact SRX2929085 archive metadata.",
+   "findings": "The selected inline barcodes are Actin and well 151. Computed both local PCR1 contacts in the conditional workbook duplex, carried the assigned well code forward, and displayed the unassigned plate-index window separately above the retained route. The analysis uses the shared anchor to locate read fields.",
+   "deferred": [
+    "The plate-specific index sequence, exact native primer occupancy, released terminal linker chemistry, native index cycles and the separate 14-base record remain open. No raw reads sampled. Keep disabled."
+   ],
+   "verification": "16 native checks, direct private build and structured readout ahead of three visible reactions. Visible sequence and pairing pass. Two native source obligations remain.",
+   "oligo_scraper": "Ran the 422-hit cached bundle scan. Source orders remain tied to Supplementary Data 3, not sequencing data."
+  },
+  {
+   "round": "2026-12-20-disabled-repair",
+   "reviewer": "disabled_repair_idseq",
+   "date": "2026-12-20",
+   "documents": 4,
+   "scope": "Discharge the two publication holds (released reporter ends; well/plate/run assignment).",
+   "locations": "2018 PMC6008431 Methods 126–140; Supplementary Note 1, Note 2 (I) and Figure 1 caption (MOESM1 lines 20–66, 69–90, 150–175); Data 3 well_barcode and plate_barcode_adapter sheets (all rows); GEO GSM2671839 well_barcode_index (sample folders JvBV104-27…34); SRA SRX2929085; 2016 PMC4780193 lines 71–73, 83, 121 and Table S1.",
+   "findings": "Released ends drawn as inferred 3′ linker remnants on the FLD0001 example; per-end occupancy open. Well and plate PCR primers now carry their printed Data 3 families with varying barcode/index positions. An i7 index read is implied by bcl2fastq demultiplexing on the PCR2 index (Note 2); TruSeq Read 1 and Index 1 contacts drawn under the 2026-12-20 standard-vendor-chemistry rule. PKIS sample folder numbers 27–34 suggest but do not establish plate adapters 27–34; the plate index stays unassigned. Index cycle count and the 14-base archive record remain open.",
+   "deferred": [
+    "Index 1 cycle count and role of the 14-base SRR5705259 record",
+    "Assignment of a specific plate adapter to a PKIS sample folder"
+   ],
+   "oligo_scraper": "Ran tools/scrape_primers.py on the source directory, including the new PMC4780193 files; --find ATCAGTCAACAGATAAGCG finds no ID-seq anchor in the 2016 Table S1.",
+   "verification": "17 protocol checks pass; require_publishable passes; ends gate passes; protocol audit 0 graph/0 pairing findings; lint_pairing 0; PCR primer audit 4 assigned; source oligo guard 7 checked 0 failed; flow presentation audit no findings."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "The cited 2016 conjugation original was checked for the producer preparation. The 2018 workbook and native PKIS tables support the two inline identifiers. The precise plate index and modified released chemistry remain open."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Index 1 cycle count and 14-base archive record role (no further source identified)"
+ ],
+ "unlinked_page_adjudication": {
+  "date": "2026-10-30",
+  "result": "blocked_model_scope",
+  "source_scope": "s41467-018-04761-0_PMC6008431.xml.txt126–145 fullactualconjugation/staining/DTTrelease/samplebarcodingandanalysis. MOESM1.pdf.txt20–66 sourceDNA-tagandtwoPCRdesign. MOESM6.xlsx.txtREADME andnamedFLD0001/FLD0151/productionFW-RV/plateadapterheaders; existingwholeData3primertranscriptions retainedaspriorproof, remainingfamilies/originalmodificationlayoutnotnewlycurated. No2016conjugationoriginal/vendor/scIDsourceopens orinheritance.",
+  "originals_read": 3,
+  "source_cap": 3,
+  "source_investigation_closed": true,
+  "blocker": "Physical producer expanded, but unchanged required unassembled_source explicitly includes full reporter/read assembly. Known source-component19bp/20nt-primer relation doesnot establish manufacturedN3duplexends/fullfinalreadassembly; mappingthis item toopaqueproducer/finallibrary wouldoverclaim. Normalgate stillfails ONLYthat item.",
+  "verification": "13focusedPASS; privatebuild/no completewrapper PASS; sourceguard1exact0failed4wholeexternalinputs unassembled; chemistry36steps39unresolved0contradictory; pairing0. Normalgate retains requiredunassembled_source. No sourceexpansion.",
+  "source_items_retained": true,
+  "missing_information_claims": [],
+  "implementation_scope": "Actual N3-dsDNA interface/conjugation/staining/release/wellcontributions/PCRstocks/perplatepool/QA/loading; literalcurator inventory replaces runtimeallnodecoverage. Plate25 referenceonly. Computedsource19bp anchor match+unpaired5primeT; actualmodifiedends/fullreadassembly unassigned."
+ },
+ "conclusion": "Publication holds discharged 2026-12-20: released ends modelled from the 2016 chemistry, well/plate primer families and standard Illumina Read 1/Index 1 contacts drawn as inferred. Plate-index member, per-end linker occupancy, index cycle count and the 14-base archive record remain open. No missing-information claim; status in_progress (no two-pass absence review).",
+ "checkpoint_6160": {
+  "sources_checked": "PMC6008431 JATS Sample barcoding and sequencing library preparation, line 138; defining-bundle oligo scraper rerun.",
+  "corrections": "First digestion receives its own 1× PFU buffer and the second digestion consumes its fresh 1 µL Exonuclease I addition after PCR2 cleanup.",
+  "deferred": "Full released reporter and historical native primer/cycle geometry remain unassembled.",
+  "verification": "13 checks and private build passed."
+ },
+ "checkpoint_12560_publication_check": {
+  "source_scope": "Published PMC6008431 Methods sample barcoding (lines 136–142), Supplementary Notes 1–2 and Data 3 FLD0001 entries; referenced 2016 producer publication scope.",
+  "assessment": "Distinguish historical production/modified ends after DTT from the downstream selected well, plate, primer and run. The previously documented inline/plate distinction is supported by the exact published producer and PCR descriptions.",
+  "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+ }
 }

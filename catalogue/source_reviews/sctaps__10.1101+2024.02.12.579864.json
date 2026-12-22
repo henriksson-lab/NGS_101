@@ -169,22 +169,21 @@
       "pass_1": {
         "reviewer": "cap_repair",
         "date": "2026-12-03",
-        "locations": "Index PCR pp. 10\u201311 and Dual Indexing Principle p. 23",
+        "locations": "Index PCR pp. 10–11 and Dual Indexing Principle p. 23",
         "finding": "Specifies FC-131-1001 PCR primers, six N7xx and four S5xx members with eight-base P7- and P5-adjacent indices. The guide does not establish exact study member selections or all commercial ordering bases."
       },
       "pass_2": null,
       "discovered_from": "published"
-
     },
     {
       "id": "tn5_predecessor",
       "role": "linked_material",
       "locator": "Published article refs [27–28] for Tn5 assembly",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Cited predecessor transposome assembly source not checked.",
+      "reason": "Available unread (2026-12-20 triage): Picelli 2014 fetched 2026-12-20 via pmccloud:PMC4248319; Amini 2014 (ref 28) is on disk under doi_10.1038+ng.3119. Path: /husky/henriksson/NGS101_papers/sources/sctaps__10.1101+2024.02.12.579864/PMC4248319_PMC4248319.xml.txt. Earlier: Cited predecessor transposome assembly source not checked.",
       "discovered_from": "published"
     }
   ],
@@ -236,13 +235,25 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Local positive shared PCR back end for published scTAPS chemistry. Verified scCAPS+ consumer separately. No public sequencing reads sampled.",
-      "locations": "Published PMC12359873 Methods158, published Additional File 5 Table S3/S4 workbook, and vendor Illumina 15044223 Rev. B pp. 10\u201311 and 23.",
+      "locations": "Published PMC12359873 Methods158, published Additional File 5 Table S3/S4 workbook, and vendor Illumina 15044223 Rev. B pp. 10–11 and 23.",
       "oligo_scraper": "Published bundle scanned; verified source transposome arms in Table S3 and sequencing primers in Table S4.",
       "findings": "The shared back end uses template Scene top to compute inferred 14-base s5/15-base s7 primer footprints on the actual converted gap-filled lineage. Vendor confirms FC-131-1001 kit family, 8-base index width and flow-cell placement. Individual members, historical primer stock and complete commercial ordering records remain unassigned.",
       "deferred": [
         "Historical commercial primer orderings/actual study members and independent linked-source second review"
       ],
       "verification": "scTAPS and scCAPS+ suites and builds, pairing and chemistry, direct template/geometry checks, source guard, Markdown, schema and diff."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tn5_predecessor=C",
+      "documents": 1,
+      "deferred": [
+        "tn5_predecessor: available, unread (/husky/henriksson/NGS101_papers/sources/sctaps__10.1101+2024.02.12.579864/PMC4248319_PMC4248319.xml.txt)"
+      ]
     }
   ]
 }

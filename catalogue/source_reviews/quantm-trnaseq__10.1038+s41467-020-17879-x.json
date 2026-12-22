@@ -82,9 +82,46 @@
         "finding": "The named production PCR stock is a single Q5 master mix, with primer inputs separate in the current manufacturer instructions. The study native circular library precursor and seven-cycle schedule remain distinct from the kit guidance. This does not resolve selected oligo/index occupancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_rnl2_instructions",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/protocol-for-ligation-of-3-oh-of-rna-and-5-po4-of-dna-in-ds-structure-with-t4-rna-ligase-2-neb-m0239",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "source_0",
+      "source_version": "NEB M0239 DNA/RNA hybrid ligation protocol candidate; study manual revision not specified",
+      "inspection_scope": "The original Methods delegate RNA ligase 2 conditions and state the actual concentration and incubation exceptions. Check applicability of the reaction and buffer build to the selected capture step. Target identified at the cap and not used to assign chemistry.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard NEB T4 RNA ligase 2 (M0239) ligation protocol; conditions only"
+    },
+    {
+      "id": "qiaquick_spin_handbook_2020",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-us/resources/download/kithandbook/hb-1196-005-hb-qq-spin-0120-ww",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "source_0",
+      "source_version": "January 2020 QIAquick Spin Handbook, HB-1196-005; candidate historical edition",
+      "inspection_scope": "Verify QIAquick gel extraction instructions and applicable optional washes from the original, in light of the study's room-temperature gel dissolution and all-optional-steps statement. The study does not identify a handbook edition. Target identified at the cap.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard QIAquick spin column cleanup; no drawn chemistry"
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "quantm_bounded_end_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Untreated HEK293 mature tRNA and the representative truncated cDNA path to NextSeq 550 sequencing.",
+      "locations": "Published PMC7428014 Figures 1a and 2e, JATS Methods lines 189 and 193, published Supplementary Data 1 oligo rows A37:B44, and the same-DOI public copy of Protocol Exchange v1, library preparation pp. 5–7.",
+      "findings": "The ordered forward PCR primer and copied RT handle provide P5 and the RA5 motif before NN. The known circle allows a DNA copy across NN, retained cDNA and the RT binding arm without traversing iSp18. The indexed PCR primer matches the last 15 bases of that selected first copy and supplies P7 and the sample-index slot. The mature CCA and proximal 3′ adapter survive through the selected product. The inferred RA5 footprint and reported two-base trim support the Read 1 entry while leaving the exact loaded stock and sample-index acquisition open. The Protocol Exchange DOI is recoverable via its same-version public mirror.",
+      "oligo_scraper": "Source bundle scraper run. Primer orders were verified against the published original Data 1 workbook and the native test checks the whole modified orders.",
+      "deferred": [
+        "NEB RNA ligase 2 stock-version conditions and QIAquick handbook optional-step applicability are listed as unread originals for follow-up.",
+        "Selected index member, its width, the index mask, the exact loaded Read 1 primer stock and native product distributions remain open. No sequencing reads were sampled."
+      ],
+      "verification": "22 focused checks passed. Graph and pairing audit found zero issues, catalogue sequencing ends and visible computed contacts passed, and the production-output and readout-order gates passed. PCR audit records the published variable-width index family as an explicit exception."
+    },
     {
       "round": "post-7220",
       "reviewer": "checkpoint_7220_source_reader",
@@ -252,6 +289,26 @@
         "Actual first-copy extent, occupied indexed-primer substrate and complete PCR products."
       ],
       "verification": "Scoped self-test, canonical preview, review schema and pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_C",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose: library qPCR assay, RT supplies, loaded Read 1 primer",
+      "locations": "s41467-020-17879-x_PMC7428014.pdf.txt lines 2552-2590 (Methods library preparation, QC and sequencing)",
+      "findings": "Methods name no qPCR kit/primers and no dNTP dose; labels now state exactly that. RT condition (55 °C 60 min) moved to a CONDITION input. Loaded Read 1 primer, index member and index cycles are not named in the publication.",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "neb_rnl2_instructions=B; qiaquick_spin_handbook_2020=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -260,13 +317,13 @@
     "pass_2": null,
     "notes": "Directly linked source/vendor targets ordinary unread outside selected capped scope; no accepted absence claim.",
     "deferred_targets": [
-      "Full occupiedRNA/cDNA/circle/PCR products, off-products, exact used barcode and complete read landing.",
-      "Directly cited capture/predecessor27/YAMAT/DM and historical kit originals ordinary unread; no complete inherited constructors.",
+      "Full occupied RNA/cDNA/circle/PCR products, off-products, exact used barcode and loaded instrument primer.",
+      "NEB RNA ligase 2 and the QIAquick gel-extraction delegated methods are identified for an additional capped pass. The reviewed Kurschat splint strategy and YAMAT/DM comparisons do not supply reactions to the selected preparation.",
       "ActualrT-versusrU ordering used for the variant and full source discrepancy applicability."
     ]
   },
   "missing_claims": [],
-  "conclusion": "The selected, source-qualified HEK293 preparation is publishable with the documented and inferred regions identified in the schematic. Exact adapter stock for the disputed variant, the index mask, full product occupancy and exact sequencing primer landing remain open.",
+  "conclusion": "The sequencing-end schematic shows the supported selected HEK293 truncated cDNA model with known P5/P7 termini and a source-supported inferred Read 1 footprint. Exact adapter stock for the disputed variant, the index member and mask, full product occupancy and loaded sequencing primer remain open. The overall source audit stays in progress while delegated workup instructions are pending.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",

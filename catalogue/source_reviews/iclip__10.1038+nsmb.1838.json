@@ -210,6 +210,16 @@
         "Complete disposition of the remaining HITS-CLIP/Yeo references, replicate and assay-specific primers or run geometry, and any required manufacturer originals."
       ],
       "verification": "Focused tests, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Run-primer and index-mask wording; RT cDNA caption on the published page.",
+      "locations": "Koenig et al. 2010 Supplementary Methods (PCR primers, sequencing on GA2, 54-nt reads); ENA ERX006813 run metadata as already recorded.",
+      "findings": "Loaded sequencing primer not named; P5Solexa carries the standard Illumina Read 1 site, used as the inferred contact (already modelled as sp.TRUSEQ R1). No index read reported; archived runs are single 54-base reads. Captions rewritten accordingly.",
+      "deferred": []
     }
   ],
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",

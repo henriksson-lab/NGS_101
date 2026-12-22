@@ -190,6 +190,18 @@
         "Exact outer adapter orders, attachment sites, index acquisition and native PCR footprints remain open."
       ],
       "verification": "27 checks, private page build and pairing lint."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge native_library_geometry hold for eTIPb under the standard vendor chemistry rule; complete library ends and readout",
+      "locations": "Published PMC7596052 JATS lines 170 (eTIPa TruSeq DNA LT kit) and 176 (eTIPb paired-end adaptor, 15-cycle PCR with Illumina PCR Primer Cocktail and PCR Master Mix, HiSeq 2000 PE100); Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C pp. 67 and 103 (adapter 3' T); DRR155003 run XML and the previously recorded Read 1 read-through interval.",
+      "findings": "The eTIPb Methods name an Illumina paired-end adaptor and the TruSeq-kit component names PCR Primer Cocktail and PCR Master Mix; the same study prepares eTIPa with TruSeq DNA LT, and the recorded DRR155003 Read 1 read-through matches the TruSeq index adapter. The adaptor, its single 3' T, the full TruSeq library arms and the read primers are drawn as inferred standard chemistry. Illumina does not print the cocktail primer orders, recorded as PCR_PRIMER_EXCEPTIONS. The open route is now one connected panel from the first adaptor ligation to the amplified library, followed by the graph readout.",
+      "deferred": [
+        "Index member and index-read acquisition are unassigned; genomic arms are placeholders. No raw reads sampled in this pass."
+      ]
     }
   ],
   "linked_information": {

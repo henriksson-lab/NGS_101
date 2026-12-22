@@ -149,6 +149,20 @@
       ],
       "verification": "19 native checks, private build, structured readout ahead of 8 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of the 'pending' hold (KK8504/MECOV50/M0490S/E2040S guides; RNA-library adapter, primers, cycles).",
+      "locations": "Published PMC11177480 Methods lines 211-237, Figure 1A, Supplementary Table S1; Roche KK8541 technical data sheet June 2023 (already read).",
+      "findings": "Methods print the components and conditions of each delegated standard enzyme step; the vendor guides add no molecular geometry. KK8541 is supplied without adapters and LABS names none: TruSeq-type KAPA single-index Y adapter and KAPA P5/P7 amplification primers drawn inferred (2026-12-20 rule). T7 transcript drawn from the promoter GGG (inferred). 'pending' covered as modelled at rna_pcr.",
+      "deferred": [
+        "Index member, PCR cycle count and run cycle mask remain read limitations; no raw reads sampled."
+      ],
+      "verification": "protocol.py test 20/20, audit 0 findings, ends gate passes, page checks pass, PCR primer audit assigned, source oligos 3/3, pairing 0, flow screen 0.",
+      "oligo_scraper": "Prior mandatory scan retained.",
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "wave3-disabled-reader",
+      "date": "2026-12-21"
     }
   ],
   "pending_linked_targets": [

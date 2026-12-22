@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round11",
         "date": "2026-10-29",
-        "locations": "Associated SI Fig1\u201312/Table2\u20133 scope",
+        "locations": "Associated SI Fig1–12/Table2–3 scope",
         "finding": "Associated SI identity read; no whole-source equivalence assumed."
       }
     },
@@ -68,6 +68,17 @@
         "finding": "SRR8992077 has one variable stored read per spot, mean 16866.56 and stdev 18005.96. SRR8131444 lacks Read statistics."
       },
       "discovered_from": "geo_gsm3450329"
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/s41592-019-0394-y",
+      "original": "https://www.nature.com/articles/s41592-019-0394-y",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Published Nature Methods version of record",
+      "inspection_scope": "2026-12-20: nature.com article page and PDF URL return only the abstract with 'Access through your institution' (paywall) to the automated client. Only the author manuscript PMC7617212 is on disk; under the 2026-12-20 user rule an accepted manuscript cannot substitute for the paywalled published version. Interactive browser download (AGENTS.md permission) is needed.",
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "linked_information": {
@@ -88,7 +99,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Published-first bounded pass; associated manuscript and excluded-source identities explicit.",
-      "locations": "Associated manuscript EMS82269 Methods96/102/106/114/118/124; Associated SI Fig1\u201312/Table2\u20133 scope; Published SI selected figures/captions/library scope",
+      "locations": "Associated manuscript EMS82269 Methods96/102/106/114/118/124; Associated SI Fig1–12/Table2–3 scope; Published SI selected figures/captions/library scope",
       "findings": "Source operations/physical remnant distinctions/readout preserved; full end/library geometry unassembled.",
       "deferred": [
         "Directly named historical kit guide/version and original assembly targets in research note; no recursive source chase."
@@ -102,7 +113,7 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Selected unsheared budding-yeast HU and BrdU 1D library workup.",
-      "locations": "Associated manuscript PMC7617212 PDF text lines 477\u2013479 and 490\u2013512, Nanopore sequencing Methods.",
+      "locations": "Associated manuscript PMC7617212 PDF text lines 477–479 and 490–512, Nanopore sequencing Methods.",
       "findings": "The post-ligation workflow now carries the bead-bound preparation into a separate long-molecule enrichment wash and recovery. No bases qualify in visible steps on this route.",
       "deferred": [
         "Exact historical LSK109 end and adapter geometry, full kit scope and final published-version applicability."
@@ -137,6 +148,17 @@
       ],
       "verification": "Ten native checks and the private build pass. Structured readout precedes three visible reactions. No qualifying visible sequence, zero pairing findings and one native source hold preclude restoration.",
       "oligo_scraper": "Four candidates in two cached source texts. No new oligo assignment."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "wave3_disabled_worker",
+      "finding": "Publication blocked: published VOR https://doi.org/10.1038/s41592-019-0394-y unavailable (paywall); author manuscript PMC7617212 is not an accepted substitute. Holds left in place; no coverage added.",
+      "round": "see findings",
+      "scope": "see findings",
+      "locations": "see findings",
+      "findings": "Publication blocked: published VOR https://doi.org/10.1038/s41592-019-0394-y unavailable (paywall); author manuscript PMC7617212 is not an accepted substitute. Holds left in place; no coverage added.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
@@ -148,19 +170,19 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/d-nascent__10.1038+s41592-019-0394-y/s41592-019-0394-y_PMC7617212.xml.txt",
         "version": "Associated manuscript EMS82269; final-VOR method applicability unresolved",
-        "sections": "Identity1\u20134; Methods102\u2013106/114\u2013124",
+        "sections": "Identity1–4; Methods102–106/114–124",
         "scope": "SelectedHU/BrdUdepletion/native1DLSK109 genomicroute; separatetraining/synthetic/BrdU-IPvalidation routes. All namedchemical/libraryinput scope, not full historicalkitrecipe."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/d-nascent__10.1038+s41592-019-0394-y/s41592-019-0394-y_41592_2019_394_MOESM1_ESM.pdf.txt",
         "version": "Published DOI-header SI",
-        "sections": "Identity1\u201319; tabledescriptions28\u201370",
+        "sections": "Identity1–19; tabledescriptions28–70",
         "scope": "PublishedTableS1 actualworkbook description; training/controlTableS2oligos/context only, not genomicadapters; no fullgraphicalpanel audit."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/d-nascent__10.1038+s41592-019-0394-y/s41592-019-0394-y_41592_2019_394_MOESM3_ESM.xlsx",
         "version": "Published cached SupplementaryTableS1",
-        "sections": "OriginalXLSX workbook/sheetnames, sample_info headerA1:E1/rows2\u20138 andactualHUrow18",
+        "sections": "OriginalXLSX workbook/sheetnames, sample_info headerA1:E1/rows2–8 andactualHUrow18",
         "scope": "Concrete t4HU(130min),LSK109,10percentnascentDNAentry; header/selectedrow scope only, not allsampling/Nanopore/Massspec/download tabs. PreviousassociatedSI original not reopened this pass."
       }
     ],
@@ -191,5 +213,6 @@
       "graph input/step 'yeast' has no source-inventory item"
     ],
     "verification": "D-NAscent10PASS/SAMOSA14PASS; both privatebuilds; guard0exact0failed2unknownadapters0exceptions; chemistry9+29unresolved0contradictory; pairing0. ActualHTML private limits/no completion markers verified."
-  }
+  },
+  "blocking_condition": "Published version of record https://doi.org/10.1038/s41592-019-0394-y needed (paywalled; author manuscript PMC7617212 only on disk). Retrieve via interactive browser into the source directory, then re-review Methods and discharge the kit holds under the vendor rule."
 }

@@ -142,6 +142,18 @@
       "deferred": [
         "Exact selected E7335 first-cycle contacts and actual sequencing execution remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_C",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose: Random Primers, Strand Specificity Reagent, condition text in input names",
+      "locations": "manuale7760_e7765.pdf.txt component tables lines 4795-4885 and §4.1-4.2 (lines 218-234, 3191, 3275); NEB FAQ https://www.neb.com/en/faqs/what-is-the-composition-of-the-random-primers (HTTP 403)",
+      "findings": "Manual prints no length or sequence for E7422 Random Primers and no composition for E7766 Strand Specificity Reagent. Input labels now say exactly that; incubation programmes moved from catalyst names to CONDITION inputs (first strand, second strand, USER). No primer bases drawn: random primer has no fixed sequence and length is not printed in the read original.",
+      "documents": 1,
+      "deferred": [
+        "NEB FAQ on random-primer composition returned HTTP 403 to automated fetch; retrieve interactively to check whether it covers E7422 and states hexamer length."
+      ]
     }
   ],
   "checkpoint_5100_scope": "Represented separate enhancer stock for selected Section 4 recipe and registered the specific companion chosen by this graph."

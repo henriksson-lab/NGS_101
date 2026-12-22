@@ -8,7 +8,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/paired-vh-vl__10.1038+nbt.2492/nbt.2492_PMC3910347.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Final-version author manuscript of published article, DOI/title verified: Results overview paragraph71; Online Methods memory-B-cell workflow103–107, repertoire readout/bioinformatics. Not a superseded preprint."
+      "inspection_scope": "Final-version author manuscript of published article, DOI/title verified: Results overview paragraph71; Online Methods memory-B-cell workflow103–107, repertoire readout/bioinformatics. Not a superseded preprint. The latest analytical-library check used Results 73 and Methods 121/125 for healthy-donor IgG+ libraries and their read analysis, and Figure 1e plus the accession line of the publisher-version PDF.",
+      "original": "https://www2.egr.uh.edu/~nvaradar/Pubs/2013/DeKosky_NatBiot.pdf"
     },
     {
       "id": "published_supplement",
@@ -57,9 +58,25 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.nbt.2010.01.001",
       "availability": "unread",
-      "relevance": "relevant",
-      "reason": "Original retrieval/read deferred by cap, network accessibility untested.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): V-gene primer-design citation; the V primers used are printed in the published Supplementary Table. Earlier: Original retrieval/read deferred by cap, network accessibility untested.",
       "inspection_scope": "Reference25 identity read: V-gene amplification revisited; exact primer inheritance unresolved."
+    },
+    {
+      "id": "sra_healthy_donor_igg_experiments",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=270372,270373&retmode=xml",
+      "cached_file": "ncbi_healthy_igG_SRX203002_SRX203003.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Official NCBI SRA XML for two healthy-donor experiments within SRA061316, project SRP017087/PRJNA179099. Retrieved 2026-12-20, 12,939 bytes, MD5 bfaddcb11454d87827783f083a2025bb.",
+      "pass_1": {
+        "reviewer": "bounded-library-end-review",
+        "date": "2026-12-20",
+        "locations": "Donor 1 SRX203002/SRS374259/SRR611538 and donor 2 SRX203003/SRS374258/SRR611539. Experiment title, library descriptor, platform, processing, spot decoder and run statistics.",
+        "finding": "Two transcriptomic RT-PCR AMPLICON libraries are paired on Illumina MiSeq, with 1,046,575 and 1,206,350 archived pairs, respectively. Per run the archive has 502 bases per spot and two application reads of 251 bases each (standard deviation zero), at archive coordinates 1 and 252. Processing is blank. The metadata does not assign trimming, physical terminal sequences, cycle coordinates or a mate-to-chain label."
+      }
     }
   ],
   "bounded_checks": [
@@ -95,6 +112,44 @@
       ],
       "scope": "Presentation repair for the existing regional reaction model only. No public sequencing reads sampled.",
       "verification": "Wrapper-free build, 19 protocol checks, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "sequencing-library-ends-b104",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native healthy-donor IgG+ paired-repertoire analytical library only. Sequence records were not downloaded or analyzed.",
+      "locations": "Published DeKosky et al. Figure 1e, accession line and equivalent manuscript Results 73 and Methods 121/125. Supplementary Figure 1 and Table 6 primer-family scope. Official matched NCBI experiment-package XML.",
+      "findings": "Corrected the selected healthy-donor branch to 35 nested PCR cycles, carried the inferred selected linked interval into the shown physical handoff and moved the readout below its production route. The published 2 × 250 acquisition and archive 2 × 251 lengths are shown independently. The physical adapters, read contacts, original trimming and mate-to-chain assignments remain open.",
+      "oligo_scraper": "Reran on the published chemistry supplement, excluding sequence-result tables. Existing displayed primer orders remain checked against the printed original.",
+      "deferred": [
+        "Exact 2013 molecular finishing, junctions and occupied read sites; no study-linked order or genuinely new access-blocked original located.",
+        "Relevant Lim et al. 2010 predecessor original remains unread. No sequence sampling."
+      ],
+      "verification": "25 native checks. Focused source and PCR audits, scratch readout and visible route check, with the expected two-end hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Resolve the nested-PCR 'primer contacts unassigned' text and the '[unassigned]' MiSeq adapter-body placeholders.",
+      "locations": "MOESM35 Supplementary Table 6 (nested primers, lines 413-436); PMC3910347 Methods lines 119-125 (healthy-donor nested PCR and MiSeq) and reference 25 (Lim 2010, V-gene primer design; not a library-prep citation); SRA SRR611538 and SRR611539 first 20,000 spots each (fastq-dump -X 20000), read starts and adapter read-through.",
+      "findings": "Read starts are hIgG-all-rev-OEnested and hIgKC/hIgLC-rev-OEnested 5′ ends (IgA/IgM <=5 reads). Read 1 read-through: A + GATCGGAAGAGCACACGTCTGAACTCCAGTCAC + index (CTTGTA SRR611538; ACTGAT SRR611539) + ATCTCGTATGCCGTCTTCTGCTTG; Read 2 read-through: AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT. Final library is now drawn as an INFERRED read-backed TruSeq-type single-index library, with TruSeq Read 1 and Read 2 contacts. The nested PCR has Table 6 primer inputs, so its PCR_PRIMER_EXCEPTIONS entry was removed. The RT program moved to a CONDITION input.",
+      "deferred": [
+        "Library-preparation kit, adapter oligo identities and end-repair/ligation steps (not stated by the article or SRA).",
+        "Constant-region landing bases of the nested primers (not drawn)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "v_gene2010=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "linked_information": {

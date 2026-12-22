@@ -246,6 +246,30 @@
       "deferred": [
         "First PCR still lacks exact occupied contacts for the ligation mixture."
       ]
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Wang et al. published Fig. 1, Methods §5.2 and Supplementary Table S5.",
+      "findings": "The open path now follows the indexed tag through pooling and the selected HiSeq acquisition aliquot. The 36-base read is the biological acquisition, with the six-position physical index separate.",
+      "deferred": [
+        "Selected index and actual occupied primer sites."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Rewrite visible 'unassigned/unresolved' prose on the ligation geometry, PCR1 exception, index-PCR footprint and discrepancy annotation; check whether any adapter or primer bases are actually missing.",
+      "locations": "Wang et al. 2015 PMC4680569 JATS Methods 5.2 (line 376), Fig. 1 caption (line 74), data accession (line 418); Table S5 (rsob150130supp1.pdf p6); supp2/supp3 XLSX headers.",
+      "findings": "All adapters (Adap-1/2, NNNN/TNNN/CNNN antisense with 3' AminoC6) and primers (p1, p2, p3, index) are printed and already modelled verbatim. The visible 'unresolved' items were not missing oligos: the four overhang bases are locus-specific and accepted by the degenerate NNNN windows; adapter-to-end pairing is random in the mixture; Table S5 prints no 5' phosphate. Text now says this. The index primer's XXXXXX is printed only as a slot; no per-sample index list in the paper or supplements.",
+      "deferred": [
+        "Per-sample 6-nt indexes (not printed; SRA SRP046208/SRP059569/SRP059524 might expose them only if untrimmed index reads were deposited)."
+      ]
     }
   ],
   "linked_information": {

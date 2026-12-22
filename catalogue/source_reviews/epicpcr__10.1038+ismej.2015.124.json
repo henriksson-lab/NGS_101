@@ -60,7 +60,7 @@
       "date": "2026-12-10",
       "documents": 1,
       "scope": "Downstream source scope: analytical control or sequence-output interpretation.",
-      "locations": "Associated author manuscript PMC4737934 JATS Results lines 126\u2013137 and Methods data deposit line 114. Mandatory cache scraper ran.",
+      "locations": "Associated author manuscript PMC4737934 JATS Results lines 126–137 and Methods data deposit line 114. Mandatory cache scraper ran.",
       "findings": "The private page explains the contrast between synthetic positive and negative control readouts and the shared project scope. It limits the preview to the reported control comparison.",
       "deferred": [
         "PRJNA264605 is the study-level deposit. The controls were present in mixed samples. Standalone control record and its acquisition remain unassigned. No raw reads."
@@ -71,7 +71,13 @@
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Only stated directly linked targets considered. No recursive source chase or confirmed absence."
+    "notes": "Only stated directly linked targets considered. No recursive source chase or confirmed absence.",
+    "pass_2": {
+      "reviewer": "disabled-protocol-review-w3",
+      "date": "2026-12-20",
+      "locations": "PMC4737934 Methods; ismej2015124x1 Supplementary Methods printed pp. 2–3, Tables S2–S5, rendered p. 19 (Table S5 underlines).",
+      "finding": "Reaction arrays, qPCR cycle selection, adapter PCR and run settings modelled; primer sequences transcribed and checked. Williams et al. 2006 is the cited origin of the ether extraction, which the supplement itself describes in full; Lane 1991, Wagner 1998/2005 and Giloteaux 2010 are primer-design attributions whose sequences are printed in Tables S2/S4. Index members per sample and the index-read primer are not reported."
+    }
   },
   "missing_claims": [],
   "pending_sources": [
@@ -86,7 +92,7 @@
   },
   "publication_preparation_recheck": {
     "date": "2026-10-30",
-    "scope": "Main XML Methods96\u2013104 and Fig1caption375 text; SI1 .pdf.txt118\u2013181 (printedp2\u20134) actual aqueous mix/emulsion allocation and pooling, four nested reactions, qPCR/blocked coproduct persistence, four adapterPCRs, equal-stoichiometry samplepool/PhiX/PE250/index8; SI2 README original index only. Previously recorded source TableS2/S4/S5 and originalp18 colour/C3 evidence retained, not newly claimed reread. No predecessor sources or result branches.",
+    "scope": "Main XML Methods96–104 and Fig1caption375 text; SI1 .pdf.txt118–181 (printedp2–4) actual aqueous mix/emulsion allocation and pooling, four nested reactions, qPCR/blocked coproduct persistence, four adapterPCRs, equal-stoichiometry samplepool/PhiX/PE250/index8; SI2 README original index only. Previously recorded source TableS2/S4/S5 and originalp18 colour/C3 evidence retained, not newly claimed reread. No predecessor sources or result branches.",
     "originals_read": 3,
     "source_cap": 3,
     "source_investigation_closed": true,
@@ -94,5 +100,13 @@
     "findings": "Not a missing sequencing terminal: current source item unassembled_source correctly keeps incomplete physical representation visible. SI1 requires actual fusion PCR aliquots then pooling; four independent nested25ul reactions and four independent adapterPCR reactions then pooling. Current six-step single-reaction chain omits these actual arrays/allocations. Do not delete source item or clone one completed PCR into multiple reactions merely to pass gate.",
     "verification": "Read-only graph inspection confirms the retained unassembled_source gate. Model/build not altered; no false publication marker added. SI1 actual arrays checked in the same closed source pass.",
     "missing_information_claims": []
-  }
+  },
+  "publication_review_2026_12_20": {
+    "hold": "unassembled_source",
+    "disposition": "STILL HELD (model scope, not a source gap)",
+    "reason": "All sources are available and read (published CC BY version PMC4737934, author_manuscript false; supplement x1 Tables S2/S4/S5). The page has no molecular workflow and the graph is a six-step single-reaction chain with placeholder PCR geometry. Required: rebuild from supplement x1 lines 118-158 with the fusion emulsion aliquots, four nested reactions and four adapter-PCR reactions pooled after cycling, the qPCR cycle-selection branch, transcribed PE-PCR-F and indexed PE-PCR-XXX primers (Table S5), and the fused dsrB-16S strand carrying i_dsrB-F3 Read 1 tail, YRYR diversity bases and the 16S reverse arm, ending in a full P5...P7 library for MiSeq 2x250 with an 8-base index read."
+  },
+  "open_questions": [
+    "Sample-to-PE-PCR-XXX barcode assignment and the index-read primer (not reported); 8-base index read versus 9-base Table S5 barcodes."
+  ]
 }

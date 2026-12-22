@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3786739.1/PMC3786739.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Associated main Results30\u201340/Methods75\u201377",
+      "source_version": "Associated main Results30–40/Methods75–77",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3786739.1/NIHMS370046-supplement-3.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "AssociatedSI sections1\u20134;superseded for modeled choices by final SI",
+      "source_version": "AssociatedSI sections1–4;superseded for modeled choices by final SI",
       "pass_1": null,
       "pass_2": null
     },
@@ -31,7 +31,7 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature11142/MediaObjects/41586_2012_BFnature11142_MOESM262_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSIsections1\u20134/source24\u2013112 controls chemistry",
+      "source_version": "PublishedSIsections1–4/source24–112 controls chemistry",
       "pass_1": null,
       "pass_2": null
     },
@@ -111,7 +111,7 @@
       "date": "2026-10-30",
       "documents": 5,
       "scope": "Bounded defining/chemistry review;no recursive linked-source chase. H4 source sorting exceededthree-originalcap including two administrative identities;recorded explicitly.",
-      "locations": "Associated main Results30\u201340/Methods75\u201377;AssociatedSI sections1\u20134;superseded for modeled choices by final SI;PublishedSIsections1\u20134/source24\u2013112 controls chemistry;Administrative revision summary identified;not recipe authority;Administrative SI guide identified;not recipe authority",
+      "locations": "Associated main Results30–40/Methods75–77;AssociatedSI sections1–4;superseded for modeled choices by final SI;PublishedSIsections1–4/source24–112 controls chemistry;Administrative revision summary identified;not recipe authority;Administrative SI guide identified;not recipe authority",
       "findings": "Histone-tethered Cu chemical cleavage and ordered Klenow/end-phosphorylation/SOLiD preparation;source higherMW followup separate.",
       "deferred": [
         "Final defining published article;historical named kit/protocol originals and source-linked predecessors;remaining SI sections."
@@ -147,12 +147,26 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence now passes and pairing lint reports zero. One historical native primer and shortening hold precludes restoration.",
       "oligo_scraper": "Cached bundle found no candidates after skipping the large mapped-position table. The recovered official guide yielded 12 candidates; exact source orders were verified in Appendix D."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of the pending publication hold for the shortest-band route.",
+      "locations": "Published SI MOESM262 §§2-4 lines 50-51 and 79-112 (and NIHMS supplement-3 lines 75-107); SOLiD 4 Library Preparation Guide PN 4445673B Appendix D p. 205-206 (P1/P2 adaptors, Library PCR Primers 1/2); GEO GSM880650 treatment protocol.",
+      "findings": "SI follows the ABI SOLiD Fragment Preparation protocol; P1/P2 adaptors and Library PCR primers drawn from Appendix D as inferred standard vendor chemistry (2026-12-20 rule); exact PCR geometry computed. CuCl2 150 uM (SI) vs 150mM (GEO) declared as SourceDiscrepancy. Higher-MW follow-up biotinylated MmeI adapter and second adapter orders are not printed in SI §4; that separate graph stays held in a closed view.",
+      "deferred": [
+        "SOLiD F3/F5 sequencing-primer orders (not in library guide); higher-MW follow-up adapter orders."
+      ],
+      "oligo_scraper": "Appendix D oligos verified in SOLiD4_Library_Preparation_man.pdf.txt lines 12128-12153.",
+      "verification": "native selftest 12/12, page build, page checks pass, ends gate pass, flow 0 findings, lint 0, PCR audit assigned, oligo guard 0 failed, protocol audit 0.",
+      "round": "w3-disabled-reenable",
+      "reviewer": "w3_09_disabled_reenable",
+      "date": "2026-12-21"
     }
   ],
   "independent_implementation_review": {
     "reviewer": "independent_rna21_reader",
     "date": "2026-10-30",
-    "scope": "Selected associatedmain Methods75\u201377/SI21\u2013108 versusgraph;notabsenceaudit.",
+    "scope": "Selected associatedmain Methods75–77/SI21–108 versusgraph;notabsenceaudit.",
     "finding": "ActualCu/wash/MPA/peroxide/quench/gel/Klenow/Terminator/SOLiDordering andopaquehigherMWcomponent retained;proteinlabel role corrected tostructural afterreview.11checks pass. PublishedSI sourcequalified inownread."
   },
   "solid_same_reaction_handoff_review": {

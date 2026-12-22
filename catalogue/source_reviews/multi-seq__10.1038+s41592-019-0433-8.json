@@ -210,6 +210,20 @@
       ],
       "oligo_scraper": "Full cached bundle scan yielded 1012 candidates across seven documents. The 35 MB data workbook was outside the standard size limit and outside the selected guide and archive scope. No order transcriptions changed.",
       "verification": "18 native checks, direct private build, structured readout ahead of seven open states, sequence gate passes and no pairing findings. Three original source holds."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "scope": "Holds native_barcode_stock, historical_endogenous_library, barcode_read_register; page publication contract",
+      "locations": "Published Methods PMC6837808 lines 152-190 and 260-262; MOESM1 SI protocol LMO orders and Library Preparation steps 9-39; GEO GSM3716610/GSM3716623; 10x CG00052 Rev C Steps 1-4 and sequencing table; 10x CG000108 Rev A Figure 4 and Protocols 2.2, 3.3, 3.5 (fetched into the source bundle via scg: mirror of the manufacturer PDF); SRA SRR8890635 and SRR8890646 stored layouts.",
+      "findings": "SI vs Methods anchor/additive variants declared as SourceDiscrepancy (SI modelled). Endogenous v2 adapter, SI-PCR, i7 and cDNA primers drawn from CG000108 Rev A as inferred standard vendor components (2026-12-20 rule); GEM steps now cite the GEO-named CG00052 Rev C. Methods R2 17-26 UMI vs code/archive R1 17-26 declared as SourceDiscrepancy; model follows code and the 26/10 deposit. All three holds covered as modelled.",
+      "documents": 3,
+      "deferred": [
+        "Study i7 index member, tag-library sequencing-primer occupancy and pooling route remain stated limitations. No reads sampled."
+      ],
+      "verification": "require_publishable passes; 17 native checks pass; protocol audit 0 findings; ends gate passes; pairing 0; PCR primers assigned (3); source oligos 6 checked 0 failed.",
+      "oligo_scraper": "SI and Methods oligo orders re-verified against the text twins (anchor, additive, RPIX, P5)."
     }
   ],
   "linked_information": {
@@ -217,11 +231,7 @@
     "notes": "Direct source checklist only; superseded preprints excluded. Generic kit/full-polymer questions remain questions, not invented disclosure documents."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Resolve study-specific assignment of the two published variants and the apparent UMI read-placement issue.",
-    "Exact native reagent stocks and occupied contacts for GEM recovery and the endogenous branch. CG00052 Rev C applies to the matched CMO gene-expression library.",
-    "Complete barcode library strand/read geometry and barcode whitelist/member assignments."
-  ],
+  "pending_sources": [],
   "integration_verification": {
     "date": "2026-10-29",
     "source_collected": true,

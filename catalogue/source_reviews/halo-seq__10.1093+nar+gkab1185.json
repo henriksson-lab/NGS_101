@@ -287,11 +287,13 @@
   "pending_linked_targets": [
     {
       "locator": "MainResults161 explicitly cited photochemistry predecessors refs20/21; exact component/version unreviewed",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
+      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance",
+      "disposition": "2026-12-20: outside the depicted route (ligand synthesis/mechanism background); ref 20 has no open full text"
     },
     {
       "locator": "Named historical KAPA/RocheRNAHyperPrep and DirectZol originals",
-      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance"
+      "scope": "Actual named/cited original or version boundary; no invented disclosure document and no complete recipe inheritance",
+      "disposition": "2026-12-20: KAPA guides on disk reviewed; standard vendor chemistry drawn as inferred under the 2026-12-20 rule"
     },
     {
       "locator": "Later detailed Halo protocol not substituted for defining source",
@@ -426,6 +428,19 @@
       ],
       "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
       "verification": "16 native checks; private build; readout before 4 open reactions; graph findings reduced from 6 to 1; visible sequence missing; 0 pairing."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Published PMC8887463 JATS Methods 75-115 (Halo-DBF synthesis pointer line 77, labelling, click, capture, library preparation and sequencing), references 20-21 (lines 497-515); KAPA RNA HyperPrep KK8541 guide and KR1351 sheet already on disk (adapter ligation, Library Amplification Primer Mix); later author protocol PMC9097300 line 744-745 (cutadapt adapter sequences)",
+      "oligo_scraper": "Full-bundle scraper (--known-only) 2026-12-20: only the TruSeq Read 1/Read 2 trimming sequences in the later author protocol PMC9097300 lines 744-745.",
+      "finding": "Hold pending_originals discharged. Vendor part: TruSeq-type dual-index adapters and P5/P7 KAPA primers drawn as inferred standard vendor chemistry (user rule 2026-12-20) with KAPA RNA HyperPrep named; the authors' later protocol trims TruSeq Read 1/Read 2 adapter sequences, consistent with this family. Photochemistry part: Methods give the labelling procedure in full; ref 20 (Li et al. 2017 ACS Chem Biol, doi:10.1021/acschembio.7b00519; no PMC/Europe PMC full text found by get_sources) is cited only for Halo-DBF ligand synthesis and refs 20-21 for mechanism; the schematic treats the ligand as a supplied reagent and draws no adduct, so they are outside the depicted procedural route.",
+      "open": "Study adapter stock, index configuration/members, index-read cycles, Direct-zol revision and DNase use remain stated limits.",
+      "scope": "2026-12-20-disabled-wave3",
+      "findings": "Hold pending_originals discharged. Vendor part: TruSeq-type dual-index adapters and P5/P7 KAPA primers drawn as inferred standard vendor chemistry (user rule 2026-12-20) with KAPA RNA HyperPrep named; the authors' later protocol trims TruSeq Read 1/Read 2 adapter sequences, consistent with this family. Photochemistry part: Methods give the labelling procedure in full; ref 20 (Li et al. 2017 ACS Chem Biol, doi:10.1021/acschembio.7b00519; no PMC/Europe PMC full text found by get_sources) is cited only for Halo-DBF ligand synthesis and refs 20-21 for mechanism; the schematic treats the ligand as a supplied reagent and draws no adduct, so they are outside the depicted procedural route.",
+      "deferred": []
     }
   ],
   "unlinked_page_adjudication": {

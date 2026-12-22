@@ -1,6 +1,6 @@
 {
   "dir": "paired-damage-seq__10.1038+s41592-025-02632-3",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_0",
@@ -53,6 +53,20 @@
         "finding": "Both HeLa library modalities and batches are paired NovaSeq 6000. The first DNA/RNA records average 200 bases per spot and the second DNA/RNA records average 300. Exact per-arm cycles and study index acquisition remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "version_of_record",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/paired-damage-seq__10.1038+s41592-025-02632-3/user_bai_s41592-025-02632-3.pdf.txt",
+      "original": "https://doi.org/10.1038/s41592-025-02632-3 (user browser download 2026-12-20, md5 of user_bai_s41592-025-02632-3.pdf in MANIFEST)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Full Methods and Data analysis procedures; sentence comparison with PMC12182908 shows copy-edit differences only. MOESM3 byte-identical.",
+      "pass_1": {
+        "reviewer": "moredocs4_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Methods (all procedural subsections); Data analysis preprocessing"
+      }
     }
   ],
   "linked_information": {
@@ -60,9 +74,7 @@
     "pass_1": null,
     "pass_2": null
   },
-  "pending_linked_targets": [
-    "ActualfullfinalmainMethods(subscriptionpreview) leavesAMapplicabilityunverified; linkedhistoricalcomponents/wholegeometrydeferred."
-  ],
+  "pending_linked_targets": [],
   "missing_claims": [],
   "conclusion": "Source-positiveprivatepartialpreparation; sourceaccess/versionbarriersqualifyselectedscope. No confirmedabsence/fullsourceaudit/publicpromotion.",
   "bounded_checks": [
@@ -145,6 +157,42 @@
       ],
       "verification": "32 native checks, private build, structured readout ahead of 5 open reactions, graph findings reduced from 45 to 1, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory cached-bundle scan performed. The large Paired-Damage-seq spreadsheet exceeded the default scan ceiling and was outside this pass. Only exact original evidence was used."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-review",
+      "reviewer": "disabled_hold_reviewer",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Recheck of the final-Methods access hold. Hold retained; no coverage added.",
+      "locations": "Nature article page https://www.nature.com/articles/s41592-025-02632-3 fetched once from the institutional network (HTTP 200, subscription page, sections only Extended data / Supplementary information / Source data); published MOESM1 (Reporting Summary) and MOESM2 (Peer Review File) PDFs checked for a supplementary protocol or Methods.",
+      "findings": "The final published Methods remain inaccessible to automated retrieval and no interactive browser was available in this pass. Neither published ESM PDF contains a protocol or Methods. The author-manuscript recipe therefore still cannot be confirmed as the final published Methods, and the Paired-Tag and SIMPLE-seq component originals remain deferred.",
+      "deferred": [
+        "Final published Methods via interactive institutional browser download (https://www.nature.com/articles/s41592-025-02632-3); Paired-Tag and SIMPLE-seq component originals named in Methods 125/131/157."
+      ],
+      "oligo_scraper": "Not rerun; no new source text obtained.",
+      "verification": "require_publishable still fails on the pending item, as intended."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "User-supplied Nature Methods PDF and MOESM3.",
+      "locations": "Methods; Data analysis; MOESM3 md5.",
+      "findings": "VOR Methods equal the manuscript recipe; source hold final_vor discharged. Remaining hold is final-library assembly (modelling).",
+      "deferred": [],
+      "verification": "selftest 32 PASS; pending (modelling) hold kept."
+    },
+    {
+      "round": "2026-12-20-library-assembly",
+      "reviewer": "library_assembly_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Modelling round on sources already on disk: published Methods (user_bai_s41592-025-02632-3.pdf.txt) and Supplementary Table 1 (MOESM3 sheets 1-6). No new originals.",
+      "locations": "Methods: Annealing of barcode plates and library adapters; Assembly of transposomes; Antibody staining and targeted tagmentation; Reverse transcription; Ligation-based combinatorial barcoding; Preamplification; Endonuclease digestion and second adapter tagging; Indexing PCR and sequencing; Data analysis, Preprocessing. Table 1 sheet 1 common oligos, sheet 2 R01/RT, sheets 3-6 R02/R03 members (lengths 45 and 55-58 characters).",
+      "findings": "DNA and RNA library endpoints assembled from the printed oligos: Linker-R02/R03 splint arms, Anchor FokI site with 9/13 cut leaving GHNN, P5c-NNDC-FokI cohesive end, Tn5-N5 Adaptor A, P5XX/N5XX and P7XX contacts; standard Illumina sequencing primers inferred. Apparent published discrepancy: stated Read 2 windows (BC3 10-13, BC2 47-50, BC1 84-87) versus oligo-derived positions (11, 49-52, 88-91) from 8-base BC2/BC3 and the 0-3 R03 phase block; declared as SourceDiscrepancy. pending modelling hold covered.",
+      "deferred": [],
+      "verification": "selftest PASS; protocol.py audit 0 findings; lint_pairing 0; audit_pcr_primers assigned; audit_sequencing_readouts --ends passes; presentation flow score 0."
     }
   ],
   "independent_implementation_recheck": {
@@ -164,5 +212,6 @@
     "assessment": "Added a private preview of the two graph endpoints, retaining the explicitly modeled source oligo participant where it is visible in the reaction.",
     "open": "Defining final-methods comparison, full native occupied contacts and sample-specific acquisition remain open.",
     "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
-  }
+  },
+  "paired_tag_disposition_2026_12_20": "Paired-Tag (ref. 27) and SIMPLE-seq (ref. 80) are cited as \"adopted from\" for steps whose full recipes the published Methods print; attribution, not procedural delegation. SIMPLE-seq is separately curated in this repository."
 }

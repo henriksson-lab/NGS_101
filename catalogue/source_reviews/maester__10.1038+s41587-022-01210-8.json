@@ -194,7 +194,7 @@
       "locator": "https://doi.org/10.1038/s41586-019-1367-0, Supplementary Table S5",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "The 10x sheet prints the complete P5-generic sequence and credits Nam/Landau et al. Table S5. Verify the cited original row in a follow-up separately from the native MAESTER PCR2 recipe."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/got__10.1038+s41586-019-1367-0/s41586-019-1367-0_supp_NIHMS1531200-supplement-sup_tab_5.xlsx (Supplementary Table 5 prints P5generic). Earlier: The 10x sheet prints the complete P5-generic sequence and credits Nam/Landau et al. Table S5. Verify the cited original row in a follow-up separately from the native MAESTER PCR2 recipe."
     }
   ],
   "linked_information": {
@@ -266,6 +266,18 @@
         "GoT original Supplementary Table S5 P5-generic attribution before any read analysis. Exact occupied Read 2 primer, sample-specific guide revision and first-cycle geometry."
       ],
       "verification": "Four targeted checks, direct build, source inventory (three exact), visible sequence, zero pairing, closed first view and link checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "got_p5_generic_source=C",
+      "documents": 1,
+      "deferred": [
+        "got_p5_generic_source: available, still to read (On disk: sources/got__10.1038+s41586-019-1367-0/s41586-019-1367-0_supp_NIHMS1531200-supplement-sup_tab_5.xlsx (Supplementary Table 5 prints )"
+      ]
     }
   ],
   "checkpoint_5180_scope": "Count reads of the two historical precursor originals within their handoff scope only. Keep exact MAESTER sample guide revision and sequence-level equivalent state transfer unresolved."

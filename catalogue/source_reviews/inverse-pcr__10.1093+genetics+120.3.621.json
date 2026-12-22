@@ -30,7 +30,9 @@
       "scope": "Bounded repair of the generic illustrative inverse-PCR workflow.",
       "locations": "Defining published Methods and Figure 1 and 2 explanations; NEB EcoRI specificity.",
       "findings": "Shows the generic EcoRI cohesive ends and restored ligation seam in the circle and amplicon.",
-      "deferred": ["Generic illustration leaves primer bodies and fragment length unassigned."],
+      "deferred": [
+        "Generic illustration leaves primer bodies and fragment length unassigned."
+      ],
       "verification": "Normal page build, all seven local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -61,6 +63,19 @@
       ],
       "oligo_scraper": "Mandatoryexistingbundlescraper0hits/0representations; notsourceabsenceevidence.",
       "verification": "7focusedPASS; wrapperpagebuild/normalconstructgate/HTMLcomplete-construct-examplemarkers/inferredmarkup PASS; duplexlint0; combinedsourceguard0exact0failed5whole-unassembledpriminginputs; 3steps/7unresolved/0contradictory."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose queue: outward primer A/B labels and PCR primer audit.",
+      "locations": "PMC1203539 article page text (abstract and reference list only in genetics_120.3.621_PMC1203539.html.txt); get_sources.py retry 2026-12-20: OUP PDF HTTP 403, PMC PDF gate, Europe PMC fullTextXML HTTP 500.",
+      "oligo_scraper": "scrape_primers.py on the source directory: 0 sequences.",
+      "findings": "The page is an illustrative example on a generic locus; no primer bases can apply to it. Labels now say the primers are locus-specific; dNTP input label cleaned. PCR_PRIMER_EXCEPTIONS entry added for ipcr stating why.",
+      "deferred": [
+        "Published PDF (https://academic.oup.com/genetics/article-pdf/120/3/621/34457330/genetics0621.pdf) unread in this round: automated retrieval blocked; whether Ochman 1988 prints its locus-specific primer orders is unchecked."
+      ]
     }
   ],
   "missing_claims": [],

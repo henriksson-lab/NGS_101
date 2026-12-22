@@ -49,6 +49,50 @@
       "source_version": "Published2021 PMC7923680 main71/173–195; DatasetS1wholeoligotable; SIAppendixFigS1–S4captions. Three originals closed; no predecessor orDatasetS2 reading.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "dipc_sm",
+      "role": "linked_material",
+      "discovered_from": "original_0",
+      "locator": "Tan et al. 2018 Science doi:10.1126/science.aat5641 Supplementary Materials (Europe PMC BioStudies S-EPMC6360088 NIHMS1005600-supplement-All.pdf; version of record tan_science_2018.pdf identifies the SM)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "'Preparation of META reagents' (transposon strands /5Phos/CTGTCTCTTATACACATCT and [META tag]-AGATGTGTATAAGAGACAG, 5 uM annealing, pooling) and the transposition stop mix; delegated by META-CS 'META-CS transposon DNA was prepared as previously described (8)'."
+    },
+    {
+      "id": "lianti",
+      "role": "linked_material",
+      "discovered_from": "original_0",
+      "locator": "Chen et al. 2017 Science doi:10.1126/science.aak9787 (LIANTI)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Cited only as the origin of the carrier ssDNA, whose sequence META-CS prints itself; no LIANTI procedure is inherited."
+    },
+    {
+      "id": "picelli_tn5",
+      "role": "linked_material",
+      "discovered_from": "original_0",
+      "locator": "Ref. 37 of PMC7923680, Tn5 purification from pTXB1-Tn5 (Picelli et al. 2014 Genome Res. doi:10.1101/gr.177881.114)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Protein expression and purification of the enzyme; precedes the depicted molecular route and does not change any drawn DNA."
+    },
+    {
+      "id": "krishnaswami",
+      "role": "linked_material",
+      "discovered_from": "original_0",
+      "locator": "Krishnaswami et al. 2016 Nat. Protoc. doi:10.1038/nprot.2016.015 (ref. 36, neuronal nuclei isolation)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Nuclei isolation produces the starting nucleus; the depicted route starts at the sorted single nucleus and no DNA chemistry is inherited."
+    },
+    {
+      "id": "nebnext_oligos",
+      "role": "vendor",
+      "locator": "NEBNext Multiplex Oligos for Illumina (E7335/E7500/E7710/E7730) universal and index primer design; lib/illumina.py NEBNEXT_UNIVERSAL_PRIMER",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Standard Illumina chemistry, drawn inferred under the 2026-12-20 rule without an exact manual revision; six-base index member per cell unassigned."
     }
   ],
   "linked_information": {
@@ -130,6 +174,20 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes five visible reactions. Fixed-sequence gate passes and pairing lint reports zero. The authoritative source item and two PCR primer input identities keep publication blocked.",
       "oligo_scraper": "Eight candidates across two-file representations. Figure 1 and native workbook rows govern the molecular claims."
+    },
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge of the 'pending' hold for the PFC neuron long/middle fraction library.",
+      "locations": "PMC7923680 Methods 171-195 and Dataset S2; Tan 2018 SM 'Preparation of META reagents'; NEBNext Multiplex Oligos design.",
+      "findings": "Final library now drawn P7-index-Adp2 arm-tag-ME-insert-ME-tag-Adp1 arm-P5 with exact PCR geometry (NEBNext index primer on the Adp2 arm, universal primer on the copied Adp1 arm). Step labels freed of conditions. Stop-buffer '300 nM NaCl' declared as a published discrepancy against the Dip-C 0.5 M NaCl stop mix. pending covered as excluded with the review record.",
+      "deferred": [
+        "Index member per cell, index-read program and per-mate archive lengths remain unreported study values shown on the page"
+      ],
+      "verification": "Native selftest 13/13 including publication gate; page build with data-protocol-complete; ends gate passes; flow/presentation clean; PCR primers assigned; 49 source oligos 0 failed; pairing lint 0; protocol audit 0 findings.",
+      "oligo_scraper": "Prior 8-family scraper review retained; Dataset S1 48 oligos verified by the source-oligo guard."
     }
   ],
   "independent_implementation_review": {
@@ -137,5 +195,6 @@
     "date": "2026-10-30",
     "scope": "Publishedmain71/173–195 and all48DatasetS1sequences/carrier, same selectedoriginals. Selectedcriticalimplementationreview only; not full linked-source orabsenceaudit.",
     "finding": "49whole source matches; canonicalAdp2[2:] terminalT correct. Source reaction order, pool-before sequential fractions, PhiX and printed300nMNaCl retained. No consequential selected-scope defect."
-  }
+  },
+  "pending_sources": []
 }

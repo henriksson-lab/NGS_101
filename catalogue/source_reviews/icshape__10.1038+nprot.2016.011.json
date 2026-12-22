@@ -23,11 +23,18 @@
     },
     {
       "id": "publisher_pdf",
-      "role": "other",
-      "locator": "https://doi.org/10.1038/nprot.2016.011",
-      "availability": "unavailable",
-      "relevance": "not_relevant",
-      "reason": "Publisher formatted PDF manual in manifest, but original full-text JATS Methods is locally available and contains chemistry and oligo list."
+      "role": "defining",
+      "locator": "https://www.encodeproject.org/documents/8d2af6e5-2104-44c8-abd3-9ffc1894b621/%40%40download/attachment/nprot.2016.011.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://doi.org/10.1038/nprot.2016.011",
+      "source_version": "2016 Nature Protocols VOR, vol 11 no 2 pp. 273–290, ENCODE-hosted DOI-identified 18-page PDF",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "Printed Reagent Setup and Steps 39–72; exact RT, adapter and two Solexa primer orders; the P3 table, sequencing recommendation and barcode example.",
+        "finding": "Confirms the manuscript chemistry and sequences. Step 70 reports positions 5–8 in read orientation and names ACCT as the in-vivo NAI-N3 example. Step 49’s P3 stock and concentration column disagree in the published PDF as well."
+      }
     },
     {
       "id": "author_split_fastq",
@@ -58,6 +65,21 @@
         "locations": "Read collapse and trimming configuration, lines 17–30.",
         "finding": "This released configuration removes the complete leading 13-base prefix after duplicate collapse and before mapping."
       }
+    },
+    {
+      "id": "nanog_demonstration_reads",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/qczhang/icSHAPE/175bd97170287d8a34901c85e4e85eaf38754271/data/test/hiseq.nanog.fastq",
+      "discovered_from": "publisher_pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Protocol-linked mouse Nanog example from released author commit 175bd97170287d8a34901c85e4e85eaf38754271",
+      "pass_1": {
+        "reviewer": "sequencing-ends-hybrid-bag",
+        "date": "2026-12-19",
+        "locations": "First 4,096 complete 100-base FASTQ records in the first 1 MiB. Compared exact motifs and one-based positions.",
+        "finding": "All observed barcodes are GGTT at bases 5–8. Bases 11–13 match HHH in 4,052 reads. 2,470 records contain the full 37-base legacy PE arm, and 18 contain that arm adjacent to the 24-base P7 complement. The file agrees with the Step 70 DMSO example."
+      }
     }
   ],
   "linked_information": {
@@ -76,7 +98,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded primary-source corrections applied. Published oligos are positive; template/read-geometry and remaining source scope are unresolved model/review questions. No absence accepted.",
+  "conclusion": "The publisher PDF and original Nanog reads resolve the barcode’s sequenced positions and support the inferred complete legacy P5/P3 library. The selected ACCT NAI-N3 model derives its primer orientation from the reported example, while the sampled demonstration reads use the separate GGTT DMSO barcode. Precise spacer stop/readthrough behavior and the historical binary coordinate convention remain open.",
   "bounded_checks": [
     {
       "round": "post-7240",
@@ -148,15 +170,32 @@
         "Historical binary offset convention and exact primer landing; unverified ENCODE PDF and any distinct publisher-version chemistry."
       ],
       "verification": "5 focused checks, public build and source discrepancy rendered; zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-ends-hybrid-bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original icSHAPE protocol, retained RNA-to-library route, barcode orientation and complete sequencing termini.",
+      "locations": "DOI-identified published ENCODE PDF and matched author-manuscript JATS: Reagent Setup and Steps 39–72; released author Nanog FASTQ first 4,096 complete reads.",
+      "findings": "The ENCODE PDF is available via its encoded download route. Source-defined primer contacts and one C18-stop hypothesis reconstruct independent P5 and P3 ends. Nanog read-through confirms the legacy arm and full P7 complement, plus the 13-base prefix in sequencing orientation. The source ACCT in-vivo example is illustrated with inferred AGGT in the opposite RT-primer orientation. Step 49’s printed P3 unit discrepancy is retained. The source’s 75 bases are a recommendation, separate from the 100-base DMSO example.",
+      "deferred": [
+        "Exact 2016 ordered ACCT sample primer and custom synthesis conditions, competing C18-copy products, physical cleanup occupancies and compiled demultiplexer coordinate semantics."
+      ],
+      "verification": "Nine native checks, page build, sequencing boundary and primer-contact audits, PCR assignment, first-view review, source guard and duplex pairing.",
+      "oligo_scraper": "Ran the primary bundle and verified whole printed oligos in the publisher PDF and JATS. Direct read evidence used exact matching in the pinned author demonstration file."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose round",
+      "date": "2026-12-20",
+      "scope": "Prose row: P3 elution-mix input label and conditions in catalyst labels",
+      "locations": "Flynn et al. 2016 Nature Protocols Reagent Setup and Steps 39-72 (Step 49 P3 recipe)",
+      "findings": "P3-Solexa sequence already modelled from the printed primer; label no longer carries the discrepancy text, which remains a declared SourceDiscrepancy. Temperatures and times moved into condition inputs.",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_4900_scope": "Original PMC4896316 JATS Procedure steps 61–68, text lines 774–809, checked after the prior two oligo passes. Step 68 reserves 1 µL per library for high-sensitivity Bioanalyzer quantification. The remaining library is the sequencing material. Optional multiplex pooling and any measurement-derived allocation are unassigned for the selected branch. The publisher PDF route redirected to an HTML abstract, so no publisher-format Methods pass was recorded.",
-  "pending_linked_targets": [
-    {
-      "source": "paper",
-      "locator": "https://www.encodeproject.org/documents/8d2af6e5-2104-44c8-abd3-9ffc1894b621/@@download/attachment/nprot.2016.011.pdf",
-      "question": "The ENCODE submission points to this PDF. The standard fetcher received HTTP 405, and the Chang Lab-linked publisher PDF also did not open. Exact attachment identity and comparison with the author manuscript remain open.",
-      "alternate_locator": "https://www.nature.com/nprot/journal/v11/n2/pdf/nprot.2016.011.pdf"
-    }
-  ]
+  "pending_linked_targets": []
 }

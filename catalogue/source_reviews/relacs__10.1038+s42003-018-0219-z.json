@@ -312,5 +312,17 @@
     "assessment": "The companion method describes checking for adapter dimers and recommends a PhiX range. The defining selected route already shows its explicit QC, concentration-based normalization, and reported PhiX contribution. A mandatory dimer-triggered repeat cleanup is not established.",
     "open": "Historical stock assignment and broad source inventory remain open.",
     "verification": "Private graph tests and preview passed; 17 visible sequence-bearing states; publication blocked."
+  },
+  "standard_loading_disposition": {
+    "date": "2026-12-20",
+    "reviewer": "disabled-protocol-repair",
+    "item": "instrument_loading_original",
+    "basis": "User decision 2026-12-20: standard Illumina chemistry (including denaturation and loading) needs no exact manual revision. Both read guides (15066495 Rev. A pp. 12-16; 15050107 v06 Protocol A) use alkaline denaturation before loading.",
+    "disposition": "Covered as modelled by the denature step; the condition is labelled inferred standard Illumina alkaline denaturation. Guide revision used by the authors remains unnamed and does not affect drawn molecules or reads.",
+    "discrepancies_declared": [
+      "Hairpin stock 100 mM/15 mM (Methods line 145) vs 100 uM/15 uM (Protocol Exchange v1 Appendix I, section 7)",
+      "First post-PCR AMPure 0.9x (Methods line 189) vs 0.8x (Protocol Exchange v1 step 48)",
+      "HiSeq 3000 (Methods line 197) vs HiSeq 2000 (GSM3019929/SRR6761485)"
+    ]
   }
 }

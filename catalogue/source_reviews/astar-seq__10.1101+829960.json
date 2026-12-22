@@ -207,7 +207,7 @@
       "locator": "Genome Research 2020 ASTAR original Supplemental_Material.pdf, https://genome.cshlp.org/content/suppl/2020/07/22/gr.257840.119.DC1/Supplemental_Material.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The exact Genome Research Supplemental_Material.pdf is search-indexed (including ASTAR Part 1 and Part 2 headings), but publisher PDF and supplement landing page returned HTTP 403 through the web tool on 2026-10-16; direct sandbox retrieval failed DNS resolution. The PMC JATS lists a supplementary index HTML and a similarly named Supplemental_Material_.docx inventory, not this PDF body; PMC index HTML was inaccessible through the web tool. A search excerpt is insufficient to read the full published recipe or resolve version differences.",
+      "reason": "The exact Genome Research Supplemental_Material.pdf is search-indexed (including ASTAR Part 1 and Part 2 headings), but publisher PDF and supplement landing page returned HTTP 403 through the web tool on 2026-10-16; direct sandbox retrieval failed DNS resolution. The PMC JATS lists a supplementary index HTML and a similarly named Supplemental_Material_.docx inventory, not this PDF body; PMC index HTML was inaccessible through the web tool. A search excerpt is insufficient to read the full published recipe or resolve version differences. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer.",
       "pass_1": {
         "reviewer": "audit_m3_astar",
         "date": "2026-10-16",
@@ -330,13 +330,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published Genome Research gr.257840.119, ASTAR-seq library sequencing, extracted lines 675\u2013677.",
+      "locations": "Published Genome Research gr.257840.119, ASTAR-seq library sequencing, extracted lines 675–677.",
       "findings": "The distinct ATAC lane ran paired 50-base reads on HiSeq 4000. Explicitly model those reads and show the physical Nextera index footprints without assigning index roles or cycle counts. The separate RNA acquisition remains outside this scoped change.",
       "deferred": [
         "Executed index cycle mask and chamber-specific primer assignments."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks and public build"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "published_detailed_methods_pdf=A",
+      "documents": 1,
+      "deferred": [
+        "published_detailed_methods_pdf: still needed (download requested)"
+      ]
     }
   ]
 }

@@ -38,27 +38,51 @@
         "date": "2026-10-16",
         "locations": "Original NSF manuscript PDF text 10063217.html.txt lines 1061–1062, 1114–1127, 1386–1655 and last 25 lines; oligo scraper",
         "finding": "Its table of contents explicitly cites Table S1 SNAIL probes and Table S2 SEDAL probes; recovered 34-page file ends after Fig. S18, with no table bodies. This is a missing source file, not evidence the authors omitted sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "smart_seq3",
+          "date": "2026-12-20",
+          "locations": "NSF public author manuscript bundle https://par.nsf.gov/servlets/purl/10063217, rendered PDF p. 31 (printed Supplementary p. 13), Fig. S3A/H/J/L, legend PDF p. 32 and Fig. S15E legend PDF p. 48. Archive MD5 0a18c5b4b1a837387a009fafe68fdb5e.",
+          "finding": "Panel S3A marks the 5′→3′ template sense in the separate worked example. S3H shows one color class per cycle, six overlapping pairs, the first fixed G and distal G check. S3J/L identify the mouse visual-cortex SEDAL comparison and Actb code CACCG. These establish the complete internal 5′-GCACCGG-3′ optical interval and its six decoded pairs. The pairs are derived from the published code and decoding rule; no individual Actb spot images or raw calls were sampled. Fig. S15E describes an 11-base docking region plus five code bases and one flank. The interval supplies neither a fixed sequencing-primer contact nor full probe orders. Original Tables S1/S2 remain unresolved (request #212)."
+        }
+      ]
     },
     {
       "id": "wang_table_s1",
       "role": "supplement",
-      "locator": "Wang et al. 2018 original Table S1 SNAIL probe sequences, cited in NSF manuscript supplement lines 1061-1062 and 1126-1127",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/starmap__10.1126+science.aat5691/aat5691_wang_sm_table-s1.xlsx.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original table is cited by original methods but absent from recovered PDF and source bundle; must recover and inspect independently.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Recovered 2026-12-20 from the science.org supplement path; earlier landing-page routes returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "All five sheets (160 genes_Fig.2-4, 1020 genes_Fig.5, 28 genes_Fig.6, 4 abundant genes_Fig.S3, Others) parsed row by row from the .txt twin; Fig.S3 sheet rows Actb_01-04/Actb_11-14 read individually.",
+        "finding": "All 160-gene, 1020-gene and Fig. S3 padlocks are /5Phos/ACATTA-arm-AATTATTAC-5nt code-CATACACTAAAGATA and all primers arm-TAATGTTATCTT, with 19-25-nt arms. Actb_01 /5Phos/ACATTAGCAGCGATATCGTCATCCATAATTATTACCGGTGCATACACTAAAGATA carries code CGGTG, the reverse complement of the Fig. S3L code CACCG; Actb_11 AGCCGTTGTCGACGACCAGTAATGTTATCTT. 28-gene Fig. 6 padlocks use a different docking sequence. Pairing of _01 with _11 is by numbering only."
+      },
+      "pass_2": null,
+      "source_version": "2018 AAAS supplement workbook aat5691_wang_sm_table-s1.xlsx; md5 a5e360162e9897ba804fed9ed0d2ddce",
+      "discovered_from": "wang_nsf_supp",
+      "original_url": "https://www.science.org/doi/suppl/10.1126/science.aat5691/suppl_file/aat5691_wang_sm_table-s1.xlsx"
     },
     {
       "id": "wang_table_s2",
       "role": "supplement",
-      "locator": "Wang et al. 2018 original Table S2 SEDAL probe sequences, cited in NSF manuscript supplement lines 1061-1062 and 1126-1127",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/starmap__10.1126+science.aat5691/aat5691_wang_sm_table-s2.xlsx.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original table is cited by original methods but absent from recovered PDF and source bundle; must recover and inspect independently.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Recovered 2026-12-20 from the science.org supplement path; earlier landing-page routes returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "All three sheets read in full: SEDAL_Fig.1-5 (R1-R6, 2base_F1-F16), Seq_Fig.6 (OR1-OR7, 1base_F1-F4), Detection oligo_Fig.S15 (Detect1-2).",
+        "finding": "Readers R1-R6 shift one base along the padlock docking sequence; R3-R6 carry /3InvdT/ but R1 and R2 are printed without it, conflicting with the Fig. S3A legend (shown on page). Sixteen 2-base decoders /5AlexXXXN/NNNNNN<pair> in four dye classes. Cycle 4 of the Actb register uses R4 /5Phos/NNCATACACTA/3InvdT/ and 2base_F3 /5Alex488N/NNNNNNGG; the reader-shift decoding agrees with the model's six pairs."
+      },
+      "pass_2": null,
+      "source_version": "2018 AAAS supplement workbook aat5691_wang_sm_table-s2.xlsx; md5 cc1092134e77cdf64e3290106b1e9774",
+      "discovered_from": "wang_nsf_supp",
+      "original_url": "https://www.science.org/doi/suppl/10.1126/science.aat5691/suppl_file/aat5691_wang_sm_table-s2.xlsx"
     },
     {
       "id": "family_protocol",
@@ -150,7 +174,15 @@
         "date": "2026-12-06",
         "locations": "Original PMC6339868 lines 75–83, 101–105, 131–135 and Fig. 1 caption; linked author STARmap release README and top-level inventory lines 159–184.",
         "finding": "The original separates a target barcode carried by the amplicon from transient reading and fluorescence probes used to produce an image. Error-rejected amplicons in the analysis are image-derived observations. The author software repository identifies its analysis scope; its README and inventory cannot substitute for full panel synthesis order tables."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "curation",
+          "date": "2026-12-20",
+          "locations": "GitHub author STARmap release 0b1cddf459a69b73f935aca7f7e0008c349453c0, matlab/DecodeBases.m, EncodeSOLID.m, LoadCodebook.m and recursive inventory",
+          "finding": "Author analysis decodes adjacent overlapping color pairs from a fixed starting base and provides a codebook loader. Inspected tree has no original oligo order workbook."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -172,10 +204,10 @@
     {
       "claim": "Original 2018 SNAIL and SEDAL probe sequences cannot be recovered from primary sources",
       "disposition": "blocked",
-      "evidence": "The original supplementary PDF cites Tables S1/S2 but ends before them; exact files and independent second reader remain outstanding."
+      "evidence": "Tables S1/S2 recovered 2026-12-20 and read in a first pass; they print the complete SNAIL and SEDAL orders, so this claim is expected to be withdrawn once an independent second reader confirms them."
     }
   ],
-  "conclusion": "Original-panel sequence absence cannot be accepted until original Tables S1/S2 are located and checked twice.",
+  "conclusion": "Original Tables S1/S2 were recovered on 2026-12-20 (pass 1 only). They give the complete Actb_01/Actb_11 probe orders, readers R1-R6 and two-base decoders, now drawn in the model; Fig. S3H/L supports the seven-base Actb optical register. Pairing of Actb_01 with Actb_11, the RNA gap and the R1/R2 3' block remain open. No second pass recorded.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -220,6 +252,47 @@
         "Original Tables S1/S2, source-positive full orders and independent check of linked software scope."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Original mouse visual-cortex four-gene comparison, Actb and source separate explanatory example.",
+      "locations": "Published Wang JATS and NSF combined author manuscript, original Fig. S3A/H/J/L (PDF p. 31 and legend p. 32), Fig. S15E legend (p. 48), and oligo table citations; STARmap authors’ repository DecodeBases/EncodeSOLID/LoadCodebook, pinned revision.",
+      "findings": "Positive original 5′-GCACCGG-3′ Actb optical register. Six overlapping pairs are visible and the initial and final G have distinct decoding and checking roles. The code and flanks now carry into each repeat. A representative cycle-four alignment shows the 11-base reader and 8-base decoder with evidence-qualified unknown distal orders. The cropped published example stays separately labelled.",
+      "oligo_scraper": "Mandatory source-bundle oligo scraper run; original figures inspected visually.",
+      "deferred": [
+        "Original Table S1 and Table S2 orders and exact adjacent synthesis arms; request #212. No raw imaging/base-call dataset sampled while the original procedural tables remain inaccessible."
+      ],
+      "verification": "Native tests 12/12, HTML and note build, duplex lint, source-oligo guard, source schema and catalogue source listing passed. The repeat-ends audit still requires source-supported read contacts within the full repeat. The six overlapping optical calls and seven-base interval are visible without assigning missing distal probe orders or treating one cycle as a fixed primer for all six."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "codex",
+      "documents": 1,
+      "scope": "Internal optical boundaries of the published Actb SEDAL readout.",
+      "locations": "NSF public author manuscript bundle, Fig. S3A/H/J/L and Fig. S15E legend.",
+      "findings": "The optical intervals displayed on both the retained product and the readout match the original template orientation and all six decoded overlapping pairs. A typed optical interval certifies this readout under the repeat gate.",
+      "deferred": [
+        "Original Tables S1/S2, full repeat sequence and complete reporter orders."
+      ],
+      "verification": "Native tests 13/13 and presentation tests 163/163 passed. The catalogue end audit passes STARmap, and the fresh render has no pairing, split-flow or visible placeholder-output findings."
+    },
+    {
+      "round": "recovered_sources_20261220",
+      "date": "2026-12-20",
+      "reviewer": "recovered_sources_20261220",
+      "documents": 2,
+      "scope": "Original Tables S1/S2 for the mouse visual-cortex Actb SNAIL pair and SEDAL cycle-4 reporter.",
+      "locations": "aat5691_wang_sm_table-s1.xlsx all sheets; aat5691_wang_sm_table-s2.xlsx all sheets.",
+      "findings": "Model placeholders replaced by Actb_01/Actb_11 and R4/2base_F3 orders; RNA site order corrected so the padlock site lies 5' of the primer site; rolony first copy no longer repeats the primer-paired 3'-arm complement.",
+      "deferred": [
+        "Second independent read of Tables S1/S2.",
+        "Publisher aat5691-wang-sm.pdf against the NSF copy."
+      ],
+      "verification": "Native selftest 19/19; lint_pairing 0; PCR primer audit inspected; sequencing-readout ends gate passes."
     }
   ]
 }

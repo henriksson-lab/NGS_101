@@ -1,6 +1,6 @@
 {
   "dir": "rend-seq__10.1016+j.cell.2018.03.007",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_0",
@@ -25,9 +25,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Data_S1.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Data_S1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplemental original inaccessible through standard route: host cool-down after reCAPTCHA challenge. Not requested during cool-down; no source absence conclusion.",
+      "reason": "PMC author-manuscript data file (Data S1 or Tables S1–S3: synthesis rates, gene groupings, terminator list, cross-species transcript comparisons). These are analysis data, not library chemistry; the published article describes their content.",
       "pass_1": null,
       "pass_2": null
     },
@@ -37,9 +37,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S1.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -49,9 +49,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S2.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -61,9 +61,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S3.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -73,9 +73,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S4.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -85,9 +85,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S5.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -97,9 +97,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Fig__S6.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Fig__S6.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of a supplementary figure; the published Figures S1–S6 are printed in the author-hosted version of record (source_pdf_cb028449b9993071a147.pdf, pp. after the references) and were checked there. Published version first.",
       "pass_1": null,
       "pass_2": null
     },
@@ -109,9 +109,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Table_S1.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript data file (Data S1 or Tables S1–S3: synthesis rates, gene groupings, terminator list, cross-species transcript comparisons). These are analysis data, not library chemistry; the published article describes their content.",
       "pass_1": null,
       "pass_2": null
     },
@@ -121,9 +121,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Table_S2.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript data file (Data S1 or Tables S1–S3: synthesis rates, gene groupings, terminator list, cross-species transcript comparisons). These are analysis data, not library chemistry; the published article describes their content.",
       "pass_1": null,
       "pass_2": null
     },
@@ -133,9 +133,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Table_S3.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript data file (Data S1 or Tables S1–S3: synthesis rates, gene groupings, terminator list, cross-species transcript comparisons). These are analysis data, not library chemistry; the published article describes their content.",
       "pass_1": null,
       "pass_2": null
     },
@@ -145,9 +145,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(manual) j.cell.2018.03.007_supp_NIHMS964513-supplement-Table_S4.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "PMC author-manuscript copy of Table S4; the published Cell Table S4 workbook (published_cell_mmc4) was read.",
       "pass_1": null,
       "pass_2": null
     },
@@ -246,6 +246,68 @@
         "locations": "Exact SRX2582347 EXPERIMENT, PLATFORM and SRR5278501/SRR5278502 Run Statistics",
         "finding": "Both HiSeq 2000 runs record one fixed 50-base stored read per spot with zero length standard deviation."
       }
+    },
+    {
+      "id": "li2014_am_jats",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/PMC4006352_PMC4006352.xml",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4006352.1/PMC4006352.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PMC4006352 associated author manuscript JATS (NIHMS570024)",
+      "reason": "Delegated ribosome-profiling procedure. Experimental Procedures, Ribosome Profiling, defers the cDNA library conversion to its Extended Experimental Procedures and to Ingolia 2009, Li 2012 and Oh 2011.",
+      "pass_1": {
+        "reviewer": "disabled-protocol-repair-rend",
+        "date": "2026-12-20",
+        "locations": "Experimental Procedures, Ribosome Profiling (text line 135); Supplementary Material list",
+        "finding": "No library oligo or PCR geometry in the main text; library conversion delegated to the Extended Experimental Procedures."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "li2014_published_pdf",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/source_pdf_532450d7b6e4360b50da.pdf",
+      "original": "https://gwli.scripts.mit.edu/group/wp-content/uploads/2019/06/GWL_Cell2014.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author-hosted Cell 157:624 published PDF, printed DOI 10.1016/j.cell.2014.02.033",
+      "reason": "Version of record main text; Extended Experimental Procedures are not included in the file.",
+      "pass_1": {
+        "reviewer": "disabled-protocol-repair-rend",
+        "date": "2026-12-20",
+        "locations": "Experimental Procedures, Ribosome Profiling (text lines 1076–1085); Supplemental Information statement (lines 1130–1133)",
+        "finding": "Same delegation as the manuscript; HiSeq 2000. No library oligos printed."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "li2014_eep",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/user_rendseq_mmc6.pdf.txt",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4006352/bin/NIHMS570024-supplement-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Li et al. 2014 Extended Experimental Procedures; contents not inspected",
+      "pass_1": null,
+      "pass_2": null,
+      "inspection_scope": "User browser download 2026-12-20 (user_rendseq_mmc6.pdf) containing the Li 2014 Cell article and its Extended Experimental Procedures; Ribosome Profiling section, lines 1332-1363 (o225-Link1 RT primer, o231 and indexing primers)."
+    },
+    {
+      "id": "li2014_eep_2",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/user_rendseq_mmc6.pdf.txt",
+      "original": "Li et al. 2014 Cell 157:624 doi:10.1016/j.cell.2014.02.033 article with Extended Experimental Procedures (user browser download 2026-12-20, MANIFEST user_rendseq_mmc6.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Cell article with EEP",
+      "pass_1": {
+        "reviewer": "disabled_repair_reader",
+        "date": "2026-12-20",
+        "locations": "Experimental Procedures (txt 1078-1084); EEP Ribosome Profiling (1342-1366); mRNA Sequencing (1376-1383)",
+        "finding": "Library conversion uses RT primer o225-Link1; the Table S4 indexing primer 3' arm pairs fully on the o225-Link1 5' block and only 3 nt on ocj485. The indexing primer row belongs to the predecessor design; the ocj485-compatible P5-side primer is not printed. EEP delegates general ribosome profiling to Li 2012/Oh 2011 but prints the library conversion in full."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -254,21 +316,8 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Published Table S4 actual linker1/ocj485/o231/indexing and depletion oligos remain unreviewed; PMC gate on linked supplements is actual access barrier.",
-      "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
-    },
-    {
-      "locator": "Relevant Li2014 procedural originals and exact Rend-seq endpoint/read layout remain unresolved. Ingolia2012 inspected as scoped comparator.",
-      "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
-    },
-    {
-      "locator": "Other published SI/figures available or gated remain unreviewed within the cap.",
-      "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
-    }
-  ],
-  "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Source-qualified private partial graph; no public promotion. Actual needed original architecture/oligo supplement has a recorded access barrier; source-positive selected preparation remains counted, no absence claim.",
+  "pending_linked_targets": [],
+  "conclusion": "2026-12-21: all relevant sources read (published article and figures, published Table S4, Li 2014 article and EEP, MICROBExpress guide, GEO/SRA records); PMC author-manuscript supplements superseded. Library modelled with an inferred P5-side primer; no missing-information claim made.",
   "bounded_checks": [
     {
       "round": "post-7240",
@@ -410,6 +459,31 @@
       ],
       "oligo_scraper": "Current defining bundle checked, including the original Table S4 workbook.",
       "verification": "19 native checks; private build; four visible reactions; 1 remaining graph finding, previously 7; visible sequence and zero pairing findings."
+    },
+    {
+      "round": "2026-12-20-disabled-repair",
+      "reviewer": "disabled-protocol-repair-rend",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge review of graph hold 'pending' (native PCR, endpoint geometry, remaining procedural sources).",
+      "locations": "Published Cell 2018 STAR Methods lines 1549–1568 and 1966–1991; published Table S4 Library preparation rows; Li 2014 PMC4006352 JATS and author-hosted published PDF Experimental Procedures.",
+      "findings": "Published Supplemental Information lists six figures, four tables and one data file; Tables S1–S3 and Data S1 carry synthesis rates, enzyme groupings, terminators and homolog compilations, not library chemistry (Methods lines 1630–1964). Table S4 is the chemistry supplement and is in hand. The Rend-seq route is delegated to the ribosome-profiling procedure that follows Li et al. 2014, whose main text in turn defers library conversion to its Extended Experimental Procedures. That file could not be retrieved. Computed from Table S4: the indexing-primer 3′ arm CGACAGGTTCAGAGTTC has at most a 3-nt 3′ contact on any known block of the ocj485/linker1 circle or its complement, while o231 pairs fully on the complement of the P7 block. Declared as a SourceDiscrepancy on the PCR step and shown on the page.",
+      "deferred": [
+        "Li 2014 Extended Experimental Procedures (access-blocked); native first PCR contact of the indexing primer, spacer traversal, selected index and run geometry. Hold retained; no reads sampled because a cited procedural source remains unread."
+      ],
+      "oligo_scraper": "Whole-bundle scraper rerun including the two new Li 2014 files (no oligo hits there); --find located the indexing arm only in Table S4.",
+      "verification": "20 native checks pass; page build; lint_pairing 0 problems; PCR primer audit assigned; source oligo guard 3 checked 0 failed; protocol audit 1 graph finding (the retained hold)."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_12",
+      "date": "2026-12-21",
+      "scope": "Disabled-protocol repair: unavailable-entry triage and the 'pending' PCR hold",
+      "locations": "MANIFEST.tsv (user_rendseq_mmc6.pdf = Li 2014 article with EEP); published PDF pp. with Figures S1-S6 and 'Supplemental Information includes six figures, four tables, and one data file'; Table S4 workbook rows 5-15; Li 2014 EEP lines 1332-1363.",
+      "findings": "All eleven PMC NIHMS supplements are author-manuscript copies: Figures S1-S6 are printed in the published PDF, Table S4 was read from the publisher workbook, and Tables S1-S3 / Data S1 are analysis data. The Li 2014 EEP was read. The ocj485 5' block equals the TruSeq Read 1 complement, so the P5-side PCR primer is drawn as inferred standard P5 + Read 1 with an unassigned six-base index window; the printed indexing primer belongs to the predecessor o225-Link1 design (published discrepancy kept).",
+      "documents": 3,
+      "deferred": [],
+      "verification": "protocol.py test 23/23, build, audit 0 findings, ends gate passes, pairing lint 0, PCR primers assigned, source oligos 2 checked 0 failed."
     }
   ],
   "implementation_review": {
@@ -422,5 +496,10 @@
     "locator": "Johnson and Li, Genome-Wide Quantitation of Protein Synthesis Rates in Bacteria (PMC6648704), §3.3 Common Oligos and §3.6.5, author-hosted PDF p. 12; Lalanne et al. 2018 defining Rend-seq first-strand preparation names linker1 and ocj485",
     "finding": "The conditional comparator shows both verified 17-base orders at their primer contact and the linker’s distal ddC. It does not import the comparator’s wet-lab recipe or assign native Rend-seq oligo stocks.",
     "remaining": "Defining Rend-seq Table S4 remains inaccessible in cached publisher/PMC routes. Native full stock orders, PCR contacts and run occupancy remain open."
+  },
+  "checkpoint_20261220_li2014_review": {
+    "assessment": "Delegated Li 2014 EEP read; hold 'pending' text updated. The hold remains: the P5-side indexing primer used with ocj485 is not printed in any reviewed source.",
+    "open": "Study indexing primer for ocj485 (sequence, index position). No further paper identified; would need index-read evidence or author order records.",
+    "verification": "selftest 22/22; page builds; pairing lint clean."
   }
 }

@@ -239,89 +239,96 @@
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The AAM binary remains gated; the available inspected publisher counterpart and JATS legend identify Figure 1 as a validation sample rather than the selected tumor endpoint. Binary identity remains unverified.",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 1 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 1 concern in-tube validation, cell type and labeling recovery. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Published Supplementary Information Figure 1 (MOESM1 PDF text 687–695), defining JATS corresponding AAM caption around 327–330."
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 1; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_7",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant The corresponding published Figure 2 and its caption were inspected in the Springer ESM1 file. This resolves the published figure’s analysis scope, while the separate PMC author file remains gated.",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 2 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 2 concern regional calls from zipcode count ratios. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 2; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_8",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 3 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 3 concern pseudotime expression analysis. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 3; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_9",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 4 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 4 concern monocyte/macrophage expression clusters. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 4; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_10",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 5 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 5 concern regional differential-expression analysis. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 5; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_11",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_6.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 6 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 6 concern normalized zipcode counts and regional calls. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 6; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_12",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_7.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 7 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 7 concern in-tube validation of combinatorial labeling and analysis. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 7; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "manual_13",
       "role": "linked_material",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_8.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "AAM supplement download remains gated. The corresponding titled figure was read in publisher MOESM1 (source_2); the AAM binary remains unverified.",
+      "relevance": "not_relevant",
+      "reason": "AAM Supplementary Figure 8 binary has separate archive identity and was not equated to the journal version. The AAM JATS legend and inspected published Supplementary Information Figure 8 concern fluorescent combinatorial spatial delineation. The published figure determines study evidence and leaves this AAM copy outside the current library-ends scope.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC7891292 corresponding JATS figure legend and published MOESM1 Supplementary Figure 8; BioStudies index verifies separately archived AAM filename."
     },
     {
       "id": "cg000315_v31",
@@ -337,6 +344,74 @@
         "locations": "Original CG000315 Rev F, v3.1 Dual Index Appendix Step 3.3",
         "finding": "Same part number prints one more distal C than the earlier v3 oligo input line. The selected ZipSeq branch is v3 and no actual v3.1 workflow transfers."
       }
+    },
+    {
+      "id": "hu_author_zipseq_guide_reva",
+      "role": "detailed_protocol",
+      "locator": "https://krummel.org/images/ZipSeq_Protocols/ZipSeq_Library_Construction_RevA.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-zipseq",
+        "date": "2026-12-20",
+        "locations": "Pp. 1–2 and 4, title/footer, standard indexed construction, cycling transcription and Oligo Parts List",
+        "finding": "First author-lab December 2020 distribution. Rev B corrects its cycling text; relevant Parts List agrees. No automatic application to the July 2020 preparation."
+      }
+    },
+    {
+      "id": "hu_author_zipseq_guide_revb",
+      "role": "detailed_protocol",
+      "locator": "https://krummel.org/images/ZipSeq_Protocols/ZipSeq_Library_Construction_RevB.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-zipseq",
+        "date": "2026-12-20",
+        "locations": "Header/footer and corrected cycling p. 2, Oligo Parts List p. 4, lab resource page correction",
+        "finding": "The lab identifies the corrected distribution as Rev B despite the unchanged Rev A printed heading. Parts List prints PN#0001 GCACCCGAGAATTCCA, PN#0010 and the Small RNA RPI family. The prose claims eight i7 bases, while the actual family sequence shows six placeholders. Compatible evidence only for the study."
+      }
+    },
+    {
+      "id": "gse145502_family_soft",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE145nnn/GSE145502/soft/GSE145502_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-zipseq",
+        "date": "2026-12-20",
+        "locations": "Study relation and GSM4319270/1 source, preparation, supplementary files and SRA relationships",
+        "finding": "Both tumor CD45+ samples list gene-count matrices and link SRX7744968/9. Counts are downstream results."
+      },
+      "discovered_from": "source_5"
+    },
+    {
+      "id": "gse145502_series_filelist",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE145nnn/GSE145502/suppl/filelist.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-zipseq",
+        "date": "2026-12-20",
+        "locations": "GSE145502_RAW.tar metadata and all 21 archive member names",
+        "finding": "This archive is composed of MTX/TSV count matrices and labels. It does not identify a zipcode FASTQ."
+      },
+      "discovered_from": "gse145502_family_soft"
+    },
+    {
+      "id": "ena_prjna607323_run_records",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA607323&result=read_run&fields=run_accession,experiment_accession,run_alias,experiment_alias,library_name,instrument_model,library_layout,read_count,base_count,fastq_ftp,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-zipseq",
+        "date": "2026-12-20",
+        "locations": "Matched SRX7744968/9 NovaSeq rows SRR11107297–SRR11107300",
+        "finding": "Four paired runs have 117 archived bases per spot and generated ENA paired URLs. Original submitted URLs and separately identified barcode-library runs are open. No unassigned tissue-associated reads sampled."
+      },
+      "discovered_from": "gse145502_family_soft"
     }
   ],
   "linked_information": {
@@ -361,7 +436,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent passes now cover the exact Weber article and supplement as well as MULTI-seq lipid-anchor inheritance. The predecessors establish amide lipid coupling and complementary 20-base co-anchor but Hu remains the source for ZipSeq-specific extended strands and poly(A)28 zipcode. Other source checklist rows and gated PMC mirror figures remain open, so this review remains in progress and no missing-information claim is accepted.",
+  "conclusion": "The represented transcript endpoints and compatible Zipcode 1 endpoints now have source-qualified visible production. The historical zipcode oligo lot, i7 member, and Index 1 and Read 2 contacts remain unassigned. The public dataset metadata do not identify a distinct zipcode FASTQ.",
   "additional_checks": [
     {
       "reviewer": "audit_tenx_closeout",
@@ -449,6 +524,36 @@
         "Separate author binary, and unresolved library-lot or acquired index conditions."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing_ends_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected tumor Chromium v3 transcript library and fit of its separate zipcode comparator.",
+      "locations": "Hu published Library Construction and Data Availability; CG000183 Rev A Appendix pp. 54–55 and Sequencing section; original CITE-seq protocol 2017-07-03 final PCR and oligo table.",
+      "findings": "The vendor prints both index PCR primer orders and the final v3 structure; the reconstructed GEX product matches it after the 19-base PN-220103 contact on the 32-base adapter input and reciprocal P5 copying. Copying supplies the distal base to the shown product. The GEX molecule and its three compatible sites are paired in the retained mixed pool. The source does not assign the TME zipcode additive and native RPI selection.",
+      "deferred": [
+        "Determine GSE145502 tumor zipcode file identity and trimming, then use an appropriate bounded subset if the actual procedural source scope is complete.",
+        "Verify the exact allocated Chromium guide and adapter lot if evidence becomes available."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle and verified guide and CITE primer orders in the original PDFs. The typeset NPOM text remains unresolved.",
+      "verification": "Nine native checks, three visible compatible GEX read contacts, no pairing issues, two PCR exceptions, and the still-open zipcode end diagnostic."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-zipseq",
+      "reviewer": "round-sequencing-library-ends-zipseq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Two author-lab library guide revisions and the cited CITE-seq original. Reused the published figure checklist and matched official GEO/ENA metadata without sampling reads.",
+      "locations": "Rev A/B pp. 1–2, 4; original CITE-seq supplemental protocol pp. 5–7; published Figure 4 Library construction and data access; GEO archive member inventory; ENA SRX7744968/9.",
+      "findings": "Computed 16 bases at the zipcode additive contact, then reciprocal cDNA, Small RNA RPI and SI-PCR stages. Both inferred physical ends are visibly retained in the same sequencing pool. The corresponding published figures supply the authoritative supplemental context and eight separately archived AAM figures do not gate the native library ends.",
+      "deferred": [
+        "Historical actual additive/primer lot, i7 member and occupied Index 1/Read 2 contacts. The author guide six-versus-eight discrepancy stays visible.",
+        "Obtain a specifically matching zipcode FASTQ or original run allocation before read sampling."
+      ],
+      "oligo_scraper": "Ran the defining source bundle before and after archive registration, with original print verification.",
+      "verification": "Native 12 checks, independent source guard, visible ends/outputs and four supported mate/index contacts, PCR, paired lint, notes and source review."
     }
   ],
   "checkpoint_5260_scope": "Display the inherited v3 preparation discrepancy; exact study distal adapter base and exact NPOM positions open."

@@ -136,6 +136,19 @@
         "Actual reverse well and plate primer members and acquired mask"
       ],
       "verification": "16 checks including both wells’ PCR2 carrier lineage, public build and pairing"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "scID-seq Transparent Methods (mmc1) lines 157-175 (ID-seq barcoding sequences; PCR1/PCR2/PCR3 recipes); ID-seq Supplementary Data 3 (MOESM6) well_barcode and plate_barcode_adapter sheets, lines 117-232.",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Unresolved-primer prose review: well and plate barcoding primer members and PCR3 supply text.",
+      "findings": "The source states that barcoding used the ID-seq sequences. The two illustrative wells now use ordered ID-seq well primers 151 and 152 and the plate uses plate adapter 25, transcribed verbatim and checked against the workbook in the self-test (marked inferred as representative members). PCR2 now has exact per-well geometry. The PCR3 recipe does not name polymerase or buffer; labels say so. Space-stripped reagent labels were rewritten and conditions moved to CONDITION inputs.",
+      "deferred": [
+        "Study well/plate member assignments per cell are not printed; GEO/SRA read headers could reveal plate indexes (not attempted)."
+      ]
     }
   ],
   "linked_information": {

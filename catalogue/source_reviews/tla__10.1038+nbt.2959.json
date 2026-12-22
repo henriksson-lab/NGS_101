@@ -1,6 +1,6 @@
 {
   "dir": "tla__10.1038+nbt.2959",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "paper",
@@ -31,6 +31,81 @@
         "finding": "NlaIII and NspI both leave 3′ CATG cohesive ends. NlaIII ligation restores the CATG core; NspI requires the flanking R/Y class. Local molecular drawings now show the separate cleavage products and primary sealed junction without assigning a target."
       },
       "pass_2": null
+    },
+    {
+      "id": "ena_acadm_brca1",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/ERR476812 and https://www.ebi.ac.uk/ena/browser/view/ERR476816",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Official ERP005535 ENA run metadata, ACADM_haplotyping_vp1 and BRCA1_haplotyping_vp2 rows.",
+        "finding": "Both endogenous locus libraries use paired MiSeq reads. Neither record identifies the modelled PSD2 reaction or the sequencing adapter orders. No reads were sampled."
+      }
+    },
+    {
+      "id": "splinter_4c_sample_preparation",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.ymeth.2012.04.009; https://www.sciencedirect.com/science/article/abs/pii/S1046202312001144; publication Methods 58(3), 221–230",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The defining sample-preparation methods refer to this original for upstream handling. On 2026-12-19 the publisher PDF returned HTTP 403, the landing page requested institutional access, and Erasmus and KNAW bibliographic records linked the DOI without a deposited file. Request 201 records both publisher URLs. The TLA library finish follows a separate unnamed Illumina instruction. Still needed (2026-12-20 triage): Splinter et al. 2012 Methods 4C-seq sample preparation; paywalled Elsevier; no PMC copy.",
+      "archive_preview_2026_12_20": {
+        "locator": "https://web.archive.org/web/20180406130234id_/https://www.sciencedirect.com/science/article/pii/S1046202312001144",
+        "result": "The original April 2018 publisher capture shows the exact citation and abstract with institutional access and purchase links. Its article body is unavailable. The Wayback availability endpoint returned no PDF capture for the standard pdfft route."
+      },
+      "access_attempt_2026_12_20": {
+        "result": "The KNAW fingerprint and OpenAlex W1986030515 identify the Methods 58(3):221–230 article with no full-text file listed. The Hubrecht de Laat publication page links other, distinct 4C papers. Exact PII Wayback lookup returned no successful capture. Generic Utrecht searches returned 403 and yielded no item locator.",
+        "bibliographic_record": "https://pure.knaw.nl/portal/en/publications/dfeb8d4c-cebb-499e-b8f7-d5695d2e01dd",
+        "author_list": "https://www.hubrecht.eu/research-groups/de-laat-group/"
+      },
+      "independent_access_followup": {
+        "date": "2026-12-20",
+        "publisher_xml": "https://api.elsevier.com/content/article/PII:S1046202312001144?httpAccept=text/xml",
+        "result": "The official Crossref-linked XML route returned HTTP 200 with core bibliographic metadata only. Europe PMC MED/22609568 identifies the DOI as subscription required. Arquivo.pt returned zero captures for both the exact standard publisher article URL and the PDF URL. The exact-titled coauthor Academia.edu record displays a different Nature Methods News & Views article that cites the target paper. No matching procedural text was recovered. Publisher PDF HTTP 403 under request #201 remains the exact original access blocker."
+      },
+      "utrecht_archive_record": {
+        "date": "2026-12-20",
+        "record": "https://researchinformation.umcutrecht.nl/en/publications/determining-long-range-chromatin-interactions-for-selected-genomi/",
+        "finding": "The institutional Pure record f5c05efc4516459ea72c167783a34935 matches the exact authors, Methods 58(3) and pp. 221–230. The visible record provides the abstract and bibliographic exports. No full-text or attachment link is listed. The original methods remain open under request #201."
+      },
+      "epo_citation_lookup": {
+        "date": "2026-12-20",
+        "citation_page": "https://data.epo.org/publication-server/rest/v1.2/patents/EP3540074NWA1/document.pdf#page=52",
+        "public_register": "https://register.epo.org/application?number=EP19155684&lng=en&tab=doclist",
+        "result": "The European Search Report names the exact Splinter article, pages 221–230, and assigns non-patent literature identifier XP055110274. The file register returns a browser verification page (HTTP 403). Enclosure availability is unverified. Shared request 201 now includes that possible retrieval route."
+      }
+    },
+    {
+      "id": "simonis_4c_sample_preparation",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/ng1896; Hubrecht Institute copy in the source bundle, source_pdf_fc0a30a0e9ac428ca18f.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Published Fig. 1a and Methods, “4C technology,” pp. 1349 and 1351–1352, extracted lines 510–512, 677 and 695–717.",
+        "finding": "The predecessor describes a HindIII-derived 3C template and refers the initial handling to its reference 16, Splinter et al. 2004. The TLA Methods specify their own NlaIII proximity digestion and NspI re-digestion. The predecessor tertiary digest and array readout do not apply to the displayed TLA inverse PCR and separate Illumina library preparation."
+      }
+    },
+    {
+      "id": "splinter_2004_initial_3c",
+      "role": "predecessor",
+      "discovered_from": "simonis_4c_sample_preparation",
+      "locator": "https://doi.org/10.1016/S0076-6879(03)75030-7; https://www.academia.edu/13869881/3C_Technology_Analyzing_the_Spatial_Organization_of_Genomic_Loci_In_Vivo",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The published chapter text is readable in a public author-associated mirror. A direct download returned HTTP 403. The read designation covers the specifically delegated initial preparation text.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Published Elsevier chapter, printed pp. 493–500, Sections Principles of 3C Technology and Description of 3C Technology In Vivo through Reversal of Cross-Links and Purification of DNA. Identity checked against PMID 14870685.",
+        "finding": "Fixation and nuclear preparation are distinct from restriction and ligation. The chapter describes immobilizing chromatin contacts before the primary cut and later reversing the cross-links to recover DNA. Its restriction examples, digestion conditions and locus-specific quantitative PCR do not establish the TLA NlaIII/NspI chemistry, inverse PCR or downstream adapter preparation."
+      }
     }
   ],
   "bounded_checks": [
@@ -144,16 +219,56 @@
         "Historical sequencing-library kit and fragmentation reagent, adapters and indexed PCR contacts."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing_ends_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published endogenous TLA model and matching archive metadata.",
+      "locations": "Original TLA article Methods lines 1097–1109 and Accession codes; original supplementary Fig. 1a; ENA public study metadata for the two named endogenous example runs.",
+      "findings": "The original orders are inverse-PCR primers. After random fragmentation, the native product proceeds separately into an unnamed Illumina workflow. The published 4C comparison carries NGS adapters upstream, whose construction does not assign TLA ends. Selected endogenous entries are paired MiSeq, and the archive metadata do not identify a PSD2 read set.",
+      "deferred": [
+        "Read Splinter et al. original procedural section for the upstream sample preparation.",
+        "Identify the exact Illumina library kit and a run explicitly scoped to the selected PSD2 preparation."
+      ],
+      "verification": "Only positive archive metadata were inspected. No reads were sampled and both native ends remain open."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Initial endogenous mammalian sample preparation delegated through Simonis 2006.",
+      "locations": "Splinter, Grosveld and de Laat, Methods Enzymol. 375, pp. 493–500, published original text in the author-associated mirror.",
+      "findings": "The delegated early 3C workup and its restrictions on applicability are recorded. The selected TLA local route explicitly replaces the enzyme and uses different amplification and readout. The exact direct Splinter 2012 methods are still blocked by publisher access. No reads were sampled.",
+      "oligo_scraper": "Cached TLA originals were scraped again. The early 3C chapter supplies sample handling and subsequent analytical qPCR context, with no inherited adapter or sequencing primer.",
+      "deferred": [
+        "Exact original Splinter et al. 2012 Methods, request 201",
+        "Native Illumina library preparation and ends after the TLA-specific random fragmentation"
+      ],
+      "verification": "Published chapter identity checked against the DOI and PMID; schema and focused TLA checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "splinter_4c_sample_preparation=A",
+      "documents": 1,
+      "deferred": [
+        "splinter_4c_sample_preparation: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "missing_claims": [],
   "pending_sources": [
-    "Simonis et al. Nat Genet38:1348–1354 (2006), main reference10; predecessor chemistry deferred, not judged irrelevant.",
-    "Splinter et al. Methods58:221–230 (2012), main reference37; predecessor chemistry deferred, not judged irrelevant."
+    "Splinter et al. Methods 58:221–230 (2012), main reference 37; blocked at the publisher PDF (request 201)."
   ],
   "linked_information": {
     "result": "blocked",
-    "reason": "Defining-source access/scope and named predecessor boundaries recorded. Full linked-source enumeration and independent review remain pending; no confirmed absence claim."
+    "reason": "The Simonis 2006 preparation and the initial workup delegated to Splinter 2004 have been reviewed. The directly cited Splinter 2012 methods remain gated, and the historical Illumina library stock is unassigned."
   },
   "publication_review_2026_10_30": {
     "scope": "Bounded public-page review, not a complete independent source/absence review. Source investigation closed after two existing originals; no extra source acquisition or predecessor chase.",
@@ -182,5 +297,12 @@
     "locations": "de Vree Supplementary Table 2, endogenous PSD2 anchor in patient-derived CCR row; Supplementary Figure 1a",
     "finding": "The visible inverse-PCR step includes a distinct conditional product from the printed PSD2 primer pair. The generic reaction and later random fragmentation do not assign an occupied PSD2 circle or claim the exact primer-derived ends survive in every library fragment.",
     "limits": "Exact occupied anchor sites, internal junctions and library-facing oligos remain unresolved. No reads sampled."
+  },
+  "bounded_digestion_stop_review_b96": {
+    "reviewer": "root",
+    "date": "2026-12-20",
+    "locations": "Published Supplementary Protocol, steps 16–24 and 39–45. Defining Online Methods, TLA sample preparation and bioinformatics. Mandatory source-bundle oligo scrape inspected.",
+    "finding": "Proximity ligation now takes the verified primary digest after NlaIII heat inactivation and cooling. Dilute circularization takes the verified secondary digest after its separate NspI heat inactivation. Both original cohesive-end drawings are carried through the heat handoffs. The circular view shows the restored NspI RCATGY class across the covalent return bond with the two degenerate positions explicit. The linear paired-end library still follows random fragmentation, with the unnamed adapter preparation unresolved.",
+    "verification": "Eleven native checks cover the original heat conditions, both retained precursor connections and the NspI bases at the drawn covalent seam. No study reads sampled."
   }
 }

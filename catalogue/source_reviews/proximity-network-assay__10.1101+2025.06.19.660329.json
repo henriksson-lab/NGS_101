@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "karlsson_nature_methods_vor",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41592-026-03318-0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Karlsson et al., Nature Methods version of record, published online 2026-12-01",
+      "pass_1": {
+        "reviewer": "bounded_pna_vor_finishing_review",
+        "date": "2026-12-20",
+        "locations": "Publisher PDF Fig. 1 and Methods 'PNA', PDF pp. 11–12, endogenous cell-surface analytical library and kit scope only.",
+        "finding": "The original Methods identify the experimental kit as Proxiome Immuno 155 v1.0. They report the second PCR for sequencing adapter attachment, SPRIselect cleanup, Qubit HS, platform-specific dilution, and 44/78 acquisition. The exact adapters and primers were supplied in that kit. This confirms the v1.0 provenance and does not assign the separately documented commercial v2 reagents."
+      },
+      "reason": "Recovered publisher version archived and revalidated as s41592-026-03318-0-springer-vor.pdf, 20 pages, 10729283 bytes, MD5 25b04ef12ca375fb96c51d89ca23ba47."
+    },
+    {
       "id": "karlsson_biorxiv_v3",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-network-assay__10.1101+2025.06.19.660329/2025.06.19.660329_v3.full.pdf.txt",
@@ -177,8 +192,8 @@
       "discovered_from": "paper_dataset_listing",
       "locator": "DP001: CAR Barcoded Antibody spike-in Proxiome kit (v1.01), cited by author dataset page lines 67-80",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Cited for the paper's CAR-T/Raji anti-FMC63 spike-in experiment, but the DP001 manual is not cached; its antibody-oligo details remain unchecked.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): CAR-T spike-in side experiment, not drawn on the page Earlier: Cited for the paper's CAR-T/Raji anti-FMC63 spike-in experiment, but the DP001 manual is not cached; its antibody-oligo details remain unchecked.",
       "pass_1": null,
       "pass_2": null
     },
@@ -188,8 +203,8 @@
       "discovered_from": "car_spikein_dp001",
       "locator": "Pixelgen official historical manuals page https://www.pixelgen.com/user-manual-v1/ lines 34-40 links FMC63 Barcoded Antibody spike-in Proxiome Kit v1.00 at https://www.pixelgen.com/wp-content/uploads/2025/11/fmc63-barcoded-antibody-spike-in-proxiome-kit-v1.00.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The official historical manuals page indexes v1.00, while the paper dataset cites DP001 v1.01. Original PDF was not accessible in this pass; both source-version and antibody-oligo detail need checking.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): FMC63 spike-in side experiment, not drawn on the page Earlier: The official historical manuals page indexes v1.00, while the paper dataset cites DP001 v1.01. Original PDF was not accessible in this pass; both source-version and antibody-oligo detail need checking.",
       "pass_1": null,
       "pass_2": null
     }
@@ -216,8 +231,22 @@
       "evidence": "The inspected preprint and UM002 guide establish roles and index windows; Pixelator publishes only the internal amplicon. The patent cites an unrecovered ST.26 sequence listing, and a second independent source check is pending."
     }
   ],
-  "conclusion": "Paper-era UM001 manual is now recovered and supports the same read lengths and original kit workflow; patent sequence listing and independent second pass still block any complete-oligo absence claim. The official Pixelgen index exposes a v1.00 FMC63 spike-in guide, but the paper cites DP001 v1.01 and neither guide was read.",
+  "conclusion": "The recovered version of record identifies the endogenous experimental library as Immuno 155 v1.0. Commercial UM002 supplies the separate v2 workflow, index values and handle families. Exact v2 primer orders and physical library endpoints remain open. No missing-information claim is accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-pna-vor-and-v2-finishing",
+      "reviewer": "bounded_pna_vor_finishing_review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous cell-surface PNA analytical library; published Immuno 155 v1.0 and commercial UM002 v2 are distinct.",
+      "locations": "Exact Nature Methods version of record Fig. 1 and PNA Methods; UM002 v1.00 Fig. 2b (PDF p. 10), Steps 5.5–6.3, Tables 13–14 and A6; Illumina Adapter Sequences 1000000002694 v00 TruSeq LT/HT and Nextera/standard sequencing regions.",
+      "oligo_scraper": "External source bundle scraper rerun after archiving the exact version of record. Source diagram and printed Table A6 index windows checked directly.",
+      "findings": "UM002 Figure 2b establishes P5 and P7 roles and the TruSeq R1 and Nextera R2 handle families. Representative canonical intervals with the printed index widths and the pinned v2 internal amplicon would total 269 bases, while Step 6.1 reports a 271-bp library. This does not assign the missing junction geometry. The open v2 graph now carries cleaned PCR product through sampling for size and concentration and platform-dependent dilution. The open readout lists the exact Table A6 sample-sheet windows for Primer 1 separately from unassigned terminal primer bases.",
+      "deferred": [
+        "Exact UM002 indexing stock full orders and both physical ends remain open. No reads were sampled."
+      ],
+      "verification": "Exact publisher source revalidated. Native graph, source review, scratch pairing and output checks with expected end hold."
+    },
     {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
@@ -248,6 +277,30 @@
         "Detailed mixed original/daughter populations and non-PCR inherited kit reactions remain outside this repair"
       ],
       "oligo_scraper": "Bundle scrape ran (six hits in one source representation). PCR source scope was established by inspecting the rendered manual Figure 2b and actual Methods, not by scraper output."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Replace PCR primer exceptions and 'primer orders remain unassigned' text with modelled standard Illumina primers; move hybridization/gap-fill conditions out of input names.",
+      "locations": "Previously read UM002 v1.00 Fig. 2b, Step 5.3 Table 10, Step 5.5, Table A6; lib/illumina.py and lib/nextera.py standard parts.",
+      "findings": "Pre-amp IP086 drawn as inferred TruSeq R1 / Nextera R2 handle primers (strand contact checked on the released link); indexing drawn as inferred standard dual-index i5 (P5+i5+full Read 1 site) and Nextera N7-form i7 primers with exact geometry. The final library gains the i5 primer's ACAC (269 vs 271 bp). Both PCR_PRIMER_EXCEPTIONS entries removed.",
+      "deferred": [
+        "Kit IP086 and PCR Index Primer orders, padlock and antibody-conjugate oligo sequences (not published by Pixelgen in UM002, the article or Pixelator); 2-bp gap to the manual's 271 bp."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "patent_st26_xml=A; car_spikein_dp001=D; fmc63_spikein_dp001_v100=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "patent_st26_xml: download needed (WO2025158200 ST.26 sequence listing XML (WIPO Patentscope); may hold oligo segments)"
+      ]
     }
   ]
 }

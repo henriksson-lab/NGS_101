@@ -263,6 +263,19 @@
       ],
       "verification": "13 native checks passed, private build and audit with three graph findings and sequence gate met. Structured readout precedes four open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory cache scraper ran. No exact native adapter or primer was introduced."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Additional file 4 (MOESM4) mRNA library construction lines 51-80 (NEBNext Adaptor, USER, Index Primer/i7 Primer, Universal PCR Primer/i5 Primer); published PMC6193298 JATS Methods 181-197 and captured-sequencing primer block 215-231; NEB E7530 v10.1 guide on disk",
+      "oligo_scraper": "Full-bundle scraper (--known-only) 2026-12-20: the article prints P5/P7 and an N6-indexed P7 primer for the separate captured-sequencing directional library (JATS 223-231); no mRNA-route specific oligo orders.",
+      "finding": "Holds native_holo_mrna_kit, native_holo_pcr_occupancy and native_holo_acquisition discharged under the 2026-12-20 rule for standard vendor chemistry: NEBNext hairpin adaptor (USER-opened), NEBNext Universal primer and an E7335-type single-index primer drawn as inferred with the kit named. The study-printed indexed P7 primer of the captured-sequencing variant has exactly the drawn index-primer form (self-test).",
+      "open": "Study index member per cell, whether a dual-index set was used, index-read cycles and lane loading remain unassigned and are stated on the page.",
+      "scope": "2026-12-20-disabled-wave3",
+      "findings": "Holds native_holo_mrna_kit, native_holo_pcr_occupancy and native_holo_acquisition discharged under the 2026-12-20 rule for standard vendor chemistry: NEBNext hairpin adaptor (USER-opened), NEBNext Universal primer and an E7335-type single-index primer drawn as inferred with the kit named. The study-printed indexed P7 primer of the captured-sequencing variant has exactly the drawn index-primer form (self-test).",
+      "deferred": []
     }
   ],
   "checkpoint_3500": {

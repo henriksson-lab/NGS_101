@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round10",
         "date": "2026-10-29",
-        "locations": "Fig1\u20137/captions and source reaction-observation scope",
+        "locations": "Fig1–7/captions and source reaction-observation scope",
         "finding": "Compared cation/PDS sequencing readouts; not original-template base conversion."
       }
     },
@@ -37,7 +37,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round10",
         "date": "2026-10-29",
-        "locations": "Tables1\u20133/result-interpretation scope",
+        "locations": "Tables1–3/result-interpretation scope",
         "finding": "Sequencing coverage/observed-predictedG4categories read; exact adapter construction not adopted."
       }
     },
@@ -67,6 +67,15 @@
       "relevance": "relevant",
       "source_version": "Published Springer MOESM33 sequencer XML.",
       "inspection_scope": "First and Second Read definitions, separate index recipe availability, first- and second-read preparation and denaturant. Available optional instructions leave actual index acquisition open."
+    },
+    {
+      "id": "published_main_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/nbt.3295",
+      "original": "https://www.nature.com/articles/nbt.3295.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Version of record not retrievable: nature.com PDF route returned an HTML page on 2026-12-21; no PMC/Europe PMC copy. The Cambridge author manuscript does not substitute (user decision 2026-12-20)."
     }
   ],
   "linked_information": {
@@ -101,7 +110,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Published SI MOESM27 only; no new acquisition, rendered-figure or XML-program review.",
-      "locations": "Fig1 caption lines1\u20139 and Fig3 caption lines30\u201338 in published SI text.",
+      "locations": "Fig1 caption lines1–9 and Fig3 caption lines30–38 in published SI text.",
       "findings": "Independent cation comparisons and sequential Na+/Na++PDS observations are source-positive. Reported mismatches are measured calls, not original-template base conversion. Separate K+ and Na++PDS branches are retained. Existing model already makes these distinctions; no endpoint or required-source waiver justified.",
       "deferred": [
         "Full defining main Methods/library construction remains unresolved at the existing blocked_main item.",
@@ -123,6 +132,19 @@
       ],
       "verification": "Eight native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes, note expands and pairing lint reports zero. The former script review label is covered; the native kit and primer hold remains.",
       "oligo_scraper": "105 candidates in the local bundle. The reviewed XML actions and reagent names do not establish sequence orders."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage: is the published version of record available?",
+      "locations": "MANIFEST.tsv (manual) nbt.3295 full text; new extra row pdf:https://www.nature.com/articles/nbt.3295.pdf (returned an HTML page, 2026-12-21); Europe PMC DOI lookup (no PMCID).",
+      "findings": "The published Nature Biotechnology main article with Online Methods is not on disk; the model's Methods come from the Cambridge author manuscript, which the 2026-12-20 user decision does not accept as a substitute. Case (e): protocol stays disabled; URL added to the wave-4 download list. The kit_geometry graph item was not reviewed further and the ends gate still fails on the representative immobilized template.",
+      "deferred": [
+        "Published main https://doi.org/10.1038/nbt.3295 (user download)",
+        "kit_geometry graph item and the ends gate after the published Methods are read"
+      ]
     }
   ]
 }

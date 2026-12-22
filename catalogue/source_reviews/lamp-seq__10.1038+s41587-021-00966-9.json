@@ -103,8 +103,8 @@
       "role": "predecessor",
       "locator": "Broughton et al., Nat Biotechnol 2020 DOI 10.1038/s41587-020-0513-4; cited paper ref. 15 and MOESM3 primer provenance",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Cited primer origin was identified, but defining predecessor text was not in the cached bundle.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): primer-origin attribution only; the primers are printed in MOESM3. Earlier: Cited primer origin was identified, but defining predecessor text was not in the cached bundle.",
       "pass_1": null,
       "pass_2": null
     },
@@ -113,8 +113,8 @@
       "role": "linked_material",
       "locator": "https://benchling.com/s/seq-TxH08XoA5pYGaepxwJrj",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "MOESM3 Primer List line 38 links an interactive genome binding-site map, but its contents were not inspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): interactive genome binding-site map; primers already printed in MOESM3. Earlier: MOESM3 Primer List line 38 links an interactive genome binding-site map, but its contents were not inspected.",
       "discovered_from": "springer_supp3",
       "pass_1": null,
       "pass_2": null
@@ -222,6 +222,16 @@
       ],
       "verification": "Source review schema, catalogue documented status and the existing assembled directory checked statically. No protocol execution, page rebuild or archive reads.",
       "oligo_scraper": "Bibliographic metadata and abstract scope only. No procedural source text or oligo analysis used."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "broughton2020=D; benchling_map=D",
+      "documents": 2,
+      "deferred": []
     }
   ]
 }

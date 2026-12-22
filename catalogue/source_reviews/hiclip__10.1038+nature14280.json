@@ -1,6 +1,6 @@
 {
   "dir": "hiclip__10.1038+nature14280",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "read_1",
@@ -218,11 +218,16 @@
     {
       "id": "version_of_record",
       "role": "defining",
-      "locator": "https://www.nature.com/articles/nature14280",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/user_hiclip_nature14280.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publisher-record landing/redirect and full-methods search. Detailed final Methods were not recovered; the cached original remains the NIH author manuscript.",
-      "reason": "Publisher PDF route did not deliver the full Methods. The King’s College London publication record and MDC eprint 21801 confirm DOI and pagination and link back to the publisher, with no full-text attachment in either institutional record."
+      "inspection_scope": "Published Nature letter and full Methods: hiCLIP preparation of adaptors, UV crosslinking through RT, circularization and linearization, PCR amplification, High-throughput DNA sequencing, read pre-processing; Extended Data Fig. 1a caption. All six oligos, gel window, CircLigase/BamHI steps, PCR allocation, 24 cycles and MiSeq v2 196 cycles match the accepted manuscript. Scraper run on the bundle.",
+      "original": "https://www.nature.com/articles/nature14280 (user browser download 2026-12-20, user_hiclip_nature14280.pdf, md5 6c3f1d10ae17bbae71df65a00a32349a)",
+      "pass_1": {
+        "reviewer": "moredocs4_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Methods hiCLIP sections; High-throughput DNA sequencing; read pre-processing; ED Fig. 1a"
+      }
     },
     {
       "id": "kudla_2011",
@@ -326,16 +331,13 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nature14280",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Final version-of-record procedure applicability, remaining upstream purification, the productive opposing PCR contact and read mask are unresolved."
+    "Post-PCR handling before sequencing is not described in the published Methods.",
+    "Instrument of the ERR605257 deposit (HiSeq 2500) versus the published MiSeq setting.",
+    "High/low-RNase barcode labels differ between the 2015 article and the 2017 protocol."
   ],
-  "conclusion": "The private hiCLIP graph records the scope of the thermochemical denaturation predecessor, the conditional Rt15clip footprint and proximal adapter copy, and distinct cDNA recovery before circularization. The final-version applicability and selected preparation and readout obligations remain open.",
+  "conclusion": "The published Methods (version of record, read 2026-12-20) confirm every oligo and library step modelled from the accepted manuscript. P5Solexa/P3Solexa contacts are computed on the reopened strand and its copy; Read 1 is the inferred standard MiSeq primer. The graph is publishable; the post-PCR handling, instrument assignment of ERR605257 and the high/low-RNase barcode labels remain stated uncertainties, not missing-information claims.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
@@ -614,6 +616,30 @@
       ],
       "verification": "13 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory scraper ran. Final reactive oligo identities remain scoped to checked associated manuscript orders."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "reenable_disabled_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Version-of-record access for the unreviewed_final_vor hold.",
+      "locations": "https://www.nature.com/articles/nature14280 (article page).",
+      "findings": "The article page offers only institutional/subscription access from this host; the Methods body is not delivered. No new content read.",
+      "deferred": [
+        "Final published Methods remain unread; unreviewed_final_vor hold kept. The accepted manuscript NIHMS62067 remains the operational source."
+      ],
+      "verification": "Native suite unchanged."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "User-supplied Nature article PDF and MOESM48 supplement.",
+      "locations": "user_hiclip_nature14280.pdf.txt Methods (hiCLIP subsections, sequencing, read processing), ED Fig. 1a; MOESM48 md5 duplicate.",
+      "findings": "VOR oligos and steps identical to the accepted manuscript; no published-version change to the modelled chemistry.",
+      "deferred": [],
+      "verification": "unreviewed_final_vor covered as modelled; selftest 19 PASS; protocol audit clean; ends gate pass; PCR primer audit assigned."
     }
   ],
   "integration_verification": {
@@ -645,5 +671,6 @@
     "scope": "Official ENA ERX562029 experiment XML and ERR605257 linked run XML; archive metadata only.",
     "finding": "ERX562029 names Illumina HiSeq 2500 and SINGLE for the selected LUs27. ERR605257 reports 1,564,989,440 bases and 7,984,640 spots. These support the nominal 196-base read scale, while the manuscript separately names MiSeq with 196 cycles.",
     "remaining": "Native instrument identity remains conflicting, exact run mask and loaded primer geometry remain open, and the final VOR Methods were not recovered. No reads were sampled."
-  }
+  },
+  "checklist_note_2026_12_20": "user_hiclip_41586_2015_BFnature14280_MOESM48_ESM.pdf is byte-identical (md5 374620f1...) to the previously read MOESM48 supplement."
 }

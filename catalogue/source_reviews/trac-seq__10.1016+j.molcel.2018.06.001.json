@@ -319,6 +319,19 @@
       ],
       "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
       "verification": "7 native checks, private build, structured readout before 4 visible reactions, visible sequence, 1 graph and 0 pairing findings, oligo guard."
+    },
+    {
+      "round": "disabled-reenable-2026-12-20",
+      "reviewer": "reenable_tracseq_reader",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Attempt to discharge unreviewed_full_chemistry for re-enabling.",
+      "locations": "Associated manuscript PMC6086580 Methods lines 345–353 and Discussion 137 (re-read); cell.com version-of-record full text (HTTP 403); api.elsevier.com host is in fetcher cool-down (not retried).",
+      "findings": "Kit-edition and standard NEBNext E7300 adapter/SR/index-primer contacts are dischargeable under the 2026-12-20 standard-vendor-chemistry rule (inferred, kit named). Two parts of the hold remain: (1) the published version-of-record main text is still unread (only the accepted manuscript is on disk; publisher full text returned 403); (2) the TRAC paragraph applies AlkB treatment without restating conditions, which the adjacent paragraph delegates to Zheng et al. 2015 (DM-tRNA-seq), an unread procedural original. Wintermeyer and Zachau 1975 was read; Zueva et al. 1985 is cited alongside locally stated reduction/aniline conditions and is attribution, not procedural inheritance. Item left uncovered; protocol stays disabled.",
+      "deferred": [
+        "Molecular Cell 71:244 version-of-record main text (interactive browser download from cell.com / ScienceDirect, record in MANIFEST).",
+        "Zheng et al. 2015 Nat Methods DM-tRNA-seq AlkB demethylation procedure (check PMC; pmccloud row)."
+      ]
     }
   ]
 }

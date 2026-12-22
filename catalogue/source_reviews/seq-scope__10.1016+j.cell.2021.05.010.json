@@ -54,55 +54,55 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Defining JATS SD1 and the Figure S1 caption identify panel B as the native 2nd-Seq library workflow. The PMC instance attachment and attempted Cell PDF asset routes did not expose the plate. The separately retrieved publisher CSV/XLSX attachments are marker and analysis data and do not substitute for the chemistry diagram."
+      "reason": "Defining JATS SD1 and the Figure S1 caption identify panel B as the native 2nd-Seq library workflow. The PMC instance attachment and attempted Cell PDF asset routes did not expose the plate. The separately retrieved publisher CSV/XLSX attachments are marker and analysis data and do not substitute for the chemistry diagram. 2026-12-20 triage: still needed (user download requested): Figure S1 (A,B: HDMI-array and 2nd-Seq library chemistry) not on disk; need the Cell published supplemental figure or NIHMS supplement-1."
     },
     {
       "id": "published_supp_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S2 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S3 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S4 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S5 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-6.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S6 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_7",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-7.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Figure S7 is a performance/biological results figure. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_8",
@@ -124,24 +124,24 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-9.csv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Table S2 is a gene/marker list. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_10",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-10.csv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Table S3 is a gene/marker list. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_11",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-11.csv",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS caption: Table S4 is a gene/marker list. Earlier: PMC download gate; supplement not yet read or ruled out."
     },
     {
       "id": "published_supp_12",
@@ -222,9 +222,9 @@
       "id": "later_protocol",
       "role": "detailed_protocol",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11014489/",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Later author protocol for Seq-Scope flow-cell handling is linked by method lineage but not yet checked."
+      "reason": "2026-12-20 triage: on disk at /husky/henriksson/NGS101_papers/sources/seq-scope__10.1016+j.cell.2021.05.010/PMC11014489_PMC11014489.pdf; Seq-Scope Protocol (PMC11014489) fetched 2026-12-20 via pmccloud; supplementary media-1.zip exceeds the 120 MB cap. Earlier: Later author protocol for Seq-Scope flow-cell handling is linked by method lineage but not yet checked."
     },
     {
       "id": "seq_scope_m100_author_protocol",
@@ -381,6 +381,19 @@
         "Native MiSeq cluster linearization and full strand-selection intermediates.",
         "Individual selected colon mate lengths and i7 acquisition.",
         "Pending independent review of cited supplements and procedural sources. No raw reads analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "published_supp_1=A; published_supp_2=D; published_supp_3=D; published_supp_4=D; published_supp_5=D; published_supp_6=D; published_supp_7=D; published_supp_9=D; published_supp_10=D; published_supp_11=D; later_protocol=C",
+      "documents": 0,
+      "deferred": [
+        "published_supp_1: still needed (user download)",
+        "later_protocol: available, unread"
       ]
     }
   ],

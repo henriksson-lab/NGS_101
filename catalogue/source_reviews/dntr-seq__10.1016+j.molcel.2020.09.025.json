@@ -275,6 +275,20 @@
       ],
       "verification": "Seven native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. One open source item precludes restoration. Research-note expansion passes.",
       "oligo_scraper": "Six candidates in the local bundle. The actual Table S4 row supplies index intervals and leaves whole primer orders unresolved."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check retrieval of the sources marked unavailable before wave-4 re-enabling.",
+      "locations": "Published Mol Cell article and STAR Methods (doi:10.1016/j.molcel.2020.09.025)",
+      "findings": "Europe PMC: PMID 33068522, no PMCID; www.cell.com fulltext HTTP 403 (single browser-UA request); ScienceDirect route previously HTTP 403. Article stays unavailable; listed for user download.",
+      "deferred": [
+        "Published Mol Cell article and STAR Methods (doi:10.1016/j.molcel.2020.09.025) remains needed and unread."
+      ],
+      "oligo_scraper": "Not rerun; no new source obtained.",
+      "verification": "No model change; protocol remains disabled."
     }
   ],
   "linked_information": {

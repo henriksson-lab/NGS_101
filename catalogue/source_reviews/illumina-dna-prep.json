@@ -46,8 +46,8 @@
       "role": "linked_material",
       "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/adapter-sequences.htm",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Manifest records this official adapter reference as manual; alternate cached vendor sequence pages exist but exact target page has not been read.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): official Illumina adapter-sequence reference; cached vendor sequence pages already serve. Earlier: Manifest records this official adapter reference as manual; alternate cached vendor sequence pages exist but exact target page has not been read.",
       "discovered_from": "guide"
     }
   ],
@@ -100,6 +100,16 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check; build and pairing lint; source schema"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "adapter_reference=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_6260_acquisition_check": {

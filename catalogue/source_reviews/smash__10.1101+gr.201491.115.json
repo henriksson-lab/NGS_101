@@ -16,12 +16,17 @@
       "id": "actual_supplement_landing",
       "role": "supplement",
       "locator": "http://genome.cshlp.org/lookup/suppl/doi:10.1101/gr.201491.115/-/DC1",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualJATS-linkedDC1route attemptedoncethroughdeclaredstandardfetcher; nooriginalreturned.",
-      "reason": "Actualcurl47redirectfailure; genericdownloadedsupplementaryZIPonlymainfigureimages. Notabsence.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Supp_Material.pdf text (Tables S1-S4, S6; SMASH2 Protocol; code/bins paragraph); Supplemental Figures S1-S4 captions and extracted text; SuppTableS5.xlsx header and sheet names; code zip README.txt and a grep of all sources for adapter, barcode, primer and 14-mer-or-longer ACGT strings.",
+      "pass_1": {
+        "reviewer": "recovered_sources_round_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Supp_Material.pdf SMASH2 Protocol and Source Code paragraphs; Figures S2 and S3 captions; Table S5 caption; Supplemental_Material_code.zip README.txt, query.cpp, smash_mapping.sh, binning.sh",
+        "finding": "The recovered supplement contains no adapter, barcode, index or PCR primer sequence and no ligation stoichiometry. Figure S2 reports Bioanalyzer profiles (fragmented, randomly ligated, final 250-700 bp libraries; adapter dimers in failed libraries). Figure S3 is a schematic of the SMASH2 (fragmentase, about 35 bp fragments, 50 bp-7 kb concatemers, barcoded adapters, 250-700 bp selection, PCR) route only. Table S5 and the code are analysis resources (segmentation, mapping, binning). The code expects read pairs but defines no library oligos. Nothing here changes the original SSC graph."
+      },
+      "pass_2": null,
+      "source_version": "User browser download 2026-12-20 via institutional access; MANIFEST rows with md5 for Supp_Material.pdf, Supplemental_Figure_S1-S4.pdf, SuppTableS5.xlsx and Supplemental_Material_code.zip; the DC1 landing HTML itself stays a (manual) row."
     },
     {
       "id": "srp069815_ssc_smash_runinfo",
@@ -61,6 +66,31 @@
       "relevance": "relevant",
       "source_version": "Wang et al. Supplemental Information, exact publisher PDF, five pages.",
       "inspection_scope": "Tables S1/S2 pp. 1–2 distinguish WGS clipping and SMASH support. The SMASH2 Protocol p. 5 changes the upstream fragmentation and order before purification. It does not redefine the selected original SSC branch or establish native adapter contacts."
+    },
+    {
+      "id": "supplement_code_and_table_s5",
+      "role": "supplement",
+      "locator": "SuppTableS5.xlsx; Supplemental_Material_code.zip (Supplement_code/)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Sheet headers of Table S5 (segmentation means per sample) and code README/grep for oligo-like strings; judged analysis-only. Pass 2 should confirm.",
+      "pass_1": {
+        "reviewer": "recovered_sources_round_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "as above",
+        "finding": "No library oligo, adapter or barcode in either file; 36-bp-through-101-bp read-clipping and 20:4 mapping rule are analysis choices."
+      },
+      "pass_2": null,
+      "reason": "Recorded as 'irrelevant_to_library_chemistry': no library chemistry in this source."
+    },
+    {
+      "id": "iossifov_2012_supplemental_procedures",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.neuron.2012.04.009",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Neuron supplement not obtained; the PMC author-manuscript supplement NIHMS374246-supplement-01.pdf returned a PMC host cool-down (reCAPTCHA) to the automated fetcher on 2026-12-21.",
+      "inspection_scope": "Supplemental Experimental Procedures: barcoded adapter and library PCR oligos delegated by SMASH Methods; not inspected."
     }
   ],
   "bounded_checks": [
@@ -146,13 +176,38 @@
       ],
       "verification": "Eighteen native checks and the private build pass. Open readout precedes seven visible reactions. Qualifying sequence passes and pairing has no findings. One graph source hold remains.",
       "oligo_scraper": "Ten candidates in a defining source representation. No exact native adapter order asserted."
+    },
+    {
+      "round": "2026-12-20-recovered-sources",
+      "reviewer": "recovered_sources_round_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "First pass over the newly recovered SMASH supplement files (Supp_Material.pdf, Figures S1-S4, Table S5, code zip).",
+      "locations": "See actual_supplement_landing and supplement_code_and_table_s5 checklist rows.",
+      "findings": "No sequence disclosure. Adds the Figure S2 Bioanalyzer stages and the Figure S3 SMASH2 schematic (about 35 bp fragments, 50 bp-7 kb concatemers, 250-700 bp selection), which agree with the published Figure 1 caption range of 250-700 bp and are SMASH2 context only. No change to the graph.",
+      "deferred": [
+        "Iossifov 2012 Supplemental Experimental Procedures (delegated adapter source) remain unread; not retrieved in this pass."
+      ],
+      "oligo_scraper": "Ran on the full source bundle: 10 hits, all in the main-article read example (genomic segments), none a library oligo. Scraper pass over the supplement .txt files found no oligo-like hits; the Table S5 XLSX text holds numeric segmentation rows."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication readiness check for the source_scope hold (delegated barcoded adapters)",
+      "locations": "SMASH Methods line 120 and existing notes; Iossifov et al. 2012 PMC3619976 JATS (Supplementary Material block listing NIHMS374246-supplement-01.pdf as Supplemental Experimental Procedures).",
+      "findings": "The SMASH barcoded adapters are delegated to Iossifov 2012 and are study-designed, not standard vendor chemistry, so the 2026-12-20 rule cannot supply them. The Iossifov main text (PMC3619976) refers adapter and barcode detail to its Supplemental Experimental Procedures. PMC Cloud holds only the XML; the supplement PDF is behind a PMC host cool-down and the published Neuron supplement (mmc1) has not been obtained. The adapter, PCR primer and read geometry therefore stay open and the hold remains.",
+      "deferred": [
+        "Iossifov et al. 2012 Neuron Supplemental Experimental Procedures, doi:10.1016/j.neuron.2012.04.009 (published mmc1; PMC copy https://pmc.ncbi.nlm.nih.gov/articles/instance/3619976/bin/NIHMS374246-supplement-01.pdf)."
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "DC1 remains inaccessible. The cited Iossifov article has a scoped predecessor comparison; exact oligo orders and historical reagents remain open."
+    "notes": "DC1 files were recovered 2026-12-20 and read in pass 1: no adapter, barcode or primer sequences in any supplement file. The cited Iossifov 2012 article has a scoped predecessor comparison; its own Supplemental Experimental Procedures (the delegated adapter source) are not in this source directory and remain the open item. Exact oligo orders and historical reagents remain open."
   },
   "missing_claims": [],
   "conclusion": "SourcepositiveprivatepartialinitialSSCpreparation; same1publishedoriginalcriticalimplementationpeerCLOSED. Sourcepositive3Asubstrate-onlyinterface andaggregatefunctionalPCRprimerclassesretained; unreadadapterpredecessor/wholejunctionsremainunassembled, noacceptedabsence/fullchemicalaudit.",

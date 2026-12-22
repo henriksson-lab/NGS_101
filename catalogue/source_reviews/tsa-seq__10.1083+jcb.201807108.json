@@ -254,7 +254,7 @@
       "evidence": "Both article versions report only indexed adapters with six-base barcodes. The KAPA kit manual explicitly excludes adapters. The publisher supplement contains experimental conditions and result data, and two independent checks find that the preprint supplement lists analysis datasets."
     }
   ],
-  "conclusion": "TSA-seq source-printed end repair, dA tailing, indexed-adapter ligation and PCR are represented. Exact ordered adapter and selected six-base index remain unresolved; no absence claim is accepted because their source identity is still unknown.",
+  "conclusion": "TSA-seq source-printed end repair, dA tailing, indexed-adapter ligation and PCR are represented. Exact ordered adapter and selected six-base index remain unresolved; no absence claim is accepted because their source identity is still unknown. 2026-12-20: the inferred TruSeq single-index route is modelled under the standard-vendor-chemistry rule; the exact study index members remain an open, stated limit (no absence claim is made).",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-21",
@@ -414,6 +414,19 @@
       ],
       "verification": "Thirteen native checks and private build pass. Structured readout precedes six connected open reactions. Visible sequence now passes, pairing has zero findings, and one authoritative graph hold remains.",
       "oligo_scraper": "Required defining cache scrape yielded no candidates. The analysis Table S3 was above the default size limit and its data-only scope was reviewed previously. No sequence absence asserted."
+    },
+    {
+      "round": "2026-12-20-disabled-wave3",
+      "reviewer": "w3_02",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Published JCB PMC6219710 JATS Methods line 260 (library preparation and sequencing); KAPA Hyper Prep KR0961 v2.15 lines 146-165 (workflow, Library Amplification Primer Mix for P5/P7 libraries) and 463-475 (Adapter Design: TruSeq single-index adapters compatible); SON condition 1 archive read-through record already in notes",
+      "oligo_scraper": "Full-bundle scraper run 2026-12-20: no oligo-like hits.",
+      "finding": "Hold native_indexed_library_geometry discharged under the 2026-12-20 user rule for standard vendor chemistry: TruSeq single-index Y adapters and the KAPA P5/P7 amplification primers are drawn as inferred with the KAPA kit named. The archived Read 1 read-through AGATCGGAAGAGCACACGTCTGAACTCCAGTCA equals the insert 3' dA plus the TruSeq indexed-adapter arm, which supports the family. The kit sheet does not print primer sequences; standard P5/P7 outer ends are drawn.",
+      "open": "Study index members per library, index-read cycles and lane assignments remain unassigned (stated on the page).",
+      "scope": "2026-12-20-disabled-wave3",
+      "findings": "Hold native_indexed_library_geometry discharged under the 2026-12-20 user rule for standard vendor chemistry: TruSeq single-index Y adapters and the KAPA P5/P7 amplification primers are drawn as inferred with the KAPA kit named. The archived Read 1 read-through AGATCGGAAGAGCACACGTCTGAACTCCAGTCA equals the insert 3' dA plus the TruSeq indexed-adapter arm, which supports the family. The kit sheet does not print primer sequences; standard P5/P7 outer ends are drawn.",
+      "deferred": []
     }
   ],
   "checkpoint_6980_library_evidence": {

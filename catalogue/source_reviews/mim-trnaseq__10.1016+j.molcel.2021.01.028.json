@@ -92,8 +92,8 @@
       "role": "linked_material",
       "locator": "Historical InGex TGIRT-III (catalog TGIRT50) product/manual for the author's 2021 enzyme lot, named in original JATS lines 278 and 404",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The original article prints the enzyme concentration and both manufacturer-recommended and low-salt buffer compositions, but the historical TGIRT50 vendor sheet/revision used by the authors has not been obtained. The available 2017 InGex small-RNA/CircLigase method is a different high-salt template-switching workflow and cannot establish this paper's low-salt primer-dependent branch. The public TGIRT50.pdf file at the InGex distributor is byte-identical (MD5 4ca4abd4a8e6ef898670ea8d2cac9051) to the already-reviewed TGIRT10.pdf high-salt Small RNA/CircLigase method; its TGIRT50 filename is not evidence of a distinct product sheet or the author lot.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): enzyme product sheet; the article prints enzyme amount and both buffer compositions, and the sheet carries no sequence. Earlier: The original article prints the enzyme concentration and both manufacturer-recommended and low-salt buffer compositions, but the historical TGIRT50 vendor sheet/revision used by the authors has not been obtained. The available 2017 InGex small-RNA/CircLigase method is a different high-salt template-switching workflow and cannot establish this paper's low-salt primer-dependent branch. The public TGIRT50.pdf file at the InGex distributor is byte-identical (MD5 4ca4abd4a8e6ef898670ea8d2cac9051) to the already-reviewed TGIRT10.pdf high-salt Small RNA/CircLigase method; its TGIRT50 filename is not evidence of a distinct product sheet or the author lot.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -278,6 +278,29 @@
       "deferred": [
         "Complete native tRNA sequences and remote amplification registers remain unassigned."
       ]
+    },
+    {
+      "documents": 2,
+      "scope": "Visible final-library caption 'complete internal read geometry remains unassigned'; read assignment; conditions in input labels",
+      "locations": "Behrens 2021 STAR Methods (PMC8062790 JATS lines 400-410 adapters, RT, circularization, PCR primers, sequencing; 424-428 demultiplexing and trimming); Methods S1 (mmc1) section 6",
+      "findings": "Final library is now the computed completion of the modelled PCR copies (asserted equal to the drawn construct) with concrete TruSeq Read 1 and index/Read 2 sites formed by the printed primers, RT-primer handles and I1 adapter. Standard TruSeq R1/I1/R2 contacts declared as inferred. Read 1 acquisition inferred from single-file cutadapt demultiplexing on the 3' adapter barcode and -u 2 RN trimming; cycle split, index read and Read 2 are not stated (Index 1 and Read 2 unassigned). Conditions moved from ligase, TGIRT, CircLigase, PCR and tRNA input labels into CONDITION inputs.",
+      "deferred": [
+        "NextSeq cycle allocation and index read (not published)"
+      ],
+      "verification": "selftest 11/11, page build, lint_pairing, audit_pcr_primers assigned, ends gate pass, readout contacts visible 3/3, flow screen clean",
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose pass",
+      "date": "2026-12-20"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tgirt_vendor=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "checkpoint_5300_scope": "Confirm vendor lookup is an edition and chemistry comparator, not sufficient documentary resolution of the named historical study stock."

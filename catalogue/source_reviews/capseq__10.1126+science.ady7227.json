@@ -287,6 +287,18 @@
       "locations": "Deposited GSM8830586 library and processing description and exact SRA XML for SRX27885710, six runs.",
       "date": "2026-12-10",
       "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check unavailable sources for wave 4: Science version of record, Supplementary Materials PDF and Tables S1-S26 ZIP; inventor patent WO2026190526A1.",
+      "locations": "NCBI idconv, Europe PMC search, PMC Cloud listing, one direct publisher request per host (no retries; no rate-limit markers touched).",
+      "findings": "idconv and Europe PMC: no PMC record for 10.1126/science.ady7227 (PMC11957016 is the superseded bioRxiv preprint, excluded). Direct publisher PDF route https://www.science.org/doi/pdf/10.1126/science.ady7227 returned HTTP 403 challenge on 2026-12-21; not retried. No user_* download on disk. Hold published_index_and_capsule_geometry stays; protocol remains blocked on the Science article, Methods PDF and Tables S21-S25.",
+      "deferred": [
+        "Needed originals listed for user download in w4_needs_w4_02.txt."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

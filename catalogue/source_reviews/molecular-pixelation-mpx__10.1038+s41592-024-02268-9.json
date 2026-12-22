@@ -15,9 +15,9 @@
       "role": "linked_material",
       "locator": "https://github.com/PixelgenTechnologies/pixelator, Pixelator 0.12.0 as designated in the paper's reporting summary",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "source1",
-      "reason": "The v0.12.0 and 0.12.0 GitHub tree references returned no matching tree, public tags gave no matching tag, and the checked PyPI revision path did not resolve. The exact original parsing configuration remains open."
+      "reason": "Historical v0.12.0 remains unavailable as an identified downloadable release. The official pixelgen-pixelator package list begins with 0.13.1. Its scope is downstream extraction/classification rather than library preparation or instrument sequencing. This repair uses the published D21 raw reads and acquisition descriptor, with no inheritance from later parse configurations."
     },
     {
       "id": "source1",
@@ -43,6 +43,33 @@
       "relevance": "not_relevant",
       "inspection_scope": "Administrativeheaderidentifiespeerreviewonly;reviewerchemistryunreadandunused",
       "reason": "Onlyadministrativeheaderread;notusedasauthorityfortheselectedpublishedrecipe. Notanabsenceclaimorfullirrelevanceaudit."
+    },
+    {
+      "id": "source_table_s5",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11166577.1/41592_2024_2268_MOESM4_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Table S4 CD274 BC1 mapping and Table S5 sheet14 A2:D12 exact oligo orders and modifications."
+    },
+    {
+      "id": "mpx_um00001_v101",
+      "role": "vendor",
+      "locator": "https://www.pixelgen.com/wp-content/uploads/2023/11/um00001-mpx-user-manual-v1.01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Exact indexed original PXGIMM001 UM00001 v1.01, pp. 6, 10, 21–34. Reagent identities, sample-index table, gap-fill workflow, exonuclease treatment, index PCR and sequencing. The distinct v1.02 original was not substituted. Live download returns HTTP 404. Index pairs from the dataset are distinct from the kit table."
+    },
+    {
+      "id": "mpx_d21_pbmcs",
+      "role": "linked_material",
+      "locator": "https://software.pixelgen.com/datasets/1k-human-pbmcs-v1.0-immunology-I/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Author-labeled study dataset, preparation, original matched Raw FASTQs and published D21 Sample01/02 metadata and 44+78, eight-base i7/i5 acquisition. The separately regenerated Pixelator outputs were not the source of sequence evidence."
     }
   ],
   "bounded_checks": [
@@ -129,6 +156,21 @@
       "deferred": [
         "Native reporter backbone and exact occupied primer contacts remain unassigned. No reagent-design change."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "mpx_boundary_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Main fixed-cell PBMC MPX reporter construction, dual-index PCR and selected paired-end readout.",
+      "locations": "Karlsson et al. Figure 1 and Methods fixed-cell, MPX, PCR & NGS, published MOESM4 Tables S4–S5 sheet14, and exact indexed PXGIMM001 UM00001 v1.01 pp. 6, 10 and 21–34. Data boundary independently matched using the author’s original D21 dataset sample sheet and raw mates.",
+      "oligo_scraper": "Ran the cached-source bundle. Followed source pointers against Table S5 and original XLSX modification cells. Stock oligo and sample-index inference remain separate.",
+      "findings": "The 42-base A_GFP body bridges both pixel rounds: 22-base arms overlap by two bases. Sequence-resolved productive gap-fill/nick views show a separate donor and reporter before sealing. The P7 order copies the B-extended reporter, the P5 order copies that opposite strand, and the same complete ends survive cleanup. First 4096 name-matched pairs in each public Sample01 and Sample02 D21 raw dataset (opening 1 MiB of each mate gzip) are 44/78. Correct joint R1 BS2 prefix plus reverse R2 BS1 and BS2 flanks occur in 3365/3402 pairs. CD274 reverse barcode with both R2 motifs occurs 4/3 times. Modal FASTQ header indexes are TACAGACT+CCTACTGA (4070 pairs using R1 headers) and AGATACGG+AGAACGAG (4061). Sample01 i7 matches the inferred model. i5 orientation in the ordered primer cannot be distinguished from converted headers.",
+      "deferred": [
+        "Order orientation of the Sample01 i5 member, actual per-pixel dUTP incorporation and recovery across the whole mixture. Historical Pixelator v0.12.0 is a downstream provenance gap and was not needed for this readout.",
+        "UM00001 v1.01 live direct PDF returns HTTP 404, but exact indexed original text covered the relevant sections. No active original is access-blocked for this boundary repair."
+      ],
+      "verification": "38 native checks, local build, zero graph or pairing findings, all visible output sequences, assigned PCR audit, four computed and visible read/index contacts, passing sequencing boundary gate, source review validation. Flow audit reports the retained original article/supplement discrepancy notice only."
     }
   ],
   "linked_information": {

@@ -46,10 +46,10 @@
       "role": "linked_material",
       "locator": "Oxford Nanopore Rapid Adapter motor assembly component/synthesis details",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Neither inspected vendor source fully specifies motor-bearing assembly.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT Rapid Adapter motor protein assembly is proprietary and undisclosed Earlier: Neither inspected vendor source fully specifies motor-bearing assembly.",
       "discovered_from": "chem_doc"
     }
   ],
@@ -153,6 +153,40 @@
         "Actual first-cycle template occupancy, complementary strand and full early PCR geometry."
       ],
       "verification": "Scoped self-test, canonical preview, review schema and pairing."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-placeholder-pass-b07",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose placeholders on the published page: cPRM PCR opposite primer landing and Rapid Adapter/motor connection.",
+      "locations": "ONT CHTD_500_v1_revAV_24July2026 section 15 (oligo list, local text lines 2095-2111); SQK-PCS114 protocol PCS_9200_v114_revF (cDNA PCR and adapter attachment).",
+      "findings": "The forward cPRM landing is the RTP complement made by the reverse-primer copy; both sites are now shown in a closed exact reference PCR view on PCR1 and stated in the caption. CHTD section 15 prints only RAP T for the Rapid Adapter and does not print the CRTA overhang strand; labels now name these as ONT-undisclosed instead of unassigned. Step-label conditions moved into CONDITION inputs.",
+      "deferred": [
+        "Rapid Adapter bottom strand, motor protein and rapid attachment chemistry (not disclosed by ONT).",
+        "CRTA poly(T)-overhang strand sequence (not printed by ONT)."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "motor=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "Wording only: the RA top strand (RAP T, CHTD class a) was already drawn; the motor-boundary label now states precisely that ONT does not publish the attachment chemistry, the RA bottom strand or the motor. Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

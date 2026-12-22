@@ -85,7 +85,7 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "author_preprint",
-      "reason": "Preprint explicitly links private Tn5 assembly/quality protocol; access not established."
+      "reason": "Preprint explicitly links private Tn5 assembly/quality protocol; access not established. 2026-12-20 triage: still needed (user download requested): Published Methods (s41592-022-01601-4 lines 1536-1537) also point to the private protocols.io Tn5 assembly/QC page; access must be obtained by the user (private link)."
     },
     {
       "id": "10x_atac",
@@ -273,13 +273,39 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
-      "locations": "Published Xu et al., Nature Methods 10.1038/s41592-022-01601-4, Sequencing, PDF lines 1646\u20131650; published MOESM1 Supplementary Protocol 2 step 67, PDF line 2386.",
+      "locations": "Published Xu et al., Nature Methods 10.1038/s41592-022-01601-4, Sequencing, PDF lines 1646–1650; published MOESM1 Supplementary Protocol 2 step 67, PDF line 2386.",
       "findings": "Use the article's executed 75/8/8/75 plate recipe in both readout views, against the supplement's 150/8/8/150 bench instructions. Display both with their scope and distinguish the separate 150/8/16/150 droplet run.",
       "deferred": [
         "Exact historical instrument mask per well is unverified."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "14 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 2,
+      "locations": "Xu et al. Supplementary Protocol 2 steps 60–63, cached supplement lines 2302–2378, and defining paper Methods Final library amplification.",
+      "oligo_scraper": "Ran the source bundle scraper. Confirmed the source plate PCR mixture and the shared eluate in Supplementary Protocol 2.",
+      "findings": "The plate protocol recovers both amplicon classes in one bead-cleanup eluate. Draw both source-backed products in that retained eluate, using the same constructs as the ATAC and RNA readout diagrams.",
+      "deferred": [
+        "Study-selected index and well-barcode members and existing droplet source obligations."
+      ],
+      "scope": "The source-backed plate workflow already represented by the native graph.",
+      "verification": "Both classes’ open readout ends match the pooled production output in the audit. Native graph self-test passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "private_protocol=A",
+      "documents": 0,
+      "deferred": [
+        "private_protocol: still needed (user download)"
+      ]
     }
   ]
 }

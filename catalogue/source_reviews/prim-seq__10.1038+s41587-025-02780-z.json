@@ -55,6 +55,35 @@
       "relevance": "relevant",
       "source_version": "NEB E7335 manual version 8.0_6/24",
       "inspection_scope": "Page 5 Set 1 universal and Index 1 full orders, terminal phosphorothioate bond and reference index read. Vendor reference only; precise kit lot and native contacts remain open."
+    },
+    {
+      "id": "published_main_article",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41587-025-02780-z.pdf",
+      "original": "/husky/henriksson/NGS101_papers/sources/prim-seq__10.1038+s41587-025-02780-z/s41587-025-02780-z.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Biotechnology version of record, published online 9 September 2025; recovered by user browser download 2026-12-20",
+      "inspection_scope": "Methods 'PRIM-seq' (Preparation of the linker; SMART-display pointer; REILIS Steps 1-3; PDF text lines 7405-7559) and Fig. 2 / Extended Data Fig. 1 captions. Results prose on REILIS not exhaustively read.",
+      "pass_1": {
+        "reviewer": "recovered-sources-round-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "PDF text 7405-7559; scraper hits at 7415, 7416, 7419, 7454",
+        "finding": "Linker oligos verbatim with /Phos/ and /iBiodT/ at nt 21 (matches SI1 Fig. 9 after reversal); App-bottom-strand made with NEB E2610S; RNA end-repaired with Quick CIP and ligated with T4 Rnl2 truncated KQ; End Capture TSO 5'-/dSp/AGTAAAGGAGACCTCAGCTTCACTGGArGrGrG-3' with BbvCI site; proximity ligation of BbvCI-cut cDNA1 to linker; NEBNext Ultra II FS/ligation kit, streptavidin T1 capture, 15-cycle PCR with E7335S Universal and Index 1 primers; NovaSeq 6000, 150 cycles per read."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "smart_display_ref48",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8500946.1/PMC8500946.1.xml",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Not yet read; needed for SMART-display mRNA-protein labels and the cDNA1 end.",
+      "pass_1": null,
+      "pass_2": null,
+      "role_detail": "delegated_method",
+      "source_version": "Johnson et al. 2021 Mol Cell 81:4091-4103.e9, doi:10.1016/j.molcel.2021.07.006; cached 2026-12-21 as PMC8500946_PMC8500946.xml"
     }
   ],
   "bounded_checks": [
@@ -144,6 +173,35 @@
         "Sequencing primer and index acquisition, reason for the narrative-to-archive discrepancy and cited NGS methods before read analysis."
       ],
       "verification": "16 native checks, direct private build, structured readout ahead of three open reactions, visible known inferred sequence, 7 graph findings including component disconnection, and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-20-recovered-sources",
+      "reviewer": "recovered-sources-first-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "First pass of the recovered defining article (published version) plus already-read SI1 Fig. 9.",
+      "locations": "Article Methods PDF text 7405-7559; Fig. 2 caption 374-392; SI1 Fig. 9.",
+      "findings": "Resolved: biotin position (iBiodT, nt 21), 5' phosphate before adenylation, RNA 3'-OH preparation (Quick CIP), End Capture TSO with BbvCI site, BbvCI sticky end complementary to the linker 5' TGA overhang (derived), NEBNext kit names. Conflict declared: NovaSeq 6000/150 cycles (article) vs HiSeq 4000/101 (deposit). Not resolved: SMART-display oligos (ref 48), NEBNext adaptor identity in the ligation step, cDNA1-linker junction not yet drawn in the graph.",
+      "deferred": [
+        "Article reference 48 (SMART-display) unread.",
+        "Second independent reader for the missing-information gate not done."
+      ],
+      "oligo_scraper": "tools/scrape_primers.py on the source bundle: linker top/bottom, App-bottom-strand and End Capture TSO hits verified against the article text.",
+      "verification": "protocol selftest 19 checks pass; ends gate passes; lint_pairing 0 problems."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Publication readiness check for source_orientation and hek_upstream_downstream holds; fetch the delegated SMART-display original",
+      "locations": "Published article PDF Methods lines 7420-7559 (SMART-display delegated to ref. 48; REILIS steps 1-3 including cDNA2 synthesis without a named primer); reference list line 7269; PMC8500946 JATS fetched.",
+      "findings": "Reference 48 is Johnson et al. 2021 Mol Cell 81:4091 (doi:10.1016/j.molcel.2021.07.006, PMC8500946); its JATS is now cached but was not read in this pass. The graph is disconnected (linker component and HEK-1 handoff are separate) and the open page shows placeholder-only DNA. A connected model needs: cDNA1 from SMART-display with the End Capture TSO and BbvCI cut, sticky-end ligation to the linker top strand 5' TGA overhang, cDNA2 primed by the linker top-strand 3' end on the ligated RNA (inferred: the Methods name no RT primer), Ultra II FS fragmentation, NEBNext adaptor ligation, streptavidin capture and E7335 PCR. Not completed in the capped pass; holds stay.",
+      "deferred": [
+        "Read SMART-display (PMC8500946) Methods for the puromycin linker and RT primer that define the cDNA1 end.",
+        "Model the connected REILIS route and NEBNext library under the standard vendor rule, then cover hek_upstream_downstream and source_orientation.",
+        "PMC8500946 is an NIH author manuscript; the published Mol Cell version (https://doi.org/10.1016/j.molcel.2021.07.006) must be obtained by interactive institutional download before its chemistry is used."
+      ]
     }
   ],
   "linked_information": {

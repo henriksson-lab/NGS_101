@@ -1,12 +1,12 @@
 {
   "dir": "sdr-seq__10.1038+s41592-025-02805-0",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "tapestri_v2_pn3354g_step5",
       "role": "vendor",
-      "locator": "https://missionbio.com/wp-content/uploads/Tapestri_Single-Cell_DNA_Sequencing_V2_User_Guide_PN_3354G.pdf",
-      "source_version": "Mission Bio Tapestri Single-Cell DNA Sequencing V2 User Guide, PN 3354G, compared with delegated SDR-seq workflow",
+      "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/2023/10/Tapestri_Single-Cell_DNA_Sequencing_V2_User_Guide_PN_3354G.pdf",
+      "source_version": "Mission Bio original Tapestri Single-Cell DNA Sequencing V2 User Guide PN 3354G, copyright 2019, 55 PDF pages, institutional mirror, MD5 9c5fe5508a53ad7c8bac2fe015f2d1df.",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -15,7 +15,8 @@
         "locations": "Step 5, UV Treatment and Targeted PCR Amplification, p. 31; SDR-seq cited protocols.io v1 step 9",
         "finding": "The delegated step releases barcode-bearing forward primers from beads into the existing lysate emulsion before amplification. Neither the actual guide revision used nor exact photocleavable linkage and ordered primer species are assigned."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Figure 2 p. 9, steps 5.4–5.9 pp. 32–33, section 6 pp. 35–36 and steps 7.7–7.22 pp. 39–40. R1 arm placed on bead-derived side, both terminal adapters installed by library PCR. Sections 5 and 6 specify Extraction Agent, top aqueous-layer transfer, Cleanup Enzyme with DNA Cleanup Buffer, and AMPure XP recovery. Section 7 defines indexed library AMPure XP recovery. The stock kit indexing orders are outside the study custom V2 choice."
     },
     {
       "id": "original",
@@ -60,8 +61,8 @@
       "role": "vendor",
       "locator": "https://missionbio.com/products/tapestri-platform/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The article inherits Tapestri barcoding beads/overhang chemistry; exact versioned vendor oligos and guide remain to be checked.",
+      "relevance": "not_relevant",
+      "reason": "Generic marketing page is superseded as a procedural locator by the recovered exact PN 3354G original above. The full selected bead order remains an unassigned reagent question, without a verified separate original.",
       "discovered_from": "original"
     },
     {
@@ -376,12 +377,12 @@
   },
   "missing_claims": [
     {
-      "claim": "The SDR-seq capture primers or library branches are unspecified",
+      "claim": "Native Tapestri bead oligo, complete Read 1 priming site and selected run and index combination",
       "disposition": "blocked",
-      "evidence": "Source-positive Table 1/2 contradicts broad absence. Versioned Tapestri bead chemistry remains unresolved."
+      "evidence": "Published V2 Table 2 and both native terminal PCRs resolve the common outer P5 and P7 ends. The exact guide assigns the bead-derived Read 1 region, while the known R1N indexing primer establishes its local 14-base contact. The remaining bead register and exact study run/stock choices are open."
     }
   ],
-  "conclusion": "Source-positive Table 1/2 contradicts broad absence. Versioned Tapestri bead chemistry remains unresolved.",
+  "conclusion": "Both endogenous iPSC V2 library branches now carry source-backed P5/P7 termini through their productive PCR and cleanup under the published representative index choice. R2 and Index 1 have supported placements; remaining native Read 1 and Index 2 geometry and exact selected run/index members remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -429,6 +430,33 @@
       ],
       "scope": "Independent criticalimplementation-onlyreview; authorimplemented requestedcorrections, reviewer made no chemistrycode edits. No sourceexpansion orhistoricalstatusupgrade.",
       "verification": "4originaltranscriptionchecks;17steps;0established20unresolved0contradictory. Fourpagesbuild;combined62steps2established81unresolved0contradictory; sourceguard17checked0failed0skip9inputswithout exactstates;pairing0; schema/whitespace checkedafterrecordwrite."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends",
+      "reviewer": "bounded-sdr-seq-native-ends",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected unperturbed human iPSC panel benchmark, experimental V2 DNA and RNA library route. No perturbation, transgene, pathogen or vector branch and no public read analysis.",
+      "locations": "Lindenhofer et al. published PMC12510883 PDF Extended Data Fig. 3e (PDF p. 18), endogenous panel Methods and barcode data analysis. MOESM3 Supplementary Tables 2 and 3 V2 primer families and 120-target experiment. Original Mission Bio PN 3354G Fig. 2, §§5–8. Existing reviewed protocols.io v1 step 11 is the cycle recommendation provenance.",
+      "oligo_scraper": "Ran source-bundle scraper and verified V2 published ordered primers in workbook. Checked figure adjacency in the original PDF and guide workup sections.",
+      "findings": "Representative full outer P5 and P7 fixed tracts added on both native indexed library products, via a shared R1N/P5-i5 primer and distinct reverse primers. DNA R2N and RNA R2 full template overhangs support Read 2 and Index 1 localization. The recovered amplicon mixture now tracks aqueous isolation, kit cleanup digestion, and AMPure XP elution; first droplets carry the reverse primer pool.",
+      "deferred": [
+        "Identification of complete native Tapestri bead order, exact cell barcode member, Read 1 occupancy and instrument-specific Index 2 mechanism, plus actual executed study indices and cycle masks. No identified original PDF remains access-blocked for the tested route."
+      ],
+      "verification": "Native source and topology regressions, local diagram build, focused terminal and sequencing contact audits, PCR primer audit, pairing lint, and source review validation."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Article Methods 'SDR-seq data analysis' (xml.txt line 237) and primer paragraph (line 221); Supplementary Table 3 RT primers (MOESM3 lines 6-70); Tapestri V2 User Guide PN 3354G Figure 2 (rendered p.9).",
+      "oligo_scraper": "Grepped CS GTACTCGCAGTAGTC and linker wording across the bundle; SDRranger page prints no linker backbone bases.",
+      "findings": "The 15-bp constant linker after cell BC2 is drawn as the 15-nt CS, inferred: Tapestri Fig. 2 bead oligo R1-BC-CS with one CS in the product; all droplet forward primers and RT handles begin with CS. RNA copy continues with the printed V2 spacer GACACGTC.",
+      "deferred": [
+        "Mission Bio bead bases between R1N contact and CS, and cell-barcode widths (not printed in study or Tapestri guide)."
+      ],
+      "scope": "Bounded placeholder replacement under the 2026-12-20 unresolved-primer round."
     }
   ],
   "checkpoint_5740_scope": "Recorded separate handling on each plan and kept the comparative custom table, which names both independent schedules."

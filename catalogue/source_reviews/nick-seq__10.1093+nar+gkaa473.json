@@ -3,6 +3,35 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "clontech_smart_030316",
+      "role": "vendor",
+      "locator": "https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual",
+      "source_version": "Clontech DNA SMART ChIP-Seq kit original manual 030316 for 634865–634867",
+      "discovered_from": "article",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "primary-curator",
+        "date": "2026-12-19",
+        "locations": "Figure 1, HT index table and Sequencing Analysis Guidelines; §§V.C–E checked in previous pass",
+        "finding": "The kit manual assigns the HT indexed primer sides and attaches the technical three-base Read 1 prefix to the template-switch boundary. Read 2 has a recommended custom primer. The article determines its own PCR times and read layout."
+      }
+    },
+    {
+      "id": "clontech_2015_chip_faq",
+      "role": "vendor",
+      "locator": "https://www.mediray.co.nz/media/16240/is_clontech_dna_w-chip-seq_faqs.pdf#page=3",
+      "source_version": "2015 original Clontech ChIP-Seq FAQ reprint",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "primary-curator",
+        "date": "2026-12-19",
+        "locations": "Pages 2–3, indexed ends, index kit combinations and paired-end sequencing sections",
+        "finding": "The forward HT primer carries i5, the reverse HT primer carries i7 and the indexes match the TruSeq DNA HT names. The custom Read 2 recommendation and first-three-base Read 1 trimming distinguish the two contacts."
+      }
+    },
+    {
       "id": "native_untreated_table5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip!/Cao et al Supplementary Table 5 2020 4-16.xlsx",
@@ -285,6 +314,36 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "primary-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published DH10B Nb.BsmI validation only. Boundary repair with bounded positive read evidence after procedural-source review.",
+      "locations": "Cao et al. 2020 published Methods lines 137–153 and Data Availability; Clontech 030316 Fig. 1, HT index table and Sequencing Analysis Guidelines; 2015 Clontech ChIP-Seq FAQs pp. 2–3. Existing review of Zhu 2001 Fig. 2 and article supplement establishes background and scope.",
+      "findings": "Kit's named forward i5 and reverse i7 arms carry inferred P5/P7 through both 12-cycle PCR, matched-control pooling, AMPure and loading routes. NT control substitutes water for DNA polymerase I. Matching paired ENA DH10B runs SRR10203780 (NT) and SRR10203782 (TdT) are annotated HiSeq 2000; first 4,096 complete reads per mate from bytes 0–524287 are 40 nt. Read 2 contains 12 NT and 3 TdT instances of the reverse-complement TruSeq Read 1 footprint prefix of at least 14 nt, with exact maxima of 24 and 19 nt. The footprint beyond those overlaps remains inferred. Printed NextSeq 500 PE75 remains visible as a source discrepancy.",
+      "deferred": [
+        "Investigate the full kit PCR, template-switch, and custom Read 2 oligo orders; exact Read 2 landing, native index assignments and runs remain open.",
+        "The Takara catalog component sheet lists the named custom Read 2 product. Its safety data does not serve as an oligo disclosure.",
+        "Full control workup and alternative assays remain outside the illustrated positive DH10B scope."
+      ],
+      "oligo_scraper": "Reran entire defining source bundle. Candidate genomic workbook hits were excluded as sample sequences. Read motif analysis used only identified matching public laboratory-strain FASTQ mates.",
+      "verification": "21 native checks, local build, two visible inferred Read 1 contacts, gate, PCR exceptions, graph and pairing checks pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Replace unassigned poly(dA) primer handle, switch handle, Read 2 landing and kit primer placeholders with read-supported TruSeq inference",
+      "locations": "ENA SRR10203782 and SRR10203780, first 200,000 records per mate (stored at $CHEM_DATA/reads/nick-seq_SRR10203782_SRR10203780); Clontech 2015 ChIP-Seq FAQ pp. 2-3 (TruSeq HT index family) as already reviewed",
+      "findings": "Read 1 runs from poly(T) into the TruSeq Read 2 adapter (exact to read end in 96 TdT and 155 NT reads; longest 22 bases AGATCGGAAGAGCACACGTCTG). Poly(dA) primer handle, library Read 2 site and HT PCR primer families drawn inferred; PCR_PRIMER_EXCEPTIONS removed. NT Read 2 mostly begins with an A run; TdT Read 2 does not (fits custom Read 2 primer).",
+      "deferred": [
+        "Clontech oligo bodies beyond read-supported intervals (not printed)",
+        "Selected HT index pair",
+        "Three switch-oligo bases (mixed identities)"
+      ]
     }
   ],
   "validation_branch_read_roles_review": {

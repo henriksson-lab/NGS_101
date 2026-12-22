@@ -1,6 +1,6 @@
 {
   "dir": "picoplex-dna-seq",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "takara_manual",
@@ -19,6 +19,51 @@
         "date": "2026-12-06",
         "locations": "Original QAM-106-002 pp. 10–14, indexed well addition, pool cleanup and optional library quantification.",
         "finding": "The reaction receives one selected well containing the paired indexes. Purified pooled libraries are the input to the manual’s Illumina KAPA qPCR option. Its Bioanalyzer sample is an alternative check."
+      }
+    },
+    {
+      "id": "rubicon_qam113001_plate_map",
+      "role": "linked_material",
+      "locator": "https://www.takara.co.kr/file/manual/pdf/Dual-Index-Plate-Map-FINAL.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "takara_manual",
+      "cached_file": "Rubicon-PicoPLEX-Dual-Index-Plate-Map-QAM-113-001.pdf",
+      "source_version": "Original Rubicon Genomics Dual Index Plate Map, Sequences, and Instructions for Use, QAM-113-001, Takara Korea manufacturer mirror. One page, 297,333 bytes, MD5 f48937da6bc6d0e2e1cb00e9ac867c55.",
+      "pass_1": {
+        "reviewer": "bounded-library-end-review",
+        "date": "2026-12-20",
+        "locations": "Printed p. 1 product wording, index table and plate layout.",
+        "finding": "The original independently confirms the 48 wells and all 14 published index words. The D503, D506 and D706 values agree with the rendered Takara 112917 Figures 4 and 7, despite differences in automatic extraction of those figures. The plate map supplies no full production oligo order, sequence-boundary extent or assigned primer contact."
+      }
+    },
+    {
+      "id": "rubicon_qam111002_indexed_original",
+      "role": "linked_material",
+      "locator": "https://www.moldiag.in/wp-content/uploads/2016/06/QAM-111-002-PicoPLEX-DNA-seq-Kit-Quick-Protocol-final.pdf; original Rubicon filename linked by https://web.archive.org/web/20160204045948id_/http://rubicongenomics.com/resources/manuals/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "takara_manual",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Public indexed Rubicon QAM-111-002 quick protocol cover/table, §C.6 and §D.III. Official February 2016 manuals index corroborates the exact PDF filename.",
+        "finding": "The original identifies R300381, the D501/D701 well-A1 pair and eight-base TruSeq HT indexes. It does not give the complete production primer sequences. The publisher archive has no capture of its exact linked quick-guide PDF. The distributor PDF's indexed pages are readable, but direct HTTPS returned an expired certificate. No PDF custody or separate required download is claimed."
+      }
+    },
+    {
+      "id": "takara_ht_dual_index_041118_comparator",
+      "role": "other",
+      "locator": "https://www.ys-bio.cn/app/wp-content/uploads/2019/03/SMARTer-DNA-HT-Dual-Index-Kit-.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "takara_r300381_112917",
+      "reason": "The later compatibility guide covers separately sold HT kits that use distinct barcode stocks. The selected model follows the original R300381 supplied D501/D701 plate, as does the same-catalogue human benchmark's stated use of supplied primers.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Takara Bio USA SMARTer DNA HT Dual Index Kit Protocol-At-A-Glance printed 041118, §§I–II p. 1, §III.B p. 2 and index tables pp. 3–6. Verified original PDF 603,914 bytes, MD5 796ba7dc57a06f3682227a42b96c716e.",
+        "finding": "R400660–R400664 are explicitly compatible with SMARTer PicoPLEX R300381 and carry Illumina Nextera XT v2 index words. The compatibility statement concerns distinct stock and does not disclose common production primer arms or native terminal positions in the bundled 48-pair TruSeq HT plate."
       }
     },
     {
@@ -44,13 +89,19 @@
     {
       "id": "us_patent_8206913",
       "role": "linked_material",
-      "locator": "US Patent 8,206,913 cited on QAM-106-002 back page (Product Use Limitations)",
-      "availability": "unavailable",
+      "locator": "https://patents.google.com/patent/US8206913B1/en",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Not fetched within the bounded 2026-10-17 pass; may describe quasi-random primer/common-tail design.",
+      "reason": "Patent cited on the original manual back page. Its genomic WGA examples are distinct from the kit-specific downstream NGS indexing module.",
       "discovered_from": "takara_manual",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Grant Example 30, corresponding published single-cell WGA assay and Table VII.",
+        "finding": "Example 30 identifies a PicoPlex preamp with the matching temperature pattern, but follows it with an unindexed 13-cycle amplification. The patent example cannot specify R300381 production primer orders or terminal arms."
+      },
+      "pass_2": null,
+      "source_version": "US8206913B1 issued 26 June 2012."
     },
     {
       "id": "illumina_pooling_guide",
@@ -58,7 +109,7 @@
       "locator": "https://content.protocols.io/4cfjcke.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited for index-compatibility selection; not fetched within the bounded pass; may bear on index orientation.",
+      "reason": "Cited for index-compatibility selection. The matching A1 pair supports orientation using Illumina CD context; the Illumina pooling scheme does not identify a physical R300381 primer order.",
       "discovered_from": "takara_manual",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5000",
@@ -83,27 +134,159 @@
         "locations": "Original KAPA KR0405 v8.17 January 2017 Product Description and kit codes.",
         "finding": "The exact assay family named by the PicoPLEX manual offers a common P5/P7 primer premix across instrument-specific master mixes. The selected mix member is unassigned."
       }
+    },
+    {
+      "id": "illumina_cd_reference",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Illumina Adapter Sequences #1000000002694 v22, TruSeq DNA and RNA CD Indexes.",
+        "finding": "D501/D701 and the vendor-specific CD strand orientation match the PicoPLEX convention; the Illumina product flanks do not establish native PicoPLEX sequencing contacts."
+      }
+    },
+    {
+      "id": "gm12878_qrp_exact_catalogue_comparator",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5908213/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Published SCI-seq Methods Standard Single Cell Library Construction (QRP/R300381) and archive metadata for experiment SRX2005591 / run SRR4012089.",
+        "finding": "Human GM12878 comparator is R300381 with the supplied index plate primers and SYBR-based reaction monitoring. ENA reports a SINGLE NextSeq 500 deposit. Only short adapter-adjacent intervals are supported by the bounded deposited-read check."
+      }
+    },
+    {
+      "id": "gm12878_qrp_vor",
+      "role": "linked_material",
+      "discovered_from": "gm12878_qrp_exact_catalogue_comparator",
+      "locator": "Vitak et al., Nature Methods 2017, DOI 10.1038/nmeth.4154 version of record including Online Methods, https://link.springer.com/content/pdf/10.1038/nmeth.4154.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact published article associated with the separately archived author-manuscript version. Scope is the human GM12878 R300381 comparison.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed DOI/front matter, GM12878 benchmarking text and Online Methods p. 8 PDF, Standard single cell library construction and Library quantification and sequencing. Matched prior verified ENA run SRR4012089 and experiment SRX2005591 metadata.",
+        "finding": "R300381 QRP uses supplied index PCR primers with SYBR monitoring and stops at mid-exponential amplification. For QRP the published program has standard NextSeq primers, 15 dark Read 1 cycles, 50 imaged Read 1 cycles and 10 imaged cycles for each index. The archived SINGLE run and earlier variable FASTQ record lengths are distinct from the instrument cycle program. A1 assignment, actual sequence contacts and index cycle register remain open."
+      }
+    },
+    {
+      "id": "gm12878_qrp_sra_original_file",
+      "role": "linked_material",
+      "discovered_from": "gm12878_qrp_vor",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2881664&retmode=xml",
+      "source_version": "NCBI SRA experiment package SRX2005591, archived as ncbi-SRX2005591-experiment-package.xml, HTTP 200 XML, 9,847 bytes, MD5 a1a5787426150f9179e52f16c7993fd0.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Experiment alias, run description, statistics and SRAFiles Original and Primary ETL entries.",
+        "finding": "The GM12878.QRP run SRR4012089 lists GRCh37, 152249128 stored spots and the original submitted file GM12878.QRP.bam. Normalized SRA and SRA Lite are separate archive objects. This metadata establishes a different original format from the ENA FASTQ excerpt previously reviewed. It does not identify native adapter clipping or primer stocks. No sequence payloads were accessed."
+      }
+    },
+    {
+      "id": "vitak_inventor_us11535883b2",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/17/e9/19/23cb7be5771996/US11535883.pdf",
+      "source_version": "USPTO US11535883B2 granted 2022-12-27, 112 pages; archived as US11535883B2-2022-12-27.pdf; MD5 f2ddf9d2120d1299b5cffcdbb7ae22a0.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The original SCI-seq inventor grant repeats the endogenous human GM12878 R300381 comparison and separately prints primer orders for a different example.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed cover; original PDF p. 70, Example 1 Standard Single Cell Library Construction and Library Quantification and Sequencing; p. 86, Example 2 Table 6.",
+        "finding": "Example 1 confirms supplied R300381 indexing primers, SYBR-based monitoring with mid-exponential stopping, and the QRP NextSeq single genomic read and both index imaging blocks. It does not disclose the selected plate well, full kit primer bodies or 5′ and 3′ library termini. The literal primer orders in Table 6 describe Example 2, outside this matched comparator. No reads were sampled."
+      }
+    },
+    {
+      "id": "takara_r300381_112917",
+      "role": "linked_material",
+      "discovered_from": "takara_manual",
+      "locator": "Takara Bio USA SMARTer PicoPLEX DNA-seq Kit User Manual R300381 (112917), https://www.ys-bio.cn/app/wp-content/uploads/2019/03/SMARTer-PicoPLEX-DNA-seq-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Later dated same-catalogue manual, distinct from the Rubicon defining revision.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and Fig. 4 p. 10 (rendered), library quantification and sequencing pp. 15–16, analysis p. 17. Verified 18-page PDF MD5 b158175f10156480d7f3ee39497b869b.",
+        "finding": "Independently confirms A1 D501/D701 and preserves the advice on early quasi-random content and 14-base trim. Requires the kit’s own indexing oligos. Complete stock orders and physical termini are not supplied by the barcode names."
+      }
+    },
+    {
+      "id": "deleye_2017_picoseq_comparator",
+      "role": "other",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41598-017-03711-y.pdf",
+      "source_version": "Deleye et al., Scientific Reports 7, 3422 (2017), version of record; PDF 9 pages, MD5 1b5f3c4baf2e72cbd625a951e2733e47",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Independent native human Picoseq comparison with a documented library and separate deposit. Its stock and run claims remain scoped to that study.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 3–4, PicoPLEX DNA-Seq, TruSeq DNA PCR-free HT library preparation and Data analysis.",
+        "finding": "Rubicon PicoPLEX DNA-Seq creates sequence-ready Loucy libraries by its own manufacturer's procedure. PicoPLEX libraries are purified with 50 µL AMPure XP and assessed by Bioanalyzer. The study quantifies the four methods by Illumina sequencing-library qPCR, pools equimolarly and reports 75-base indexed single-end NextSeq 500. The separately named TruSeq DNA PCR-free HT library construction applies to the other three WGA methods and bulk DNA. This does not assign a physical PicoPLEX terminus or exact kit primer. Project PRJNA362886 is reported, but specimen-level run/trim qualification was deferred."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
       "locations": "Cached source inventory, existing protocol note and extra_sources.tsv route list only",
       "finding": "No original from this protocol was available for an identifiable first reading; no source row has pass_1. All molecular claims await original source inspection and an independent second reader."
     },
-    "pass_2": null
+    "pass_2": null,
+    "additional_passes": [
+      {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Defining manual QAM-106-002 Fig. 1 and pp. 7, 14–17, cited original Illumina 15042173 Rev A and cited US8206913B1.",
+        "finding": "All identified procedural sources are accessible. The patent uses an earlier unindexed amplification workflow and does not assign current kit reagent orders. Exact commercial physical boundaries remain open."
+      }
+    ],
+    "round_2026_12_20": {
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "locations": "Rubicon QAM-106-002 pp. 7, 14–15; exact Vitak VOR p. 8; Takara R300381 manual 112917 pp. 10, 15–17.",
+      "finding": "Separated the generic manual’s physical A1 product and data-analysis guidance from the human QRP program. The exact physical terminal sequences and stock contacts remain open. No new read sampling or inaccessible original identified."
+    }
   },
   "missing_claims": [
     {
-      "claim": "PicoPLEX quasi-random priming and complete commercial amplification/index oligos",
+      "claim": "Whether QAM-106-002 supplies supported intervals on both sides of the retained library",
+      "disposition": "resolved",
+      "evidence": "The manual requires dual indexes and describes KAPA assays that target adapter sequence on both sides of the pooled product. The exact KAPA P5 and P7 footprints are represented as inferred inherited intervals; full R300381 termini remain open."
+    },
+    {
+      "claim": "Physical R300381 terminal extent and complete production and sequencing primer sites",
       "disposition": "blocked",
-      "evidence": "Relevant source files and independent second pass remain outstanding."
+      "evidence": "The cited modern CD reference documents its own adapter sequences, the cited patent supplies a distinct unindexed amplification, and the matching human archive did not cover a full opposing arm. Exact terminal and read primer geometry remain open."
     }
   ],
-  "conclusion": "Source review blocked: defining manual QAM-106-002 read once (2026-10-17 bounded pass); index sequences are published, quasi-random/common-tail/adapter bases are withheld by the manual; linked patent and Illumina pooling guide unread and no independent second pass.",
+  "conclusion": "The kit example retains the two inferred KAPA P5/P7 footprints and A1 indexes through analytical aliquot dilution, pool quantification and the representative MiSeq mixture with PhiX. The period Rubicon quick protocol identifies the eight-base indexes as TruSeq HT. The separate GM12878.QRP benchmark supplies the modified amplification and NextSeq single-read program, corroborated by the inventor grant. Deleye et al. provide a further human PicoPLEX-use comparison with its own pooled sequencing procedure. Kit primer orders, full physical termini, occupied sequencing contacts and index-cycle register remain open.",
   "bounded_checks": [
+    {
+      "round": "b95-picoplex-pool-eluate-and-original-file",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "R300381 selected generic endogenous analytical library and the independent human GM12878.QRP comparator.",
+      "locations": "Rubicon QAM-106-002 pp. 13–14, purification and quantification; Vitak VOR p. 8 Online Methods; matched NCBI SRA SRX2005591 package.",
+      "findings": "QAM-106-002 elutes the washed bead fraction in TE and transfers the cleared eluate into a fresh tube. The graph carries that transferred material into quantification. The matched SRA package identifies a submitted BAM separately from derivative archive formats. No exact ordered production primers or credible new gated source emerged.",
+      "deferred": [
+        "Exact R300381 ordered primers, both native terminal extents, and comparator-specific processing. No reads were acquired or analyzed."
+      ]
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
@@ -148,6 +331,75 @@
         "An individual library recovery is schematic. Exact primer bodies and run cycles remain unassigned."
       ],
       "verification": "3 focused checks, public build and pairing lint."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous human QAM-106-002 R300381 indexed preparation; use prior verified KAPA technical source for analytical contacts.",
+      "locations": "Original QAM-106-002 Figure 1 and pp. 7, 14–17. Cited 15042173 Rev A, Indexed Adapter Sequences and dual-index well map. Cited US8206913B1 Example 30 and Table VII. Matched study and ENA record used to crosswalk a bounded run sample.",
+      "oligo_scraper": "Mandatory source-bundle scan run; indexes read directly from the vendor figure/table. KAPA orders taken from the earlier-reviewed original Product Description.",
+      "findings": "The assay-supported P5 and P7 footprints and A1 index pair follow the indexed product into the purified pool. The manufacturer only supports physical terminal regions, not exact outer positions or internal sequencing primer orders. A bounded ENA HTTP range (0–3,999,999 compressed bytes) for human SRR4012089 / SRX2005591 supplied the first 50,000 complete reads. Lengths were 60 (31,908) and 50 (18,092). Ten exact AGATCGGAAGAG shared adapter hits at zero-based positions 43–48 were recorded. Longest Read 2-side exact match was 17 bases; none reached 20 or a full P5/P7 arm. No mate or acquired index role inferred.",
+      "deferred": [
+        "Full native terminal flanks and actual R300381 production primer contacts. No genuine access failure in this pass.",
+        "Earlier preamp molecular output has no concrete sequence in the defining source; Figure 1 still supports the visible symbolic step."
+      ],
+      "verification": "Native graph/source, KAPA PCR contacts, fixed-end hold, pairing and source review schema."
+    },
+    {
+      "round": "2026-12-20-picoplex-human-qrp-readout-follow-up",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous GM12878 human QRP comparator and exact Rubicon R300381 protocol. No read sequences sampled.",
+      "locations": "Defining Rubicon QAM-106-002 pp. 7 and 14–15. Vitak SCI-seq VOR printed DOI and Online Methods PDF p. 8. Later exact Takara R300381 112917 Fig. 4 and analysis p. 17.",
+      "oligo_scraper": "Reran source bundle. No new full production primer order. Verified the 112917 index map visually because the index table is an image.",
+      "findings": "Corrected the kit model’s acquired mate assumption and displayed the separate reported QRP single-read and index imaging configuration. Treat 11-cycle quasi-random content and 14-base trim as separate source statements, without assigning primer length. Added explicit spacing uncertainty between the KAPA footprints and the index intervals so adjacent drawn bases do not imply a verified contiguous junction. The archived read lengths and exact instrument cycle designation remain scoped. Registered the two independently verified companion originals separately.",
+      "deferred": [
+        "Exact stock primer orders and native terminal sequence, full landing sites, assignments of the study’s index pairs and their captured positions within imaged reads. Further archived sampling would require matching documented library and permissible sufficient sequence evidence."
+      ],
+      "verification": "11 native checks, graph/readout/PCR and paired output checks, source review schema and catalogue end audit. Both physical native ends remain held."
+    },
+    {
+      "round": "2026-12-20-picoplex-miseq-load-and-independent-preparation",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native kit A1 framework and external human assay evidence. No read sequences or benchmark archive files examined.",
+      "locations": "Defining Rubicon QAM-106-002 pp. 12–15, Library Processing and Sequencing Recommendations; KAPA KR0405 v8.17 Product Description; Deleye et al. published VOR DOI 10.1038/s41598-017-03711-y, p. 3 PicoPLEX DNA-Seq and TruSeq DNA PCR-free HT Library Preparation and p. 4 Data Analysis.",
+      "oligo_scraper": "Reran the source-bundle scraper and verified the analytical KAPA orders and scope in the supplied technical original.",
+      "findings": "Showed the separate qPCR sample dilution and continued the quantified production pool to the manual's representative MiSeq v3 loading mixture with PhiX. Deleye's named PicoPLEX DNA-Seq human Loucy samples form their own libraries and use 50 µL AMPure XP and Bioanalyzer assessment. Their study describes 75-base indexed single-end NextSeq 500 after separate pooled loading. It explicitly applies TruSeq DNA PCR-free HT to the other amplification methods and bulk sample, so that guide cannot assign their PicoPLEX production primers. Exact PicoPLEX oligo orders are unassigned. The study's public accession PRJNA362886 is a separate potential evidence branch pending sample and trimming checks.",
+      "deferred": [
+        "Exact R300381 ordered primers and sequencing contacts, occupancy and native termini. For the new comparator, identify exact Picoseq sample/run metadata and applicable original procedural sources before any read analysis. No exact blocked original identified."
+      ],
+      "verification": "Native state retention and KAPA template inputs, scratch readout order, pairing, continued terminal hold and catalogue source/primer checks."
+    },
+    {
+      "round": "sequencing-library-ends-b107",
+      "reviewer": "bounded-library-end-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native commercial R300381 kit A1 example for generic analytical DNA. No sequence records were downloaded or analyzed.",
+      "locations": "Rubicon defining QAM-106-002 pp. 14–15, library quantification and Sequencing Recommendations; recovered Rubicon QAM-113-001, p. 1; Takara R300381 manual 112917 rendered Figures 4 and 7, pp. 10 and 18.",
+      "findings": "The original plate-map PDF corroborates all index words and their plate locations without assigning complete production primers. QAM-106-002 describes a library ready for standard Illumina cluster amplification. The graph now follows the recommended loading mixture to an inferred regional A1 cluster strand, preserving known index and assay footprints and the two unresolved physical ends.",
+      "oligo_scraper": "Reran on defining manual and the recovered plate map. The original source tables provide the verified short index words. No independent complete kit primer orders established.",
+      "deferred": [
+        "Native R300381 production primer bodies, actual terminal extents, surface attachment and occupied sequencing primer sites. No additional verified gated original."
+      ],
+      "verification": "Original plate map archived and revalidated. Native, scratch presentation, pairing and focused source and primer checks. Both physical boundaries remain held; the related proprietary preamplification segment remains symbolic."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Quasi-random primer and adapter arms drawn on the published page; bounded read check of the matched GM12878.QRP deposit (Vitak et al. 2017 Methods already reviewed).",
+      "locations": "ENA SRR4012089 FASTQ bytes 0-8,000,000 (424,717 complete reads); QAM-106-002 Analysis of the Sequencing Reads (11 quasi-random cycles, 14-base trim) and Figure 1.",
+      "findings": "119 reads reach AGATCGGAAG; positions -11..-2 are >=95% A/C, -1 mixed; 6 of 8 read-throughs of >=16 bases continue as the TruSeq Read 2-side adapter (longest AGATCGGAAGAGCACACG). Model now draws the quasi-random primer as common tail ...CTCTTCCGATCT + N + 10 K and the library with inferred TruSeq HT arms (period Rubicon quick protocol names TruSeq HT indexes).",
+      "deferred": [
+        "Common-tail 5prime bases and Read 1-end junction: needs a paired-end PicoPLEX deposit without dark cycles; Rubicon does not print the quasi-random or indexing primers."
+      ]
     }
   ],
   "checkpoint_5000_scope": "Model the single well stock and one named optional quantitative assay branch. The assay selection is explicit. No physical native production-primer body or inferred sample-specific qPCR value is assigned."

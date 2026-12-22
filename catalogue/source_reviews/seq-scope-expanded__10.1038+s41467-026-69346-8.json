@@ -1,6 +1,6 @@
 {
   "dir": "seq-scope-expanded__10.1038+s41467-026-69346-8",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source1",
@@ -15,9 +15,9 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41467-026-69346-8",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Attemptedcurrent18Marversionidentity/body comparison; directopen500identityredirect,nooriginalreturned",
-      "reason": "Attemptedcurrent18Marversionidentity/body comparison; directopen500identityredirect,nooriginalreturned"
+      "reason": "The publisher HTML page duplicates the published version already read in full as the publisher PDF (published_rna_handoff_pdf) and the PMC13000175.1 JATS of the published article (not an author manuscript)."
     },
     {
       "id": "seq_scope_2024",
@@ -46,6 +46,25 @@
       "discovered_from": "source1",
       "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX31843185&rettype=full&retmode=xml",
       "inspection_scope": "GSM9460488 mouse liver NovaSeq X. SRR36871373 40/90, SRR36871374 32/86, SRR36871375 32/98, SRR36871376 32/86. Fixed stored fields independently verified, no physical acquisition-mask inference."
+    },
+    {
+      "id": "seq_scope_2024_vor",
+      "role": "detailed_protocol",
+      "locator": "/husky/henriksson/NGS101_papers/sources/seq-scope-expanded__10.1038+s41467-026-69346-8/user_seqscope_s41596-024-01065-0.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "source1"
+      ],
+      "source_version": "Kim et al., Nature Protocols 20:643–689 (March 2025 issue), doi:10.1038/s41596-024-01065-0, publisher PDF, user download 2026-12-22 (moredocs6), md5 572d7f04230fa973f94e84a8ae2ea46e",
+      "inspection_scope": "Retrieval attempted 2026-12-21 (doi: row in extra_sources; nature.com PDF returns the access page).",
+      "pass_1": {
+        "reviewer": "md6_C",
+        "date": "2026-12-22",
+        "locations": "Reagents (oligonucleotides: HDMI32-DraI, Read1-DraI, Randomer v2, T-Stopper, RPEPCR*F/R, WTA1*F, WTA1*R*N705–N708); Fig. 1 legend; Part 1 sequencing note; Part 3 Steps 85–159 (secondary strand, elution, RPE-PCR, indexing PCR, 400–850 bp gel selection, sequencing configuration)",
+        "finding": "All Part 3 oligos printed; identical to the PMC11896753 author manuscript for these sequences. Library: P5–Read 1 region–HDMI32–linker–dT30–cDNA–Randomer N8B–Read 2–i7–P7; Read 1 ≥32 cycles for HDMI, Index 1 8 cycles if multiplexed. Scraper: 9 hits, all verified in the text."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -161,6 +180,30 @@
       ],
       "verification": "11 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_13",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Wave-4 triage of unavailable rows.",
+      "locations": "source2 nature.com HTML; doi:10.1038/s41596-024-01065-0 publisher PDF and ESM MOESM1-5.",
+      "findings": "source2 is a duplicate of the read published PDF/JATS (not needed). The delegated Nat Protoc 2024 published version remains paywalled (case e); its Part 3 primers define the final library ends, so the protocol stays disabled.",
+      "deferred": [
+        "https://doi.org/10.1038/s41596-024-01065-0"
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_C",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "User-supplied published Seq-Scope protocol (delegated RNA library route) and Seq-Scope-X Methods delegation sentence",
+      "locations": "Seq-Scope Nat Protoc Reagents and Part 3 Steps 85–159; Seq-Scope-X PMC13000175 Methods, Imaging and Probe Release; Standard procedure and library preparation",
+      "findings": "Seq-Scope-X follows the 2024 protocol from RT onward, omitting only tissue proteinase K. Rebuilt the array strand from HDMI32-DraI (DraI-exposed dT30), the Randomer v2 secondary strand, RPE-PCR, WTA1 indexing PCR and 400–850 bp gel selection; final library verified against TruSeq R1/I1/R2 primers.",
+      "oligo_scraper": "scrape_primers.py on the user PDF: 9 sequences; all used oligos verified verbatim by the selftest.",
+      "deferred": [],
+      "verification": "15 native checks, protocol audit 0 findings, PCR primer audit assigned (2 PCRs), ends gate passes, source oligo guard 8/0, pairing lint 0."
     }
   ],
   "linked_information": {
@@ -169,13 +212,14 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "https://www.nature.com/articles/s41467-026-69346-8",
-    "Fullmolecular/linkedsource review remainsuncompleted scope."
+    "https://doi.org/10.1038/s41596-024-01065-0 (published Part 3 library primers and indexing)",
+    "Full molecular/linked source review remains uncompleted scope."
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round25",
     "date": "2026-10-30",
     "scope": "Selectedoriginal/modelcriticalreviewonly; no complete source/linked-material absenceaudit.",
     "finding": "Coordinator independentlyreadmain321 proteinDNA-copydirection/ATallocations/P5body. RequiredP5TR1correction removesunsourcedCGATCusingTRUSEQ_READ1[:27]; wholeP5/P7fixed-base/window/PSsourcefixtures added. P7rightbodyderivedcanonicalTRUSEQ_READ2[:12]+revcomp(TRUSEQ_SMALL_RNA_RA3). Proteinbranchsourceguard5matches0fail. Versionlimitexplicit,notindependentconfirmationof18Marbodyequivalence."
-  }
+  },
+  "conclusion": "2026-12-22: published Seq-Scope protocol read; Seq-Scope-X Methods state Part 3 was strictly followed after RT. RNA route modelled with the printed chip oligo, Randomer v2, RPEPCR and WTA1 primers; the pending item is covered. Study sample index member and run cycle masks unreported (stated read limitations). No missing-information claim."
 }

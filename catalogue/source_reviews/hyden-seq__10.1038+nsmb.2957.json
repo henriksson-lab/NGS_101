@@ -169,6 +169,30 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "Source-review schema and diff check; no graph changes"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Publisher Supplementary Table 1 (MOESM6 rendered page 4) ARC76/ARC77 rows; associated manuscript Methods second-strand synthesis.",
+      "findings": "The queued placeholder was the genomic insert, not an adapter. All adapters and primers were already printed source oligos. Split the insert into captured genomic DNA plus the six-base ARC76 random-hexamer contact (NNNNNN, inferred) so the primer extent is explicit.",
+      "deferred": [
+        "Genomic fragment length and priming positions are sample-specific"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "published_vor=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "published_vor: download needed (Version-of-record NSMB article; only the PMC author manuscript (with Online Methods) is on disk)"
+      ]
     }
   ],
   "checkpoint_6240_acquisition_check": {

@@ -24,20 +24,32 @@
         {
           "reviewer": "bounded-precursor-source-check-5340",
           "date": "2026-12-06",
-          "locations": "Original ONT DRS_9195_v4_revL_29June2026, end of \u00a73 Final library quantification and \u00a74 MinION/GridION loading table",
-          "finding": "The guide retains 13 \u00b5L final eluate, sends 1 \u00b5L to an analytical Qubit dsDNA HS assay and loads the other 12 \u00b5L in the MinION/GridION library mix. The native RNA remains the acquired strand."
+          "locations": "Original ONT DRS_9195_v4_revL_29June2026, end of §3 Final library quantification and §4 MinION/GridION loading table",
+          "finding": "The guide retains 13 µL final eluate, sends 1 µL to an analytical Qubit dsDNA HS assay and loads the other 12 µL in the MinION/GridION library mix. The native RNA remains the acquired strand."
+        },
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-19",
+          "locations": "DRS_9195_v4_revL_29June2026 Overview and the linked Direct RNA workflow SVG, library preparation reagent tables and data acquisition/basecalling.",
+          "finding": "The vendor figure shows native RTA oligo(dT) paired to the poly(A) end, a stabilizing cDNA extension, and continuation of the RNA-linked arm through RTA into motor-bearing RLA. The vendor states physical flow through the pore is 3′→5′, with exported reads presented 5′→3′. The figure is regional and gives no exact manufactured stock sequences or sealed base register."
         }
       ]
     },
     {
       "id": "garalde2018",
       "role": "predecessor",
-      "locator": "Garalde et al Nat Methods 2018 doi:10.1038/nmeth.4577",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "locator": "https://cmb.i-learn.unito.it/pluginfile.php/13256/mod_folder/content/0/Biblio_Nanopore_NatMethods2018.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Printed Figure 1a–b, yeast native RNA Results, Online Methods Library preparation and sequencing and beginning of Screening motor proteins.",
+        "finding": "Historical yeast method depicts poly(T) adapter ligation, motor-bearing adapter to the earlier adapter overhang, and poly(A) entry. Conditions, flow-cell generation and assembly details differ from RNA004. The old chemistry is not used to assign a commercial RNA004 oligo order."
+      },
       "pass_2": null,
-      "reason": "Original earlier chemistry paper not cached or independently read in this pass."
+      "reason": "Exact publisher-layout original found through a public University of Turin copy. Historical predecessor and no cited procedural inheritance of the revision-defined RNA004 stocks.",
+      "source_version": "Nature Methods 15, 201–206 (2018), doi:10.1038/nmeth.4577, publisher-layout version of record."
     },
     {
       "id": "neb_companion",
@@ -69,7 +81,7 @@
       "pass_1": {
         "reviewer": "rna_library_curation",
         "date": "2026-12-03",
-        "locations": "ONT DSS_9197_v4_revK_29June2026, Introduction and \u00a72 \u201cDesigning oligos for a targeted reverse transcription adapter.\u201d",
+        "locations": "ONT DSS_9197_v4_revK_29June2026, Introduction and §2 “Designing oligos for a targeted reverse transcription adapter.”",
         "finding": "Explicitly identifies supplied RTA in standard kit as poly(A)-directed. The two printed oligos identify the custom replacement recipe only."
       },
       "pass_2": {
@@ -88,14 +100,158 @@
       "pass_1": {
         "reviewer": "rna_library_curation",
         "date": "2026-12-03",
-        "locations": "ONT CHTD_500_v1_revAV_24July2026 \u00a75 input and Direct RNA Sequencing Kits, \u00a715 adapter list and \u00a716 reagent list.",
+        "locations": "ONT CHTD_500_v1_revAV_24July2026 §5 input and Direct RNA Sequencing Kits, §15 adapter list and §16 reagent list.",
         "finding": "Corroborates poly(A) use for attachment and workflow. LA and RBA are separately named reagents and supply no RNA004 commercial RTA or RLA sequence assignment."
       },
       "pass_2": null
+    },
+    {
+      "id": "garalde2018_yeast_supplement",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fnmeth.4577/MediaObjects/41592_2018_BFnmeth4577_MOESM1_ESM.pdf",
+      "reason": "Identified published supplement of historical comparison. The yeast figures address earlier read performance.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Original Garalde Supplementary Figures 1–3, yeast direct-RNA length, accuracy and replicate analyses.",
+        "finding": "These earlier preparation plots supply no RNA004 oligo or junction assignment."
+      }
+    },
+    {
+      "id": "neb_e3440_rna004_fig1",
+      "role": "linked_material",
+      "locator": "https://media.neb.com/asset/b94c1835-3085-45dd-aaae-054a8040aace/Webp/E3440_NEBNextONTDirectRNA_Workflow.webp",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "neb_companion",
+      "source_version": "Exact NEB E3440 primary Figure 1 original WebP, 122,824 bytes, MD5 63188df877077fce8eb580a435e43070, archived as neb_e3440_rna004_workflow_fig1.webp.",
+      "reason": "Primary same-kit topology illustration from the named companion reagent vendor. Figure 2 of the product page uses human reference RNA and a distinct RCS-spiked comparison.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original Figure 1 RTA Ligation, Reverse Transcription and RNA Ligation Adapter steps, visually checked; accompanying NEB product text paragraphs for Figures 1 and 2, https://www.neb.com/en-us/products/e3440-nebnext-companion-module-for-oxford-nanopore-technologies-direct-rna-sequencing",
+        "finding": "The diagram places the motor-bearing RLA after the RNA-linked RTA arm and depicts its opposing arm. The product page's human reference RNA comparison uses RCS, GridION and Dorado 1.1.1. The source supports the adapter topology and leaves exact oligo orders, install register and the no-RCS route's realized geometry open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "dorado_0_8_3_signal",
+      "role": "linked_material",
+      "locator": "https://software-docs.nanoporetech.com/dorado/0.8.3/basecaller/basecall_overview/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "xie2026_uhr_rna004_comparator",
+      "source_version": "Official Dorado 0.8.3 Basecalling overview, 44,025 bytes, MD5 2fe0fe97d8c4c43784b8310313e6cf4f, archived as ont_dorado_0.8.3_basecall_overview.html.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Signal pre-processing section, RNA adapter detection and trimming paragraphs.",
+        "finding": "Dorado records RNA adapter locations in the signal pre-processing stage and performs any required signal trimming before decoding. This is the same version named for the distinct Xie UHRR comparison. This software capability does not determine the exact trim or native sequence for a sample."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "dorado_2_2_0_signal",
+      "role": "vendor",
+      "locator": "https://software-docs.nanoporetech.com/dorado/2.2.0/basecaller/basecall_overview/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Dorado v2.2.0 basecalling overview, Signal pre-processing and Machine learning algorithm",
+        "finding": "Dorado identifies RNA adapter signal before the decoding stage and applies enabled signal trimming there. This is post-acquisition signal handling. It supplies no RTA/RLA order, physical cleavage event or position for the last native base. It documents version 2.2.0 only."
+      }
+    },
+    {
+      "id": "xie2026_uhr_rna004_comparator",
+      "role": "other",
+      "locator": "https://www.nature.com/articles/s41467-026-68566-2",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Published Xie et al., doi:10.1038/s41467-026-68566-2, Methods, Training and inference details, Datasets",
+        "finding": "Universal Human Reference RNA experiment ERX12369345 supplies the RNA004 training comparator. The article reports Dorado v0.8.3 with rna004_130bps_sup@v5.1.0 for its own comparison. It does not identify a kit lot, preparation revision or commercial adapter junction for the deposited run."
+      }
+    },
+    {
+      "id": "xie2026_uhr_rna004_published_supplement",
+      "role": "supplement",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-68566-2/MediaObjects/41467_2026_68566_MOESM1_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "xie2026_uhr_rna004_comparator",
+      "source_version": "Original publisher-linked MOESM1 PDF, 48 pp, 4634067 bytes, MD5 01d63faa043b89657a3fc4a91a945738.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Table S1 printed p. 4, UHR RNA004 row and footnote 3; Table S3 printed p. 6, Dorado v0.8.3 configuration.",
+        "finding": "Names the Garvan PNXRXX240011 UHR RNA run ERX12369345. The generic benchmarking command selects RNA004 SUP with no explicit trim override. This confirms documented command scope rather than per-read trimming, the kit revision used by the Garvan study, or a stock order."
+      }
+    },
+    {
+      "id": "ena_erx12369345_readrun",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=ERX12369345&result=read_run&fields=run_accession,experiment_accession,library_name,fastq_ftp,submitted_ftp,library_strategy,instrument_model",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "ENA ERX12369345 read_run filereport, one experiment row",
+        "finding": "PromethION ERR12997170, UHR_ONT_PNXRXX240011_rawsignals, with submitted ont_rna004_UHR_slow5_PNXRXX240011.tar.gz. The fastq_ftp field is empty. The metadata supplies no untrimmed adapter nucleotide calls, independent vendor oligo order or preparation revision."
+      }
+    },
+    {
+      "id": "dryad_pnxrxx240011_reference_bams",
+      "role": "other",
+      "locator": "https://datadryad.org/dataset/doi%3A10.5061/dryad.c59zw3rm7",
+      "source_version": "Dryad DOI 10.5061/dryad.c59zw3rm7, July 14 2025 dataset version, publisher HTML HTTP 200, 43,306 bytes, MD5 be9d01b30978e26fd791b8193b125a78.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Public Data files and embedded README, UHRR PromethION sample, RNA basecalling command, software versions and Access information.",
+        "finding": "The aligned and unaligned uhrr_prom_PNXRXX240011 BAMs are derived from the exact ENA ERR12997170 signal deposit. The depositor reports slow5-dorado 0.8.3 using RNA004 SUP v5.0.0, with no explicit trim override. This separate analysis does not give the kit revision, actual per-read clip coordinates, or installed adapter stock. No sequence payloads were accessed."
+      }
+    },
+    {
+      "id": "ont_rna004_revb_promethion_comparator",
+      "role": "vendor",
+      "locator": "https://librebiotech.org/uploads/manuals/direct-rna-sequencing-sqk-rna004-DRS_9195_v4_revB_20Sep2023-promethion.pdf",
+      "source_version": "Oxford Nanopore Direct RNA sequencing SQK-RNA004 DRS_9195_v4_revB_20Sep2023 PromethION, 23-page indexed vendor PDF hosted by Libre Biotech. Direct byte retrieval did not validate the host TLS certificate.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Separate early guide and platform comparator only. No link assigns this revision to the UHR deposit or the selected Rev L MinION/GridION workflow.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Indexed original SQK-RNA004 reagent inventory, second ligation and loading, PDF pp. 5 and 10–16.",
+        "finding": "PromethION Rev B guides RLA ligation and recovery of 33 µL with 1 µL used for Qubit and 32 µL for the loading mix. The earlier product retains the same stock names at the checked stages and does not assign sequence or physical boundaries to the selected Rev L workflow."
+      }
+    },
+    {
+      "id": "chtd_rev_av_section15_rta_rla_ends_gate",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/oxford-nanopore-direct-cdna-sequencing/chemistry-technical-document.html.txt",
+      "source_version": "CHTD_500 v1 revAV, 24 July 2026",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Section 15 Adapter sequences, lines 2065-2120.",
+        "finding": "Section 15 prints LA, NA, RA, RTP, SSPII, CRTA, cPRM and RBA only. No RTA or RLA order for SQK-RNA004. The sequenced RNA strand has an unknown native 5' end and an RTA/RLA 3' side, and the cDNA strand has an unknown 3' end, so no displayed strand can carry known 5' and 3' ends without inventing bases. Sequencing-ends gate left unrepaired."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
@@ -107,23 +263,67 @@
       "date": "2026-10-16",
       "locations": "ONT guide lines 243-245, 315-348, 414-469, 499-507; NEB E3440S official page lines 23-35, 74-88; Garalde 2018 Nature Methods DOI 10.1038/nmeth.4577 listed as predecessor",
       "finding": "Followed NEB companion link and verified it contains enzymes/buffers only. Earlier Garalde paper and its supplement remain unreviewed and may inform older adapter chemistry, so missing sequence/geometry remains blocked."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Current defining RNA004 protocol and its own vector workflow, and recovered exact historical Garalde PDF with cached supplementary yeast analyses.",
+        "finding": "Native adapter path can be drawn from the current vendor figure. The historical comparison is readable and physically distinct. Actual commercial bases and terminal 5′ read extent remain unassigned."
+      },
+      {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Dorado v2.2.0 Signal pre-processing, Xie et al. Methods Datasets, ENA ERX12369345 read_run.",
+        "finding": "Verified a signal-trimming description and an endogenous RNA004 comparator. The metadata ties ERR12997170 to a PromethION slow5 deposition. Exact guide revision, prep scope and original RNA004 adapter evidence must be established before using it as a specimen-specific procedural or sequencing source."
+      }
+    ]
   },
   "missing_claims": [
     {
-      "claim": "RTA/RLA oligo bases, motor and ligating-end geometry",
-      "evidence": "Current vendor protocol names components but gives no oligo architecture in inspected sections; historical paper still open.",
-      "disposition": "blocked"
+      "claim": "RNA004 regional adapter placement and read orientation",
+      "disposition": "resolved",
+      "evidence": "The defining vendor figure places RTA oligo(dT), cDNA and motor-bearing RLA. Current vendor sequencing documentation gives the physical and reported read orientations separately."
+    },
+    {
+      "claim": "Exact commercial RTA/RLA bases and RNA004 ligation registers",
+      "disposition": "blocked",
+      "evidence": "The defining RNA004 workflow gives regional contacts. The old version and published custom replacement design do not establish commercial RNA004 sequences or actual pore-proximal and trailing bases. Dorado RNA adapter signal trimming and an archive link to native UHR RNA004 raw signal do not define a stock adapter sequence or transcript-specific native endpoints."
     }
   ],
-  "conclusion": "Vendor originals support the standard RNA004 poly(A) capture region. Commercial adapter sequences and exact molecular geometry remain open, with no accepted absence claim.",
+  "conclusion": "The standard native RNA004 route gives the regional RTA primer contact, 3′ RNA-to-RTA attachment, distal RTA-to-RLA attachment and stabilizing cDNA. It supplies the native RNA to the pore 3′→5′ and presents RNA calls 5′→3′. Dorado describes signal-stage trimming. The commercial stock sequences and registers and exact first and last called native bases remain open. ENA lists the matched UHR signal and the separate Dryad dataset lists its derived aligned and unaligned basecalls. The older Garalde original is a separate historical comparison.",
   "bounded_checks": [
+    {
+      "round": "b94-rna004-rt-recovery-and-reference-custody",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Current Rev L MinION/GridION generic endogenous poly(A) RNA. Separate earlier PromethION guide and archived UHR source custody.",
+      "locations": "Original Rev L online protocol §3 RT cleanup and RLA input; original Rev B PromethION PDF reagent inventory and pp. 10–16; original Dryad UHR dataset list and README.",
+      "findings": "The selected Rev L route transfers the cleared RT eluate after a single ethanol wash and uses the hybrid as RLA input. Dryad identifies derived basecalls for the previously matched UHR signal. Earlier MinION Rev B was separately identified at https://community.nanoporetech.com/attachments/11348/download, which redirects to vendor sign-in. That revision is not used by the selected route or established for the PromethION UHR deposit.",
+      "deferred": [
+        "Exact commercial RTA/RLA sequences and registers, UHR library preparation revision, and per-read clipping. No raw or derived sequence payloads were acquired or analyzed."
+      ]
+    },
+    {
+      "round": "2026-12-20-rna004-priming-and-versioned-signal",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original unbarcoded RNA004 kit analytical preparation and separate endogenous human reference RNA comparisons. No raw signal or reads examined.",
+      "locations": "ONT DRS_9195_v4_revL_29June2026 MinION/GridION priming and SpotON sample loading section, local text lines 967–1075; NEB E3440 original Figure 1 and human reference comparison caption; Dorado 0.8.3 Signal pre-processing section.",
+      "oligo_scraper": "Reran on the protocol bundle, and checked the exact original workflow artwork visually. Only protective and RNA-connected arm roles are carried from the reference.",
+      "findings": "The graph shows two distinct priming-port additions and the library load through SpotON. The RLA reagent view shows the opposing arm evidenced in the NEB original figure without assigning sequence or binding coordinates. Exact Dorado v0.8.3 documentation confirms pre-decoder RNA signal trim capability for the version cited by Xie. The product and software sources establish different scopes from native occupied preparation geometry or measured trimming.",
+      "deferred": [
+        "Exact commercial RTA and RLA order, both complete physical termini and occupied pore-entry register, and sample-matched observed signal/basecall trims. Neither precision boundary could be assigned from the available sources. No exact relevant original failed access."
+      ]
+    },
     {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL_29June2026, fetched 2026-10-17 to sources dir, .txt lines 286, 296\u2013316, 389\u2013410, 440\u2013470, 498, 504\u2013519, 567, 585\u2013900 (RTA ligation 625\u2013706, RT 711\u2013742, RNAClean XP 757\u2013810, RLA ligation 820\u2013846, WSB/REB cleanup 855\u2013900); ONT Chemistry Technical Document CHTD_500_v1_revAV_24July2026 lines 448\u2013453 and RNA002 paragraph 1055",
+      "locations": "ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL_29June2026, fetched 2026-10-17 to sources dir, .txt lines 286, 296–316, 389–410, 440–470, 498, 504–519, 567, 585–900 (RTA ligation 625–706, RT 711–742, RNAClean XP 757–810, RLA ligation 820–846, WSB/REB cleanup 855–900); ONT Chemistry Technical Document CHTD_500_v1_revAV_24July2026 lines 448–453 and RNA002 paragraph 1055",
       "oligo_scraper": "Scraper run on the newly cached protocol bundle: 0 sequences.",
       "findings": "Corrected RLA attachment from non-ligase attachment to T4 DNA ligase ligation (10 min RT) with undisclosed-end geometry; named T4 DNA ligase/Quick Ligation buffer/RNase inhibitor for RTA ligation and Induro RT 60C 30min/70C 10min; added RNAClean XP cleanup after RT (72 ul, ethanol, 23 ul water) and after RLA (16 ul, 2x WSB, 13 ul REB) with discarded waste; added optional RCS spike-in in the RTA ligation, correcting the note claim that RCS does not enter the library; RTA 'duplex' label removed; poly(A) targeting of RTA marked inferred. Tech doc RT-bypass remark recorded as context, not a discrepancy.",
       "deferred": [
@@ -139,8 +339,8 @@
       "reviewer": "rna_library_curation",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Standard DRS_9195_v4_revL_29June2026 input/kit contents/RTA ligation, vendor DSS_9197_v4_revK_29June2026 targeted adapter section, Chemistry Technical Document \u00a7\u00a75/15/16. Defining source bundle scraper run.",
-      "findings": "The native RNA 3\u2032 poly(A) tract is part of the actual first ligation and its regional product. The page shows a representative ten-base native RNA interval. Exact commercial RTA/RLA oligo and ligation-end identities remain open.",
+      "locations": "Standard DRS_9195_v4_revL_29June2026 input/kit contents/RTA ligation, vendor DSS_9197_v4_revK_29June2026 targeted adapter section, Chemistry Technical Document §§5/15/16. Defining source bundle scraper run.",
+      "findings": "The native RNA 3′ poly(A) tract is part of the actual first ligation and its regional product. The page shows a representative ten-base native RNA interval. Exact commercial RTA/RLA oligo and ligation-end identities remain open.",
       "deferred": [
         "Commercial RTA/RLA and occupied junctions; vendor custom replacement is a distinct source recipe."
       ],
@@ -160,7 +360,52 @@
       ],
       "scope": "Bounded native analytical route and ligation stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Standard native RNA004 route for endogenous mammalian polyadenylated RNA.",
+      "locations": "Current vendor DRS_9195_v4_revL_29June2026; official linked Direct RNA workflow SVG; exact Garalde 2018 Nature Methods Figure 1 and Online Methods; cached publisher supplementary yeast figures 1–3.",
+      "oligo_scraper": "Ran the mandatory source bundle scraper. Visual check of the defining vendor figure establishes the illustrated poly(A)/oligo(dT) pairing.",
+      "findings": "The native workflow figure establishes the regional RTA primer and stabilized RNA path through distal RTA to the motor-bearing RLA. Current guide specifies opposing physical and basecaller read directions. The recovered historical original and early yeast figures describe a distinct earlier method.",
+      "deferred": [
+        "Current commercial RNA004 synthesis orders and exact occupied junctions; specimen-dependent terminal 5′ sequence and acquired endpoint. No public sequencing reads sampled."
+      ],
+      "verification": "Focused native graph/HTML, sequence-end gate, open workflow, and paired-column lint."
+    },
+    {
+      "round": "2026-12-20-rna004-signal-and-readout",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Standard kit for native endogenous human polyadenylated RNA. Xie UHR branch is a chemistry-generation comparator and its run metadata is not the diagram specimen.",
+      "locations": "Dorado v2.2.0 Basecalling overview, Signal pre-processing; Xie et al. published Methods, Datasets; ENA official read_run filereport for ERX12369345/ERR12997170.",
+      "oligo_scraper": "Ran the bundle scraper and checked the existing defining ONT guide and stock checklist. Hits from Garalde are historical.",
+      "findings": "Connected the selected loading endpoint to the open production route. Clarified physical loading versus signal and exported sequence boundaries and left the commercial seams open. Run metadata supplies one native human raw-signal archive, no listed FASTQ or component-specific stock sequence.",
+      "deferred": [
+        "A matched commercial RNA004 stock or junction specification and input-specific physical and acquired end evidence. No public raw reads analyzed."
+      ],
+      "verification": "Native self-test, rendered reaction sequence coverage, pairing and end audits."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The RTA is now drawn with bases: Oligo A GGCTTCTTCTTGCTCTTAGG + 3′ overhang TAGTAGGTTC (sequencing-adapter ligation contact, Smith et al. 2019) and Oligo B 5′ tail GAGGCGAGCGGTCAATTTT (probable tether site, matching the patent tether site) + paired arm + oligo(dT). These are the orders ONT prints in DSS_9197_v4_revK_29June2026 for a custom RTA that replaces the kit RTA (class a for the custom design), drawn inferred for the kit stock; the tail and overhang roles are class d. The RLA stock and ligated view note Dorado's RNA004 read-level adapter template GGTTGTTTCTGTTGGTGCTG (class b), most probably in RLA (class d). Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ],
+  "checkpoint_b87_rna004_rt_and_comparator_configuration": {
+    "scope": "Native standard RNA004 Rev L and documented RNA004 UHR comparator processing.",
+    "locations": "ONT DRS_9195_v4_revL public original RT section lines 711–742; Xie et al. published Methods Training and inference details and Benchmark performance comparison; exact published MOESM1 Tables S1 and S3.",
+    "findings": "Shows the 60 °C reverse transcription, separate 70 °C step and cooling to 4 °C before cleanup. The generic Xie benchmark command supplies no trim override and Table S1 confirms the UHR run's provenance. Native commercial RTA and RLA orders and actual per-read acquisition boundaries remain open. The comparator still does not establish a matched library-guide revision.",
+    "verification": "Reran original bundle oligo scraper. No reads analyzed and no new exact access-blocked original identified."
+  },
   "checkpoint_5340_scope": "Separate the analytical aliquot and remaining immediate-load library in the selected native standard method. No custom target shape used."
 }

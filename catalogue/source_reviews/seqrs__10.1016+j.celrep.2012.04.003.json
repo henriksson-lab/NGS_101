@@ -17,7 +17,16 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested)"
+      "reason": "PMC supplementary file behind the PMC download gate; retried 2026-12-21 through tools/get_sources.py (PMC \"Preparing to download\" gate) and the Europe PMC supplementaryFiles service, which answers \"Article with id PMC3375920 is not open access\". Unread; blocks the absence and oligo claims."
+    },
+    {
+      "id": "published_cell_reports_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.celrep.2012.04.003",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Cell Reports version of record and its Supplemental Information. Only the NIHMS376327 author manuscript (PMC3375920) is on disk; www.cell.com returns HTTP 403 to automated access. An author manuscript cannot stand in for the published version.",
+      "inspection_scope": "Identity only; not inspected."
     }
   ],
   "bounded_checks": [
@@ -66,6 +75,19 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-seqrs-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "14 native checks, private build, structured readout ahead of 1 visible reactions, visible sequence absent, 22 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_13",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Wave-4 triage of unavailable rows.",
+      "locations": "blocked1 (NIHMS376327 supplement 1); published Cell Reports VOR.",
+      "findings": "Both remain unavailable (case e). The Supplemental Information carries Table S1 oligos needed for every visible sequence; the protocol stays disabled.",
+      "deferred": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/instance/3375920/bin/NIHMS376327-supplement-supplement_1.pdf",
+        "https://doi.org/10.1016/j.celrep.2012.04.003"
+      ]
     }
   ],
   "linked_information": {

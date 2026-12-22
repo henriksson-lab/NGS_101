@@ -32,11 +32,17 @@
     {
       "id": "ginno_2012_associated_drip",
       "role": "predecessor",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/",
+      "locator": "/husky/henriksson/NGS101_papers/sources/bisdrip-seq__10.7554+eLife.28306/PMC3319272_PMC3319272.xml.txt",
       "source_version": "Ginno et al. 2012 accepted author manuscript associated with doi:10.1016/j.molcel.2012.01.017",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Experimental Procedures, Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq. Defines five restriction enzymes, S9.6 DRIP capture and no denaturation under its upstream MeDIP delegation. Its separate subsequent ligation of barcoded Illumina adapters does not apply to the bisDRIP Pico Methyl-Seq library. Check publisher version and limit Weber 2005 follow-up to upstream DRIP methodology."
+      "inspection_scope": "Experimental Procedures, Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq. Defines five restriction enzymes, S9.6 DRIP capture and no denaturation under its upstream MeDIP delegation. Its separate subsequent ligation of barcoded Illumina adapters does not apply to the bisDRIP Pico Methyl-Seq library. Check publisher version and limit Weber 2005 follow-up to upstream DRIP methodology.",
+      "pass_1": {
+        "reviewer": "disabled_reenable_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Experimental Procedures, DRIP/DRIVE paragraph (text line 113)",
+        "finding": "Same five restriction enzymes; S9.6 IP without denaturation per MeDIP. bisDRIP-seq specifies its own IP conditions, which the graph follows; Ginno's adapter-ligation library does not apply."
+      }
     },
     {
       "id": "srx2815780",
@@ -46,6 +52,50 @@
       "relevance": "relevant",
       "discovered_from": "source_0",
       "inspection_scope": "GSM2626678 control-treated sample 1 and exact SRR5547798 HiSeq 2500 paired run, fixed 101-base read fields, absence of per-field READ_SPEC."
+    },
+    {
+      "id": "zymo_pico_manual_v120",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/bisdrip-seq__10.7554+eLife.28306/source_pdf_d19def3c2c975e7b262f.pdf.txt",
+      "original": "https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo Pico Methyl-Seq Library Prep Kit D5455/D5456 manual Ver. 1.2.0; study revision unrecorded, used under the 2026-12-20 vendor-chemistry rule",
+      "pass_1": {
+        "reviewer": "disabled_reenable_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Whole manual: Specifications, Sections 2–6, Appendix items 1–8",
+        "finding": "TruSeq-compatible library; one Index Primer stock in Section 5; non-directional; six TruSeq i7 index motifs. PrepAmp/LibraryAmp primer bodies not disclosed."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "hayatsu_2004",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/bisdrip-seq__10.7554+eLife.28306/source_pdf_43768e7a9a34dcd0f492.pdf.txt",
+      "original": "https://www.jstage.jst.go.jp/article/pjab/80/4/80_4_189/_pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Hayatsu, Negishi, Shiraishi 2004 Proc. Jpn. Acad. Ser. B 80:189–194, doi:10.2183/pjab.80.189 (J-STAGE published PDF)",
+      "pass_1": {
+        "reviewer": "disabled_reenable_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Abstract; Materials and methods, preparation of bisulfite solutions",
+        "finding": "Supplies concentrated ammonium/sodium bisulfite solution preparation and the high-bisulfite rationale (eLife lines 520, 526). Reagent preparation only; bisDRIP-seq gives its own recipe. No change to the drawn molecules."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "yu_2003",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/ni919",
+      "original": "https://doi.org/10.1038/ni919",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "source_version": "Yu et al. 2003 Nat. Immunol. 4:442",
+      "reason": "Cited at eLife lines 66, 70, 167 and 516 for the concept of non-denaturing bisulfite R-loop mapping and the strand-asymmetry criterion; not a procedural delegate.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -151,6 +201,20 @@
       ],
       "verification": "Fifteen native tests and the private build pass. Structured readout precedes three visible reactions, visible sequence passes, and pairing lint reports zero. The native source hold remains and restoration is not recommended. Research note expands successfully.",
       "oligo_scraper": "Three candidates in one original text. No guessed historical kit order added."
+    },
+    {
+      "round": "disabled-reenable",
+      "reviewer": "disabled_reenable_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the graph source hold (Pico Methyl-Seq revision/primers/index/ends; Ginno 2012; Yu 2003; Hayatsu 2004).",
+      "locations": "eLife v2 Methods 514–546, 584–596; Zymo manual v1.2.0 whole; Ginno 2012 Experimental Procedures; Hayatsu 2004 Materials and methods",
+      "findings": "Library ends modelled as inferred TruSeq single-index construct per Methods line 588 and the manual; study index, random-primer length and proprietary primer bodies kept open as placeholders and PCR_PRIMER_EXCEPTIONS. Ginno and Hayatsu do not change the drawn chemistry; Yu 2003 is conceptual background.",
+      "oligo_scraper": "Re-ran scraper on the source directory including the newly fetched manual and Hayatsu PDF; manual hit is the concatenated six-index column; Hayatsu hits are its plasmid PCR primers, not bisDRIP oligos.",
+      "deferred": [
+        "Proprietary PrepAmp/LibraryAmp primer bodies and study index member (open questions, not absence claims)."
+      ],
+      "verification": "18 native checks pass; require_publishable passes; ends gate passes; protocol audit 0 findings; pairing lint 0."
     }
   ],
   "independent_implementation_review": {

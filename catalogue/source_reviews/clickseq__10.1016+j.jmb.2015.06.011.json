@@ -1,113 +1,136 @@
 {
-  "dir": "clickseq__10.1016+j.jmb.2015.06.011",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "associated_main",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/clickseq__10.1016+j.jmb.2015.06.011/j.jmb.2015.06.011_PMC4523409.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4523409.1/PMC4523409.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated accepted manuscript NIHMS705616;finalVOR applicability unverified",
-      "pass_1": {
-        "reviewer": "round13_coordinator",
-        "date": "2026-10-29",
-        "locations": "Main30\u201334/38\u201358,Fig1\u20132captions;JATS actualsupplement mediahref",
-        "finding": "Stochastic azido termination/click joining/inefficient read-through and actual final selection;precise polymers and library parameters unreviewed."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "supplement",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4523409/bin/NIHMS705616-supplement.docx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual standard declared source request reached PMC preparing-download gate;TableS1 and detailed chemistry unread."
-    },
-    {
-      "id": "independent_fly_transcriptome_2024",
-      "role": "other",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11182014/",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Haugen et al. 2024, sequencing and Data Availability statements. Separate Click-seq fly transcriptome application, NextSeq 500 single-end 75 bases, GEO GSE241940."
-    },
-    {
-      "id": "archive_srx21525919",
-      "role": "linked_material",
-      "discovered_from": "independent_fly_transcriptome_2024",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX21525919&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Exact SRA experiment SRX21525919, LacZ comparison GSM7746161, run SRR25803796. One fixed 75-base read in NextSeq 500 archive."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "notes": "Actual named supplement attempted;unread chemistry,full polymers and final published applicability not supplied from generic ClickSeq kits or validation-only oligos."
+ "dir": "clickseq__10.1016+j.jmb.2015.06.011",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "associated_main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clickseq__10.1016+j.jmb.2015.06.011/j.jmb.2015.06.011_PMC4523409.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4523409.1/PMC4523409.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated accepted manuscript NIHMS705616;finalVOR applicability unverified",
+   "pass_1": {
+    "reviewer": "round13_coordinator",
+    "date": "2026-10-29",
+    "locations": "Main30–34/38–58,Fig1–2captions;JATS actualsupplement mediahref",
+    "finding": "Stochastic azido termination/click joining/inefficient read-through and actual final selection;precise polymers and library parameters unreviewed."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "open_questions": [
-    "ActualTableS1 modifiedpolymers and reaction conditions",
-    "Exact RNA/cDNA/PCR/end/read geometry and copying at triazole",
-    "Complete original/linked-material and independent source audit"
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-13",
-      "reviewer": "round13_coordinator",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Associatedmain and actual direct supplement request;stop on gate,not recursive chase",
-      "locations": "Exact selected source sections above",
-      "findings": "Selected joining preserves nucleotides;modified template versus new PCR products remain separate;no original-RNA fragmentation step.",
-      "deferred": [
-        "Gated named supplement",
-        "FinalVOR applicability and full molecular geometry"
-      ],
-      "oligo_scraper": "Mandatory acquired-bundle scan returned0hits;actualTableS1 is in gated namedDOCX,not confirmed absent."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch22",
-      "reviewer": "unlinked_root",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Associated AM PMC4523409 only; no final-VOR, later protocol, targetedvalidation or NEBNextcontrol inheritance.",
-      "locations": "Identity1\u20133 and main30\u201340.",
-      "findings": "Molecularascorbate, realdegenerateN6 vsplaceholder, explicitlyinferredPCRfunctionalNT(no dose/recipe), retainedPCR/template mixture throughworkups, identity-preservinglibraryhandoff. Literalreviewedinventory replaceshelperaccumulatedscope; originalsupplement/fullrecipe/geometry obligations untouched.",
-      "deferred": [
-        "ActualNIHMS705616-supplement.docx/TableS1 and finalpublishedapplicability; historicalgate recordnotfreshlyretried.",
-        "Whole oligos, library-specific enzyme/formulation/index/end/primer geometry."
-      ],
-      "oligo_scraper": "/tmp/unlinked22-click-scraper.log0eligiblehits; mainread directly, no absenceinference.",
-      "verification": "11focusedPASS viaexplicitselftest() invocation (modulehasnoCLIguard), privateworkflow/pairing0/originalsupplementuncovered. Finalcombinedchecks follow."
-    },
-    {
-      "round": "16300",
-      "reviewer": "first-reading-16300",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Reported original readout interpretation and the exact separate fly transcriptome comparison.",
-      "locations": "Associated PMC4523409 original readout and host-alignment Results; published PMC11182014 fly sequencing and Data Availability statements; official SRA SRX21525919 instrument, library layout and read Statistics.",
-      "findings": "The private readout gives the original reported single-end 100 bases and distinguishes the original mixed-sample host alignments from independent fly RNA-seq. The selected later reference has a fixed deposited 75-base read. Explicit graph source attribution now covers only the source-described library endpoint.",
-      "deferred": [
-        "The original supplement and final version-of-record method, physical library termini, native read primer and index acquisition remain open. No reads were sampled."
-      ],
-      "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from archive metadata.",
-      "verification": "Eleven native checks pass. Direct private build has a structured readout, one graph finding and zero pairing findings. No qualifying sequence is asserted in a visible reaction."
-    }
-  ],
-  "conclusion": "Source-qualified private incomplete model;actual supplemental access barrier,not a missing-information conclusion.",
-  "local_validation": {
-    "selftest_checks": 8,
-    "result": "pass"
+  {
+   "id": "supplement",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/clickseq__10.1016+j.jmb.2015.06.011/1-s2.0-S0022283615003514-mmc1.docx",
+   "availability": "read",
+   "relevance": "relevant",
+   "original": "https://ars.els-cdn.com/content/image/1-s2.0-S0022283615003514-mmc1.docx",
+   "source_version": "Published J Mol Biol 2015 supplementary data mmc1 (Elsevier), retrieved 2026-12-21; supersedes the gated NIHMS705616 supplement route",
+   "inspection_scope": "Supplementary Methods (RT with Primer #1 and AzNTPs, click reaction with Oligo #2, OneTaq PCR with Primers #3/#4 15 cycles, AMPure, 300–500 bp gel selection, HiSeq single-read 101 nt + 7-nt index, cutadapt/fastx processing), Supplementary Fig. 1, Supplementary Table 1 (all oligos)."
   },
-  "implementation_review": {
-    "scope": "Selected main30\u201342/58 versus model;not independent linked-source absence pass.",
-    "finding": "Restored source100ngFHV/CrPV independent library context,1:20ratio,300\u2013500ntselection,HiSeqSE100 and activeCu(I)-TBTA. HostmRNA mapping comes from FHVdataset,not a separate preparation. Precise stock,primers and geometry remain unresolved.",
-    "checks": 8,
-    "result": "pass"
+  {
+   "id": "independent_fly_transcriptome_2024",
+   "role": "other",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11182014/",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Haugen et al. 2024, sequencing and Data Availability statements. Separate Click-seq fly transcriptome application, NextSeq 500 single-end 75 bases, GEO GSE241940."
+  },
+  {
+   "id": "archive_srx21525919",
+   "role": "linked_material",
+   "discovered_from": "independent_fly_transcriptome_2024",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX21525919&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Exact SRA experiment SRX21525919, LacZ comparison GSM7746161, run SRR25803796. One fixed 75-base read in NextSeq 500 archive."
+  },
+  {
+   "id": "published_vor",
+   "role": "defining",
+   "locator": "https://doi.org/10.1016/j.jmb.2015.06.011",
+   "original": "https://www.sciencedirect.com/science/article/pii/S0022283615003514",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "source_version": "Published J Mol Biol 427:2610–2616 (2015) version of record",
+   "reason": "2026-12-21: ScienceDirect PDF route served a challenge page; only the PMC4523409 author manuscript is on disk, which the 2026-12-20 user rule does not accept as a substitute. Listed for manual download."
   }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "notes": "Actual named supplement attempted;unread chemistry,full polymers and final published applicability not supplied from generic ClickSeq kits or validation-only oligos."
+ },
+ "missing_claims": [],
+ "open_questions": [
+  "Published version-of-record main text (needed before publication)"
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-13",
+   "reviewer": "round13_coordinator",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Associatedmain and actual direct supplement request;stop on gate,not recursive chase",
+   "locations": "Exact selected source sections above",
+   "findings": "Selected joining preserves nucleotides;modified template versus new PCR products remain separate;no original-RNA fragmentation step.",
+   "deferred": [
+    "Gated named supplement",
+    "FinalVOR applicability and full molecular geometry"
+   ],
+   "oligo_scraper": "Mandatory acquired-bundle scan returned0hits;actualTableS1 is in gated namedDOCX,not confirmed absent."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch22",
+   "reviewer": "unlinked_root",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Associated AM PMC4523409 only; no final-VOR, later protocol, targetedvalidation or NEBNextcontrol inheritance.",
+   "locations": "Identity1–3 and main30–40.",
+   "findings": "Molecularascorbate, realdegenerateN6 vsplaceholder, explicitlyinferredPCRfunctionalNT(no dose/recipe), retainedPCR/template mixture throughworkups, identity-preservinglibraryhandoff. Literalreviewedinventory replaceshelperaccumulatedscope; originalsupplement/fullrecipe/geometry obligations untouched.",
+   "deferred": [
+    "ActualNIHMS705616-supplement.docx/TableS1 and finalpublishedapplicability; historicalgate recordnotfreshlyretried.",
+    "Whole oligos, library-specific enzyme/formulation/index/end/primer geometry."
+   ],
+   "oligo_scraper": "/tmp/unlinked22-click-scraper.log0eligiblehits; mainread directly, no absenceinference.",
+   "verification": "11focusedPASS viaexplicitselftest() invocation (modulehasnoCLIguard), privateworkflow/pairing0/originalsupplementuncovered. Finalcombinedchecks follow."
+  },
+  {
+   "round": "16300",
+   "reviewer": "first-reading-16300",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Reported original readout interpretation and the exact separate fly transcriptome comparison.",
+   "locations": "Associated PMC4523409 original readout and host-alignment Results; published PMC11182014 fly sequencing and Data Availability statements; official SRA SRX21525919 instrument, library layout and read Statistics.",
+   "findings": "The private readout gives the original reported single-end 100 bases and distinguishes the original mixed-sample host alignments from independent fly RNA-seq. The selected later reference has a fixed deposited 75-base read. Explicit graph source attribution now covers only the source-described library endpoint.",
+   "deferred": [
+    "The original supplement and final version-of-record method, physical library termini, native read primer and index acquisition remain open. No reads were sampled."
+   ],
+   "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from archive metadata.",
+   "verification": "Eleven native checks pass. Direct private build has a structured readout, one graph finding and zero pairing findings. No qualifying sequence is asserted in a visible reaction."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Recheck of the gated supplement and the published main article.",
+   "locations": "1-s2.0-S0022283615003514-mmc1.docx.txt Supplementary Methods lines 130–148 and Supplementary Table 1 lines 406–412.",
+   "findings": "Published supplement retrieved from Elsevier and read: Table S1 prints Primer #1 (TruSeq Read 2 arm + N6), 5′-hexynyl Oligo #2 (NNNN + reverse complement of the TruSeq universal adapter), Primer #3 (P5 21 nt) and Primer #4 (P7 + CGTGAT index + Read 2 arm). The version-of-record main article remains unavailable; no model change.",
+   "deferred": [
+    "Published J Mol Biol main article PDF (manual download requested)",
+    "Graph rebuild with Table S1 oligos once the main article is read"
+   ]
+  }
+ ],
+ "conclusion": "Source-qualified private incomplete model;actual supplemental access barrier,not a missing-information conclusion.",
+ "local_validation": {
+  "selftest_checks": 8,
+  "result": "pass"
+ },
+ "implementation_review": {
+  "scope": "Selected main30–42/58 versus model;not independent linked-source absence pass.",
+  "finding": "Restored source100ngFHV/CrPV independent library context,1:20ratio,300–500ntselection,HiSeqSE100 and activeCu(I)-TBTA. HostmRNA mapping comes from FHVdataset,not a separate preparation. Precise stock,primers and geometry remain unresolved.",
+  "checks": 8,
+  "result": "pass"
+ }
 }

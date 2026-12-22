@@ -19,12 +19,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/flam-seq__10.1038+s41592-019-0503-y/(manual) 547034_v1.full.pdf",
       "original": "https://www.biorxiv.org/content/10.1101/547034v1.full.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Superseded preprint not used as current chemistry authority; identity/supersession only, no chemistry inspection."
+      "reason": "Now on disk (fetched 2026-12-21) as 547034_v1.full.pdf; superseded preprint, identity/supersession only, not used as chemistry authority (published version first)."
     },
     {
       "id": "source_2",
@@ -443,6 +443,19 @@
       ],
       "verification": "16 native checks passed, private build and audit with one graph finding, visible sequence and zero pairing findings. Structured readout precedes six open reactions and research note renders.",
       "oligo_scraper": "Mandatory scraper ran. Existing noncanonical isoTSO text-match exemption remains scoped to its exact IUPAC-inexpressible prefix."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage of the four unavailable checklist rows.",
+      "locations": "MANIFEST.tsv; get_sources rerun 2026-12-21 with new row pdf:https://www.nature.com/articles/s41592-019-0503-y.pdf (returned an HTML page); Europe PMC and PMC idconv DOI lookups (no PMCID); bioRxiv 547034v1 full PDF now fetched.",
+      "findings": "source_2 (published Nature Methods main with Online Methods) and pex_398_flam_v1 (Protocol Exchange detailed protocol) remain unavailable: case (e), both added to the wave-4 download list; no PMC copy exists. The bioRxiv v1 PDF (source_1) is now on disk but is a superseded preprint and is not used as chemistry authority; no chemistry was read from it. source_0 (preprint supplementary page) stays as before. Protocol stays disabled; the ends gate and graph holds were not reworked.",
+      "deferred": [
+        "Published main https://doi.org/10.1038/s41592-019-0503-y (user download)",
+        "Protocol Exchange https://doi.org/10.21203/rs.2.10045/v1 (user download)"
+      ]
     }
   ],
   "implementation_review": {

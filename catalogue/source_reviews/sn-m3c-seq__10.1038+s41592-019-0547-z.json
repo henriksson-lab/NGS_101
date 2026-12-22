@@ -118,18 +118,60 @@
     },
     {
       "id": "adaptase_vendor",
-      "role": "linked_material",
+      "role": "vendor",
       "discovered_from": "luo_article",
-      "locator": "Commercial Adaptase reagent protocol and oligo composition used by Luo snmC-seq2",
-      "availability": "unavailable",
+      "locator": "https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-adaptase-module-protocol.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Reagent source and exact composition are not in the local predecessor bundle; required to decide whether the Adaptase-added end is publishable.",
-      "pass_2": {
-        "reviewer": "audit_a_h",
-        "date": "2026-10-15",
-        "locations": "Luo PMC6147798 and Supplementary Methods references to Adaptase",
-        "finding": "Identified commercial Adaptase step; no original reagent oligo composition was available to inspect."
+      "reason": "IDT xGen Adaptase Module RUO21-0434_002 March 2022 is a later family comparator. Luo named Swift Accel-NGS Adaptase 330384. The exact historical recipe or ordered proprietary stock remains open.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Overview p. 3, Appendix A Fig. 2 and random-priming/Adaptase/indexing workflow pp. 8–9, Appendix D informatics p. 15",
+        "finding": "Successor guide explicitly shows the 3′ synthetic tail preceding the R2/P7 stub on an indexed single-strand extension product, and cites the Luo method. It supports the order of the regions and their function, with historical identities and full native R2 geometry open."
+      },
+      "historical_passes": [
+        {
+          "reviewer": "audit_a_h",
+          "date": "2026-10-15",
+          "locations": "Luo PMC6147798 and Supplementary Methods references to Adaptase",
+          "finding": "Identified commercial Adaptase step; no original reagent oligo composition was available to inspect."
+        }
+      ]
+    },
+    {
+      "id": "lee_version_of_record_pdf",
+      "role": "linked_material",
+      "discovered_from": "lee_article",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41592-019-0547-z.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact publisher PDF archived as s41592-019-0547-z-springer-vor.pdf. Original Methods were compared with the selected preparation.",
+      "inspection_scope": "Online Methods, In situ Hi-C and 3C, FANS and Bulk and single-cell methylome library preparation, text lines 1194–1244.",
+      "pass_1": {
+        "reviewer": "codex",
+        "date": "2026-12-20",
+        "locations": "Online Methods, In situ Hi-C and 3C, FANS and Bulk and single-cell methylome library preparation, text lines 1194–1244.",
+        "finding": "The original confirms restriction and no-fill 3C, the separate conventional-library QC, sorted nuclei and explicit delegation to Luo et al. for the methylome library. It confirms PE150 and sequencing platforms for cultured-cell and human cortex libraries. The distinct Protocol Exchange v1 remains unread."
       }
+    },
+    {
+      "id": "lee_protocol_exchange_v1",
+      "role": "detailed_protocol",
+      "discovered_from": "lee_article",
+      "locator": "https://content.protocols.io/files/szrpcicn7.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/sn-m3c-seq__10.1038+s41592-019-0547-z/protocolsio_single-cell-multi-omic-profiling-of-chromatin-conf-j8nlk9q41v5r_v1_attachment_3_szrpcicn7.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Lee et al. Protocol Exchange 10.21203/rs.2.11454/v1, posted 9 September 2019, 23-page original manuscript, 486638 bytes, MD5 df758a928b5d0e52413c7b8499359ee1",
+      "reason": "Direct reference 18. Public protocols.io revision metadata for integer 122201 identifies the original as Manuscript.Pdf. The separate 19-page export at https://www.protocols.io/view/single-cell-multi-omic-profiling-of-chromatin-conf-j8nlk9q41v5r/v1.pdf prints Version 1 and the same DOI. Figure_1.Jpg and Figure_2.Jpg correspond to the figures at the end of the manuscript and describe overview and plate indexing. The original manuscript retains the printed source numbering.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Original manuscript pp. 4–5 and 9 reagent and primer listings, pp. 12–20 steps 20–73, and Figure 1 and 2 captions. Compared the defining Online Methods and Luo 2018 Supplementary Methods binding and wash steps.",
+        "finding": "The original v1 NlaIII brain-tissue procedure uses 20 minutes of heat inactivation, distinct from the drawn DpnII route's 10 minutes in the defining Methods. V1 confirms a post-FANS Proteinase K step, the representative blocked P5L_AD002_H order, ExoI/rSAP, eight-way pooling, Adaptase, UDI PCR, cleanup and normalization. V1 step 45 points to earlier tissue step 7; the cited Luo supplement steps 7–8 identify the repeated M-Wash step in its own numbering. Native 2019 wash count, sample indexes, exact Read 2 and historical Adaptase geometry remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -151,15 +193,15 @@
     {
       "claim": "Exact random-primer and index members used for each sn-m3C library are unreported.",
       "disposition": "blocked",
-      "evidence": "Lee Methods delegates to a published 8-primer and indexed-PCR family but does not identify the member for each sample in the inspected text; supplementary workbook 7 has not yet been read."
+      "evidence": "Both PCR family endpoints and representative RP-H member are published. Lee sample-specific assignments remain open in the inspected source scope."
     },
     {
       "claim": "Adaptase-added bases are unavailable.",
       "disposition": "blocked",
-      "evidence": "Luo 2018 Supplementary Methods describes the commercial Adaptase step; complete reagent-derived bases require independent source review before this absence can be accepted."
+      "evidence": "The original names historical Swift 330384 and G1–G5 reagents. The inspected 2022 comparator supports 3′ tail followed by P7 stub. The historical exact oligo composition and native junction remain unresolved."
     }
   ],
-  "conclusion": "Independent second pass confirms source-published inherited random/P5/P7 oligo families and no sample-specific member assignment in inspected Lee supplements; commercial Adaptase composition remains blocked. No missing claim accepted.",
+  "conclusion": "The publisher Online Methods and exact Protocol Exchange v1 support the retained single-nucleus route and scoped Luo inheritance, including both representative primer-derived ends. The selected DpnII preparation retains the defining Methods’ restriction and inactivation conditions. Read 1 has a compatible placement. Native Read 2 and historical Adaptase sequence, selected member assignments and exact acquisition of indexes remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -228,13 +270,54 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published sn-m3C-seq PMC6765423 Methods, sequencing/data processing, PDF pp. 11\u201312.",
+      "locations": "Published sn-m3C-seq PMC6765423 Methods, sequencing/data processing, PDF pp. 11–12.",
       "findings": "Encode the reported PE150 roles independently of unavailable primer contacts. Keep the 25/3 base computational clipping separate from acquired lengths and chemical adapter assignments.",
       "deferred": [
         "Exact index acquisitions, primer landings and run-specific detail by sample."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks and public build"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-native-snm3c",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Lee associated original Methods in situ 3C, FANS, Bulk and single-cell methylome library preparation and Data Processing (PMC6765423 around lines 136–150). Luo exact published Supplementary Methods RP-H order lines 864–889, historical Swift product 330384 line 912, Adaptase/PCR steps 11–16 and Table 2 lines 6639 onward. IDT xGen Adaptase RUO21-0434_002 pp. 3, 8–9 and 15.",
+      "scope": "Endogenous single-nucleus contact DNA, one illustrative unmethylated DpnII junction and an inherited representative indexed PCR class.",
+      "findings": "The source-published pair 1 PCR orders and single-nucleus delegation support P5/P7 physical termini. The first P7 daughter displays the full ordered contribution; computed 18-base reciprocal P5 extension reproduces the final retained sequence. The converted native U and copied A are visible before indexing. The vendor successor supports tail-to-stub order without exact historical chemistry.",
+      "deferred": [
+        "Nature final-version PDF (direct cookie gate) and exact historical Swift oligo stock geometry.",
+        "Actual RP-H and dual-index allocation, acquisition of the pool indexes and full Read 2 primer register. No reads sampled.",
+        "Read the directly cited accessible Protocol Exchange v1 before considering any matching raw reads."
+      ],
+      "oligo_scraper": "Ran required scanner on Lee and Luo original bundles. Matched P5L_AD002_H and verified Table 2 product flanks in the original published supplementary text.",
+      "verification": "11 native checks pass, both physical ends match the visible route, R1 contact visible and R2 unplaced, PCR assignment passes, pairing has zero issues and chemistry has zero contradictions. The separate conventional MiSeq QC aliquot remains source-limited."
+    },
+    {
+      "round": "2026-12-20-snm3c-protocol-exchange-v1",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous contact DNA in the selected DpnII example and the single-nucleus library chemistry through sequencing.",
+      "locations": "Lee published Nature Methods, In situ Hi-C and 3C, FANS and Bulk and single-cell methylome library preparation; recovered Lee Protocol Exchange v1 original pp. 4–5, 9 and 12–20; prior linked Luo 2018 Supplementary Methods binding/wash steps 5–9.",
+      "findings": "V1 corroborates release, RP-H and plate allocation and post-bisulfite library preparation. Kept its distinct NlaIII digestion/inactivation details and its lambda control outside the selected DpnII production. The workflow now shows the sorted-nucleus recovery using the supported Proteinase K role before conversion and follows the normalized pool into the readout.",
+      "deferred": [
+        "Exact selected release incubation, native template and adapter occupancy, Adaptase historical lot and exact Read 2, RP-H and UDI assignments."
+      ],
+      "verification": "Verified original attachment and migrated revision identity, native tests and in-memory sequencing ends, reaction sequence, pairing and ordering. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b07_h3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Unresolved-primer prose queue: Adaptase 3' tail and P7 stub; Read 2 entry.",
+      "locations": "Lee 2019 PMC6765423 Methods lines 146-150 (library preparation, PE150 instruments, trimming); Luo 2018 PMC6147798 Results line 79 (Adaptase tail, two nucleotides, mean 8 bp) and MOESM1 Supplementary Methods reagent list and Table 2 (P7L orders); IDT xGen Adaptase Module guide RUO21-0434_002 Overview, Appendix A/B/C.",
+      "findings": "No source prints the R2 stubby adapter. Inferred as the TruSeq Read 2 arm (revcomp of TruSeq Read 2 primer): its 3' 27 nt are required by the printed P7L 3' arm and the remaining AGATCGG by standard-primer PE150 Read 2 (no custom sequencing primer stated in Lee or Luo). Adaptase tail kept symbolic (variable, mean 8 nt). Read 2 now declared with the TruSeq Read 2 primer; Adaptase conditions moved to a CONDITION input.",
+      "deferred": [
+        "Exact Swift 330384 stub bases are proprietary/unpublished; matching public reads not sampled (would confirm AGATCGG read-through at short inserts)."
+      ]
     }
   ],
   "checkpoint_5020_scope": "Verified the boundary of the inherited single-nucleus finish. Preserve open physical end and primer-stock assignments and keep bulk handling distinct."

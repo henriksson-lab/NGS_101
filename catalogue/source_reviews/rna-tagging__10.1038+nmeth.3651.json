@@ -72,34 +72,38 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/nmeth.3651",
       "original": "https://www.nature.com/articles/nmeth.3651",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "checkpoint_3700_source_reader",
-        "date": "2026-12-06",
-        "locations": "Nature Biology content access gate, article identity and supplementary navigation",
-        "finding": "The publisher landing page exposes the article identity, publication information, figure material and supplementary navigation, but the original Methods remain behind institutional access."
+        "reviewer": "moredocs5-rnatagging",
+        "date": "2026-12-21",
+        "locations": "Whole file compared byte-for-byte with nmeth.3651_vor.pdf; Online Methods oligo lines 1640–1670 re-checked with scrape_primers",
+        "finding": "Same version of record as vor_pdf; U-select primer, oligo(dT)42 and gene-specific primers as already modelled. No new value."
       },
       "pass_2": null,
-      "reason": "The publisher landing page exposes the article identity, publication information, figure material and supplementary navigation, but the original Methods remain behind institutional access.",
-      "source_version": "Published Nature landing page; Methods inaccessible"
+      "source_version": "Published Nature landing page; Methods inaccessible",
+      "finding_update_2026_12_20": "Superseded: the version-of-record PDF was obtained through institutional access on 2026-12-20 (row vor_pdf).",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/user_nmeth.3651.pdf",
+      "inspection_scope": "Publisher version of record, user browser download 2026-12-21 (md5 e636900a...), byte-identical to nmeth.3651_vor.pdf whose Online Methods were read in full on 2026-12-20 (entry vor_pdf)."
     },
     {
       "id": "source_6",
       "role": "defining",
       "locator": "https://doi.org/10.1038/nmeth.3651",
       "original": "https://doi.org/10.1038/nmeth.3651",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "checkpoint_3700_source_reader",
-        "date": "2026-12-06",
-        "locations": "DOI resolver and canonical publisher article identity",
-        "finding": "This is a second locator for the publisher page. Its inaccessible Methods are the same outstanding obligation."
+        "reviewer": "moredocs5-rnatagging",
+        "date": "2026-12-21",
+        "locations": "Whole file compared byte-for-byte with nmeth.3651_vor.pdf; Online Methods oligo lines 1640–1670 re-checked with scrape_primers",
+        "finding": "Same version of record as vor_pdf; U-select primer, oligo(dT)42 and gene-specific primers as already modelled. No new value."
       },
       "pass_2": null,
-      "reason": "This is a second locator for the publisher page. Its inaccessible Methods are the same outstanding obligation.",
-      "source_version": "Crossref DOI alias for published Nature landing page"
+      "source_version": "Crossref DOI alias for published Nature landing page",
+      "finding_update_2026_12_20": "Superseded: the version-of-record PDF was obtained through institutional access on 2026-12-20 (row vor_pdf).",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/user_nmeth.3651.pdf",
+      "inspection_scope": "Publisher version of record, user browser download 2026-12-21 (md5 e636900a...), byte-identical to nmeth.3651_vor.pdf whose Online Methods were read in full on 2026-12-20 (entry vor_pdf)."
     },
     {
       "id": "archive_puf3_pup2",
@@ -127,6 +131,70 @@
       "relevance": "relevant",
       "discovered_from": "archive_puf3_pup2",
       "inspection_scope": "Selected budding-yeast PUF3-tagging biological runs SRR2225549 and SRR2225550. HiSeq 2500, each stores two fixed 51-base mates; instrument index acquisition remains open."
+    },
+    {
+      "id": "published_si_moesm552",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/nmeth.3651_41592_2015_BFnmeth3651_MOESM552_ESM.pdf.txt",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3651/MediaObjects/41592_2015_BFnmeth3651_MOESM552_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_reenable_reader",
+        "date": "2026-12-20",
+        "locations": "Supplementary Figures 1-15 captions, whole text (161 lines); scrape_primers over the bundle",
+        "finding": "Published supplementary information has figure captions only. Supplementary Figure 2a describes the synthetic U-tag standards (Illumina 5' adapter, A12, U-tag, U-select primer), consistent with the associated manuscript. No procedure or oligo table."
+      },
+      "pass_2": null,
+      "source_version": "Published Springer ESM, Nature Methods"
+    },
+    {
+      "id": "published_source_data",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/nmeth.3651_41592_2015_BFnmeth3651_MOESM536_ESM.xlsx.txt (and MOESM537-551, 553-558)",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3651/MediaObjects/",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "disabled_reenable_reader",
+        "date": "2026-12-20",
+        "locations": "Sheet names and headers of every workbook",
+        "finding": "Figure source data, GO enrichments and per-gene data files. No library chemistry."
+      },
+      "pass_2": null,
+      "source_version": "Published Springer ESM",
+      "reason": "Recorded as 'irrelevant': no library chemistry in this source."
+    },
+    {
+      "id": "vor_pdf",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/nmeth.3651_vor.pdf.txt",
+      "original": "https://www.nature.com/articles/nmeth.3651.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled_reenable_reader",
+        "date": "2026-12-20",
+        "locations": "Online Methods in full (text lines 1568-1800): strains, RNA isolation, targeted assays, transcriptome-wide library preparation, synthetic U-tag libraries, sequencing, FASTQ processing; scrape_primers on the PDF",
+        "finding": "Every drawn oligo, amount and step of the transcriptome-wide route matches accepted manuscript PMC4707952 Methods 119-181, including 'Standard Illumina barcodes were inserted at the XXXXXX position'. No published discrepancy found."
+      },
+      "pass_2": null,
+      "source_version": "Nature Methods 12(12):1163ff version of record (publisher PDF, md5 e636900a9dc7e31d65b444c7ab9f7f99)"
+    },
+    {
+      "id": "published_si_user",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/user_rna_tagging_41592_2015_BFnmeth3651_MOESM552_ESM.pdf",
+      "source_version": "Published Supplementary Information (user browser download 2026-12-21)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "moredocs5-rnatagging",
+        "date": "2026-12-21",
+        "locations": "Whole file compared byte-for-byte",
+        "finding": "Byte-identical (md5 8fc81e89...) to published_si_moesm552, already read."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -142,16 +210,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://www.nature.com/articles/nmeth.3651",
-      "scope": "Defining published main full Methods and its source-version applicability; direct web open redirected to inaccessible Nature identity service, not an absence finding"
-    },
-    {
-      "locator": "https://doi.org/10.1038/nmeth.3651",
-      "scope": "Remaining actual published supplementary originals not completed in interrupted retrieval; no substituted whole-version equivalence"
-    },
-    {
-      "locator": "Methods119–181 named GeneJetRNA/PCR, Dynabeads mRNA, yeast RiboZeroGold, RNA CleanXP manuals and source reference23 G-tailing method",
-      "scope": "Historical editions/procedure details unreviewed at cap; no asserted kit mechanism/remnant discard"
+      "locator": "Associated manuscript reference 23 (G-tailing method)",
+      "scope": "Cited tailing method; the manuscript prints its own complete G/I tailing conditions, so this is a depth-one follow-up only."
     }
   ],
   "open_questions": [
@@ -259,6 +319,28 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-tagging__10.1038+nmeth.3651-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "13 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled_reenable_reader",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Hold review: published supplements, published source data, version-of-record PDF attempt.",
+      "locations": "MOESM552 Supplementary Figures 1-15; MOESM535-558 headers; nature.com article and PDF routes",
+      "findings": "Version-of-record Online Methods read and matched to the associated manuscript; published supplements and source data carry no library procedure; standard vendor kit editions discharged under the 2026-12-20 rule. All hold items covered; readout given inferred RA5/RA3 primer footprints.",
+      "deferred": []
+    },
+    {
+      "round": "2026-12-21-user-docs-moredocs5",
+      "reviewer": "moredocs5-rnatagging",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "User-supplied publisher PDF and published SI",
+      "locations": "user_nmeth.3651.pdf and user_rna_tagging_..._MOESM552_ESM.pdf compared with nmeth.3651_vor.pdf and MOESM552",
+      "findings": "Both user files are byte-identical to the version-of-record files already read on 2026-12-20; publisher-page entries source_5/source_6 are now read through them. No model change; graph already publishable.",
+      "oligo_scraper": "scrape_primers.py rerun on the user PDF; Online Methods oligos match the modelled orders.",
+      "deferred": [],
+      "verification": "see moredocs5 report"
     }
   ]
 }

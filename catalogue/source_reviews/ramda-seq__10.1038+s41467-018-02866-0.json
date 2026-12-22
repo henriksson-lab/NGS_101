@@ -67,7 +67,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "qPCR oligo table and some data checked; all files not fully classified, and MOESM3 extraction blank.",
+      "reason": "qPCR oligo table and some data checked; all files not fully classified, and MOESM3 extraction blank. 2026-12-20 triage: Publisher MOESM2-9 files are on disk; classify each by reading (MOESM3 text extraction blank: inspect original).",
       "discovered_from": "paper"
     },
     {
@@ -276,6 +276,28 @@
       ],
       "read_subset": "GSM2608694 / SRX2790135 / SRR5516758, spots 1–4096, vdb-dump SEQUENCE READ, READ_LEN, READ_TYPE. Checked one biological read and zero-length technical read per spot, then scanned two consecutive blocks independently.",
       "verification": "Compared all 408 plus 408 study oligos to the cited source and computed derivative, and checked the independent second copying contact. Exact published C1 temperature wording checked in the PDF, with intended value open."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: index members and loaded primers.",
+      "locations": "Hayashi 2018 PMC5809388 xml.txt lines 182 (Nextera XT 2/5 volume, 13 cycles), 202 (pooling 96 wells, NextSeq 500 single-read 76 cycles); Illumina Adapter Sequences 1000000002694 v01 (gh_illumina-adapter-sequences_1000000002694-01.txt) Nextera transposase adapters and index primer frameworks.",
+      "findings": "No index kit version, per-well index member or index-read cycles are printed. Declared standard Nextera Index 1/Index 2 sequencing primers (sites verified on the library, roles remain unassigned for acquisition); transposome input given the standard S5/S7 adapter + ME complement strands (inferred); Tn5 volume and KAPA wording moved out of labels. Index windows remain symbolic: study-specific per-well values not published.",
+      "documents": 2,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "other_supps=C",
+      "documents": 0,
+      "deferred": [
+        "other_supps: available, unread"
+      ]
     }
   ]
 }

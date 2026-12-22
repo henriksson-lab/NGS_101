@@ -113,6 +113,18 @@
   "conclusion": "Published Table 1 confirms the read-length range for both readout types. The inherited reagent-list entries, source-specific cycle counts and independent source review remain open.",
   "bounded_checks": [
     {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "locations": "Akhtar et al. published Supplementary Figure 3 panels a and b and Supplementary Table 1.",
+      "scope": "Existing final sequencing-library preparation views from the separately allocated expression, genomic normalization and mapping material.",
+      "findings": "Supplementary Figure 3 shows a common reporter counting product and a distinct mapping product. The previously visible expression route could match the mapping readout's platform caps, while its internal Read 2 flank differed. The open view now includes the normalization output and the existing mapping adapter-PCR handoff from the inverse-PCR product.",
+      "deferred": ["Exact run cycles and full original article reagent-list review remain open under the existing source record."],
+      "oligo_scraper": "Bundle oligo scan run; positive index and library-structure assignments checked against the selected published table and figure.",
+      "verification": "Source-focused checks, paired diagram lint and full shared-arm gate pass."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "round20_worker",
       "date": "2026-10-17",

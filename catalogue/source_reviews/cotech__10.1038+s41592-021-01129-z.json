@@ -5,10 +5,10 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/s41592-021-01129-z",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/s41592-021-01129-z.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher full text is a manual row in MANIFEST; original article not locally read. Publisher Extended Data figures are accessible via indexed article content; full Methods remain gated.",
+      "reason": "Recovered and verified the complete publisher PDF; the exact file and text extract are in the external protocol source archive.",
       "additional_passes": [
         {
           "reviewer": "checkpoint_4660_source_review",
@@ -16,7 +16,13 @@
           "locations": "Publisher article Extended Data Fig. 1a–b library acquisition legends and Extended Data Fig. 3a K562 preamplification comparison; publisher Supplementary Table 1 Custom_primers rows 2–10.",
           "finding": "Fig. 1 specifies PE150 for both branches and branch-specific Illumina sequencing formats. Fig. 3 reports Connector A/B after IS/P2 in the K562 comparison. This does not establish a general execution order or complete physical junction geometry."
         }
-      ]
+      ],
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Nature Methods 18, 652–660 (2021). Online Methods: Pooling and re-distribution, Pre-amplification, DNA- and RNA-partition library preparation and Data processing. Extended Data Fig. 1.",
+        "finding": "The original describes Proteinase K release and SDS quench, IS/P2 followed by connector A/B, a 10.5 µl cleanup eluate and two 5 µl library transfers. DNA consumes an Exonuclease I-treated first-round PCR product. The finishing primer family differs between the two libraries. The transcript data analysis maps Read 1 alone after Cutadapt, while the chromatin analysis maps mates. Extended Data Fig. 1 supports PE150 acquisition. Native run index settings and the delegated Protocol Exchange attachment remain open."
+      }
     },
     {
       "id": "oligo_table",
@@ -68,11 +74,38 @@
       "id": "luo_pex_1300_v1",
       "role": "linked_material",
       "discovered_from": "paper",
-      "locator": "https://www.protocols.io/view/cotech-for-single-cell-joint-detection-of-transcri-14egn9krzl5d/v1",
-      "availability": "unavailable",
+      "locator": "https://assets-eu.researchsquare.com/files/pex-1300/v1/5051bf69-aad1-4bd6-9d02-456fbabe5e22.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/cotech__10.1038+s41592-021-01129-z/luo-cotech-pex-1300-v1-2021-05-10.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "10.21203/rs.3.pex-1300/v1, 2021-05-10",
-      "reason": "The indexed importer exposes identity and procedure headings. Direct DOI and public PDF routes did not expose the original attachment in this pass."
+      "source_version": "10.21203/rs.3.pex-1300/v1, posted 2021-05-10, 14 pages, 233477 bytes, MD5 ad7d03491bf6a80bd955a7d431d85941",
+      "reason": "Request 205 is fulfilled by the direct Research Square original. The former Protocol Exchange page archived at https://web.archive.org/web/20220312110444id_/https://protocolexchange.researchsquare.com/article/pex-1300/v1 identifies manuscript.pdf under the same publisher asset UUID. The official asset and its June 2024 archive replay are byte-identical. The migrated protocols.io v1 export previously returned 403.",
+      "inspection_scope": "Exact cover and PDF pp. 8–11, steps 20–42. Confirmed staged IS/P2 and connector A/B enrichment, 10.5 µl common eluate and two 5 µl branch allocations, DNA first PCR–ExoI–indexed PCR and RNA tagmentation–post-tagmentation treatment–indexed PCR, both final workups and PE150 NovaSeq. Release timing, sort count, v1 PMSF and HotStart status differ from the final Methods. The selected native route follows the final Methods wherever these sources differ."
+    },
+    {
+      "id": "extdata_1_artwork",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/full/springer-static/esm/art%3A10.1038%2Fs41592-021-01129-z/MediaObjects/41592_2021_1129_Fig7_ESM.jpg",
+      "source_version": "Version-of-record Extended Data Fig. 1a–b, 41592_2021_1129_Fig7_ESM.jpg",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "Original figure image at 2114 × 2099 pixels, panels a–b. The published image itself prints both P5/P7-ended structures, the positions of all barcodes and the complete fixed indexing primer families. Panel a’s drawn first-round reverse primer ends in …CTGTCCCTGT, whereas Table S1’s order ends in …CTGTCCC. The extra three paired bases yield the same selected product."
+    },
+    {
+      "id": "published_cobatch_library_reference",
+      "role": "predecessor",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519305453-mmc7.pdf",
+      "source_version": "Wang et al. Molecular Cell 76:206–216.e1–e7 (2019), publisher article and supplements PDF, external CoBATCH bundle",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Published STAR Methods, printed p. e5, Nextera library preparation and sequencing strategy of low-input in situ ChIP; Fixed single-cell CoBATCH and Native single-cell CoBATCH. CoTECH final Methods cites reference 2 in DNA-partition library preparation.",
+        "finding": "The CoBATCH single-cell paragraphs refer to the direct Nextera i5/i7 PCR above, followed by bead selection. CoTECH specifies its own two-round chromatin PCR, separate digestion of residual first-round primers, TruSeq final indexing and gel selection. The reference establishes ancestry of the chromatin preparation. Its Nextera finish does not assign CoTECH’s ordered primer stock or replace the explicit local steps."
+      }
     }
   ],
   "linked_information": {
@@ -92,12 +125,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact target-panel read placement across CoTECH variants",
+      "claim": "Executed barcode and index members, index cycle settings and the native molecular composition of branch allocations",
       "disposition": "blocked",
-      "evidence": "MOESM3 publishes oligo families, but defining text and target-panel/version-specific linkage remain unavailable."
+      "evidence": "The figure and workbook establish the representative library structures, barcoded windows and mate entry sites. The final Methods and exact v1 protocol identify the two 5 µl allocations from the common eluate and acquisition of paired 150-base reads. They leave sample-level barcode or index selections, index cycles and the molecular composition of each aliquot open."
     }
   ],
-  "conclusion": "Publisher Extended Data Fig. 1 and Supplementary Table 1 support acquisition and oligo composition. Full journal Methods and remaining preparation obligations are open.",
+  "conclusion": "The published figure, workbook, final journal Methods and recovered Luo v1 procedure support both CoTECH library exemplars and their paired-end readouts. The defining Methods control the selected native route where the two procedures differ. The exact executed indexes, native first-cycle occupancies and molecular compositions of the two aliquots remain open. No absence accepted.",
   "bounded_checks": [
     {
       "round": "2026-12-06-molecular-transition-post-5340",
@@ -198,6 +231,36 @@
       "deferred": [
         "Published defining Methods remain unread; the superseded preprint cannot establish current native occupancy."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-cotech-ends",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "Original CoTECH endogenous mammalian chromatin and transcript libraries, representative compatible first- and second-well oligos. No public raw reads sampled.",
+      "locations": "Xiong et al. published Extended Data Fig. 1a–b official JPEG, legend and Fig. 3a legend; published MOESM3 Supplementary Table 1 Custom_primers rows 2–11 and PA-Tn5/RT/Nextera/Truseq sheets. Indexed v1 public export checked for accessibility and identity only.",
+      "oligo_scraper": "Ran the full study bundle scraper. Manually confirmed published Table S1 primer bodies, all selected barcode segments and the three printed index PCR orders against the exact workbook. The figure discrepancies were checked visually against the publisher asset.",
+      "findings": "Built both retained libraries and their precursor contact geometry from the published artwork and exact workbook. DNA uses two PCRs after targeted tagmentation and its mate sites enter T5/T7. The selected RNA branch keeps the P2/RT barcode and UMI on the opposite end from the new Nextera MEA tip. Both branches carry complementary P5/P7 ends through their own final PCRs. In panel a the drawn round-one reverse extends three bases beyond the workbook order; either footprint predicts the same selected product.",
+      "deferred": [
+        "Version-of-record full Methods request 176, source-specific allocation, detailed cleanup and on-run index settings.",
+        "Luo et al. original v1 Protocol Exchange PDF attachment. The protocol export returned HTTP 403 but the distinct attachment URL is unlocated.",
+        "Delegated ancestral CoBATCH and Smart-seq2 details outside the selected figure-defined handoffs."
+      ],
+      "verification": "Scratch native suite passes 22 checks. Both open terminal diagrams pass the ends gate, all open retained outputs contain sequence and pairing lint finds zero bad duplexes."
+    },
+    {
+      "round": "2026-12-20-cotech-luo-pex-v1",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Native endogenous chromatin and RNA library release through allocation, PCR, final cleanup and sequencing.",
+      "locations": "Luo original Protocol Exchange v1 PDF, pp. 8–11 steps 20–42; final Xiong Nature Methods Online Methods, Pooling and re-distribution through RNA-partition library preparation.",
+      "findings": "The exact v1 protocol confirms staged common enrichment and two branch transfers. Both originals place an SDS plus BSA treatment and Triton X-100 quenching between RNA-branch tagmentation and PCR, and both start the RNA PCR program with a 72 °C incubation before denaturation. Both pools carry indexed libraries through column isolation, AMPure cleanup, 400–1000 bp gel selection and post-gel AMPure recovery. V1 reports paired 150-base NovaSeq sequencing for both libraries. V1 sorts 20–25 cells, uses a 1 h release and includes PMSF. The defining Methods specify 20 cells and 6 h at 55 °C plus 85 °C inactivation before Triton X-100. V1 describes non-HotStart during the first DNA PCR and RNA indexing PCR. The final Methods specify KAPA HiFi HotStart for both. The defining Methods supply the selected preparation.",
+      "deferred": [
+        "Exact sample-level barcode and index assignments, index cycle settings, physical read primer cocktail details and native reaction occupancies.",
+        "Visible graph expansion of both post-tagmentation treatment and final size selection after the existing site snapshot."
+      ],
+      "verification": "Official HTTP 200 PDF and exact June 2024 Wayback asset replay compare byte-for-byte; the old publisher v1 HTML independently identifies the same manuscript.pdf UUID. No reads sampled."
     }
   ]
 }

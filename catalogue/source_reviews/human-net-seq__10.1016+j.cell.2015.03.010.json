@@ -80,10 +80,12 @@
     {
       "id": "cell_table_s1",
       "role": "supplement",
-      "locator": "Original PMC JATS supplementary-material id SD6 / NIHMS680477-supplement-6.pdf (65.9 KB): https://pmc.ncbi.nlm.nih.gov/articles/instance/4528962/bin/NIHMS680477-supplement-6.pdf; author-hosted PDF cites separate Table S1",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415002639-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The author-hosted PDF has Extended Experimental Procedures and supplementary figures but ends at S10 without Table S1. PMC Cloud bundle has JATS only; original 2015 probe table remains to be found.",
+      "source_version": "Mayer et al. 2015 Cell version-of-record Table S1, Biotinylated snRNA, snoRNA, rRNA, and Mitochondrial tRNA Depletion Oligos, Related to Figure 1",
+      "inspection_scope": "One-page publisher PDF, all rows and modification note. Visually checked the table and independently compared the wrapped sequence bodies against the extraction. The table prints twenty HPLC-purified 5′ biotin-TEG DNA probes. The Extended Experimental Procedures refers to nineteen targets.",
+      "recovery": "Publisher CDN recovered the original while PMC SD6 (NIHMS680477-supplement-6.pdf) returned a browser challenge. The publisher mmc2 article and Extended Experimental Procedures are byte-identical to the registered author copy.",
       "discovered_from": "cell_supp",
       "pass_1": {
         "reviewer": "root",
@@ -281,7 +283,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_rna_contacts_closeout",
       "date": "2026-10-16",
@@ -296,7 +298,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Primary 2015 exact molecules/readout and inherited 2012 recipe now source-owned; fixed fabricated biological lengths, extra ligation base, omitted circle-junction ATC, wrong successor DOI and transferred cDNA cutoff. Seven source/endpoint tests pass. Named originals and linked scope remain pending; no accepted absence and no whole-review closure.",
+  "conclusion": "The selected 2015 production route uses the recovered original Table S1 probe orders and the inherited PCR scheme. The constant sequencing termini are inferred through both verified candidate copies. The actual forward-primer member and sequencing index acquisition remain open.",
   "history_before_primary_reaudit_2026_10_16": {
     "dir": "human-net-seq__10.1016+j.cell.2015.03.010",
     "status": "in_progress",
@@ -407,11 +409,10 @@
   },
   "model_questions": [
     "Actual2015 forward PCR ordered member and sample-index acquisition remain unassigned; predecessor primers are source-positive and cannot be called unpublished.",
-    "Exact2015 depletion oligos require original TableS1; later2016 twenty-probe table is a different source version.",
+    "The 2015 Methods describes nineteen mature-RNA targets, while the recovered original Table S1 lists twenty modified DNA probes. The model carries all listed probe orders.",
     "Exact2015 cDNA numerical selection bounds and possible primer-background molecular structure/abundance remain unassigned."
   ],
   "pending_linked_sources": [
-    "Identified TableS1 NIHMS680477-supplement-6.pdf remains PMC download-gated; TDM Cloud has no attachments.",
     "Full2011 original and supplement figures now available but not yet completely read or independently scoped.",
     "Ingolia 2012 Galaxy archive is inspected ZIP inventory only (single ribosome-footprinting-galaxy.dat698664960bytes); unexpanded. Source describes analysis workflow, not inherited molecular reaction.",
     "Original source-linked GSE61332 metadata and chemistry-relevant vendor/appendix scope not fully inventoried; no data-download or entire-repository absence claim."
@@ -423,6 +424,21 @@
     "finding": "Verified correct successor DOI .047; numerical 2015 cDNA bounds unassigned. Source oLSC007 retains ATC before revcomp(oNTI231), consistent across circle closure. N6, variable biological interval, selected SE75 and alternative SE50 remain source-scoped. Possible primer-carryover role and post-PCR PAGE do not assert exact 2015 structure, universal successor 120-nt size or complete removal."
   },
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native human 2015 nascent-RNA cDNA, depleted circle and reciprocal PCR before the 75-base sequencing read.",
+      "locations": "Published 2015 Extended Experimental Procedures pp. S1–S2 and data-processing adapter clipping; original Cell Table S1 on publisher CDN, all rows and modification note; Churchman and Weissman 2012 original Table 4.14.1 rendered PDF p. 7 and PCR Steps 53–59.",
+      "findings": "The 2015 Methods delegates its PCR to the 2012 original. The 21-base oNTI231 site on the native circle permits synthesis across the closure, including RT-derived ATC, genomic cDNA, the N6 barcode, and the custom sequencing-primer interval. The indexed oMHL001 and oMHL002 orders share invariant termini around a six-base index and an 18-base 3′ footprint which pairs to the first daughter. Both candidate PCR copies account for the drawn linear final library, with source-reported oLSC006 starting immediately before the retained molecular barcode. The complete publisher-authored Table S1 supplies all twenty DNA probe sequences, each 5′ biotin-TEG and HPLC-purified. The study's own Methods describes nineteen targeted RNAs. The model shows this count discrepancy and follows the supernatant to PCR. No specific 2015 index member or index acquisition is assigned.",
+      "oligo_scraper": "External study bundle scraped and hits checked against printed originals. All twenty recovered Cell Table S1 sequences independently cross-checked against the layout extraction, including wrapped rows.",
+      "deferred": [
+        "Exact 2015 forward primer and selected sample index, acquisition of the index, and occupied amplification intermediates.",
+        "Biological FASTQs in GSE61332 were not sampled. The source-reported custom primer puts the PCR-derived forward outer arm upstream of the acquired genomic read."
+      ],
+      "verification": "Eleven native tests, build, pairing lint, PCR assignments and source schema passed. Ends audit returns passes_ends_gate for the inferred PCR library. No outstanding verified download gate."
+    },
     {
       "round": "post-7820",
       "reviewer": "checkpoint_7820_source_reader",
@@ -521,5 +537,5 @@
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
     }
   ],
-  "checkpoint_5480_scope": "Native human isolated RNA library readout. 2015 Table S1 retrieval still fails and exact sample-selected forward primer remains open."
+  "checkpoint_5480_scope": "Historical checkpoint for the previously gated 2015 Table S1 and unresolved sample-selected forward primer. The current bounded review records the recovered publisher original."
 }

@@ -248,6 +248,18 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
       "verification": "4 native checks, direct private build, structured readout before 4 visible reactions, visible sequence absent, 2 graph findings, zero pairing, oligo or schema failures."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_02",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check unavailable sources for wave 4: Methods 2017 version of record.",
+      "locations": "NCBI idconv, Europe PMC search, PMC Cloud listing, one direct publisher request per host (no retries; no rate-limit markers touched).",
+      "findings": "idconv and Europe PMC: no PMC record (not open access). Earlier sciencedirect attempts returned 403; no new automated attempt beyond the PMC check. Hold defining_library stays; graph also lacks a sequencing terminal.",
+      "deferred": [
+        "Needed originals listed for user download in w4_needs_w4_02.txt."
+      ]
     }
   ],
   "checkpoint_6020_publication_check": {

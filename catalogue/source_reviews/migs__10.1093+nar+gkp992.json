@@ -41,8 +41,8 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1074/jbc.M505593200",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PubMed verifies original identity (PMC1989680). Full-text methods could not be inspected through publisher, PMC, or Europe PMC routes."
+      "relevance": "not_relevant",
+      "reason": "PubMed/Europe PMC verify identity (PMC1989680, Lee et al. 2005 JBC \"Procainamide is a specific inhibitor of DNA methyltransferase 1\"). MiGS Methods line 44 cite it (ref. 26, with ref. 22 COMPARE-MS) only for expressing and purifying the His-tagged MBD2-MBD protein. 2026-12-21: not in the PMC OA bucket, Europe PMC fullTextXML HTTP 500, jbc.org HTTP 403. Protein production sets no DNA sequence, end or product in the library; capture use is specified by the MiGS Methods and COMPARE-MS (read)."
     },
     {
       "id": "illumina_11257047_a",
@@ -79,7 +79,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Illumina Rev. A kit workflow and COMPARE-MS reagent origin documented; exact sequence evidence for a visible MiGS workflow step remains open.",
+  "conclusion": "Unmodified Illumina ChIP-Seq kit workflow (Methods line 48) drawn as inferred standard vendor chemistry under the 2026-12-20 user rule; COMPARE-MS reagent origin documented. kit_sequences hold discharged; graph publishable. Not a missing-information absence claim.",
   "bounded_checks": [
     {
       "round": "post-6860",
@@ -177,7 +177,9 @@
       "documents": 1,
       "locations": "MiGS published PMC2811030 Methods line 44, refs. 22 and 26; Lee et al. 2005 PMC1989680, J Biol Chem 280:40749–56, NCBI and publisher retried.",
       "findings": "Separate source identification from actual procedural access. Publisher and PMC endpoints failed to expose Methods; matching reference 26 remains open. Carry the retained sonicated host DNA interval into affinity selection without assigning methylation pattern.",
-      "deferred": ["Lee et al. 2005 MBD expression methods and exact library primer occupancy."]
+      "deferred": [
+        "Lee et al. 2005 MBD expression methods and exact library primer occupancy."
+      ]
     },
     {
       "round": "15820",
@@ -193,11 +195,26 @@
       ],
       "verification": "Seventeen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The kit_sequences source hold remains open.",
       "oligo_scraper": "244 candidates in two cached source text files. Four whole legacy oligos passed the source-oligo guard for this batch."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge the kit_sequences hold and the unavailable MBD2-MBD expression predecessor for the HCT116 MiGS library.",
+      "locations": "Published PMC2811030 Methods lines 40, 44 and 48; Illumina 11257047 Rev. A pp. 5-13 and Illumina Adapter Sequences 1000000002694 v00 p. 29 (as previously read); Europe PMC search for PMC1989680 and PMC OA bucket listing.",
+      "findings": "Methods line 48 state that the ChIP-Seq Sample Prep Kit was used following the manufacturer's protocol, so the standard Illumina genomic adapter, PCR primers and sequencing primer are drawn as inferred (user rule 2026-12-20). The readout now carries the inferred P5/P7 library with the Genomic DNA Sequencing Primer landing. Ref. 26 (JBC 2005) is cited only for MBD2-MBD protein expression; it is outside the DNA-construct scope. The elution buffer's printed '20 ml Tris (pH 8)' is declared as a SourceDiscrepancy against the parallel '20 mM Tris' lysis buffer.",
+      "deferred": [
+        "No reads were sampled. The four pre-adapter open outputs carry only placeholder genomic DNA, so the page does not carry data-check-reaction-output-sequence."
+      ],
+      "oligo_scraper": "Re-run: 244 candidate rows in the cached article and supplement; no new library oligo.",
+      "verification": "19 native checks pass; protocol audit 0 graph findings; ends gate passes; pairing lint 0; PCR primer audit assigned; source-oligo guard 4 checked 0 failed.",
+      "cap": "Within cap; no recursive chasing."
     }
   ],
   "conditional_legacy_full_copy_review": {
     "locations": "Defining published PMC2811030 Methods line 48 (bundle scraped); primary Illumina ChIP manual 11257047 Rev. A pp. 5–13, especially adapter and PCR part numbers; primary Illumina Adapter Sequences 1000000002694 v00 p. 29 legacy genomic DNA orders.",
     "finding": "Computes a second primer extension and the vendor sequencing primer landing after the conditional first copy on a double-ligated genomic substrate. Shows the representative complete paired amplicon.",
-    "gate": "The uncovered kit_sequences remains. The legacy reference does not establish the study-used kit revision, native occupancies or actual GAII sequencing primer, and previously listed procedural obligations remain open."
+    "gate": "Discharged 2026-12-21: the study follows the unmodified kit protocol, so the standard legacy Illumina genomic adapter, PCR primers 1.1/2.1 and Genomic DNA Sequencing Primer are drawn as inferred; the study kit revision/lot is not stated and is not needed for standard vendor chemistry."
   }
 }

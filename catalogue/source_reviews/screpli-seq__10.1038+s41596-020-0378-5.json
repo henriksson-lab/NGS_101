@@ -190,7 +190,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Potential source for synthesized degenerate SeqPlex primer and end chemistry; no validated matching historical manual in source bundle."
+      "reason": "Potential source for synthesized degenerate SeqPlex primer and end chemistry; no validated matching historical manual in source bundle. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "seqxe_2014_technical_bulletin",
@@ -206,6 +206,48 @@
         "locations": "Miura defining Procedure steps 34–44; Sigma SEQXE technical bulletin June 2014, Primer Removal and Sequencing",
         "finding": "Study Eco57I is the named SEQXE Primer Removal Enzyme. The period vendor bulletin establishes 5′ phosphorylation and opposing two-base 3′ overhangs for the completely cut duplex class. Residual parent molecules remain a separate unresolved class."
       },
+      "pass_2": null
+    },
+    {
+      "id": "bioo_nextflex514104_v1305",
+      "role": "vendor",
+      "discovered_from": "miura_2020",
+      "locator": "https://search.cosmobio.co.jp/cosmo_search_p/search_gate2/docs/BIO_/514104.20140221.pdf",
+      "source_version": "Bioo Scientific NEXTflex DNA Barcodes–48, catalogue 514104, revision V13.05.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Cover, Product Overview, rendered Figure 2 and rendered Appendix A, printed pp. 1, 3–4.",
+        "finding": "The ordered adapter strands carry all fixed arms and a six-base single index. Corrected the extra C formerly transcribed at the P5-side Read 1 seam. The complete indexed arm agrees with the defining article Step 82 trimming template. The guide's stock primers differ in length from the study's printed TPC primers. Figure 2 depicts complementary A/T ligation at both insert ends. The 12-base stem is inferred by comparing the ordered strands."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kadota_2017_kapa_workup",
+      "role": "predecessor",
+      "discovered_from": "miura_2020",
+      "locator": "https://doi.org/10.1038/s41598-017-04506-x",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Cited original, ChIP and Sequencing Methods.",
+        "finding": "This reference is for the general KAPA LTP workup. It uses custom TruSeq adapters in its own ChIP-seq and delegates specific workup details to the supplementary methods. The defining scRepli-seq protocol specifies the selected NEXTflex adaptation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kadota_2017_supplementary_methods",
+      "role": "supplement",
+      "discovered_from": "kadota_2017_kapa_workup",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41598-017-04506-x/MediaObjects/41598_2017_4506_MOESM1_ESM.pdf",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Available unread (2026-12-20 triage): fetched 2026-12-20 via pmccloud:PMC5504073 (article and MOESM1 supplementary methods). Path: /husky/henriksson/NGS101_papers/sources/screpli-seq__10.1038+s41596-020-0378-5/PMC5504073_supp_41598_2017_4506_MOESM1_ESM.pdf.txt. Earlier: The original ChIP methods point to the supplementary workup. The direct link could not be opened in the first browser check. Deferred under the cap before checking alternate original routes.",
+      "pass_1": null,
       "pass_2": null
     }
   ],
@@ -236,7 +278,7 @@
       "evidence": "Published software reports a predicted read pattern, but original wet-lab procedure and kit documentation remain to be independently checked."
     }
   ],
-  "conclusion": "The source-observed trimming patterns are recorded as analysis evidence, not substituted for a synthesized SeqPlex primer. Missing reagent geometry remains blocked.",
+  "conclusion": "For the selected single-index route, the printed Bioo catalogue arms and Miura TPC orders support the compatible fully ligated substrate, PCR daughters and two sequencing contacts. The stock revision, study index member and acquired index cycles remain open. The sequence of the temporary SeqPlex primers and the cited Kadota supplementary KAPA workup remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -358,6 +400,47 @@
       "findings": "Verified distinct aliquots from the recovered ligation stock and use of the TPC working primer mix on both. The modeled diagnostic result already controls production PCR. The source primer orders identify regional NEXTflex contacts but leave whole first-cycle geometry unresolved.",
       "deferred": [
         "The source primer orders identify regional NEXTflex contacts but leave whole first-cycle geometry unresolved."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "sequencing library ends round",
+      "documents": 3,
+      "scope": "Published normal mammalian single-cell replication assay, selected NEXTflex single-index route.",
+      "locations": "Miura 2020 Reagents and Steps 44–79, 82. Bioo 514104 V13.05 cover, Product Overview, Figure 2 and Appendix A. Kadota 2017 original ChIP and Sequencing Methods.",
+      "oligo_scraper": "Bundle scraper run with 10 candidate sequences in four files. The TPC order and trimming template were verified against the defining paper.",
+      "findings": "The vendor P5-side arm had been transcribed with an extra C. The corrected order contains the complete Read 1 contact. The ordered opposite arm agrees with the study's trim pattern. A representative fully sealed dA/dT substrate supports TPC2 priming on the ligated P7-complement limb followed by TPC1 priming on its daughter. The duplex retains both fixed ends and the symbolic i7 slot through cleanup and pooling.",
+      "deferred": [
+        "Kadota 2017 cited supplementary KAPA workup and applicability.",
+        "Exact historical NEXTflex lot and index member; acquired index cycles.",
+        "Exact synthesized SeqPlex primer and class-specific retention."
+      ],
+      "verification": "Native suite 24/24 including both cached originals. The page passes the catalogue ends audit, shows both modelled contacts and has zero pairing errors. PCR audit has four assignments and two source-scoped SeqPlex exceptions. Source transcription, review schema and note build pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: released SEQXE adaptor strands/cut coordinates; remaining TPC mix wording; WGA primer exception.",
+      "locations": "Miura et al. 2020 s41596-020-0378-5.pdf.txt lines 2340-2386 (Step 82: single-index trimming pattern; predicted SEQXE adaptor TGGTGTGTTGGGTGTGTTTCTGAAGNNNNNNNNN from reads with CTGAAG in first 50 bp); Steps 20-43 (SeqPlex, Eco57I digestion, ~40-bp adaptors removed); notes cite SEQXE bulletin (universal 5' region + semi-degenerate 3').",
+      "findings": "Used the study-printed read-derived SEQXE prediction as scoped inference: WGA universal primer state TGGTGTGTTGGGTGTGTTT+CTGAAG (inferred), PCR_PRIMER_EXCEPTIONS removed (audit assigned 6/6); released Eco57I fragment drawn as inferred duplex (25 nt + 16/14 nt cut, 2-nt 3' overhang, ~41 nt consistent with ~40 bp). Conditions moved from SeqPlex prep, Eco57I, end-repair, A-tailing and ligation input labels to CONDITION inputs. TPC reserve text rewritten. Sigma does not print the SeqPlex oligos; primer 5' end not established.",
+      "documents": 2,
+      "deferred": [
+        "Bounded read check of SEQXE prefix in the study sample Sample_P285_09_1_R1_100k.fastq.gz (unread)"
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "seqplex_vendor_documentation=A; kadota_2017_supplementary_methods=C",
+      "documents": 2,
+      "deferred": [
+        "seqplex_vendor_documentation: still needed (download requested)",
+        "kadota_2017_supplementary_methods: available, unread (/husky/henriksson/NGS101_papers/sources/screpli-seq__10.1038+s41596-020-0378-5/PMC5504073_supp_41598_2017_4506_MOESM1_ESM.pdf.txt)"
       ]
     }
   ],

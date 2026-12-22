@@ -223,6 +223,18 @@
       ],
       "verification": "19 native checks passed, direct private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran and Figure S2 terminal annotations were checked against the rendered original p. 3."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_04",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "PMC/Europe PMC check for the published main Methods",
+      "locations": "Europe PMC search DOI:10.1038/s41588-018-0111-2 (PMID 29700467); cached nature.com HTML lines 639-669",
+      "findings": "No PMC or Europe PMC full text exists. The cached publisher page is a subscription preview ('access via your institution'). The published SI is on disk but does not replace the defining Methods. The native_dlo_library_geometry hold stays and the protocol stays disabled.",
+      "deferred": [
+        "Published main article full Methods: https://doi.org/10.1038/s41588-018-0111-2 (user download requested)"
+      ]
     }
   ],
   "unlinked_page_adjudication": {

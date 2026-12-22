@@ -43,10 +43,10 @@
     {
       "id": "instrument_custom_primers",
       "role": "linked_material",
-      "locator": "Illumina instrument Custom Primers Guides cited in vendor guide",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original guide names five instrument guides. MiSeq v01 and later NextSeq v03 were first-read online and listed separately; NovaSeq, HiSeq and MiniSeq remain unchecked. Local MiSeq/NextSeq PDF fetches failed DNS.",
+      "locator": "Other Illumina Custom Primers Guides named in 1000000021452 v01 for NovaSeq, HiSeq and MiniSeq",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The selected PBMC and same-kit benchmark samples use NextSeq 550. The exact 15057456 v01 guide is now archived and reviewed separately. MiSeq and later NextSeq v03 have independent reviews above. No unresolved instrument guide remains applicable to the selected library.",
       "discovered_from": "illumina_guide",
       "pass_2": null
     },
@@ -151,6 +151,122 @@
         "locations": "Original Illumina nuclei demonstrated protocol text lines 114–141, 285–323, 894–939 and 1129–1157; full text searched for primer/oligo/barcode/bead after source-bundle scraper",
         "finding": "This nuclei-input variant names the same barcoded bead mix and supplied custom Read 1 primer by role, but gives no proprietary oligo or primer bases."
       }
+    },
+    {
+      "id": "illumina_adapter_v14",
+      "role": "vendor",
+      "locator": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/illumina-adapter-sequences-1000000002694-14.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pbmc_demonstrated",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v14. Manufacturer original archived mirror.",
+      "reason": "Binds the vendor-named N7xx family to canonical Nextera orders and sample-sheet orientations.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Printed p. 4 Nextera Transposase Adapters and PCR Primers; Nextera DNA Indexes N712.",
+        "finding": "Read 2 Nextera arm, i7 PCR family and N712 orders/orientations verified. This is a comparator for application, confirmed within the distal region through matched read-through."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "pbmc_matched_archive",
+      "role": "other",
+      "locator": "https://ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5065451",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pbmc_demonstrated",
+      "reason": "Human endogenous PBMC lineage with the same named kit, vendor PBMC demonstrated protocol and NextSeq 550.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "GSM5065451, SRX10024678, ENA SRR13632311 filereport and FASTQ HTTP bytes 0–1,048,575.",
+        "finding": "33,723 complete 68-base records; 24,070 full barcode/UMI patterns with zero to six initial phase bases; 1,098 complete ME+s7 copies of which 12 continue through fixed N712 and P7rc. The matched run's single FASTQ range contains the barcode read only. No index mate sampled."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ddseeker_original",
+      "role": "other",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6304778.1/PMC6304778.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original description of the SureCell barcode read organization; no procedural substitute for vendor PBMC preparation.",
+      "discovered_from": "pbmc_demonstrated",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Published BMC Genomics article PMC6304778 Figure 1 and Implementation",
+        "finding": "Read 1 covers a variable phase, three barcode blocks, two linkers and UMI flanked by ACG and GAC. Read 2 carries cDNA information. The article explains possible barcode phase truncation without defining the PBMC specimen’s instrument primer."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "biorad_2017_wipo_arm",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/56/87/5e/65422f0f06c299/WO2017123770A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Contemporaneous manufacturer sequence example. Compatibility corroborated by original-kit benchmark; example is not a native stock assignment.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 34–35, PDF pp. 35–36; original image SEQ IDs 7, 8, 11 and 16; scoped visual text twin lines 1–8.",
+        "finding": "SEQ IDs 11 and 16 contain the complete fixed interval CTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTACG. SEQ ID 16 continues to phase and the native-like first spacer. SEQ ID 8 reverse complement differs at one base from the selected native second spacer. Full historical TPP1, bead conjugate and custom SP orders are unassigned."
+      }
+    },
+    {
+      "id": "nextseq_custom_primers_v01",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20160803214717id_/http://support.illumina.com:80/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pbmc_demonstrated",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "NextSeq 500 Custom Primers Guide 15057456 v01, October 2015, cover, revision, pp. 5–9",
+        "finding": "Exact historical edition establishes instrument-side placement and setup for the supplied custom Read 1 primer. The PBMC guide specifies the document number without a revision. The loading procedure does not assign kit oligo orders or occupied bases."
+      }
+    },
+    {
+      "id": "yamawaki_2021_comparator",
+      "role": "other",
+      "locator": "https://bmcgenomics.biomedcentral.com/track/pdf/10.1186/s12864-020-07358-4",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Published BMC Genomics 22:66 p. 14, ddSEQ method and adjacent Drop-seq sequencing method; sample scope confirmed in the GEO record.",
+        "finding": "Uses SureCell WTA 3-prime for ddSEQ and a kit-supplied custom Read 1 primer, with 68 × 8 × 0 × 150 paired sequencing. The 37-base sequence also printed in this paper belongs to the Drop-seq method and is not used as a SureCell ordered primer. The manuscript calls the instrument a NextSeq 500 while GEO/ENA report a NextSeq 550 for this deposition."
+      }
+    },
+    {
+      "id": "benchmark_geo_GSM4987493",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4987493&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Official GSM4987493 Sample title, library construction, instrument and SRA relation.",
+        "finding": "Original SureCell WTA 3-prime for ddSEQ benchmark preparation, instrument NextSeq 550, experiment SRX9725814. This is a separate original-kit comparator to the selected human PBMC run."
+      }
+    },
+    {
+      "id": "benchmark_ena_SRR13296895",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX9725814&result=read_run&fields=run_accession,experiment_accession,experiment_alias,library_layout,instrument_model,read_count,base_count,fastq_ftp,fastq_bytes,submitted_ftp&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Official ENA SRX9725814 filereport; SRR13296895 paired layout and NextSeq 550; SRA split-spot windows 1–4,000 and 36,530,114–36,534,113.",
+        "finding": "Only technical end intervals inspected. The 4,000 × 150 long records give 16 exact continuous reverse-orientation P5 plus 37-base arm matches. Five long records show both spacers with compatible barcode and phase lengths immediately upstream of the 37-base arm in the library orientation; four of those continue through exact P5. The 4,000 × 68 window yielded zero full-arm matches."
+      }
     }
   ],
   "linked_information": {
@@ -178,10 +294,10 @@
     {
       "claim": "SureCell proprietary bead oligo and custom Read 1 primer bases",
       "disposition": "blocked",
-      "evidence": "Vendor guide names the components; instrument guides remain unchecked."
+      "evidence": "The guide names the kit oligos. The recovered specified NextSeq guide gives loading, while the manufacturer example and independent same-kit reads support a compatible fixed end and register. Exact commercial orders and exact occupied length remain open."
     }
   ],
-  "conclusion": "Two independent readers checked the defining Illumina guide, kit checklist, later Bio-Rad kit, two official instrument Custom Primer Guides and both specimen-handling variants. Other instrument guides and historical kit-specific sequences remain unresolved. Exact SureCell bead, TPP1 and SP bases remain blocked; the page uses inferred placeholders.",
+  "conclusion": "The selected endogenous PBMC archive supports distal ME/s7–N712–P7 and internal phase/barcodes/UMI. The Bio-Rad example and bounded same-kit long-mate benchmark jointly support a compatible opposite P5 plus 37-base terminal interval and a custom Read 1 landing immediately before phase. The connected candidate TPP1/N712 PCR accounts for both physical termini. Full native bead and primer stock orders, SP occupied length and exact executed mate/index details remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -213,6 +329,36 @@
         "TPP1 and complete N7xx strand footprints; native tagged-end complementary geometry."
       ],
       "verification": "4 graph assertions, page build and pairing lint passed; vendor oligo test skipped as expected."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Native human PBMC SureCell NextSeq route and matched N712 end evidence.",
+      "locations": "Illumina PBMC guide 1000000044179 v00 Introduction, Tagment cDNA, Amplify Tagmented cDNA, Prepare for Sequencing p. 35 and kit inventory; Illumina Adapter Sequences 1000000002694 v14 p. 4 and Nextera DNA Indexes N712; original ddSeeker JATS Figure 1 and Implementation; prior two-reader NextSeq v03 support record and new matched public archive evidence.",
+      "oligo_scraper": "Mandatory source-bundle scraper run and original source text checked; upstream diagrams excluded.",
+      "findings": "The matching PBMC read bundle provides the distal ME/s7–N712–P7 read-through and barcode structure. Open route shows represented Nextera transfer, recessed 3′ gap, continued barcode lineage through PCR to N712 and P7, and computed compatible Read 2/i7 registers. The TPP1/bead-side end and custom SP remain unassigned.",
+      "deferred": [
+        "Exact TPP1, bead 5′ and SP orders; remaining bead-end/Read 1 contact evidence.",
+        "Exact 15057456-01 historical vendor link returned HTTP 404. It is already documented under Seq-Well; the PBMC guide only names 15057456. No new required access gate."
+      ],
+      "verification": "Native tests 12/12, focused diagram and notes build, pairing lint, source schema and catalogue source listing passed. Source-oligo guard passes; vendor N712 orientation and s7 order are checked directly in the native tests. Sequencing contact audit exposes both computed roles and unplaced Read 1. Ends audit continues to flag the 5′ TPP1 boundary. PCR audit records the TPP1 exception."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-surecell-bead-side",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected PBMC endogenous transcriptome, with separate original-kit analytical benchmark for a longer technical read-through.",
+      "locations": "Bio-Rad WO2017123770A1 printed pp. 34–35 SEQ ID 7, 8, 11 and 16; NextSeq 15057456 v01 revision and loading procedure; Yamawaki original published Methods p. 14, then official comparator GEO and ENA metadata and bounded technical reads. Prior two-reader defining SureCell and demonstrated PBMC guide records govern the selected branch.",
+      "oligo_scraper": "Ran on the full SureCell source bundle and exact 37-base arm; verified original patent page image and separately excluded the identical printed Drop-seq primer order from the benchmark paper.",
+      "findings": "Observed the continuous full P5 and 37-base local end in 16 of 4,000 long benchmark reads and phase/spacer linkage with exact P5 in four. Figure-supported interval and kit-specific run evidence justify a qualified physical bead-side terminus and compatible occupied contact. Added compatible TPP1 transfer into a product with N712/P7, explicit second PCR contact and both kit cleanups on the open retained workflow.",
+      "deferred": [
+        "Exact historical bead conjugate, TPP1 and custom Read 1 SP order and occupied footprint.",
+        "The selected PBMC run does not directly show the full P5-side arm in the sampled window, and its insert mate and index read were not sampled. The same-kit comparison does not assign native strand occupancy or instrument cycle masks."
+      ],
+      "verification": "Native 15/15 including exact original patent page image transcription, source schema and guard, pairing and focused sequencing checks."
     }
   ]
 }

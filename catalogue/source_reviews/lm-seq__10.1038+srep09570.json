@@ -9,7 +9,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published ScientificReports2015 main, PMC4381617",
-      "inspection_scope": "Main55/73/83\u201395 and actual mainFigure1PDFp2; selected100ng/polyA/SmartScribe/overnight/SE51 route, source-modified oligos and caption discrepancy.",
+      "inspection_scope": "Main55/73/83–95 and actual mainFigure1PDFp2; selected100ng/polyA/SmartScribe/overnight/SE51 route, source-modified oligos and caption discrepancy.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published main-associated SI",
-      "inspection_scope": "SupplementalMethodssteps1\u20138/PDFp2\u20134, originalPDFp3/4 rendered tables/program, Table2first index orderings.",
+      "inspection_scope": "SupplementalMethodssteps1–8/PDFp2–4, originalPDFp3/4 rendered tables/program, Table2first index orderings.",
       "pass_1": null,
       "pass_2": null
     },
@@ -30,7 +30,7 @@
       "locator": "https://www.neb.com/en-us/protocols/protocol-for-use-with-nebnext-poly-a-mrna-magnetic-isolation-module-neb-e7490",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Current official E7490/E7530 protocol 1.2.1\u20131.2.25; matched named kit and bead-binding operations against published SI step 1 (15 \u00b5L, one wash, modified elution). Current guide publication revision unconfirmed; its operative equivalence to the 2015 instructions was not established."
+      "inspection_scope": "Current official E7490/E7530 protocol 1.2.1–1.2.25; matched named kit and bead-binding operations against published SI step 1 (15 µL, one wash, modified elution). Current guide publication revision unconfirmed; its operative equivalence to the 2015 instructions was not established."
     },
     {
       "id": "neb_e7490_v50_historical_comparator",
@@ -83,8 +83,8 @@
       "reviewer": "round35_lm_implementation_worker",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published main55/73/83\u201395 and original Figure1PDFp2; published SI SupplementalMethodssteps1\u20138/PDFp2\u20134 and Table2first index orderings. Two alreadyselected originals only; investigation closed, no new source acquisition.",
-      "locations": "Main55/73/83\u201395/Figure1originalPDFp2; SI Methods1\u20138/PDFp2\u20134 andTable2firstordering source480.",
+      "scope": "Published main55/73/83–95 and original Figure1PDFp2; published SI SupplementalMethodssteps1–8/PDFp2–4 and Table2first index orderings. Two alreadyselected originals only; investigation closed, no new source acquisition.",
+      "locations": "Main55/73/83–95/Figure1originalPDFp2; SI Methods1–8/PDFp2–4 andTable2firstordering source480.",
       "findings": "Actual EPF primer carryover6.5ul toRT; RNaseA/H/11ul/AMPure/transfers; physical appendedddC34nt donor, separate source5prime-caption conflict and inferred intended3OH substrate; exact fullPCRprimers/N10sampleidentifier with unknown chosenindex; nominal60ul-on60.1ul postPCRworkup, QC aliquots, actualindexedpool/<48cleanup/loading/remainders. Wholeproducts/end/readgeometry unassembled.",
       "deferred": [
         "Historical NEBNextpolyA isolation kit original/revision and delegated binding/incubation steps: ordinary unread, not an access failure or absence claim.",
@@ -101,7 +101,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Published benign human stem-cell transcriptome route and current example from delegated vendor documentation.",
-      "locations": "Published Methods and Figure 1; published supplementary Methods steps 1\u20138 and Table 2; current NEB E7490/E7530 protocol section 1.2.",
+      "locations": "Published Methods and Figure 1; published supplementary Methods steps 1–8 and Table 2; current NEB E7490/E7530 protocol section 1.2.",
       "findings": "Published oligos and ligation caption discrepancy rechecked; source inventory and QC types are now explicit. The private preview has visible reaction sequence. Historical exact NEB E7490S/L timing, wash, and binding instructions are still not established.",
       "deferred": [
         "Historical E7490S/L instructions applicable to the 2015 preparation. The 2014 dated route cited by a later printout did not yield a verified contemporaneous snapshot. No public reads were analyzed."
@@ -115,7 +115,7 @@
       "reviewer": "protocol_curator",
       "documents": 2,
       "scope": "Published article and official supplementary procedure. Bundle scraper run.",
-      "locations": "PMC4381617 Methods lines 91\u201395 and Supplementary Methods steps 4b, 5 and 8.",
+      "locations": "PMC4381617 Methods lines 91–95 and Supplementary Methods steps 4b, 5 and 8.",
       "findings": "Type the ligation stop as a quench. Separate individual concentration measurement and pooled Qubit and BioAnalyzer assays from production stock.",
       "deferred": [
         "Actual assay volumes, individual assay choice and measured values",
@@ -136,6 +136,16 @@
         "Exact pre-v2 E7490 source original is still needed for historical wash and mixing details. The 2016 manual cannot authenticate the 2015 study revision."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: PCR input labels, PCR geometry note and sequencing-primer landing wording.",
+      "locations": "PMC4381617 JATS lines 55 (Results: Small RNA index sequencing primer site), 91 (oligos), 95 (HiSeq 2500 51 + 10 index); supplement steps 4d-8",
+      "findings": "Results line 55 names Illumina's Small RNA index sequencing primer for the 3' adaptor. Readout now declares TruSeq Read 1 and TruSeq Small RNA index sequencing primers (sequences from Illumina Adapter Sequences, inferred under the 2026-12-20 standard-chemistry rule); both land on the representative duplex. PCR labels rewritten by role (LC056; Table 2 sample-index primer; PreMix E components); volumes/program moved to condition inputs; mangled cleanup/transfer labels replaced by readable step labels with CONDITION inputs. No sequence change to printed oligos.",
+      "documents": 2,
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -169,8 +179,8 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round35",
     "date": "2026-10-30",
-    "scope": "Same publishedmain55/73/83\u201395 and actualFig1PDFp2; samepublishedSIsteps1\u20138/p2\u20134, actualPCRbracket/poolingoptionsp4. Two combined originals, no newvendor/predecessor source or absencepass2.",
-    "findings": "Verified whole27ntRTprimer/34ntphysical5PdonorwithappendedddC andsourceLC056/index10 orderings. Fig1caption5primeversusderived3OH retained; templateendsinferredbyconstructor/wholeproductsunassembled. Reviewfixedunassignedindexplaceholderproperty, onePremixEstock\u2192NT/buffercomponents (nofreshduplicateNTs), andexplicitknownbeadprewash/resuspension. Source10/12,20/22transfers/60.1PCR/nominal60beads/QC/actualpool fractions consistent. Rawmodifieddonorfixture backs narrowsharedparserddCexception; notachemistryexemption. No blocker propagated to copiedDNA.",
+    "scope": "Same publishedmain55/73/83–95 and actualFig1PDFp2; samepublishedSIsteps1–8/p2–4, actualPCRbracket/poolingoptionsp4. Two combined originals, no newvendor/predecessor source or absencepass2.",
+    "findings": "Verified whole27ntRTprimer/34ntphysical5PdonorwithappendedddC andsourceLC056/index10 orderings. Fig1caption5primeversusderived3OH retained; templateendsinferredbyconstructor/wholeproductsunassembled. Reviewfixedunassignedindexplaceholderproperty, onePremixEstock→NT/buffercomponents (nofreshduplicateNTs), andexplicitknownbeadprewash/resuspension. Source10/12,20/22transfers/60.1PCR/nominal60beads/QC/actualpool fractions consistent. Rawmodifieddonorfixture backs narrowsharedparserddCexception; notachemistryexemption. No blocker propagated to copiedDNA.",
     "verification": "22focusedchecks independently rerunPASS;3strictsourceinputs/0failed/1narrowddCformattingexception/0unassembledintroducedinputs. No complete product/readlanding/sourceabsenceaudit."
   },
   "checkpoint_6220": {

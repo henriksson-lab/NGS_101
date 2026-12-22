@@ -1,64 +1,86 @@
 {
-  "dir": "cfms-mrna-display__10.1002+anie.201207005",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://bpb-us-w1.wpmucdn.com/sites.usc.edu/dist/0/60/files/2018/01/95949-veiv5s.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "CombinedPDF published main printedp12449\u201312453, Fig1/scaffold/NGS approach; title is through, not associated-MS via"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://bpb-us-w1.wpmucdn.com/sites.usc.edu/dist/0/60/files/2018/01/95949-veiv5s.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Same combinedPDF publishedSI FigS1/TableS1(PDFp21=SIp15) and DetailedMethods950\u20131054; original TableS1 rendered /tmp/cfms18-table21.png"
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-18",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 2,
-      "scope": "Capped published-first selected source reading and source-local private incomplete operational graph; no missing-information audit",
-      "locations": "CombinedPDF published main printedp12449\u201312453, Fig1/scaffold/NGS approach; title is through, not associated-MS via; Same combinedPDF publishedSI FigS1/TableS1(PDFp21=SIp15) and DetailedMethods950\u20131054; original TableS1 rendered /tmp/cfms18-table21.png",
-      "findings": "Known source operations and physical fractions retained; incomplete geometry stays explicit. Independent selected-source critical review by coordinator closed after full corrected modified-oligo transcription checks; not absence-gate approval.",
-      "deferred": [
-        "Directly cited Olson2011 naive fusion preparation/CFMS component original; exact pF30P/splint polymer/manufacturing geometry",
-        "Remaining TableS1 assembly oligos, cassette junction/end geometry and source fusion library full strands",
-        "Exact post-selection PCR-to-flowcell workup and input-reference amplification/allocation; source loading and PE42 are known"
-      ],
-      "verification": "35localchecks9PLATO/10CFMS/16Click pass; sourceguard3exactchecked0failed0exempt26unassembledinputs. 3privatebuilds/schema/pairing0problems pass;chemistry0established138unresolved0contradictory. Independentcriticalreviewclosed,notabsenceaudit.",
-      "oligo_scraper": "Mandatory per-bundle scraper run: PLATO69/CFMS10/Click11candidates; original selected pointers/modifications checked. Collapsed hits are not manufactured oligos or sequence-absence evidence."
-    },
-    {
-      "round": "2026-12-10-first-reading-16100",
-      "reviewer": "downstream-readout-audit",
-      "date": "2026-12-10",
-      "documents": 1,
-      "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
-      "locations": "Published combined original article and Supporting Information PDF, Sequencing section text lines 1042\u20131055. Mandatory cache scraper ran.",
-      "findings": "The private readout specifies GAIIx paired 42-base acquisition with BC and FG variable-loop mates and calls out the printed 44-base Read 1 filter pattern. It separates amplified input DNA and input fusion cDNA reference preparations from the selected sample.",
-      "deferred": [
-        "Effective Read 1 mask and exact starting positions remain open, along with directly cited 2011 preparation source outside this downstream review. No scoped archive match or raw reads."
-      ],
-      "verification": "10 native checks, private build and structured readout, 23 graph findings, visible-sequence gate missing, 0 pairing findings.",
-      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Direct source links/component questions enumerated; no recursive retrieval or absent-disclosure claim."
+ "dir": "cfms-mrna-display__10.1002+anie.201207005",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://bpb-us-w1.wpmucdn.com/sites.usc.edu/dist/0/60/files/2018/01/95949-veiv5s.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "CombinedPDF published main printedp12449–12453, Fig1/scaffold/NGS approach; title is through, not associated-MS via"
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://bpb-us-w1.wpmucdn.com/sites.usc.edu/dist/0/60/files/2018/01/95949-veiv5s.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Same combinedPDF publishedSI FigS1/TableS1(PDFp21=SIp15) and DetailedMethods950–1054; original TableS1 rendered /tmp/cfms18-table21.png"
+  },
+  {
+   "id": "source3",
+   "role": "detailed_protocol",
+   "locator": "https://doi.org/10.1002/anie.201101149",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "reason": "Olson et al., Angew. Chem. Int. Ed. 2011, 50, 8295 (ref 5 of the 2012 SI) is needed for the pF30P puromycin linker and splint oligo, which the 2012 SI does not print. The publisher page returns HTTP 403 to the automated route; only an author manuscript (PMC3747967) is indexed and is not substituted for the published version.",
+   "inspection_scope": "Not read."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-18",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 2,
+   "scope": "Capped published-first selected source reading and source-local private incomplete operational graph; no missing-information audit",
+   "locations": "CombinedPDF published main printedp12449–12453, Fig1/scaffold/NGS approach; title is through, not associated-MS via; Same combinedPDF publishedSI FigS1/TableS1(PDFp21=SIp15) and DetailedMethods950–1054; original TableS1 rendered /tmp/cfms18-table21.png",
+   "findings": "Known source operations and physical fractions retained; incomplete geometry stays explicit. Independent selected-source critical review by coordinator closed after full corrected modified-oligo transcription checks; not absence-gate approval.",
+   "deferred": [
     "Directly cited Olson2011 naive fusion preparation/CFMS component original; exact pF30P/splint polymer/manufacturing geometry",
     "Remaining TableS1 assembly oligos, cassette junction/end geometry and source fusion library full strands",
     "Exact post-selection PCR-to-flowcell workup and input-reference amplification/allocation; source loading and PE42 are known"
-  ]
+   ],
+   "verification": "35localchecks9PLATO/10CFMS/16Click pass; sourceguard3exactchecked0failed0exempt26unassembledinputs. 3privatebuilds/schema/pairing0problems pass;chemistry0established138unresolved0contradictory. Independentcriticalreviewclosed,notabsenceaudit.",
+   "oligo_scraper": "Mandatory per-bundle scraper run: PLATO69/CFMS10/Click11candidates; original selected pointers/modifications checked. Collapsed hits are not manufactured oligos or sequence-absence evidence."
+  },
+  {
+   "round": "2026-12-10-first-reading-16100",
+   "reviewer": "downstream-readout-audit",
+   "date": "2026-12-10",
+   "documents": 1,
+   "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
+   "locations": "Published combined original article and Supporting Information PDF, Sequencing section text lines 1042–1055. Mandatory cache scraper ran.",
+   "findings": "The private readout specifies GAIIx paired 42-base acquisition with BC and FG variable-loop mates and calls out the printed 44-base Read 1 filter pattern. It separates amplified input DNA and input fusion cDNA reference preparations from the selected sample.",
+   "deferred": [
+    "Effective Read 1 mask and exact starting positions remain open, along with directly cited 2011 preparation source outside this downstream review. No scoped archive match or raw reads."
+   ],
+   "verification": "10 native checks, private build and structured readout, 23 graph findings, visible-sequence gate missing, 0 pairing findings.",
+   "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
+  },
+  {
+   "round": "2026-12-21-large-rebuild",
+   "reviewer": "rebuild-agent",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Rebuild attempt: checked the combined published article/SI Detailed Methods and Table S1 for the pF30P linker and splint.",
+   "locations": "Combined published PDF Detailed Methods (Library construction, Fusion preparation, Affinity enrichment, Sequencing) and Table S1.",
+   "findings": "Table S1 prints the cassette, FnRTDS, Oligo C/D and sequencing primers but neither the pF30P puromycin linker nor the splint oligo; the SI refers to Olson 2011 (ref 5) and the 2007 scheme for the naive library and fusion preparation. The mRNA-puromycin ligation therefore cannot be drawn without that paper.",
+   "deferred": [
+    "Olson et al. 2011, doi:10.1002/anie.201101149 (published version and SI) needed for pF30P and splint; HTTP 403 via automated route."
+   ],
+   "verification": "No model change; protocol stays disabled."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Direct source links/component questions enumerated; no recursive retrieval or absent-disclosure claim."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Directly cited Olson2011 naive fusion preparation/CFMS component original; exact pF30P/splint polymer/manufacturing geometry",
+  "Remaining TableS1 assembly oligos, cassette junction/end geometry and source fusion library full strands",
+  "Exact post-selection PCR-to-flowcell workup and input-reference amplification/allocation; source loading and PE42 are known"
+ ]
 }

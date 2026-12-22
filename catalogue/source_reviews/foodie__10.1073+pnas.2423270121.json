@@ -100,6 +100,21 @@
       ],
       "verification": "12 native checks, direct private build, structured readout ahead of four open reactions, 23 graph findings, no qualifying visible reaction sequence and zero pairing.",
       "oligo_scraper": "Ran the defining source bundle scan. Selected bulk assignment does not use single-cell adapter orders."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Publication-hold triage for FOODIE (bulk route modelled, single-cell routes held).",
+      "locations": "Published PMC11670102 Methods: FOODIE for Bulk Samples (nuclei, tagmentation with Vazyme S111, DddB deamination, Q5U/Bst 3.0 amplification with Nextera primers, Select-a-Size) and FOODIE for Single Cells (C-depleted Table S2 Tn5 oligos, P5/P7 primers, custom sequencing primers).",
+      "findings": "The branches hold cannot be covered: the single-cell FOODIE routes (title-level main route) are not modelled, and excluding them would be a scope cut. In the bulk route the S111 loaded adapter strands are not identified, and the effect of DddB deamination on standard C-containing Nextera adapters (versus the C-depleted single-cell design) is unresolved, so the Nextera/TruePrep vendor rule cannot assign the bulk adapter and primer contacts without further source evidence. 22 bulk inputs/steps also lack source-inventory declarations (Methods sections already read).",
+      "deferred": [
+        "Model the high-throughput single-cell route from SI Table S2 (C-depleted Tn5 adapters, barcoded P5/P7 primers, custom sequencing primers) as a named second workflow",
+        "Identify the oligos loaded in Vazyme S111 (Vazyme S111 product manual) and how adapter cytosines survive deamination in the bulk route",
+        "Declare source inventory for the bulk nuclei, tagmentation and deamination targets"
+      ],
+      "oligo_scraper": "Bundle scraped in earlier rounds; Table S2 orders verified by the module selftest."
     }
   ],
   "linked_information": {

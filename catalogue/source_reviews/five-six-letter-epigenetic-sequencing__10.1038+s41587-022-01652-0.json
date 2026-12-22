@@ -117,6 +117,20 @@
         "Historical library kit materials, genomic 5′ groups, USER and final i7 geometry, and GSE208549 run identity remain open. Raw reads deferred pending applicable source review."
       ],
       "verification": "25 checks, private page build and pairing lint."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Hold pending: post-USER/copy/junction/read geometry, UDI members, i7 landing, six-letter DNMT5 transfer",
+      "locations": "Published PMC10567558 Results line 123, Fig. 1d,e caption line 121, Methods lines 193–195, 203, 209–213; published Supplementary Information MOESM1 Supplementary Figure 5 caption (lines 60–66); ABclonal RK21624 guide section 6 (on disk).",
+      "findings": "Methods name USER after hairpin ligation, then T4 PNK plus Klenow exo- (no primer), denaturation and slow reannealing, then a T-overhang Y adapter; Results state that the 3′ end of each original strand is extended to give an original–hairpin–copy construct and that Read 1 (P7 primed) is the original and Read 2 the copy; SI Fig. 5 states the final library is the duplicated original strand, the hairpin and the P5/P7 adapters. From these reagents the schematic infers: USER leaves the hairpin 5′ arm, loop and GCATCG on the original 3′ end (PNK removes the 3′ phosphate) and the adapter 3′ T on the opposite 5′ end; fold-back on CGATGC primes the copy; Klenow exo- adds a 3′ A for the Y adapter; the unmethylated copied TCAT reads TTAT after deamination. i5/i7 bodies are the vendor-documented RK21624 families (standard TruSeq-type UDI, 2026-12-20 rule); i7 foot = TruSeq Read 2 and Y reverse = its bases 2–33 (computed). Study index members are not reported. Six-letter DNMT5 transfer is outside the published five-letter graph and remains a MAGIC bridge in graph_for_letters(6). Hold covered as modelled at the five-letter PCR.",
+      "deferred": [
+        "Study i5/i7 members not reported.",
+        "Six-letter DNMT5 transfer bookkeeping (graph_for_letters(6)) remains a bridge."
+      ],
+      "oligo_scraper": "scrape_primers.py run 2026-12-21: 10 hits; Adapter 1, Y forward/reverse and the RK21624 i5/i7 family bodies."
     }
   ],
   "independent_implementation_recheck": {

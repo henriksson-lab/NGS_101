@@ -46,7 +46,15 @@
         "date": "2026-12-06",
         "locations": "Publisher MOESM33 supplementary PDF, Supplementary Table 2, lines 2931 onward.",
         "finding": "The table is explicitly a locus-specific primer inventory. It cannot provide the set member for genome-scale MAB-seq indexing."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-mab",
+          "date": "2026-12-19",
+          "locations": "Publisher Supplementary Table 1, H3K4me1 MAB-seq rows (conversion and read-layout summary).",
+          "finding": "Both 60- and 76-base single-end rows belong to H3K4me1 MAB-seq. This table supports the read roles and both scoped lengths independently of the accepted manuscript."
+        }
+      ]
     },
     {
       "id": "published_vor",
@@ -60,7 +68,15 @@
         "date": "2026-12-06",
         "locations": "Author-hosted publisher-format article DOI 10.1038/nbt.3073, PDF Online Methods, Library generation for genome-scale MAB-seq/BS-seq and adjacent read processing.",
         "finding": "Publisher-formatted Methods verify the separate qPCR decision and final amplification/workup. The disclosed custom adapters and named multiplex set do not identify the historical selected index stocks in that scope."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-mab",
+          "date": "2026-12-19",
+          "locations": "Author-hosted publisher-format 2014 article, Online Methods “Library generation for genome-scale MAB-seq/BS-seq,” including the separate whole-genome paragraph, and “Data processing.”",
+          "finding": "The ChIP route ligates the printed adapters before both protection rounds. The published whole-genome workflow first applies round 1, then shears/repairs/ligates, then applies round 2. Selected H3K4me1 ChIP route has Set 1 universal and indexed preamplification, qPCR-directed production PCR and AMPure cleanup."
+        }
+      ]
     },
     {
       "id": "later_protocol",
@@ -81,7 +97,15 @@
         "date": "2026-12-03",
         "locations": "p. 5, Set 1 adapter and primer table",
         "finding": "Verified the reference universal and six-base Index 1 primer with terminal phosphorothioates. This revision is a compatibility reference, not an assignment to the 2014 experiment."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "sequencing-library-ends-mab",
+          "date": "2026-12-19",
+          "locations": "NEB E7335 v8.0_6/24, p. 5, Set 1 indices 1–12, universal row, expected sequence column and phosphorothioate note.",
+          "finding": "The named reagent family supports inferred shared P5 and P7 with a six-base i7 interval. Computed contacts account for the printed custom Y arms. Exact 2014 revision and chosen member remain unassigned."
+        }
+      ]
     },
     {
       "id": "qiagen_epitect_59104_2009",
@@ -110,7 +134,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The source adapters and modern Set 1 primer table establish a compatible reference route with computed PCR geometry. Historical primer version, selected index and read configuration remain open.",
+  "conclusion": "The publisher-format Online Methods establish the selected H3K4me1 ChIP MAB-seq route and distinguish it from the separately ordered whole-genome route. The published adapters and named Set 1 support inferred common P5/P7 termini and a Read 1 entry retained through scaled-up PCR and cleanup. Supplementary Table 1 reports 60- and 76-base single-end H3K4me1 MAB-seq, with the study-era index member and acquisition mask still open.",
   "bounded_checks": [
     {
       "round": "2026-10-28-expansion-pair2",
@@ -184,6 +208,33 @@
       ],
       "verification": "all 10 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-mab",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published H3K4me1 ChIP MAB-seq terminal arms and connected library production. No absence claim.",
+      "locations": "Author-hosted published Online Methods, Library generation for genome-scale MAB-seq/BS-seq and Data processing. Publisher Supplementary Table 1, H3K4me1 MAB-seq rows. NEB E7335 v8.0_6/24 p. 5.",
+      "findings": "Separated the VOR ChIP and whole-genome order. Showed the printed adapter arms during protection, assigned the shared indexed-primer family and P5/P7 ends, carried them through cleanup and allocation, and placed the inferred standard Read 1 contact after the open route. Kept the shared six-base i7 interval symbolic.",
+      "deferred": [
+        "Exact historical NEBNext Ultra and EpiTect kit revision applicability, study Set 1 member and instrument primer stocks. No specific unavailable order document identified.",
+        "No raw read analysis in this round while historical procedural details remain under review."
+      ],
+      "oligo_scraper": "Ran the full protocol bundle scraper. Verified the printed source orders in the publisher-format Online Methods and PCR family in the NEB manual.",
+      "verification": "14 native checks, graph/pairing audit, open production presentation audit, primer assignment, both sequencing ends and review schema."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved_primer_prose_pass_b00B",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Unresolved-primer prose pass: methylated-adapter modification map, Set 1 index wording, ReadyMix labels.",
+      "locations": "Wu et al. 2014 accepted manuscript PMC4269366 xml.txt, Library generation for genome-scale MAB-seq/BS-seq (adapters, Set 1 primers, KAPA Uracil+, HiSeq 2500 SE60/76).",
+      "findings": "The Methods call the custom adapters methylated (5mC) and print their sequences with a terminal phosphorothioate, but no per-position map. Because the bisulfite-treated library is amplified with unmodified NEBNext Set 1 primers whose contacts span both whole adapters, every adapter C must be protected; the model now states all-C 5mC as an inference. Set 1 primers are standard vendor sequences (no exact revision needed); the study index member and index-read acquisition are not reported, and labels now say so.",
+      "deferred": [
+        "Set 1 index member per library and index-read acquisition (not reported)."
+      ]
     }
   ],
   "pass_1": null,

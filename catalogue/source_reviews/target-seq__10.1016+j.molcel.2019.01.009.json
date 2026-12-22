@@ -382,10 +382,10 @@
     {
       "id": "fluidigm",
       "role": "vendor",
-      "locator": "https://www.standardbio.com/products/microfluidics/access-array",
+      "locator": "https://standardbio.com/support/instrument-support/access-array-system-support/",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Official Access Array support names Illumina user guide PN 100-3770. The direct hosted original opens a Salesforce access page, which does not expose its text."
+      "reason": "Indexed manufacturer support lists the Access Array System for Illumina Sequencing Systems User Guide 100-3770. The linked https://fluidigm.my.salesforce.com/sfc/p/ delivered HTTP 200 text/html, with no guide. The period manufacturer locator https://jp.fluidigm.com/binaries/content/documents/fluidigm/resources/aa-illumina-100-3770/aa-illumina-100-3770/fluidigm%3Afile failed TLS certificate validation on 2026-12-20. The exact document number and both active retrieval targets are in download request 220. 2026-12-20 triage: still needed (user download requested): Fluidigm Access Array for Illumina User Guide 100-3770 not obtained; needed for CS1/CS2 PE arm assignment currently inferred."
     },
     {
       "id": "detailed_s3",
@@ -430,9 +430,37 @@
       "role": "linked_material",
       "locator": "https://data.mendeley.com/datasets/k92cnf2fph/1",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "detailed_sfig",
-      "reason": "Version 1 public metadata inspected (DOI 10.17632/k92cnf2fph.1), listing automation Methods S1–S8. The specific library programs themselves are not fetched or reviewed."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): liquid-handling automation programs (Methods S1-S8); reaction chemistry is in STAR Methods/mmc1. Earlier: Version 1 public metadata inspected (DOI 10.17632/k92cnf2fph.1), listing automation Methods S1–S8. The specific library programs themselves are not fetched or reviewed."
+    },
+    {
+      "id": "giustacchini_predecessor",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nm.4336.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Publisher PDF Online Methods, Illumina library preparation and sequencing; external nm.4336-springer-vor.pdf.txt starting at line 2556",
+        "finding": "The exact 2017 reference uses quarter-volume manufacturer Nextera XT chemistry for cDNA. It describes 1:1 beads and a 17.5 µL elution. The defining TARGET-seq supplement sets the local cleanup and pool."
+      }
+    },
+    {
+      "id": "illumina_nextera_v11",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "supp_methods",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Illumina Adapter Sequences #1000000002694 v11 April 2019, pp. 3–4 and Nextera DNA Indexes; external text lines 109–131 and 4330ff",
+        "finding": "The original defines the S5–ME and S7–ME transfer arms, fixed indexing primer arms, and eight-base Nextera XT index slots. Model only the interval and the shared fixed ends. The selected kit variant and executed index acquisition remain open."
+      }
     }
   ],
   "linked_information": {
@@ -457,7 +485,7 @@
       "evidence": "Original Key Resources and Supplementary Table S2 publish numerous oligos; linked version-specific material remains open."
     }
   ],
-  "conclusion": "Original Key Resources and Supplementary Table S2 publish numerous oligos; linked version-specific material remains open.",
+  "conclusion": "The selected 2019 terminal library families have supported fixed arms and an open source-sequenced workflow. Version-specific primer and index assignments and linked materials still block any confirmed absence claim.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -550,6 +578,33 @@
       ],
       "verification": "Five native checks, direct graph publication, source schema, preview and pairing passed.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the named originals."
+    },
+    {
+      "round": "2026-12-20-library-ends-target-seq",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous human HSPC full-length transcriptome and analytical genotyping; original 2019 protocol.",
+      "locations": "2019 STAR Methods and Key Resources; Giustacchini 2017 publisher PDF Online Methods; Illumina Adapter Sequences v11. The archived original TARGET-seq Supplemental Experimental Procedures review supplies steps 25–45. Original Table S2a/S2b JAK2 rows were spot-checked for the prior primer review.",
+      "oligo_scraper": "Ran the original TARGET-seq external bundle scraper. Sequence evidence follows the named originals.",
+      "findings": "Shared Nextera XT transfer arms, fill, index-PCR contacts and fixed P5/P7 termini now reach the retained transcriptome pool. Genotype mates enter at CS1 and CS2 as printed. Its compatible PE1/PE2 termini and CS2-side index are visibly inferred from the prior review. MiSeq index acquisition is declared separately from primer occupancy. Both final readouts follow their open retained routes. The published genomic JAK2 preamplification and nested PCR primers are representative of the HSPC pool. The nested primer-derived target flanks are retained in the genotype diagram.",
+      "deferred": [
+        "Historical Access Array 100-3770 and exact 100-4876 primer/index members, as well as native MiSeq index primer occupancy.",
+        "NextSeq index-kit selection and acquisition are unassigned. No raw reads were sampled."
+      ],
+      "verification": "External archive revalidated; eight native assertions, four PCR step assignments, six source oligos, source review, scratch pairing, both visible workflows, sequencing contacts and both terminal pairs passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "fluidigm=A; mendeley_methods=D",
+      "documents": 0,
+      "deferred": [
+        "fluidigm: still needed (user download)"
+      ]
     }
   ],
   "checkpoint_5540_scope": "Native downstream amplicon readout only. The original source fixes the two CS species roles. The direct 100-3770 vendor link resolves to a Salesforce access page, and Mendeley public version 1 metadata establishes file roles but the scripts themselves remain uninspected."

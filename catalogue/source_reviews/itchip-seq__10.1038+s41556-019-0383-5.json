@@ -8,7 +8,7 @@
       "locator": "Ai et al Nat Cell Biol 2019 doi:10.1038/s41556-019-0383-5",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher HTML cached but contains abstract/references, not paywalled main Methods; complete original article unavailable. The publisher HTML preview gives Figure 5 and supplement legends, but full Methods were not exposed in checkpoint 4660.",
+      "reason": "Publisher HTML cached but contains abstract/references, not paywalled main Methods; complete original article unavailable. The publisher HTML preview gives Figure 5 and supplement legends, but full Methods were not exposed in checkpoint 4660. Still needed (2026-12-20 triage): Defining Nat Cell Biol 2019 article full text (Methods); paywalled, no PMC/Europe PMC copy.",
       "pass_2": null
     },
     {
@@ -185,13 +185,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Authors\u2019 cited Protocol Exchange v1, DOI 10.21203/rs.2.11366/v1, steps 28\u201329 and 35 (PDF pp. 9\u201310); published reporting summary MOESM2, sequencing.",
+      "locations": "Authors’ cited Protocol Exchange v1, DOI 10.21203/rs.2.11366/v1, steps 28–29 and 35 (PDF pp. 9–10); published reporting summary MOESM2, sequencing.",
       "findings": "Render the selected lane-stock graph with 69/43/37/69 visibly qualified as the custom Nextera recipe. Keep the paired-end 150 bp TruSeq configuration separate.",
       "deferred": [
         "Actual instrument log and exact run allocation across the two routes."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Public build, graph self-test and rendered table comparison"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "article=A",
+      "documents": 1,
+      "deferred": [
+        "article: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "checkpoint_5020_scope": "Audited evidence for existing custom single-cell itChIP route. Preserve the actual publication supplement and versioned workflow evidence; current source bundle does not supply a newly checked copy of the bench PDF."

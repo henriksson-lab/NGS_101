@@ -235,7 +235,8 @@
       "claim": "The downstream NEBNext adapter and selected index oligos are known for the single-cell experiment",
       "disposition": "blocked",
       "evidence": "Picher Sequencing Methods names NEBNext without kit revision or oligos.",
-      "evidence_update": "2026-10-17 (agent-P4-source-reviews): question taken over from the trueprime (purified-DNA) review, where it was resolved as mis-scoped by two readers. Picher Methods line 156 names only 'NebNext (NEB)' performed at GATC Biotech; ENA SRP085855 metadata names no library kit (rows sra_* here). Kit generation, adapter and index oligos remain unidentified; disposition stays blocked."
+      "evidence_update": "2026-10-17 (agent-P4-source-reviews): question taken over from the trueprime (purified-DNA) review, where it was resolved as mis-scoped by two readers. Picher Methods line 156 names only 'NebNext (NEB)' performed at GATC Biotech; ENA SRP085855 metadata names no library kit (rows sra_* here). Kit generation, adapter and index oligos remain unidentified; disposition stays blocked.",
+      "evidence_update_2026_12_20": "Adapter, USER and Universal/index PCR primers are now drawn as standard NEBNext chemistry (inferred, NEB E7335 v3.1) under the 2026-12-20 rule; the per-sample index member remains an unassigned value. The claim of known study oligos is not made; disposition unchanged."
     }
   ],
   "conclusion": "Two independent readers checked the original Picher methods, supplements, vendor/predecessor sources and SRA SRP085855 metadata. The original purified-DNA and single-cell branches remain distinct; later V2 lysis and predecessor random primers are not assigned to the study. ENA confirms TruePrime WGA runs but supplies no library-construction protocol. Exact downstream NEBNext kit and adapter identity remain unresolved, so no absence is accepted.",
@@ -325,5 +326,10 @@
       }
     }
   ],
-  "checkpoint_5040_scope": "Verified the exact named downstream vendor scope without importing library architecture from later NEBNext or TruePrime documents. Kit and publication sequence gate remain open."
+  "checkpoint_5040_scope": "Verified the exact named downstream vendor scope without importing library architecture from later NEBNext or TruePrime documents. Kit and publication sequence gate remain open.",
+  "publication_review_2026_12_20": {
+    "hold": "gatc_library_preparation",
+    "disposition": "modelled (sequencing_library): standard NEBNext end prep, hairpin adapter, USER, Universal/index PCR drawn as inferred from NEB E7335 v3.1 under the 2026-12-20 vendor-chemistry rule; kit generation and index member unassigned.",
+    "discrepancy": "Lysis on ice (paper) vs 5 min RT + 1 min 95 C (SYGNIS handbook v2.0 B.3); declared as SourceDiscrepancy."
+  }
 }

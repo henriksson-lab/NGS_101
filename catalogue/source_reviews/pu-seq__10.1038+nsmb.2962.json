@@ -70,14 +70,18 @@
     {
       "id": "keszthelyi_2015_readout",
       "role": "detailed_protocol",
-      "locator": "https://www.nature.com/articles/nprot.2015.116",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pu-seq__10.1038+nsmb.2962/user_puseq_nprot.2015.116.pdf.txt",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Keszthelyi et al., Nature Protocols 10:1786–1801 (2015), doi:10.1038/nprot.2015.116, publisher abstract",
-      "inspection_scope": "Keszthelyi 2015 PubMed PMID26492137 and publisher DOI nprot.2015.116; Daigaku associated PMC4789492, Library production and sequencing and Analysis of Polymerase usage.",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "The original PDF route redirects to a subscription preview. The preview locates Figure 3, Library preparation, but its linked image did not open. The associated Daigaku Methods support the existing R1 role and workflow without assigning native adapter or primer orders."
+      "source_version": "Keszthelyi et al., Nature Protocols 10:1786–1801 (2015), doi:10.1038/nprot.2015.116, publisher PDF, user download 2026-12-22 (moredocs6), md5 256224f44714cd49524686e510ea847b",
+      "inspection_scope": "Introduction (method principle), Fig. 2 and Fig. 3 legends, Reagents, Procedure Steps 18–61, Troubleshooting, Timing.",
+      "pass_1": {
+        "reviewer": "md6_C",
+        "date": "2026-12-22",
+        "locations": "Introduction p. 1787; Fig. 3 legend; Reagents p. 1792; Steps 18–61",
+        "finding": "Names E7370S and E7335; hairpin NEBNext adapter with a uracil at the loop apex; USER cleaves the dU copy and the apex, leaving distinct 5′ and 3′ tags on the original strand; universal + sample-specific index primer PCR with NEBNext HiFi 2× master mix, 13 cycles. Version differences from the defining paper (0.3 M NaOH; T4 polymerase copy for size-selected DNA; USER in PCR tube). Apparent errors: insert window ~250–6,000 / ~250–5,600 bp; acridine orange 0.5 µg/ml vs its own 2,000× of 10 mg/ml. No oligo sequences printed (scraper 0 hits)."
+      },
+      "pass_2": null
     },
     {
       "id": "later_neb_kit_order_comparator",
@@ -87,6 +91,35 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Methods, Pu-Seq library preparation. One preparation described as previously published names E7645S and E7335. The same study also uses a separate modified GLOE-Seq route. The later exact catalog numbers are a comparison and are not an order assignment for the original 2015 libraries."
+    },
+    {
+      "id": "nsmb_vor",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pu-seq__10.1038+nsmb.2962/user_nsmb.2962.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "md6_C",
+        "date": "2026-12-22",
+        "locations": "Methods, Library production and sequencing; Analysis of polymerase usage; Fig. 1d–e legend; Accession codes",
+        "finding": "Library Methods identical to author manuscript EMS61634 (0.23 M NaOH; 300–500 bp gel; BioPrime with dUTP; NEBNext Ultra without USER; 250–600 bp insert selection; USER then 13-cycle PCR with multiplexing index primers; PE100 HiSeq 2500 / PE150 NextSeq 500). R1 5′ end = 5′ end of the hydrolysed ssDNA. Does not cite nprot.2015.116."
+      },
+      "pass_2": null,
+      "source_version": "Daigaku et al., NSMB 22:192–198 (2015), version-of-record PDF, user download 2026-12-22 (moredocs6), md5 c284111c020d7b4f8c2b4cdf949f97ed"
+    },
+    {
+      "id": "moesm16_user_copy",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pu-seq__10.1038+nsmb.2962/user_daigaku_41594_2015_BFnsmb2962_MOESM16_ESM.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published SI MOESM16, user download 2026-12-22; text identical to the cached MOESM16 copy (original_3)",
+      "pass_1": {
+        "reviewer": "md6_C",
+        "date": "2026-12-22",
+        "locations": "Whole text (scraper reports same content as original_3)",
+        "finding": "Results figures/tables only; no library chemistry."
+      }
     }
   ],
   "linked_information": {
@@ -99,7 +132,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Publication hold retained. BioPrime and Zhang roles were constrained to source-supported operations. Exact NEBNext kit polymers and final publication applicability remain unresolved.",
+  "conclusion": "2026-12-22: version of record and Nature Protocols companion read. The historical_assembly item is covered: the NEBNext uracil-loop adapter and E7335 universal/index primers are drawn as inferred standard vendor chemistry (2026-12-20 rule) with E7370S/E7335 named by the companion protocol. Remaining limits are stated on the page: study index member and run-level index settings unreported. No missing-information claim is made.",
   "bounded_checks": [
     {
       "round": "post-12500",
@@ -211,6 +244,30 @@
       ],
       "verification": "Sixteen native checks and the private build pass. Structured readout precedes six visible reactions and pairing reports zero. The graph source item and visible sequence gate remain open.",
       "oligo_scraper": "No candidates in the defining cached bundle. No sequence absence or oligo assignment inferred from the scan."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_11",
+      "date": "2026-12-21",
+      "scope": "stale unavailable marks",
+      "locations": "Europe PMC searches for nsmb.2962 and nprot.2015.116; get_sources --slugs pu-seq with a new pdf: row; author-manuscript reference list",
+      "findings": "Defining version of record unavailable; the companion Nature Protocols paper is not in PMC. Protocol stays disabled.",
+      "documents": 3,
+      "deferred": [
+        "https://www.nature.com/articles/nsmb.2962.pdf and https://doi.org/10.1038/nprot.2015.116 requested for user download."
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_C",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "User-supplied version of record, published SI copy and Nature Protocols companion",
+      "locations": "NSMB VOR Methods (Library production and sequencing, Analysis of polymerase usage); MOESM16; Nat Protoc Introduction, Fig. 3, Reagents, Steps 18–61, Timing",
+      "findings": "VOR equals the author manuscript for the library route. Nat Protoc identifies the hairpin uracil-loop adapter and E7335 primers; model rebuilt with the adapter-sealed dumbbell, USER opening and copy fragmentation, original-strand PCR contact and a verified NEBNext single-indexed library. Three published discrepancies declared on the page (insert window, acridine orange, instrument).",
+      "oligo_scraper": "scrape_primers.py on the whole source dir: 0 sequences (MOESM16 user copy skipped as duplicate). No absence claim.",
+      "deferred": [],
+      "verification": "19 native checks, protocol audit 0 findings, PCR primer audit assigned, ends gate passes, pairing lint 0."
     }
   ],
   "unlinked_page_adjudication": {

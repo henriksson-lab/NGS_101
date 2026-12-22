@@ -1,134 +1,146 @@
 {
-  "dir": "nested-patch-pcr__10.1101+gr.078204.108",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "unretrieved_0",
-      "role": "defining",
-      "locator": "https://doi.org/10.1101/gr.078204.108",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Standardroute found no readablefulltext; publishedbodyunretrieved.",
-      "reason": "Standardroute found no readablefulltext; publishedbodyunretrieved.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "unretrieved_1",
-      "role": "defining",
-      "locator": "https://genome.cshlp.org/content/18/11/1844",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Actualpublisher routecurl47redirectfailure; no bodyread.",
-      "reason": "Actualpublisher routecurl47redirectfailure; no bodyread.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "unretrieved_2",
-      "role": "other",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Challengecooldown preserved; no usablePMCcloudobject/EuPMC500; no originalread.",
-      "reason": "Challengecooldown preserved; no usablePMCcloudobject/EuPMC500; no originalread.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "published-issue-exhibit-followup",
-      "role": "defining",
-      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
-      "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Publisher typeset issue PDF reproduced in public USPTO exhibit; title, DOI, issue and pagination verified.",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-04",
-        "locations": "Figures 1–2 and Methods p. 1848, universal PCR/pooling and sequencing data analysis",
-        "finding": "Selected amplicons are separately amplified with tailed universal primers carrying inline six-base sample barcode and 454 A/B ends. Equal DNA quantities are pooled after purification."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-43",
-      "reviewer": "dna_owner_round43",
-      "date": "2026-10-30",
-      "documents": 0,
-      "scope": "Capped sourceacquisition closed, no validatedoriginal/chemistrybodyread.",
-      "locations": "ExternalMANIFEST.tsv actualDOI/PMC/EuPMC/declaredpublisher/PMCCloudroutes only.",
-      "findings": "Zero validatedoriginals, not collected; no graph. Existingdiscovery/metadata not promoted topreparation evidence.",
-      "deferred": [
-        "Defining publishedmain and its actuallinkedchemistry supplements; attachmentidentityunresolved untilsourceindexretrieved.",
-        "Later2009protocol DOI10.1101/pdb.prot5252 ordinaryunread, same method notadditionalentry."
-      ],
-      "oligo_scraper": "Mandatoryavailablebundle0hits/0files; no sourceabsenceconclusion."
-    },
-    {
-      "round": "2026-12-04-molecular-followup",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-04",
-      "documents": 1,
-      "scope": "Publisher issue PDF via USPTO exhibit, downstream analytical library for normal/tumor human DNA only.",
-      "locations": "Figures 1–2 and Methods p. 1848",
-      "findings": "Final PCR converts selected, universal-handle amplicons into inline-barcoded 454 library prior to equal-quantity pooling. Barcode placement is first six bases.",
-      "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
-      "deferred": [
-        "Original supplementary oligo tables",
-        "Study-applicable historical 454 loading protocol and exact oligo geometry",
-        "2009 detailed same-method follow-up, version-qualified"
-      ]
-    },
-    {
-      "round": "7920",
-      "reviewer": "audit_7920_visible_native_sequence",
-      "date": "2026-12-06",
-      "scope": "Native disabled analytical previews and producer-path visibility",
-      "documents": 2,
-      "locations": "Published Genome Research pp. 1845 and 1849, Fig. 1C–D and Universal PCR and sequencing; related original US20120289414 Table C",
-      "findings": "Verified tumor and normal production paths already appear as distinct workflows. Patent primer orders stay in a conditional comparator because the original supplemental order table and occupied local patch contacts remain unresolved.",
-      "deferred": [
-        "Native patch or primer contact sequence could not be established for the represented samples. Preserved the sequence hold."
-      ]
-    },
-    {
-      "round": "15600",
-      "reviewer": "checkpoint_15600_human_dna",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Selected human colon tumor and paired normal analytical libraries.",
-      "locations": "Published Genome Research issue PDF pp. 1845 and 1848–1849, Figures 1C–D and 2, sample-specific universal PCR and sequencing data analysis; original US20120289414A1 Example 2 and Table C, SEQ IDs 377–382.",
-      "findings": "The patent-supported inferred handles accept the B-tailed first copy and the reciprocal A-tailed copy. The inferred tumor barcode intervals and unresolved normal barcode intervals persist to the pooled 454 library. Figure 2 and the sequencing analysis put the sample barcode at the first six bases from either end. The patent Table C normal rows omit a separate six-base block. Four visible molecular steps start at the primer-cleaved tumor target after the structured readout.",
-      "deferred": [
-        "The publisher supplement route did not yield Supplemental Material 1 in this pass. Locus-specific primer and patch stocks and native occupancy remain unassigned.",
-        "The normal barcode discrepancy, native 454 loading geometry and exact instrument acquisition remain open. No reads were sampled."
-      ],
-      "verification": "Six native checks and the private build pass. Structured readout precedes four open reactions, the fixed-sequence gate passes and pairing lint reports zero. The supplement and discrepancy plus six locus-specific inputs keep the graph closed to publication.",
-      "oligo_scraper": "202 candidates in two cached originals after patent registration. Positive orders were verified in original patent Table C."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "Sourceindexunretrieved; actualattachmentidentityunresolved, no fabricatedspecificationdocument."
+ "dir": "nested-patch-pcr__10.1101+gr.078204.108",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "unretrieved_0",
+   "role": "defining",
+   "locator": "https://doi.org/10.1101/gr.078204.108",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "inspection_scope": "Standardroute found no readablefulltext; publishedbodyunretrieved.",
+   "reason": "Standardroute found no readablefulltext; publishedbodyunretrieved.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "Published original supports downstream universal PCR, index placement and pooling; molecular resolve remains open.",
-  "independent_implementation_recheck": {
-    "reviewer": "multi_peer_round43",
-    "date": "2026-10-30",
-    "type": "same_available_manifest_bookkeeping_recheck_not_absence_pass_2",
-    "documents": 0,
-    "scope": "Read-only externalMANIFEST.tsv actualfailedDOI/publisher/PMCCloud/PMCcooldownroutes and localnote/ref/review/helper; bundlecontainsMANIFEST.tsvonly. No originalbody, neworiginal, retry/acquisitionorchemistryopened.",
-    "findings": [
-      "Confirmedstandardfailuremanifestrecordsactualpublishercurl47,PMCcooldownandPMCCloudnousablefile; no validatedarticle/supplementavailable.",
-      "No chem.py/privategraphorcollectedclaimintroduced; discoveryidentityandlater2009protocolnotpromotedtopreparationauthority.",
-      "Mandatoryindependentscraper0hits0files is availablebundlescope,notabsenceevidence. ActualneededpublishedmainURLsremainrealfailedtargets;unknownattachmentidentityisnotinventeddisclosuredocument."
-    ],
-    "verification": "Localmanifest/bookkeepingpeerclosed;originalsread0;no molecular audit orabsencepass2."
+  {
+   "id": "unretrieved_1",
+   "role": "defining",
+   "locator": "https://genome.cshlp.org/content/18/11/1844",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "inspection_scope": "Actualpublisher routecurl47redirectfailure; no bodyread.",
+   "reason": "Actualpublisher routecurl47redirectfailure; no bodyread.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "unretrieved_2",
+   "role": "other",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "inspection_scope": "Challengecooldown preserved; no usablePMCcloudobject/EuPMC500; no originalread.",
+   "reason": "Challengecooldown preserved; no usablePMCcloudobject/EuPMC500; no originalread.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "published-issue-exhibit-followup",
+   "role": "defining",
+   "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
+   "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1555961/download-documents?artifactId=_qVKfiOpsgcriuEGeviKJ_xihauTCts5ODHyC3Nr_StrtlB8HhOX7bo",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Publisher typeset issue PDF reproduced in public USPTO exhibit; title, DOI, issue and pagination verified.",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-04",
+    "locations": "Figures 1–2 and Methods p. 1848, universal PCR/pooling and sequencing data analysis",
+    "finding": "Selected amplicons are separately amplified with tailed universal primers carrying inline six-base sample barcode and 454 A/B ends. Equal DNA quantities are pooled after purification."
+   },
+   "pass_2": null
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-43",
+   "reviewer": "dna_owner_round43",
+   "date": "2026-10-30",
+   "documents": 0,
+   "scope": "Capped sourceacquisition closed, no validatedoriginal/chemistrybodyread.",
+   "locations": "ExternalMANIFEST.tsv actualDOI/PMC/EuPMC/declaredpublisher/PMCCloudroutes only.",
+   "findings": "Zero validatedoriginals, not collected; no graph. Existingdiscovery/metadata not promoted topreparation evidence.",
+   "deferred": [
+    "Defining publishedmain and its actuallinkedchemistry supplements; attachmentidentityunresolved untilsourceindexretrieved.",
+    "Later2009protocol DOI10.1101/pdb.prot5252 ordinaryunread, same method notadditionalentry."
+   ],
+   "oligo_scraper": "Mandatoryavailablebundle0hits/0files; no sourceabsenceconclusion."
+  },
+  {
+   "round": "2026-12-04-molecular-followup",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-04",
+   "documents": 1,
+   "scope": "Publisher issue PDF via USPTO exhibit, downstream analytical library for normal/tumor human DNA only.",
+   "locations": "Figures 1–2 and Methods p. 1848",
+   "findings": "Final PCR converts selected, universal-handle amplicons into inline-barcoded 454 library prior to equal-quantity pooling. Barcode placement is first six bases.",
+   "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
+   "deferred": [
+    "Original supplementary oligo tables",
+    "Study-applicable historical 454 loading protocol and exact oligo geometry",
+    "2009 detailed same-method follow-up, version-qualified"
+   ]
+  },
+  {
+   "round": "7920",
+   "reviewer": "audit_7920_visible_native_sequence",
+   "date": "2026-12-06",
+   "scope": "Native disabled analytical previews and producer-path visibility",
+   "documents": 2,
+   "locations": "Published Genome Research pp. 1845 and 1849, Fig. 1C–D and Universal PCR and sequencing; related original US20120289414 Table C",
+   "findings": "Verified tumor and normal production paths already appear as distinct workflows. Patent primer orders stay in a conditional comparator because the original supplemental order table and occupied local patch contacts remain unresolved.",
+   "deferred": [
+    "Native patch or primer contact sequence could not be established for the represented samples. Preserved the sequence hold."
+   ]
+  },
+  {
+   "round": "15600",
+   "reviewer": "checkpoint_15600_human_dna",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Selected human colon tumor and paired normal analytical libraries.",
+   "locations": "Published Genome Research issue PDF pp. 1845 and 1848–1849, Figures 1C–D and 2, sample-specific universal PCR and sequencing data analysis; original US20120289414A1 Example 2 and Table C, SEQ IDs 377–382.",
+   "findings": "The patent-supported inferred handles accept the B-tailed first copy and the reciprocal A-tailed copy. The inferred tumor barcode intervals and unresolved normal barcode intervals persist to the pooled 454 library. Figure 2 and the sequencing analysis put the sample barcode at the first six bases from either end. The patent Table C normal rows omit a separate six-base block. Four visible molecular steps start at the primer-cleaved tumor target after the structured readout.",
+   "deferred": [
+    "The publisher supplement route did not yield Supplemental Material 1 in this pass. Locus-specific primer and patch stocks and native occupancy remain unassigned.",
+    "The normal barcode discrepancy, native 454 loading geometry and exact instrument acquisition remain open. No reads were sampled."
+   ],
+   "verification": "Six native checks and the private build pass. Structured readout precedes four open reactions, the fixed-sequence gate passes and pairing lint reports zero. The supplement and discrepancy plus six locus-specific inputs keep the graph closed to publication.",
+   "oligo_scraper": "202 candidates in two cached originals after patent registration. Positive orders were verified in original patent Table C."
+  },
+  {
+   "round": "2026-12-20-disabled-repair",
+   "reviewer": "disabled-protocol-repair",
+   "date": "2026-12-20",
+   "documents": 1,
+   "scope": "Attempt to discharge the Supplemental Material 1 hold.",
+   "locations": "Europe PMC REST search (PMCID:PMC2577855) and supplementaryFiles endpoint; local ratelimit markers.",
+   "findings": "Europe PMC reports hasSuppl=N and isOpenAccess=N for PMC2577855; its supplementaryFiles endpoint returned HTTP 503 HTML. genome.cshlp.org and pmc.ncbi.nlm.nih.gov are under active fetcher cool-down (markers not cleared). The supplement oligo list remains unread; the hold stays.",
+   "deferred": [
+    "Genome Research Supplemental Material 1 (oligo list) via genome.cshlp.org or PMC once the cool-down expires, or an interactive browser download."
+   ]
+  }
+ ],
+ "linked_information": {
+  "result": "blocked",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "Sourceindexunretrieved; actualattachmentidentityunresolved, no fabricatedspecificationdocument."
+ },
+ "missing_claims": [],
+ "conclusion": "Published original supports downstream universal PCR, index placement and pooling; molecular resolve remains open.",
+ "independent_implementation_recheck": {
+  "reviewer": "multi_peer_round43",
+  "date": "2026-10-30",
+  "type": "same_available_manifest_bookkeeping_recheck_not_absence_pass_2",
+  "documents": 0,
+  "scope": "Read-only externalMANIFEST.tsv actualfailedDOI/publisher/PMCCloud/PMCcooldownroutes and localnote/ref/review/helper; bundlecontainsMANIFEST.tsvonly. No originalbody, neworiginal, retry/acquisitionorchemistryopened.",
+  "findings": [
+   "Confirmedstandardfailuremanifestrecordsactualpublishercurl47,PMCcooldownandPMCCloudnousablefile; no validatedarticle/supplementavailable.",
+   "No chem.py/privategraphorcollectedclaimintroduced; discoveryidentityandlater2009protocolnotpromotedtopreparationauthority.",
+   "Mandatoryindependentscraper0hits0files is availablebundlescope,notabsenceevidence. ActualneededpublishedmainURLsremainrealfailedtargets;unknownattachmentidentityisnotinventeddisclosuredocument."
+  ],
+  "verification": "Localmanifest/bookkeepingpeerclosed;originalsread0;no molecular audit orabsencepass2."
+ }
 }

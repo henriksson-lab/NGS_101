@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "checkpoint_4600_source_review",
         "date": "2026-12-06",
-        "locations": "Published PMC6101500 Nanopore sequencing Methods lines 62\u201366, native and human acquisition reporting.",
+        "locations": "Published PMC6101500 Nanopore sequencing Methods lines 62–66, native and human acquisition reporting.",
         "finding": "Separates the native R9.4 endpoint from human R9.5 read-processing reporting. The document assigns MinKNOW basecalling and read exclusion to the separate human workflow. Historical kit ends and native read-processing settings remain unresolved."
       }
     },
@@ -24,8 +24,45 @@
       "pass_1": {
         "reviewer": "curation",
         "date": "2026-12-05",
-        "locations": "Published supplement identity, Figure S1\u2013S5 captions, Table S1 and S2 headings and scope, and Tables S3\u2013S4 headings; published JATS Methods lines 64\u201372.",
+        "locations": "Published supplement identity, Figure S1–S5 captions, Table S1 and S2 headings and scope, and Tables S3–S4 headings; published JATS Methods lines 64–72.",
         "finding": "Figures and Table S2 compare output from the distinct human library routes, including optional size selection. Table S1 documents separate PCR primers for Sanger variant validation. The selected native nanopore adapter geometry stays open."
+      }
+    },
+    {
+      "id": "cited_native_preprint_supplement",
+      "role": "supplement",
+      "locator": "https://www.biorxiv.org/content/10.1101/110163v3 (Supplementary material tab; exact attachment URL unverified)",
+      "availability": "available",
+      "relevance": "relevant",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/catch-nanopore__10.1093+nar+gky411/source_pdf_ffced7e1d960b7bbed05.pdf. bioRxiv 110163 v3 supporting information already on disk; needs reading. Earlier: Official v3 landing returned HTTP 429 on 2026-12-20. The indexed p.5 text of the March 1, 2017 original, https://scispace.com/pdf/cas9-assisted-targeting-of-chromosome-segments-catch-for-48czuawtos.pdf#page=5, points to its own supplementary information for minor modifications to SQK-MAP007 R9 and the low input expansion pack. The supplement was not inspected."
+    },
+    {
+      "id": "srp133472_ena_run_report",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP133472&result=read_run&fields=run_accession%2Cexperiment_title%2Cinstrument_model%2Csample_title%2Clibrary_layout&format=tsv",
+      "cached_file": "ena_SRP133472_read_run.tsv",
+      "source_version": "Official four-row ENA project run report, 552 bytes, MD5 abf96b826edbc5e76f8833ac4ef66c0e.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Complete run-report TSV, sample title, layout and instrument for all four project runs.",
+        "finding": "SRR6782028–SRR6782030 are human MinION libraries and SRR6782031 is a human MiniSeq library. No matching native K-12 R9.4 run is identified by the report. SINGLE is the archive's layout value for these specific human runs and cannot define the selected native readout."
+      }
+    },
+    {
+      "id": "chtd_rev_av_section15_ends_gate",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/oxford-nanopore-direct-cdna-sequencing/chemistry-technical-document.html.txt",
+      "source_version": "CHTD_500 v1 revAV, 24 July 2026",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Section 15 Adapter sequences, lines 2065-2120; PMC6101500 Methods line 64.",
+        "finding": "Section 15 covers current-kit adapters and does not list SQK-MAP007 or the low-input expansion pack. The article names the kits only. The example target is invented and CATCH guide sequences are unassigned, so no strand has source-supported terminal bases. Sequencing-ends gate left unrepaired pending the MAP007 and low-input expansion protocols."
       }
     }
   ],
@@ -35,7 +72,7 @@
       "reviewer": "primary-curator",
       "date": "2026-10-24",
       "scope": "Capped positive-source illustrative-example review only",
-      "locations": "Published JATS Methods54\u201370, Figure1 caption42 and native target Results78\u201380.",
+      "locations": "Published JATS Methods54–70, Figure1 caption42 and native target Results78–80.",
       "findings": "Selected native-DNA branch uses PFGE band isolation and recovery without amplification, low input expansion pack plus SQK-MAP007 R9 and R9.4 flow cells. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are excluded. Historical kit chemistry stays unassigned. Focused independent graph review corrected protein removal to consume the whole digest, with treated target and both flank references proceeding to PFGE; it did not supply an independent absence review.",
       "documents": 1,
       "oligo_scraper": "Run on bundle; no source genomic target or guide adopted.",
@@ -43,6 +80,33 @@
         "Applicable historical MAP007/low input expansion protocol revision, adapter polymers/end geometry, acquired-strand geometry, rendered figures and full linked-source inventory."
       ],
       "verification": "Local19 checks pass across8 modules; source-free suites pass with optional source skips. Shared1468, assembly45, catalogue84, source227 and sequence-export35 pass. All8 review schemas and source guards pass. Chemistry196 conditional20 unresolved0 contradictory after whole-digest correction; affected CATCH build and chemistry rechecked, site reassembled and publication/link/export audits passed. Pairing0 problems. Full offline site448/448 diagrams,440 public schematics and every relative link pass. Direct graph/reference-export and assembled-site exclusions verified;7 public example endpoints and private ET exclusion verified.391 defining-DOI citation snapshot rows resolve. ET remains private because original substrate/topology branch is unverified; source review and archived RFC10 comparison remain deferred, not accepted absence."
+    },
+    {
+      "round": "2026-12-20-b102-native-readout",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "scope": "Native R9.4 analytical finishing, flow-cell handoff and readout only.",
+      "locations": "Published PDF pp. 3–5, Nanopore sequencing, native Results and Fig. 2; 2017 cited preprint indexed p.5 Nanopore sequencing; ENA SRP133472 run report.",
+      "findings": "Publication supplies the 125 ng unamplified library input, SQK-MAP007 R9 with low-input pack, 48 h R9.4 and native median read length of 7,424 bp across repeated experiments. Native nanopore and optical data occupy different Fig. 2 rings. The cited earlier study describes MinKNOW/Metrichor and 2D pass-read assembly, and refers to its supplement for preparation modifications. Those software settings and physical adapter identities are not assigned to the published preparation. The cited final paper accession does not identify a matching native run.",
+      "documents": 3,
+      "oligo_scraper": "Ran on the archived defining bundle; no source genomic target or guide was adopted.",
+      "deferred": [
+        "Identify and inspect the cited 2017 preprint supplementary attachment, as well as the actual historical SQK-MAP007 R9 and low input expansion pack manual. Both physical ends, occupied entry and acquired strand geometry remain open.",
+        "A matched native deposit and applicable procedural review are needed before read analysis."
+      ],
+      "verification": "The open workflow carries kit product into R9.4 loading before the modeled sequencing readout. The final physical end hold is retained."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "cited_native_preprint_supplement=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "cited_native_preprint_supplement: read /husky/henriksson/NGS101_papers/sources/catch-nanopore__10.1093+nar+gky411/source_pdf_ffced7e1d960b7bbed05.pdf"
+      ]
     }
   ],
   "missing_claims": [],
@@ -52,6 +116,6 @@
   },
   "native_kit_input_and_acquisition_review": {
     "locator": "Published PMC6101500 JATS Methods line 64, Nanopore sequencing; data availability line 112 (SRP133472 project)",
-    "finding": "The selected unamplified bacterial route contributes 125 ng gel-recovered DNA to the named historical kit and runs 48 h on R9.4. The project is mixed over CATCH-nanopore and companion NGS; no run-level metadata or physical read strand assignment was inferred."
+    "finding": "The selected unamplified bacterial route contributes 125 ng gel-recovered DNA to the named historical kit and runs 48 h on R9.4. ENA lists only distinct human libraries under the cited accession. There is no matching native run or physical strand assignment from that report."
   }
 }

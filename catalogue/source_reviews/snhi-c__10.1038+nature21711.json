@@ -44,9 +44,9 @@
       "id": "illumina_2007",
       "role": "linked_material",
       "locator": "Illumina sequencing library protocol (Illumina, 2007), cited in NIHMS852755 line 157",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The citation in supplementary text line 157 belongs to the biotin-selected bulk comparator. The physical single-nucleus preparation instead delegates final library preparation to the VBCF.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The Illumina 2007 citation and indexed PCR describe the biotin-selected MEL comparator. The selected mouse pronucleus route sends sonicated DNA to the VBCF.",
       "discovered_from": "supp_methods"
     },
     {
@@ -57,6 +57,124 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Author-deposited GSE80006 SOFT sample GSM2110049, title and extraction protocol. Mouse zygote pronucleus material matches the selected preparation class. VBCF identifies standard Solexa DNA sample preparation with NEB reagents. The record leaves exact kit, oligo and size-selection timing unresolved. No read sequences were sampled."
+    },
+    {
+      "id": "published_supplement_moesm109",
+      "role": "supplement",
+      "locator": "https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnature21711/MediaObjects/41586_2017_BFnature21711_MOESM109_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published MOESM109 pp. 1–3, Establishment of the protocol and Single-nucleus Hi-C on mouse oocytes and zygotes and on K562 cells, and the separate bulk comparison. Reports the 300–1300 bp selection within VBCF preparation, paired 125 bp HiSeq 2500 v4 sequencing, and 10–24 nuclei per lane."
+    },
+    {
+      "id": "publisher_version",
+      "role": "defining",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nature21711.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/snhi-c__10.1038+nature21711/nature21711-springer-vor.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact 6 April 2017 Nature version of record, 544:110–114 with Extended Data, 15 PDF pages. Checked p. 110 opening method summary, p. 111 original Figure 1a and legend, and pp. 113–114 Online Content, Data Availability, and Acknowledgements. Figure 1a draws extraction before fixation for the isolated pronucleus, shows FACS on the cell-culture arm, then summarizes the shared amplification and sequencing handoff. The final prose recognizes VBCF for sequencing outside the MEL comparator; the selected library details remain in the separately published Supplementary Methods. The original Nature-domain PDF URL still leads to a subscription preview. The official SpringerLink PDF fulfills request #204. The historical VBCF work order remains a separate source target."
+    },
+    {
+      "id": "sra_srr3344117_same_lane_pronucleus",
+      "role": "linked_material",
+      "discovered_from": "gsm2110049",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2415776&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI SRA SRX1685393 / SRR3344117 metadata, HTTP 200 XML, 11,628 bytes, MD5 01ad31fa37db56a0332d2de7d58babd4, cached as ncbi-SRR3344117-experiment-package.xml.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "GSM2110050 experiment title and RUN SRAFiles Original entries; matched flow-cell, lane and date using GSM2110049 SRR3344116 metadata.",
+        "finding": "Both original mates carry the common 34955_GATCAG_C89J6ANXX_7_20160105B_20160105.bam stem. This identifies a distinct label for a separate untreated mouse pronucleus on the same recorded flow cell and lane. It corroborates demultiplexing interpretation of the selected GTGAAA label but does not assign physical index bases, actual index cycles, kit or occupancies. No FASTQ was sampled."
+      }
+    },
+    {
+      "id": "vbcf_ngs_protocols_2016",
+      "role": "other",
+      "locator": "https://web.archive.org/web/20160210222104id_/http://www.vbcf.ac.at:80/facilities/next-generation-sequencing/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Archived original facility page, Library Preparation, NGS sample submission and Protocols. Lists a DNA preparation pipeline and Forskalle service request system, and directly links Czepe Sample Preparation for Solexa Sequencing. No GSM2110049 work order or site-specific adapter order provided."
+    },
+    {
+      "id": "vbcf_czepe_solexa_2012",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20170806122522id_/http://www.vbcf.ac.at/fileadmin/user_upload/NGS/Protocols/Sample_Preparation_for_Sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "CSF 2012 Czepe, pp. 1–7. End repair and dA tail precede oligomix ligation and gel selection, followed by enrichment with Primer 1 and Primer 2. This was the in-house Solexa guide offered by VBCF in 2016. Generic stock names and sizing instructions do not map it to Flyamer or identify the native index, occupied contacts or adapter bases.",
+      "discovered_from": "vbcf_ngs_protocols_2016"
+    },
+    {
+      "id": "csf_forskalle_2014_request_guide",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20170806143730id_/http://www.vbcf.ac.at/fileadmin/user_upload/NGS/csf.ngs.forskalle.presentation.pdf",
+      "source_version": "Heinz Ekker, CSF.NGS, Forskalle Request Management, 2014-09-11, 11 PDF pages, MD5 1d768dec19bc30c395d205a41d34fa1d",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vbcf_ngs_protocols_2016",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed cover; pp. 4–7, Enter Sample Details and Specify Multiplexing Details (including Figure 8); pp. 9–11, Track Sample Processing, Request Details and Barcode sets.",
+        "finding": "The original facility slides say that facility-prepared samples default to Default:TrueSeq (our adaptors) with facility-assigned barcodes and describe separately choosing Illumina for a user-prepared library. The request interface stores numeric sample IDs and a PDF Request Report. This establishes the distinction and a concrete specimen-report type. The contents do not assign GSM2110049 to a particular provisioned adapter source or confirm a specimen-specific report URL."
+      },
+      "reason": "Exact historical filename directly linked by the February 2016 facility catalogue. The old live PDF route redirected to a generic facility landing, while the verified Wayback route returned HTTP 200 application/pdf."
+    },
+    {
+      "id": "ena_srr3344116_nominal_spot",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR3344116",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Run SRR3344116 alias GSM2110049_r1 maps to SRX1685392. ENA spot descriptor length 250, forward and reverse application bases 1 and 126, 11,648,948 spots. This metadata gives neither an index record nor the original trimming history or library preparation geometry. No raw reads examined."
+    },
+    {
+      "id": "sra_srr3344116_submitted_files",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3344116&rettype=full&retmode=xml",
+      "source_version": "Original NCBI full SRR3344116 experiment-package XML, 11,605 bytes, MD5 2f067112565e227216bf70ac2e370e04.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "gsm2110049",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "RUN accession SRR3344116, EXPERIMENT_REF SRX1685392, SRAFiles Original entries and spot Statistics. Rechecked contemporaneous VBCF catalogue Bioinformatics text and its BAM and index handling.",
+        "finding": "Both Original mate filenames have the same 34957_GTGAAA_C89J6ANXX_7_20160105B_20160105.bam stem followed by side1 or side2. VBCF described using BAM records with index labels and demultiplexing lanes by index. This supports GTGAAA as a likely demultiplex label, not a fully sequenced index read, physical attachment or uniquely identified oligo family. No reads were sampled."
+      }
+    },
+    {
+      "id": "illumina_ar019_index_comparator",
+      "role": "linked_material",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf",
+      "source_version": "Illumina TruSeq ChIP Sample Preparation Guide 15023092 Rev. B, original 42-page PDF.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "sra_srr3344116_submitted_files",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Printed p. 39, Table 4 and note on six bases for the sample sheet.",
+        "finding": "The commercial AR019 label is GTGAAA with a separate seventh-cycle C. The comparator supplies no study-specific index stock or confirmation of cycle count."
+      }
+    },
+    {
+      "id": "neb_e7500_index19_comparator",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7500.pdf?hash=DA80FEE9917B41B5601425B44E60250F&rev=85c8e2b347844ca58281c17372fdcec4",
+      "source_version": "NEBNext Multiplex Oligos Index Primer Sets 1–4 (E7335/E7500/E7710/E7730), original version 8.0_6/24, 13 pages, MD5 80c4172c057047e55e84849f1a48b2f7.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "sra_srr3344116_submitted_files",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Original cover and Set 2 index-primer table, Index 19 row.",
+        "finding": "This later NEBNext multiplexing kit lists the same six-base GTGAAA sample label for Index 19. Independent vendor match documents ambiguity of stock assignment; it does not apply the later guide to the 2016 VBCF preparation."
+      }
     }
   ],
   "linked_information": {
@@ -72,17 +190,37 @@
       "date": "2026-10-15",
       "locations": "NIHMS852755 line 157",
       "finding": "Found explicit Illumina 2007 protocol reference; original remains unidentified/unread."
-    }
+    },
+    "additional_passes": [
+      {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "VBCF February 2016 historical Library Preparation, Forskalle and Protocols; Czepe CSF 2012 Sample Preparation for Sequencing, pp. 1–7; ENA official SRR3344116 spot descriptor.",
+        "finding": "The February 2016 VBCF catalog links the exact 2012 CSF Czepe facility Solexa procedure. End repair, dA tailing, adapter ligation, gel selection and two-primer enrichment are supported for that facility guide. The matched GEO record uses similar service wording, while the actual work order, kit, index, oligo orders and specific Flyamer 300–1300 bp selection sequence remain open. ENA corroborates the paired application-read layout without indicating adapter trimming."
+      }
+    ]
   },
   "missing_claims": [
     {
-      "claim": "Indexed adapter and sequencing primer bases absent",
+      "claim": "The exact mouse pronucleus VBCF adapter and sequencing primer sequences remain unassigned.",
       "disposition": "blocked",
-      "evidence": "Original supplementary guide points to an unexamined Illumina 2007 protocol."
+      "evidence": "Original GSM2110049 metadata identifies NEB reagents for the VBCF standard Solexa DNA preparation; the 2014 Forskalle guide gives TruSeq (in-house adaptors) as the facility default, and the filename label matches a TruSeq LT index word. Since 2026-12-20 the schematic draws standard TruSeq single-index arms as inferred standard vendor chemistry. The specimen's adapter lot, index member and primers remain unassigned; no absence is accepted."
     }
   ],
-  "conclusion": "The historical Illumina 2007 citation concerns the separate bulk comparator. Final VBCF library preparation specifics and GenomiPhi assignments for the selected single-nucleus route remain open. No absence is accepted.",
+  "conclusion": "The open preparation follows one isolated mouse pronucleus through a representative sheared contact duplex, VBCF preparation with the reported size window, and the pooled HiSeq 2500 v4 handoff. Paired 125-base acquisition is supported. Both submitted mate filenames carry the likely sample index label GTGAAA. The recovered 2014 Forskalle slides distinguish the facility's Default:TrueSeq adapter group from user-supplied Illumina adapters and identify a sample-linked processing report. Assigning this specimen's adapter group, native ends, primer stock and executed index recipe still requires matched evidence. No absence is accepted and no reads were sampled.",
   "bounded_checks": [
+    {
+      "round": "b97-flyamer-m2-stop-and-same-lane-metadata",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected mouse pronucleus GSM2110049, with original same-lane metadata for separate mouse pronucleus GSM2110050.",
+      "locations": "Published Supplementary Information p. 1, preparation before single-nucleus Hi-C; exact SRR3344116 and SRR3344117 SRAFiles Original entries.",
+      "findings": "The published methods stop fixation by passing the isolated pronucleus through complete M2 before lysis. Both archive records have the same flow-cell and lane suffixes but distinct six-base labels. The corroboration is limited to likely demultiplexing labels. Exact work-order searches did not locate a specimen-specific sheet or a new required access-blocked original.",
+      "deferred": [
+        "Specimen-specific Forskalle work order, kit or oligo orders, actual physical boundaries and index read schedule. No raw read payload was acquired."
+      ]
+    },
     {
       "round": "post-7380",
       "reviewer": "checkpoint_7380_source_reader",
@@ -148,6 +286,114 @@
       "round": "checkpoint-9040",
       "reviewer": "checkpoint-9040-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Isolated endogenous mouse pronucleus method, carried contact duplex and actual VBCF library preparation.",
+      "locations": "PMC5639698 author manuscript p. 19 Fig. 1a and legend. Published MOESM109 Supplementary Methods pp. 1–3 and contrast with the separate MEL comparison. Original GSE80006 SOFT GSM2110049 growth and extraction protocols.",
+      "oligo_scraper": "Required source-bundle oligo scraper returned zero hits. Chemistry and unresolved boundaries were verified in the reviewed originals.",
+      "findings": "Added fixation and permeabilization before digest, retained the known GATC contact through the representative sonicated duplex, and replaced unsupported sequential facility library and size-selection ordering with one documented VBCF workup. The open readout follows production and identifies two 125-base genomic mates without assigning primer contacts or an index recipe. The official Nature final PDF remains subscription-gated (#204).",
+      "deferred": [
+        "Historical VBCF preparation record for GSM2110049 including kit, relative timing and selection medium, adapter orders, and index or primer assignment. Exact original locator unidentified.",
+        "Matched SRR3344116 read sampling after review of applicable VBCF library-preparation procedural documentation."
+      ]
+    },
+    {
+      "round": "2026-12-20-flyamer-vbcf-facility",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected native mouse pronucleus GSM2110049, VBCF historical facility comparator and matched archive metadata. No reads sampled.",
+      "locations": "VBCF February 2016 historical Library Preparation, Forskalle and Protocols; Czepe CSF 2012 Sample Preparation for Sequencing, pp. 1–7; ENA official SRR3344116 spot descriptor.",
+      "findings": "The February 2016 VBCF catalog links the exact 2012 CSF Czepe facility Solexa procedure. End repair, dA tailing, adapter ligation, gel selection and two-primer enrichment are supported for that facility guide. The matched GEO record uses similar service wording, while the actual work order, kit, index, oligo orders and specific Flyamer 300–1300 bp selection sequence remain open. ENA corroborates the paired application-read layout without indicating adapter trimming.",
+      "oligo_scraper": "Ran the full snHi-C bundle scraper with both archived facility sources. Verified selected PDF sections in the original.",
+      "deferred": [
+        "Selected GSM2110049 facility preparation work order or direct procedure assignment, oligo stocks, index and adapter contacts. Final Nature PDF request #204 remains a distinct publication check."
+      ],
+      "verification": "Verified historical HTML-to-PDF link, PDF revision identity, ENA spot metadata and source-review schema."
+    },
+    {
+      "round": "2026-12-20-flyamer-publisher-version",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Exact Flyamer Nature issue PDF and selected endogenous mouse pronucleus library through VBCF sequencing.",
+      "locations": "Final Nature 544 pp. 110–114, particularly Figure 1a and Acknowledgements; published MOESM109 Supplementary Methods pp. 1–3; matched GEO GSM2110049 extraction protocol.",
+      "findings": "SpringerLink returned the final PDF with printed 6 April 2017 issue pagination and Extended Data. The open graph already matches final Figure 1a and the detailed supplement for the selected isolated pronucleus. The selected GEO record identifies standard Solexa DNA preparation with NEB reagents. The final publication and its supplement provide no bridge from that description to the Czepe facility guide's exact chemistry, primer stocks or physical sequencing ends.",
+      "deferred": [
+        "Selected GSM2110049 VBCF work order or direct historical procedure and oligo stock assignment, locator unidentified.",
+        "SRR3344116 read check until applicable procedural review is complete."
+      ],
+      "verification": "Original returned as application/pdf, 7,857,094 bytes, MD5 43dcf0c3ed7a4ea5d33c88d5ae7cdc7e. Inspected visually rendered final Figure 1a. No sequence reads sampled."
+    },
+    {
+      "round": "2026-12-20-flyamer-vbcf-native-handoff",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native mouse pronucleus GSM2110049, facility stock assignment and selected lane handoff.",
+      "locations": "Published MOESM109 Supplementary Methods p. 2 (mouse preparation and sequencing) and Read processing; deposited GSM2110049 extraction, acquisition and processing fields; Czepe 2012 Sample Preparation for Sequencing, pp. 1–7.",
+      "findings": "The original supplement assigns the 300–1300 bp size window, 10–24 nuclei per lane and paired 125-base HiSeq 2500 v4 acquisition to this preparation. The graph shows the lane pool physically reaching the instrument while retaining the representative contact fragment. The author GEO record names the facility’s standard Solexa process and NEB reagents. The contemporaneously advertised Czepe guide describes separately named oligomix and primers and a gel after ligation, but no selected order, gel size, or exact oligo identity links these contacts to GSM2110049. Historical facility and institutional locator searches returned no selected service record. Iterative mapping and duplicate filtering are downstream and leave the stated acquisition intact.",
+      "oligo_scraper": "Ran on the archived protocol bundle. No applicable finishing oligo order identified.",
+      "deferred": [
+        "Selected historical VBCF work order or direct procedure assignment, oligo and barcode orders, both native physical ends and stage of native size selection.",
+        "No concrete access-blocked download URL for the work order. No raw reads sampled while its procedural linkage is open."
+      ],
+      "verification": "Native suite, in-memory readout order and graph continuity, output sequence, pairing and end hold, source schema, source-oligo guard and PCR audit."
+    },
+    {
+      "round": "2026-12-20-flyamer-archive-index-label",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous C57BL/6J mouse pronucleus GSM2110049/SRR3344116 native file label and kit comparison. No raw read sampling.",
+      "locations": "Exact original SRA XML SRAFiles Original mate entries and Statistics, documented 2016 VBCF BAM and per-index demultiplexing workflow, later NEB E7500 Index 19 table. Existing Illumina 15023092 Rev. B guide used for known AR019 comparison.",
+      "findings": "SRAFile Original entries directly support recording GTGAAA in the selected sample’s submitted mate filenames. The historic facility description supports the likely demultiplexing interpretation. Multiple products use the six-base word, so the exact native adapter stock and acquisition remain open. The readout now identifies the original metadata evidence separately from sequencing geometry.",
+      "deferred": [
+        "Native facility work order or direct historical model assignment, complete adapter and occupied-primer stocks, original sample sheet and executed index cycles. No exact missing original newly localized."
+      ],
+      "verification": "103 native and shared checks, source schema, source-oligo and PCR audits, scratch rendering and expected one unresolved sequence-end hold."
+    },
+    {
+      "round": "2026-12-20-flyamer-forskalle-report-scope",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected pronucleus GSM2110049 and public historical VBCF request evidence. No reads sampled.",
+      "locations": "Published MOESM109 Supplementary Methods p. 2 mouse protocol; original GSE80006 GEO GSM2110049 extraction protocol and file listing; recovered 2014 Forskalle original pp. 4–7 and 9–11. The previously reviewed 2016 facility index is the link pointer to the slides.",
+      "findings": "Confirmed the separate DpnII-buffer and BSA wash before enzyme addition and represented it in the graph. The library product now carries the representative interval from the actual submitted fragment. Forskalle identifies both its facility-wide default adapter group and specimen-specific processing report without matching this job. GEO uses different title and supplementary file numbers and explicitly links the specimen accession to SRX1685392. Use GSM2110049, SRR3344116 and the original mate-file stem together to request the historical report. Public searches on the exact identifiers did not recover an order. The generic old portal redirects to the current facility web app; no specimen-specific document or download URL is identified.",
+      "oligo_scraper": "Reran the source-bundle scraper. Comparator stocks still carry the six-base sample code without assigning the productive specimen oligo order.",
+      "deferred": [
+        "GSM2110049 Forskalle Request Report or dated matched barcode-set record and native order, occupied primer sites, physical termini and executed index cycles. No exact new gated original URL."
+      ],
+      "verification": "Native graph and VBCF-input carry-through, in-memory pairing and visible route audit, source schema and primer audits, intended endpoint hold."
+    },
+    {
+      "round": "2026-12-20-snhic-inferred-truseq-ends",
+      "reviewer": "sequencing_ends_repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Mouse pronucleus GSM2110049/SRR3344116 library ends under the 2026-12-20 standard-vendor-chemistry decision.",
+      "locations": "Flyamer Supplementary Methods (MOESM109 lines 55–70); vbcf_ekker_2014_forskalle_request_management.pdf.txt lines 96–104; vbcf_czepe_sample_preparation_for_sequencing_2012.pdf.txt lines 151–261; Illumina Adapter Sequences 1000000002694 v00 TruSeq LT Index 9 and Index 19 (methyl-hic source bundle).",
+      "oligo_scraper": "No new scrape; the facility guides name oligomix and primers by role only.",
+      "findings": "The facility default is TruSeq (in-house adaptors, 48 TruSeq barcodes). The archive filename labels GTGAAA and GATCAG equal the six-base words of TruSeq LT Index 19 and Index 9. Standard TruSeq single-index arms are now drawn as inferred on the facility library product; the i7 remains a placeholder and the facility reactions remain one source-limited step without PCR geometry. The final library passes the sequencing-ends gate.",
+      "deferred": [
+        "The VBCF Request Report or Barcode Sets record for SRR3344116, the adapter lot, the full index interval and executed index cycles remain open."
+      ],
+      "verification": "Native selftest, page build, lint_pairing, audit_pcr_primers (no PCR step), audit_sequencing_readouts --ends (passes), selftest_source_oligos, presentation flow audit (clean), build_docs."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "MDA step condition labels and readout caption on the published page.",
+      "locations": "Flyamer et al. 2017 Supplementary Information (MOESM109) pp. 2-4: single-nucleus Hi-C and MEL single-cell Hi-C; GEO GSE80006 SOFT (no index fields).",
+      "findings": "Oocyte/zygote Methods add 65 C 14-16 h decrosslinking without stating its position in the GenomiPhi workflow; the MEL branch incubates nuclei in sample buffer at 65 C overnight before amplification. Label rewritten. GenomiPhi hexamers are random N6 by kit design. Per-sample i7 bases are not reported in the paper or GEO.",
+      "deferred": []
     }
   ]
 }

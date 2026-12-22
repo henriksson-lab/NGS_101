@@ -46,7 +46,7 @@
       "locator": "Coauthor Alexander Mildner-uploaded full original Jaitin-SM.pdf text at https://www.researchgate.net/publication/279842956_Jaitin-SM, Methods page lines 108-390",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "The original 5.02 MB PDF download is HTTP 403, but its original text is displayed in the coauthor upload and the source identity matches the separate original table extract.",
+      "reason": "The coauthor upload exposed the original text to two earlier readers and matches the separate original table extract. The coauthor PDF download remains gated. The archived publisher article https://web.archive.org/web/20241207020951id_/https://www.science.org/doi/10.1126/science.1247651 explicitly links the exact current Science file https://www.science.org/doi/suppl/10.1126/science.1247651/suppl_file/jaitin-sm.pdf. The exact modern file returned HTTP 403 on 2026-12-20 and no successful Wayback file capture was found. Request 215 remains open for the complete 35-page Supplementary Material.",
       "discovered_from": "science_s7",
       "pass_2": {
         "reviewer": "second_pass_d_e",
@@ -64,10 +64,12 @@
     {
       "id": "science_figures",
       "role": "supplement",
-      "locator": "PMC NIHMS666898 supplementary figures PDF",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20221020171014id_/http://www.ncbi.nlm.nih.gov/pmc/articles/PMC4412462/bin/NIHMS666898-supplement-Sup_Figures.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/mars-seq__10.1126+science.1247651/NIHMS666898-supplement-Sup_Figures.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The separately linked NIHMS666898 PDF remains unavailable. The coauthor-posted publisher supplement exposes the figure captions and extracted text, with no established attachment equivalence.",
+      "source_version": "PMC4412462 NIHMS666898 supplementary figures, 17 pages, 4846028 bytes, MD5 188fef6bcb1cca5b42df4f3e39831f96",
+      "inspection_scope": "Exact separately linked NIHMS666898 PDF, matching JATS attachment filename. Checked Figs. S1 and S2 for endogenous library production, and confirmed one numbered figure per page S1–S17. Figure S2 depicts Exonuclease I, pooling before second-strand synthesis, IVT and optional addition of the plate barcode at RNA/ssDNA ligation. It depicts the RT2 role and leaves its actual occupied sequence open. The PDF contains figures and captions only. It is distinct from the 35-page Science file with detailed Methods and Tables S7–S9.",
       "discovered_from": "science_article",
       "pass_2": null
     }
@@ -90,8 +92,8 @@
   "missing_claims": [
     {
       "claim": "Remaining scope and identity of the separate original supplementary figure attachment",
-      "disposition": "blocked",
-      "evidence": "The coauthor-posted publisher supplement positively identifies the Figure S1/S2 captions and labels. Exact NIHMS attachment identity and remaining actual figure inspection are open."
+      "disposition": "resolved",
+      "evidence": "The archived PMC4412462-linked NIHMS666898 attachment matches the JATS filename and consists of Figures S1–S17. The PDF graphics and captions of Figures S1/S2 corroborate the library roles. The separate Science 35-page PDF still requires request 215."
     },
     {
       "claim": "Exact 2014 reaction conditions and order beyond the main article and printed primer tables",
@@ -104,7 +106,7 @@
       "evidence": "Original Methods lines 370-375 say the second RT primer complements the ligated adapter, but Table S7 prints TCTAGCCTTCTCGCAGCACATC. The reverse complement of the printed adapter constant AGATCGGAAGAGCGTCGTGTAG is CTACACGACGCTCTTCCGATCT, the later 2.0 RT2. The 2014 site cannot be assigned from the printed sequences."
     }
   ],
-  "conclusion": "The original article, primer tables, full author-posted Methods and selected figure labels have located readings. The exact 2014 RT2 binding and separate NIHMS figure attachment identity remain open.",
+  "conclusion": "The original article, primer tables, and coauthor-posted Methods have located readings. The separately linked NIHMS figures PDF is recovered and confirms the overall endogenous library workflow. The exact 2014 RT2 binding remains open, as does retrieval of the complete publisher Supplementary Material for request 215.",
   "bounded_checks": [
     {
       "round": "post-7560",
@@ -235,6 +237,32 @@
         "Inspect the figure images and independently check the separate gated NIHMS figure attachment identity. Resolve the 2014 RT2 adapter registration from original evidence."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-jaitin-nihms-figures",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Exact NIHMS attachment identity and figures showing the endogenous 2014 MARS-seq library workflow.",
+      "locations": "PMC4412462 JATS attachment name; archived NIHMS PDF pp. 1–2 and numbering through p. 17; archived Science DOI HTML, Supplementary Materials download link.",
+      "findings": "Recovered the original PMC-linked figures PDF and checked S1/S2 against the existing library sources. The file ends with Figure S17 and has no Methods or tables. The current exact Science Jaitin-SM file is linked by the archived publisher article and directly returns HTTP 403.",
+      "deferred": [
+        "Complete 35-page Science Supplementary Material, request 215.",
+        "Experimental RT2 registration on the physical ligated 2014 library molecule."
+      ],
+      "verification": "Verified archived NIHMS attachment as application/pdf, MD5 and source manifest, and checked source-review schema. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose round",
+      "date": "2026-12-20",
+      "scope": "Prose row: PCR input labels and RT2 orientation",
+      "locations": "Jaitin 2014 Supplementary Table S7 (scg_jaitin-sm.pdf.txt lines 23-48); NIHMS666898 Supplementary Figures text lines 115-145 (Fig. S2 steps 9-10)",
+      "findings": "Printed RT2 read right to left equals revcomp of the printed adapter handle and the 3' end of the printed P5/Read1 primer; Fig. S2 labels RT2 'partial rd1 primer'. RT2 modelled reversed (inferred), P5 contact on the P7 daughter shown, SourceDiscrepancy declared in graph (extra-TSV row removed). PCR cycle number not stated; moved to a condition input.",
+      "documents": 2,
+      "deferred": [
+        "Exact 2014 PCR cycle number (not stated in the supplement)"
+      ]
     }
   ],
   "checkpoint_6480": {

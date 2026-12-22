@@ -114,6 +114,17 @@
       ],
       "verification": "13 native checks, direct build, early structured readout, five visible reactions and visible sequence, zero pairing, graph findings reduced from eight to one.",
       "oligo_scraper": "Ran the original source bundle scan and verified printed A, B and universal orders against the supplement and corrected B and index primer against the erratum."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge of the selected_geometry publication hold for the native DAP-seq route.",
+      "locations": "Published PMC4907330 Methods (DAP-seq and ChIP-seq experiments, HiSeq 2500 100-bp SR); mmc1 DAP-seq genomic library section (End-It, truncated TruSeq Adapter A/B, Universal and TruSeq Index primers); Cell correction 10.1016/j.cell.2016.08.063 p. 1598.",
+      "findings": "End-It is a standard T4 polymerase/PNK end-repair kit whose blunt product does not depend on revision (vendor rule 2026-12-20). Ligation and PCR occupancy are drawn as scoped inferences from the corrected orders; the six-base index is the source NNNNNN family. The two corrected supplement errors (Adaptor B 5' phosphate, index primer orientation) are now declared as SourceDiscrepancy annotations shown on the page. Hold covered; graph publishable.",
+      "deferred": [],
+      "oligo_scraper": "Bundle previously scraped; corrected orders re-verified in the correction text."
     }
   ],
   "linked_information": {

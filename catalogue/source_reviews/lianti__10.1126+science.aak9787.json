@@ -35,7 +35,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5538131/bin/NIHMS883352-supplement-Supplementary.docx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The defining linked PMC supplementary DOCX returned browser verification in checkpoint 5200. The publisher PDF mirrored by the author laboratory does not contain the separate attachment."
+      "reason": "The defining linked PMC supplementary DOCX returned browser verification in checkpoint 5200. The publisher PDF mirrored by the author laboratory does not contain the separate attachment. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "upstream",
@@ -140,6 +140,18 @@
         "Verified defining SOM download and contents, plus source-qualified native BJ sequencing preparation details."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "supplement=A",
+      "documents": 1,
+      "deferred": [
+        "supplement: still needed (download requested)"
+      ]
     }
   ],
   "checkpoint_5000_scope": "Source record only. The original Science supplementary DOCX remains unavailable through the inspected PMC route. The historical study stock remains unassigned; preserve the patent BJ example and 2023 vendor comparison as conditional.",

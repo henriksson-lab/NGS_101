@@ -7,12 +7,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/(manual) j.molcel.2011.08.027_supp_NIHMS340672-supplement-01.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3249421/bin/NIHMS340672-supplement-01.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/1-s2.0-S1097276511006800-mmc1.pdf. Supplemental Information (figure legends, table captions); publisher mmc1 fetched 2026-12-20; needs reading. Earlier: PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
     },
     {
       "id": "source_2",
@@ -20,11 +20,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/(manual) j.molcel.2011.08.027_supp_NIHMS340672-supplement-02.zip",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3249421/bin/NIHMS340672-supplement-02.zip",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): supplement 02 is Table S1 roX2 peak list (caption in publisher mmc1 Supplemental Information) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
     },
     {
       "id": "source_3",
@@ -32,11 +32,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/(manual) j.molcel.2011.08.027_supp_NIHMS340672-supplement-03.zip",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3249421/bin/NIHMS340672-supplement-03.zip",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): supplement 03 is Table S2 TERC peak list (caption in publisher mmc1 Supplemental Information) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
     },
     {
       "id": "source_4",
@@ -44,23 +44,23 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/(manual) j.molcel.2011.08.027_supp_NIHMS340672-supplement-04.zip",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3249421/bin/NIHMS340672-supplement-04.zip",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): supplement 04 is Table S3 HOTAIR peak list (caption in publisher mmc1 Supplemental Information) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/(manual) j.molcel.2011.08.027_supp_NIHMS340672-supplement-05.xls",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3249421/bin/NIHMS340672-supplement-05.xls",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/1-s2.0-S1097276511006800-mmc5.xls. Table S4 3'-biotinylated probe list; publisher mmc5 fetched 2026-12-20; needs reading. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
     },
     {
       "id": "source_6",
@@ -131,7 +131,9 @@
       "scope": "Bounded repair of visible library PCR for the HeLa TERC odd-pool sample.",
       "locations": "GSM820431 library preparation, historical Illumina v1.0 protocol pp. 1 and 5, and Illumina Adapter Sequences v00 p. 29.",
       "findings": "Sources tie the sample's named kit to the two PCR primers now shown as inferred study assignments.",
-      "deferred": ["Defining probe Table S4, Johnson supplementary methods, exact capture probes and adapter junctions."],
+      "deferred": [
+        "Defining probe Table S4, Johnson supplementary methods, exact capture probes and adapter junctions."
+      ],
       "verification": "Normal page and notes built, seven local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -162,6 +164,19 @@
       ],
       "oligo_scraper": "Ran the cached defining source bundle scraper.",
       "verification": "7 checks, normal wrapper-free page build, zero duplex lint, rendered bead workflow, visible sequence gate, completion marker and source-review schema validation."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "source_1=C; source_2=D; source_3=D; source_4=D; source_5=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 5,
+      "deferred": [
+        "source_1: read /husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/1-s2.0-S1097276511006800-mmc1.pdf",
+        "source_5: read /husky/henriksson/NGS101_papers/sources/chirp-seq__10.1016+j.molcel.2011.08.027/1-s2.0-S1097276511006800-mmc5.xls"
+      ]
     }
   ]
 }

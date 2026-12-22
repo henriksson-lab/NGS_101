@@ -1,6 +1,6 @@
 {
   "dir": "m6a-seq__10.1038+nature11112",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "dominissini2012",
@@ -39,14 +39,6 @@
         "locations": "MOESM81 original PDF text lines 1–55 and 1200–1270; local-bundle scraper run",
         "finding": "This PDF has supplementary figure/table legends and short validity notes; no ordered library adapter, primer or exact kit SKU found in those sections."
       }
-    },
-    {
-      "id": "illuminakit",
-      "role": "vendor",
-      "locator": "Illumina mRNA sequencing kit named in Dominissini 2012 Methods",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Specific kit generation and guide not matched; the kit may determine adapter/read-primer architecture."
     },
     {
       "id": "detailed_protocol",
@@ -266,6 +258,51 @@
         "finding": "Specifies the candidate reference DNA synthesis, end repair, A-tailing, 3′ dT adapter geometry and named PCR stocks. The source does not establish that the 2012 experiments used this guide revision."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_gsm908337",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM908337&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "dominissini2012",
+      "pass_1": {
+        "reviewer": "legacy_pe_boundary_review",
+        "date": "2026-12-19",
+        "locations": "Original SOFT Sample title, extraction protocol, data processing and SRA relation",
+        "finding": "Extraction protocol names preparation box 1004814, adapter-end chemistry and PCR before GAIIx acquisition."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_gsm908341",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM908341&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "dominissini2012",
+      "pass_1": {
+        "reviewer": "legacy_pe_boundary_review",
+        "date": "2026-12-19",
+        "locations": "Original SOFT Sample title, extraction protocol, data processing and SRA relation",
+        "finding": "Sample title establishes the matched input. Its shared kit extraction description confirms box 1004814."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_pe_orders",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_1004898_rev_d",
+      "pass_1": {
+        "reviewer": "legacy_pe_boundary_review",
+        "date": "2026-12-19",
+        "locations": "Printed p. 10 Paired End DNA, PE Adapters, PE PCR Primers 1.0/2.0 and PE Read 1",
+        "finding": "Paired End DNA section supplies exact adapter strands and named PCR and sequencing primer orders."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -283,14 +320,8 @@
       "finding": "Original linked kit is not identified beyond Illumina mRNA kit, and the detailed 2013 Nature Protocols paper redirects to inaccessible login. PPT supplements remain unreadable, so missing oligo claims stay blocked."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "The m6A-seq library adapters and primer sequences are absent from the relevant source set",
-      "disposition": "blocked",
-      "evidence": "The 2013 companion and a matching period vendor candidate have been reviewed for library construction. Study kit revision and native oligo orders remain open, and the complete supplement set has not passed independent review."
-    }
-  ],
-  "conclusion": "The defining study and GenElute bulletin establish the sequence-bearing poly(A) selection reaction. The 2013 companion and matching period mRNA-seq guide support conditional cDNA synthesis, end repair and A-tailing. Exact 2012 kit revision and native adapter/PCR/read assignments remain open.",
+  "missing_claims": [],
+  "conclusion": "The original 2012 HepG2 IP and matched-input submissions identify kit box 1004814. The matching historical kit guide and published Illumina PE oligo table support both inferred library arms and the Read 1 contact after PCR. The exact lot/revision and occupancy are unverified. No confirmed absence claim is made.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -364,6 +395,20 @@
       "deferred": [
         "The defining study names the kit family. Historical revision, ordered primers and native footprint bases remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "legacy_pe_boundary_review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Untreated HepG2 antibody IP and separate matched input libraries.",
+      "locations": "GEO sample records GSM908337 IP1 and GSM908341 Input1, extraction, processing and SRA relation; printed 2007–2012 Illumina Adapter Sequences p. 10, Paired End DNA. Reused the prior reviewed defining Nature Methods, author companion Steps 26–28 and kit guide 1004898 Rev. D.",
+      "oligo_scraper": "Reran source-bundle scraper then independently read the historical PE orders in the vendor original.",
+      "findings": "Kit box 1004814 is explicitly named for the selected samples. The shared GEO extraction text repeats IP treatment even for the record titled Input1; the defining article and study sample labels establish the branch split. Source orders support symmetric dA/dT adapter ligation, full PCR arms and Read 1 entry into cDNA. Sampled first 4096 reads each from ENA byte ranges 0–524287 of SRR456551 and SRR456555 after matching sample records and single-end GAIIx layout. No archive trimming recipe is described. All reads were 36 nt. Neither 18-base diagnostic PE nor TruSeq motif occurred; their common 12-base motif occurred in 3 IP and 16 input reads. The sample does not discriminate exact adapter stocks.",
+      "deferred": [
+        "Exact 2012 kit stock revision and ordered oligos; any additional index acquisition."
+      ],
+      "verification": "Eight native checks, graph and page build, pairing lint, PCR assignments, visible Read 1 for both terminals and ends audit."
     }
   ]
 }

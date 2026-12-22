@@ -100,6 +100,19 @@
       ],
       "verification": "Thirteen native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence passes and pairing has no findings. Two graph source holds remain.",
       "oligo_scraper": "204 candidate rows in three cache text files. Exact historical orders remain unassigned to the selected native route."
+    },
+    {
+      "round": "w3-disabled-2026-12-21",
+      "reviewer": "w3_15_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge of native_library_contacts and acquired_read_configuration holds for the selected DIG route.",
+      "locations": "Published PMC4139894 §3.5 (Adaptor oligo mix, printed Fw/Rv primers, Genome Analyzer) and §3.7 (36 bp reads); Illumina letter of 7 September 2012 p. 10 (genomic DNA adapters, PCR primers, genomic DNA sequencing primer).",
+      "findings": "Under the 2026-12-20 vendor rule the Adaptor oligo mix is drawn as the inferred Illumina genomic DNA adapter; ligation, Rv contact on the ligated strand and Fw contact on the first copy are computed. The printed Fw lies inside adapter B and lacks P5, unlike the vendor PCR Primer; declared as a SourceDiscrepancy on the page. One single-end 36-cycle read from the genomic DNA sequencing primer is inferred (kit single-read, unindexed). Both holds covered; graph publishable.",
+      "deferred": [
+        "Whether the printed Fw/Rv abbreviate the full Illumina PCR primers (would add P5); no SSB read deposit found in earlier bounded search."
+      ],
+      "oligo_scraper": "Bundle scraped in earlier rounds; printed primers and vendor oligos re-verified in the .txt twins."
     }
   ],
   "linked_information": {

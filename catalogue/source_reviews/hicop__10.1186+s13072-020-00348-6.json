@@ -37,6 +37,17 @@
       }
     },
     {
+      "id": "geo_k562_hicop2",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4287674",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "inspection_scope": "K562-HiCoP2 sample record, Extraction protocol, Instrument model, Data processing and Relations. The record distinguishes HiCoP from CoP and lists NovaSeq 6000, fastp filtering, and SRX7644676. Only sample metadata were inspected.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
       "id": "vazyme_n411_product_definition",
       "role": "vendor",
       "locator": "https://bio.vazyme.com/product/210.html",
@@ -51,6 +62,50 @@
         "finding": "The two defining branches reuse the N411 product family but have separate purification and library routes. The Vazyme product examples condition size selection on starting distributions. They do not turn the study’s 0.55–0.75-volume range into a measured exact insert window. The actual V22.1 manual file was not inspected."
       },
       "pass_2": null
+    },
+    {
+      "id": "ocean_c_comparison",
+      "role": "linked_material",
+      "locator": "https://link.springer.com/article/10.1186/s13059-018-1430-4",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "published_main",
+      "inspection_scope": "Li et al. 2018 original OCEAN-C Methods, Open chromatin purification, Biotin pull-down, and Sequencing library construction.",
+      "reason": "The source uses organic extraction, T1 support and its own PCR/size selection. Zhang cites it as a different open-chromatin selection route. It supplies no procedure to the HiCoP endpoint and does not assign a common adapter."
+    },
+    {
+      "id": "rao_2007_pcr_guide",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20150511051555id_/http://support.illumina.com/content/dam/illumina-support/documents/myillumina/ee4267b1-4dc8-4692-b7db-ac55b8637de3/genomic_dna_sample_prep_oligoonly_1003492_rev_a.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "rao_ref17",
+      "reason": "Rao cites the guide for its 4–12-cycle PCR. HiCoP explicitly borrows only end repair and dA tailing and reports its own 13–19-cycle finish. The recovered guide supplies no procedure to the selected HiCoP readout.",
+      "source_version": "Illumina (2007), printed document 1003492 Rev. A; archived verified original, MD5 10b941ce11c3a5f3cf7d86669a7eab67.",
+      "inspection_scope": "Original recovered with the Rao source review. Printed pp. 5, 11 and 15, with PCR stock names and the reference ligation and PCR procedures."
+    },
+    {
+      "id": "illumina_truseq_index4_reference",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina Adapter Sequences #1000000002694 v22, TruSeq Single Indexes, dA placement, universal arm, read-through motifs and Index Adapter 4. The matched read-through and same-register TGACCA identify the compatible final architecture. The published guide is not an assignment of the physical HiCoP ligation or PCR stock."
+    },
+    {
+      "id": "k562_hicop2_archive_prefix",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR10982079",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_k562_hicop2",
+      "inspection_scope": "Confirmed K562-HiCoP2 GSM4287674, SRX7644676, BioSample SAMN13938289, paired 150-base NovaSeq 6000. HTTPS byte range 0–12,582,911 from each of SRR10982079_1.fastq.gz and SRR10982079_2.fastq.gz, 187,594 complete matchable paired spots. Full FASTQ archive was not downloaded.",
+      "identified_routes": [
+        "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7644676",
+        "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR109/079/SRR10982079/SRR10982079_1.fastq.gz",
+        "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR109/079/SRR10982079/SRR10982079_2.fastq.gz"
+      ],
+      "finding": "Frequent opposite mate read-through contains distinct TruSeq arms and TGACCA in the expected register. 24,176 Read 1 and 8,107 Read 2 full primer-site instances; TGACCA appears 18,860 times after the Read 2 site in Read 1. 599 distinct full P5-side examples and one full P7-side example; 28 observed pairs had exact P5 and up to three P7 differences. Both outer arms are represented as a scoped inferred product."
     }
   ],
   "bounded_checks": [
@@ -115,6 +170,23 @@
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     },
     {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-library-ends-review",
+      "date": "2026-12-19",
+      "scope": "Native K562 HiCoP joined-contact DNA, end preparation, ligation, amplification and final paired-end sequencing.",
+      "documents": 3,
+      "locations": "Zhang et al., published PMC7329539 JATS Methods lines 135, 141–149 and reference 17. Rao et al., Extended Experimental Procedures pp. S32–S33 steps 42–60 and Supplemental References Illumina (2007) entry. GEO GSM4287674 Extraction protocol, Instrument model, Data processing and Relations.",
+      "findings": "Zhang and the matched GEO record identify adapters and Illumina PCR primers by function. The explicit delegation to Rao supplies end repair and dA tailing on captured DNA. Rao step 43 describes external biotin removal, distinct from the internal contact junction. Its subsequent indexed adapter and 4–12-cycle PCR cannot establish the exact HiCoP stock or 13–19-cycle primer pair. The graph displays the ligated precursor and its PCR product separately, carries the internal MboI junction and dA-derived bases, and renders the size-selected library with source-reported Read 1 and Read 2. Neither physical terminus is resolved.",
+      "deferred": [
+        "Exact HiCoP ligation adapter orders, PCR primer orders, physical ends and sequencing foot positions remain unassigned. No original kit identifier was found for this pair of steps.",
+        "Rao step 60's historical Illumina (2007) Preparing Samples for Sequencing Genomic DNA Using the Genomic DNA Sample Prep Oligo Only Kit, document 1003492 Rev. A, has bibliographic identity but no verified direct asset URL. It concerns Rao's PCR and its applicability to HiCoP is open.",
+        "Li et al. OCEAN-C, DOI 10.1186/s13059-018-1430-4, remains outside this capped pass. Zhang cites it to contrast its FAIRE enrichment with HiCoP's silica selection.",
+        "Raw SRX7644676 reads were not sampled. A read-through interval could aid adapter assignment after procedural review, but cannot independently establish the full adapter or both physical termini. No access failure was verified for the original sources inspected."
+      ],
+      "oligo_scraper": "Complete external HiCoP bundle returned zero sequence-like hits. The defining chemistry and delegate scope were verified directly against the originals. No absence claim.",
+      "verification": "All 26 native checks passed, schematic built, graph and pairing audit clean, PCR audit records one explicit source-specific exception. Ends audit still returns review_required for unknown 5′ and 3′ library termini."
+    },
+    {
       "round": "7400",
       "reviewer": "audit_7400_native_recovery",
       "date": "2026-12-06",
@@ -125,16 +197,43 @@
       "deferred": [
         "Capture specificity and precise occupied chemistry remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-readthrough",
+      "reviewer": "matched-deposit-library-end-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "K562-HiCoP2 matched library and inferred final paired-end termini, with independent OCEAN-C comparison.",
+      "locations": "Zhang et al., published HiCoP Methods p. 9; Li et al. original OCEAN-C Methods organic extraction, capture and sequencing construction; Illumina Adapter Sequences TruSeq Single Indexes, index 4. Earlier review checked the exact Rao end-prep steps 42–51. NCBI RunInfo and paired ENA FASTQ prefixes are recorded separately as matched archive evidence.",
+      "findings": "The methods establish A-tailing, adapter addition and PCR before selected acquisition. The exact matched paired deposit supports canonical TruSeq opposite-site intervals, a six-base TGACCA segment at the expected register and a compatible complete terminal architecture. The retained ligation/PCR outputs show the close dA/dT arm contacts and the inferred final duplex. The readout resolves the sample-scoped arms and shows both inward contacts. PCR orders and index-incorporation steps remain open.",
+      "deferred": [
+        "Exact HiCoP adapter stocks, PCR primer orders/footprints and reaction responsible for the six-base sample index. Index-read acquisition remains open.",
+        "The 2007 Illumina manual cited only for Rao’s PCR is not a delegated HiCoP original. Exact direct asset locator remains unverified. No new access blocker for the selected HiCoP route."
+      ],
+      "verification": "28 native checks, focused build/graph check, dual visible sequencing contacts, passing sequencing-ends and flow checks, zero pairing findings, one direct source-specific PCR exception.",
+      "oligo_scraper": "Ran the source bundle scraper. The defining chemistry and component-source entries were checked directly. The archival read-through supplies positive run sequence evidence; no absence claim."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b05_B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Resolve the fill-in input labels (polymerase, biotin-dCTP, other supplies) and the adapter/PCR-primer 'open/unassigned' wording.",
+      "locations": "Zhang et al. PMC7329539 JATS Methods 'HiCoP procedure' (line 143); Rao et al. 2014 Extended Experimental Procedures step 14 (local copy in sources/in-situ-hi-c__10.1016+j.cell.2014.11.021).",
+      "findings": "Zhang et al. state the procedure is a modification of the Hi-C procedure [17] and fill in with biotin-labelled dCTP without naming the polymerase. Rao step 14 fill-in uses biotin-14-dATP, dCTP, dGTP, dTTP and Klenow (NEB M0210). The model now names Klenow and unlabelled dATP/dGTP/dTTP as inferred from Rao with the label moved to dCTP. The biotin-dCTP product/linker is not stated. Adapter kit and PCR primer sequences are not printed ('Illumina primers'); read-through cannot separate adapter-borne from PCR-borne index, so the PCR primer exception stays, with precise wording.",
+      "deferred": [
+        "Adapter kit and Illumina PCR primer identity (not printed by Zhang et al.; Berry Genomics service)."
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Capped positive-source pass only. Citedin-situHiCref17andOCEAN-Cref22originalsordinaryunread;nospecificcomponentrecipeinherited. HiCoPupstreamfixation/lysisallocationnotassignedCoP-only2percentormouse1percentrecipe. Wholeadapters,primers,occupiedends/completecontacts/biotinattachmentatomandreadlandingunassembled. ResearchSquarepreprintsnotread/adopted;manualURLsarenotneededpublishedrecipefailures."
+    "notes": "Zhang Methods, the selected Rao end-preparation delegate and the matched GEO sample are inspected. OCEAN-C is a comparator. Rao cites Illumina 1003492 Rev. A for its own PCR only. The reported HiCoP adapter/PCR stock identity is an open assignment. A bounded public-read interval check corroborated the sequenced arms for the selected run."
   },
   "missing_claims": [],
-  "conclusion": "The HiCoP and Rao originals establish the delegated end preparation and actual PCR input class. Exact adapter and primer assignments remain open.",
+  "conclusion": "The K562-HiCoP2 read-through and manufacturer adapter orders support inferred paired TruSeq-style boundaries for the represented run. The native stock primer orders remain open.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_round43_peer",
     "date": "2026-10-30",

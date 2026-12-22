@@ -466,6 +466,20 @@
       ],
       "oligo_scraper": "Full cached source bundle scan yielded 30 entries across three sources. No new oligo transcription.",
       "verification": "12 native checks, direct private build, structured readout ahead of two retained steps, visible sequence and no pairing findings. Two publication holds."
+    },
+    {
+      "documents": 3,
+      "scope": "Discharge of cluster_stock_and_surface and native_tail_and_insert_primer.",
+      "locations": "Published final article (Bartel-lab PDF) Methods PAL-seq and Fig. 1a; February 2014 author PAL-seq protocol Steps 8-10; Illumina cBot guide 15006165 Rev C pp. 38, 43; Illumina Adapter Sequences 1000000002694 v01 (genomic DNA sequencing primer).",
+      "findings": "Standard Illumina cBot/GA cluster chemistry and the Illumina genomic DNA sequencing primer (ACACTCTTTCCCTACACGACGCTCTTCCGATCT) drawn as inferred standard vendor chemistry (2026-12-20 rule). The cluster template is computed from the printed left adapter (P7-bearing DNA arm + RNA arm) through the insert and poly(A) to the Read 1 site and copied RT-primer P5 end; both ends known.",
+      "deferred": [
+        "Insert bases and individual biotin-dU positions are not assigned; historical cluster kit stock not required."
+      ],
+      "oligo_scraper": "Printed capture, splint, left adapter and RT primer verified by source oligo guard (4 checked).",
+      "verification": "native selftest 12/12, build, page checks pass, ends gate pass, flow 0, lint 0, PCR none, oligo guard 4/0 failed, protocol audit 0.",
+      "round": "w3-disabled-reenable",
+      "reviewer": "w3_09_disabled_reenable",
+      "date": "2026-12-21"
     }
   ],
   "implementation_review": {

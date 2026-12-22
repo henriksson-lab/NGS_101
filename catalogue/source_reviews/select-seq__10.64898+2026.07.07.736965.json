@@ -1,6 +1,6 @@
 {
   "dir": "select-seq__10.64898+2026.07.07.736965",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "defining_preprint",
@@ -90,7 +90,7 @@
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
@@ -112,8 +112,8 @@
     },
     {
       "claim": "Exact selected Nextera index primer member for each SELECT-seq well is confirmed unavailable",
-      "disposition": "blocked",
-      "evidence": "The paper says tagmentation and index PCR follow Smart-seq3 V.3; the cited protocol allows custom Nextera indexes, but neither inspected source assigns a member to each study well."
+      "disposition": "resolved",
+      "evidence": "The paper says tagmentation and index PCR follow Smart-seq3 V.3; the cited protocol allows custom Nextera indexes, but neither inspected source assigns a member to each study well. 2026-12-20: not pursued as an absence claim. The page draws the index positions as placeholders with features (index members are a study-specific value left open, not a missing document); no confirmed-missing claim is made."
     }
   ],
   "conclusion": "Two independent checks of the original paper, both supplements, and cited Smart-seq3 V.3 protocol resolve the primer, crRNA, reporter and inherited RT/WTA oligos. Exact per-well Nextera index assignment remains unresolved; no absence claim is accepted.",
@@ -164,5 +164,19 @@
       "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
       "oligo_scraper": "Mandatory scraper ran. No molecular or target sequence newly used in the readout."
     }
+  ],
+  "publication_review_2026_12_20": {
+    "hold": "no page builder / model-scope hold",
+    "disposition": "STILL HELD (model scope, not a source gap)",
+    "reason": "Defining bioRxiv v1 (2026-07-08, no peer-reviewed version identified), Supplementary Table 1 and the cited Smart-seq3 Protocol V.3 (dx.doi.org/10.17504/protocols.io.bcq4ivyw, 2020-02-19) are on disk and read. No protocol module, graph or page exists. Required: a wrapper-free module importing the Smart-seq3 V.3 RT/TSO/WTA front end with recorded inheritance scope, the SNP-specific PCR primers and Cas12a/crRNA/reporter fluorescence branch (analytical, not library), Tn5 tagmentation with SDS stop (0.1% vs parent 0.2% stock; basis open, to be shown) and 14-cycle Nextera index PCR, ending at an Element AVITI PE150 readout; the per-well index member stays unassigned."
+  },
+  "model_review": {
+    "reviewer": "disabled-protocol-review-w3",
+    "date": "2026-12-20",
+    "finding": "Wrapper-free module select_seq.py built from preprint Methods lines 619–700 and 796–800, Supplementary Table 1 and Smart-seq3 V.3 (List of oligos, RT, PCR, tagmentation and index PCR sections). Index members and AVITI index-read layout remain open questions."
+  },
+  "open_questions": [
+    "Custom Nextera index members and length per well (not reported).",
+    "AVITI library-compatibility workflow and index-read settings (not reported)."
   ]
 }

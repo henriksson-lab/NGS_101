@@ -172,6 +172,21 @@
       ],
       "verification": "10 native checks passed, readout before 6 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 2,
+      "scope": "Triage of the 'pending' hold.",
+      "locations": "PMC5458117 Methods 'Second-strand synthesis and nicking'; Supplementary Fig. 1 graphic (rendered page 1); README in s5 zip.",
+      "findings": "The Methods add '1 µl of primers' without identity. Supplementary Fig. 1 step 5 draws a new strand whose 5′ end pairs with the adapter-proximal AGATC and whose 3′ end pairs with TACTCTCAATAGCAGCTT, leaving a 12-nt gap, but it prints no primer order. The NEXTflex 514102 adapters/primers can be drawn as standard TruSeq-type chemistry; that ends fix was not implemented in this pass.",
+      "deferred": [
+        "Second-strand primer identity (study-specific; not printed in Methods or SI)",
+        "NEXTflex TruSeq-type outer ends and PCR geometry on the final library (implementation)"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "independent_implementation_review": {
@@ -187,5 +202,8 @@
     "assessment": "Models the second recovered-and-end-prepared substrate with opposing dA tails and paired variable insert; NEXTflex ligation explicitly consumes the represented prepared state.",
     "open": "Exact adapter geometry, repeat population and selected sealed ends remain unresolved.",
     "verification": "Focused selftest and private workflow rendering passed."
-  }
+  },
+  "pending_sources": [
+    "Second-strand (circle-copy) primer identity: not printed in PMC5458117 Methods or Supplementary Fig. 1; resolve from raw reads (SRR4053715 read starts after the 5-base trim) or the authors' records"
+  ]
 }

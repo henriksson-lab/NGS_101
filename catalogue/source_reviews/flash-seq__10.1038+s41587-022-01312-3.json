@@ -371,6 +371,16 @@
       "deferred": [
         "Native earliest primer placement and exact switch extent remain unresolved; the alternate TSO addition timing is outside the selected route."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_placeholder_agent_b06A",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Resolve the 'junction across the RNA G tail and earliest primer placements unresolved' preamp limitation.",
+      "locations": "tools/flashseq.py RT, template switch and preamp; published Methods (Lysis buffer, RT-PCR reaction) and Fig. 1 as previously recorded; lib/rt.py UNTEMPLATED_TAIL (standard MMLV template-switching chemistry).",
+      "findings": "First strand drawn with inferred untemplated CCC; FS TSO rGrGrG pairs with it; preamp uses StrandPCRGeometry with the FS TSO contact on the switched first strand (copy then carries FS dT30VN site). Untemplated C count not reported (inferred three).",
+      "deferred": []
     }
   ],
   "checkpoint_5120_scope": "Made upstream assay evidence and production aliquot dependencies explicit on the standard RNA workflow.",

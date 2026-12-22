@@ -1,6 +1,6 @@
 {
   "dir": "single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
@@ -49,13 +49,81 @@
       "id": "han_reference13_library_methods",
       "role": "predecessor",
       "locator": "https://doi.org/10.1073/pnas.1311861110",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": [
         "article"
       ],
-      "inspection_scope": "DOI and article identity confirmed from bibliographic PMC3740842 JATS and the defining reference 13.",
-      "reason": "Publisher PDF retrieval returned HTTP 403; the exact JATS contains bibliographic details and abstract without procedural Methods."
+      "inspection_scope": "Publisher-version PMC article page PMC3740842 (saved PMC3740842.html, 2026-12-21): Methods, \"Single-cell TCR sequencing\" paragraph. It states only that TCR sequences were obtained by three nested PCRs as described in its reference 24 and that the full method is in SI Methods.",
+      "attempts": [
+        {
+          "date": "2026-12-20",
+          "routes": [
+            "pmccloud:PMC3740842",
+            "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3740842/fullTextXML",
+            "https://www.pnas.org/doi/pdf/10.1073/pnas.1311861110",
+            "https://europepmc.org/articles/PMC3740842?pdf=render"
+          ],
+          "result": "no object / HTTP 500 / 403 challenge / 403 challenge"
+        },
+        {
+          "date": "2026-12-21",
+          "routes": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC3740842/"
+          ],
+          "result": "article page saved"
+        }
+      ]
+    },
+    {
+      "id": "corrected_publisher_pdf",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938/user_han_nbt.2938.pdf.txt",
+      "original": "https://doi.org/10.1038/nbt.2938 (corrected after print 14 Jan 2015; user browser download 2026-12-20, md5 ab99320674fa1ef99baba6222090e0e1)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Online Methods (sorting, TCR sequencing and phenotyping, analysis) and erratum page. Procedure matches the modelled version; first-reaction V-primer 0.06 uM; delegation to reference 13 unchanged. MOESM24 byte-identical to the read supplement.",
+      "pass_1": {
+        "reviewer": "moredocs4_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Online Methods; erratum"
+      }
+    },
+    {
+      "id": "han_reference13_si_methods",
+      "role": "linked_material",
+      "locator": "/husky/henriksson/NGS101_papers/sources/single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938/user_pnas.201311861si.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "han_reference13_library_methods"
+      ],
+      "inspection_scope": "SI Methods, TCR Sequencing and TCR Sequence Analysis; Table S4 caption.",
+      "source_version": "Han et al. 2013 PNAS SI (6 pp.), user browser download 2026-12-22 (MANIFEST moredocs6)",
+      "pass_1": {
+        "reviewer": "md6_D",
+        "date": "2026-12-22",
+        "locations": "SI Methods TCR Sequencing (three nested PCRs), Table S4 caption",
+        "finding": "One-step RT/multiplex preamplification, nested V/C HotStarTaq PCR, third PCR with a common 23-base V-tail primer and HiFi HotStar, ExoSAP and Sanger from both ends. TCRb primers delegated to Su et al. 2013; TCRd primers in Table S4. The 2014 defining Online Methods and its Supplementary Tables 1-3 print their own primers and conditions for all three reactions and replace the third PCR/readout with barcoding PCR and MiSeq."
+      }
+    },
+    {
+      "id": "su_2013_immunity",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1016/j.immuni.2012.10.021",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "han_reference13_si_methods",
+      "reason": "Ref. 13 cites Su et al. 2013 only for its own TCRb primer sequences; the 2014 defining study prints its own TCR primers (MOESM24 Supplementary Tables 1 and 3), so these are outside the procedural scope of the modelled route."
+    },
+    {
+      "id": "han_reference13_table_s4",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3740842/",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "han_reference13_si_methods",
+      "reason": "Ref. 13 Tables S1-S3 are results tables and Table S4 lists TCRd primers; the modelled 2014 route amplifies TCRa/TCRb with its own printed primers."
     }
   ],
   "bounded_checks": [
@@ -143,6 +211,55 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16640-single-cell-tcr-phenotype-sequencing-han-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "14 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph holds and zero pairing findings. Scoped oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Discharge of the unassembled_source hold: representative primer-pool, intermediate and final-strand assembly",
+      "locations": "Online Methods (PMC4337815 lines 124-128); MOESM24 rendered page 9 (Supplementary Table 1, all reaction 1 and reaction 2 columns, TRAV12.2/TRAV12/TRAC/TRBC rows read against the rendered image), rendered page 10 (Supplementary Table 3 column and PE primers), page 1 (Supplementary Figure 1); MOESM25 Supplementary Table 2 (GATA3 row, all four primers); corrigendum PMC5800857 XML text",
+      "findings": "TRAC reaction 1, reaction 2 and Cα column contact overlap successively (13 and 14 bases) and each extends 12 and 10 bases further into the transcript; TRBC primers nest the same way. Representative TRAV12-2/TRAC and GATA3 members are now modelled through RT, all three PCRs and pooling with printed primers. Distances between V or GATA3 nested sites and the outer primers are not reported and remain symbolic. Handle-length (23 vs 22) and Cα:Cβ ratio discrepancies declared as SourceDiscrepancy.",
+      "deferred": [
+        "Reference 13 (PMC3740842) delegated three-nested-PCR Methods: unavailable, still blocks the audit."
+      ],
+      "verification": "protocol.py test 23/23; page build; protocol.py audit 1 graph finding (reference13 hold), 0 pairing; lint_pairing 0; audit_pcr_primers 5/5 assigned; selftest_source_oligos 10 checked 0 failed; ends gate passes; presentation flow: no split flows, no placeholder outputs.",
+      "oligo_scraper": "Standard scraper run (153 TSV rows); --find located each newly used primer in MOESM24/MOESM25."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Corrected publisher PDF and MOESM24.",
+      "locations": "Online Methods; erratum; MOESM24 md5.",
+      "findings": "No change to modelled chemistry; erratum declared as SourceDiscrepancy. Reference 13 still delegated and unread.",
+      "deferred": [
+        "Han et al. PNAS 2013, doi:10.1073/pnas.1311861110 (PMC3740842): pmccloud route returned no file 2026-12-20"
+      ],
+      "verification": "test 23 PASS; reference13_delegated_method hold kept."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_13",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Wave-4 retrieval of the delegated reference 13.",
+      "locations": "PMC3740842 article page Methods; SI Methods PDF and st01-st04.docx (blocked).",
+      "findings": "Main text read: it delegates to SI Methods (and its ref. 24). SI Methods unavailable (case e); reference13_delegated_method hold kept; protocol stays disabled.",
+      "deferred": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/instance/3740842/bin/1311861110_pnas.201311861SI.pdf"
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs6",
+      "reviewer": "md6_D",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "User-supplied ref. 13 SI Methods; MOESM24 primer tables cross-check",
+      "locations": "Ref. 13 SI TCR Sequencing; defining Online Methods TCR sequencing and phenotyping; MOESM24 Supplementary Tables 1 and 3",
+      "findings": "Ref. 13 supplies the three-nested-PCR scheme only; the 2014 study prints its own primers/conditions. reference13_delegated_method covered as modelled at tcr_nested. Su 2013 and ref. 13 Table S4 not needed. Graph publishable, marker present, ends gate passes, audit 0 findings.",
+      "deferred": []
     }
   ],
   "linked_information": {
@@ -154,7 +271,7 @@
     "Complete Tables1–3 primer pools and barcode whitelists, study-specific final strands and read cycles.",
     "Cited three-PCR predecessor: identity/component scope not resolved in this capped pass."
   ],
-  "blocking_condition": "Complete primer pool and barcode assignments, native final strands and read cycles, version of record and cited three-PCR predecessor remain open.",
+  "blocking_condition": "Delegated reference 13 (Han et al. PNAS 2013, PMC3740842) Methods remain unread: not in PMC Cloud, Europe PMC/PNAS challenge or error on 2026-12-20. The primer/intermediate/final-strand assembly hold was discharged on 2026-12-20.",
   "implementation_verification": {
     "date": "2026-10-28",
     "scope": "Code/source-transcription guard follow-up, not a second independent source or absence review.",

@@ -312,6 +312,38 @@
         "locations": "Picelli et al. 2013 nmeth.2639 publisher PDF pp. 1096–1097, template switching and preamplification",
         "finding": "The predecessor explains the template-switch design and LNA G terminus. The modern methyl-dCTP precursor and modified native primer stocks are specific to the study."
       }
+    },
+    {
+      "id": "author_snmcat_v1_2021",
+      "role": "linked_material",
+      "locator": "https://www.protocols.io/view/snmcat-v1-bwubpesn.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "luo2022",
+      "source_version": "10.17504/protocols.io.bwubpesn, export ID 51811, 26 July 2021",
+      "inspection_scope": "DOI and ID on pp. 1–2, Materials p. 3, Background p. 4, step 15 p. 11. The exact canonical /v1 export returned an identical PDF. Source and anonymous metadata cached in external bundle.",
+      "finding": "The authors distinguish original 5′ C3 primer/TSO chemistry from updated 5′ biotin practice and directly assign the nuclear finish to snmC-seq2. The updated RT modifications are out of scope for the selected original sample."
+    },
+    {
+      "id": "luo2018_linked_bench_attachment",
+      "role": "linked_material",
+      "locator": "https://content.protocols.io/v5rjqin.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_snmcat_v1_2021",
+      "source_version": "CEMBA Luo 2018 snmC-seq2 bench attachment linked from original DOI 10.17504/protocols.io.pjvdkn6, wrapper integer ID 11605",
+      "inspection_scope": "Original attachment pp. 2–3, 5 and 7–8: RP-H order and elution, Adaptase, and PCR primer mix. The attachment confirms the same RP-H order and cites Table 2 of the defining 2018 paper for P5L/P7L indexing families.",
+      "finding": "Original RP-H AD001 uses ATCACG followed by nine H positions. The indexed amplification recipe points to the publication’s two printed oligo families."
+    },
+    {
+      "id": "matched_original_brain_archive",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR10470251",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "luo2022",
+      "inspection_scope": "Original GEO GSE140493/GSM4163425 (UMB5577, A10_AD001), ENA SRX7160425/SRR10470251. Byte range 0–2,097,151 in each original paired FASTQ, both HTTP 206. Paired 30,043 complete records through the common subset, matching identical IDs.",
+      "finding": "All 30,043 R1 start ATCACG; 29,619 have no G at next nine positions. R2 G/A fraction in first three positions is 0.996, 0.976, 0.955. Eight R2 carry a partial opposite primer footprint next to the reverse-complemented AD001. Two R1 contain the distal P7 motif, with no established preceding index register. Lengths vary and include 151 bases."
     }
   ],
   "linked_information": {
@@ -327,7 +359,8 @@
       "date": "2026-10-16",
       "locations": "Published JATS lines 473-485, 540-554; preprint PDF lines 1106-1115; preprint Tables S1-S8 headings",
       "finding": "Originals and available result supplements checked. snmC-seq2 predecessor and Smart-seq2 cited chemistry are not independently inspected, so missing detail remains blocked."
-    }
+    },
+    "notes": "The later author bench export and its linked snmC-seq2 attachment were scoped before the original paired archive was sampled. Both inherited invariant endpoints and the selected RP-H AD001 barcode have positive support. The exact per-well pair and full Adaptase or Read 2 primer geometry remain open."
   },
   "missing_claims": [
     {
@@ -336,7 +369,7 @@
       "evidence": "Published Key Resources resolves four input oligos; inherited library finish and proprietary Adaptase need second-pass linked-source review."
     }
   ],
-  "conclusion": "Published Key Resources resolves four input oligos; inherited library finish and proprietary Adaptase need second-pass linked-source review.",
+  "conclusion": "The explicit inherited P5L/P7L family supplies both invariant outer termini for the two native classes. Original matched R1 confirms AD001. The exact selected variable dual indexes, the Adaptase-created junction and native Read 2 primer landing are still open.",
   "bounded_checks": [
     {
       "round": "post-7360",
@@ -463,6 +496,32 @@
         "Opposed contact depends on a later copy. Selected switch extent and full amplification remain unresolved."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "focused-ad001-public-archive-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected original endogenous brain-nucleus transcriptome/methylome library. Updated author RT changes checked for applicability. Scope excludes the general whole-cell and 2021 RT variants.",
+      "locations": "Luo 2022 JATS Results215 and Methods540–556, and cited Luo 2018 Supplementary Methods and complete Table 2. Author protocols.io bwubpesn official PDF Materials pp. 3–4 and step 15; nested 2018 wrapper and attached bench document checked to confirm previously reviewed native elution, Adaptase and Table 2 referral.",
+      "oligo_scraper": "Ran the selected published-bundle scraper and verified relevant hits in the originals. The 2018 Table 2 text was checked structurally across all 768 published members per family.",
+      "findings": "All 768 P5L and all 768 P7L printed orders share their fixed flanks. Each family has 384 8-base and 384 10-base variable intervals between those flanks. The selected nuclear AD001 family adds its barcode during elution and is corroborated by all 30,043 matched first-in-subset Read 1 starts. The retained RNA-derived and genomic molecules carry the same inherited index-family architecture. Source-defined primer and illustrative cleavage intervals continue through the open production route.",
+      "deferred": [
+        "Actual per-well indexing primer pair, index acquisition cycles, Adaptase junction and exact Read 2 primer landing. No necessary newly gated original verified."
+      ],
+      "verification": "Ten native checks, clean pairing, PCR primer audit both families assigned, fixed library termini confirmed, one exact Read 1 contact visible, declared Read 2 unplaced, no visible placeholder-only reaction outputs."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "Luo et al. 2018 snmC-seq2 Supplementary Methods, Adaptase treatment and library amplification; Supplementary Table 2 P5L/P7L families (as already transcribed in the model).",
+      "scope": "Adaptase-attached end and library-PCR primer contacts.",
+      "findings": "The P7L family 3' footprint implies the Adaptase-attached end carries its reverse complement; modelled as an inferred interval with a checked single P7L contact. Swift does not publish the Adaptase tail or full adapter sequence; the selected P5L/P7L members and index-read cycles are not reported.",
+      "deferred": [
+        "Swift Accel-NGS Adaptase module documentation for the attached adapter sequence (unread)."
+      ]
     }
   ],
   "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open.",

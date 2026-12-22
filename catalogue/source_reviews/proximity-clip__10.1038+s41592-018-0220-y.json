@@ -1,473 +1,549 @@
 {
-  "dir": "proximity-clip__10.1038+s41592-018-0220-y",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM1_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "inspection_scope": "Published MOESM1 Supplementary Table 1, items 28–36. Verified 5′ RNA adapter and inspected candidate adenylated-adapter bodies and PCR primer list."
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM3_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round11_reader",
-        "date": "2026-10-29",
-        "locations": "Labeling steps and steps33–109; source499–880: capture/split/T1/CIP/PNK/PK/workup/intactRNAkit/footprintadapters/RT/PCR/size selection",
-        "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled. Implementation review correction: step46/source533–534 saved50µl radioactive first-wash Urea-PAGE marker preserved as separate QC material, remaining washes discarded without a perfect molecular partition."
-      },
-      "pass_2": null,
-      "source_version": "Published publisher protocol original, active operational authority"
-    },
-    {
-      "id": "source_3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM4_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM4_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-curator-2026-12-06",
-        "date": "2026-12-06",
-        "locations": "Supplementary Data 1, read_me worksheet",
-        "finding": "Mass spectrometry processing and quantification scope; does not identify a footprint oligo or RNA library kit stock."
-      },
-      "pass_2": null,
-      "reason": "Scoped read of the original; no source-absence claim.",
-      "source_version": "Published original, selected sections"
-    },
-    {
-      "id": "source_4",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM5_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM5_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5560",
-        "date": "2026-12-06",
-        "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
-        "finding": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM6_ESM.xlsx",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM6_ESM.xlsx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers",
-        "finding": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles."
-      },
-      "pass_2": null,
-      "reason": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles.",
-      "inspection_scope": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers"
-    },
-    {
-      "id": "source_6",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM7_ESM.xlsx.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM7_ESM.xlsx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-7140",
-        "date": "2026-12-06",
-        "locations": "Publisher MOESM7 workbook, Supplementary Data 4 read_me, MaxquantOutput and LFQ/iBAQ worksheet headings",
-        "finding": "This workbook reports protein mass-spectrometry quantification and derived protein groups. It provides no information for the isolated RNA library preparation question."
-      },
-      "pass_2": null,
-      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
-    },
-    {
-      "id": "source_7",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM8_ESM.xlsx",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM8_ESM.xlsx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers",
-        "finding": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor."
-      },
-      "pass_2": null,
-      "reason": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor.",
-      "inspection_scope": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers"
-    },
-    {
-      "id": "source_8",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM9_ESM.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM9_ESM.txt",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-7140",
-        "date": "2026-12-06",
-        "locations": "Publisher MOESM9 plain-text file, UniProt FASTA headers and sequence text",
-        "finding": "The expected native library precursor is RNA-derived cDNA. This supplement is a protein reference sequence dataset used in protein analysis and is outside that procedural scope."
-      },
-      "pass_2": null,
-      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
-    },
-    {
-      "id": "source_9",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_PMC6289640.pdf.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-precursor-source-check-5480",
-        "date": "2026-12-06",
-        "locations": "Associated PMC6289640 manuscript PDF, RNA-seq library prep and sRNA library prep pp. 22 onward, text from line 784",
-        "finding": "Native recovered RNA follows distinct intact and footprint readouts. Intact RNA names E7530 and limits depletion to total RNA, while footprints cite independent short RNA library procedures."
-      },
-      "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
-    },
-    {
-      "id": "source_10",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_PMC6289640.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round11_reader",
-        "date": "2026-10-29",
-        "locations": "Provenance22; overview32–48; acquisition/analysis184",
-        "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled."
-      },
-      "pass_2": null,
-      "source_version": "Associated accepted manuscript; main final-VOR applicability unverified"
-    },
-    {
-      "id": "source_11",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-1.pdf.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-04",
-        "locations": "Associated NIHMS1508063-supplement-1 Table 1, items 28–39",
-        "finding": "Two adapter bodies and eight RPI orders match published counterparts for the shared 21-base contact."
-      },
-      "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
-    },
-    {
-      "id": "source_12",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-2.docx.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-2.docx",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round11_reader",
-        "date": "2026-10-29",
-        "locations": "Source154–196/209–307 selected preparation/library sections; not assumed whole-version equivalent",
-        "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled."
-      },
-      "pass_2": null,
-      "source_version": "Associated-manuscript protocol, preliminary/history only; active order subsequently based on published protocol"
-    },
-    {
-      "id": "source_13",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-3.docx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-3.docx",
-      "availability": "read",
-      "relevance": "not_relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_7980_native_sources",
-        "date": "2026-12-06",
-        "locations": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion",
-        "finding": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library."
-      },
-      "pass_2": null,
-      "reason": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library.",
-      "inspection_scope": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion"
-    },
-    {
-      "id": "source_14",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-4.pdf.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-4.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5700",
-        "date": "2026-12-06",
-        "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
-        "finding": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "e7530_v101_2020",
-      "role": "vendor",
-      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "NEB E7530S/L instruction manual v10.1 (May 2020); later reference",
-      "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "E7530 §§3.1A–3.5, §6 and revision history p. 32; published Supplementary Protocol materials list and step 79, MOESM3 text lines 138 and 615–618",
-        "finding": "Step 79 delegates intact library preparation to E7530, sets 10-minute fragmentation, and restricts rRNA depletion to total-RNA controls. The later kit manual supports the inferred random-primed first strand, complementary strand, cleanup, end repair/dA-tailing and ligation order. The kit does not include specific adapter and primer stocks. The study revision and adapter-specific opening and indexing stay unresolved."
-      }
-    },
-    {
-      "id": "hafner_2012_barcoded_library",
-      "role": "predecessor",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Associated manuscript of 10.1016/j.ymeth.2012.07.030",
-      "inspection_scope": "PCR amplification steps 49–56 define diagnostic versus preparative aliquots and comparator cleanup. Proximity-CLIP defines its own actual six-tube series and Pippin selection. No stock or sequencing settings transferred.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "srx3675315",
-      "role": "linked_material",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source_10",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675315&rettype=full&retmode=xml",
-      "inspection_scope": "Intact bound RNA GSM2989387, HiSeq 3000 SRR6701083 and SRR6701084. Each run has one 50-base fixed populated field and one empty field. Matched in GSE110380. No reads sampled."
-    },
-    {
-      "id": "srx3675319",
-      "role": "linked_material",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source_10",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675319&rettype=full&retmode=xml",
-      "inspection_scope": "RBP footprints GSM2989391, HiSeq 3000 SRR6701090 and SRR6701091. One field per run, stored means 26.91 (SD 4.42) and 40.05 (SD 3.88) respectively. Matched in GSE110380. No reads sampled."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "rna_round11_reader",
-      "date": "2026-10-29",
-      "locations": "Exact source sections above and protocol note; none chemistry-read for CeFra",
-      "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled. No independent second/absence pass."
-    },
-    "pass_2": null
+ "dir": "proximity-clip__10.1038+s41592-018-0220-y",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM1_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "inspection_scope": "Published MOESM1 Supplementary Table 1, items 28–36. Verified 5′ RNA adapter and inspected candidate adenylated-adapter bodies and PCR primer list."
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Published oligoTable1 in MOESM1; available but unreviewed at three-original cap",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
-    },
-    {
-      "locator": "Published protocol cites APEX2proteomics10.1038/nprot.2016.018 and PAR-CLIP/streamlined library10.1016/j.ymeth.2016.11.009; actual precursor originals unreviewed",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
-    },
-    {
-      "locator": "Historical NEBNextUltraRNA kit and complete acquired primer/run geometry",
-      "scope": "Actual named/cited original or source-version boundary; not a fictional disclosure document"
-    }
-  ],
-  "open_questions": [
-    "Original chemical adduct/end/strand/full-library geometry and source-linked procedure/readout remain unassembled; no missing-information claim."
-  ],
-  "conclusion": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled. Notes status only; no finished schematic or accepted absence claim.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-11",
-      "reviewer": "rna_round11_reader",
-      "date": "2026-10-29",
-      "documents": 3,
-      "scope": "Defining/chemistry originals first; no recursive chase. Identity-only/uncollected if original blocked.",
-      "locations": "Provenance22; overview32–48; acquisition/analysis184; Source154–196/209–307 selected preparation/library sections; not assumed whole-version equivalent; Labeling steps and steps33–109; source499–880: capture/split/T1/CIP/PNK/PK/workup/intactRNAkit/footprintadapters/RT/PCR/size selection",
-      "findings": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled.",
-      "deferred": [
-        "Published oligoTable1 in MOESM1; available but unreviewed at three-original cap",
-        "Published protocol cites APEX2proteomics10.1038/nprot.2016.018 and PAR-CLIP/streamlined library10.1016/j.ymeth.2016.11.009; actual precursor originals unreviewed",
-        "Historical NEBNextUltraRNA kit and complete acquired primer/run geometry"
-      ],
-      "oligo_scraper": "Mandatory actual-bundle scan; selected original contexts inspected. Proximity/CAP large-file skips explicit; empty CeFra/TRIBE hits do not establish absence.",
-      "verification": "Proximity-CLIP affected suite8checks pass after published step46 QC-fate correction; sourceguard0checked0failed0bundlesskipped5inputswithout exactstates1graph. Other-protocol checks unchanged."
-    },
-    {
-      "round": "unlinked-pages-batch19",
-      "reviewer": "targeted_publication_reader",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Closed selected-original pass; bounded private molecular/provenance fixes, no acquisition.",
-      "locations": "Published MOESM3 steps33–109; hot/cold PNK steps44–47, adapter ligations85–94, PCR104–109.",
-      "findings": "Bounded private correction: gamma-32P ATP and fresh cold ATP are molecular substrates, with the same retained PNK. RNA, adapter and actual ligation mixture pass through heating before fresh ligase. Source ATP-free 3′ versus ATP-containing 5′ supplies remain separate. GlycoBlue and RT dNTP contributions are explicit. Diagnostic PCR is six actual 10µl tubes (9/11/13/15/17/19 cycles), consumed analytically; preparative PCR is three actual 100µl tubes using a separately allocated cDNA contribution. Each tube has copresent primer/enzyme/nucleotide components from its actual aggregate supplies, without asserting commercial premixing. The downstream three-product workup is compound: pooling versus cleanup scheduling remains unassembled. Actual30 of70µl Pippin selection leaves a separate library remainder. Published main, original Table1 and historical kit/read geometry remain genuinely required/unreviewed; no public promotion or absence finding.",
-      "deferred": [
-        "Actualrequiredpublishedmain/originaloligoTable1/historicalkit-read/fulladaptergeometry remainunreviewed/unassembled. Detailedpublishedprotocolsupports actualRNA-to-cDNA librarypreparation, butopaqueproducts/operatorcontinuity cannotwaivethisbroaditem."
-      ],
-      "oligo_scraper": "Mandatory existing bundle scan: /tmp/unlinked25-proximityclip-scraper.log; no exact new oligo ordering adopted.",
-      "verification": "14 direct chem.py checks pass; both private endpoint renders/pairing pass; combined chemistry81 unresolved,0 contradictory; external source guard0 exact/0 failed/4 unknown input states. Required source items unchanged."
-    },
-    {
-      "round": "publication-readiness-followup",
-      "reviewer": "protocol_owner",
-      "date": "2026-12-03",
-      "documents": 2,
-      "scope": "Human RNA footprint library from published original supplements.",
-      "locations": "Published MOESM1 Supplementary Table 1 items 28–36 and MOESM3 steps 85 and 92–94.",
-      "findings": "Table 1 identifies the 5′ RNA adapter in source Rnl1 reaction. It lists 3′ adapter bodies and candidate index primers; experimental assignment remains open. Publisher VOR landing was inaccessible through web.",
-      "deferred": [
-        "Published defining Methods, relevant library predecessor and historical NEBNext kit",
-        "Sample-specific 3′ adapter, exact termini, production index and run layout. No public reads sampled."
-      ],
-      "oligo_scraper": "Cached bundle scan, exact 5′ RNA adapter verified in publisher Table 1.",
-      "verification": "Protocol test, private build, sequence and pairing checks, notes build, source audit and diff check."
-    },
-    {
-      "round": "post-4580",
-      "reviewer": "checkpoint_4580_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source review of the geometry boundary in the private route.",
-      "locations": "Published Supplementary Table 1 items 28–31 (MOESM1), Supplementary Protocol steps 86–98 (MOESM3), and Benhalevy et al. 2017 PMC11145949 Fig. 1 and §2.1 scope",
-      "findings": "Show the verified 21-base body shared by both Table 1 adenylated adapters on the ligated footprint. The two printed variants each have eight preceding bases; the selected prefix and terminal block remain unresolved. The direct predecessor supports the immobilized RNP branch context; the study table supplies the bases.",
-      "deferred": [
-        "Defining version-of-record Methods beyond the checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-4700",
-      "reviewer": "checkpoint_4700_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of the source provenance boundary in the private route.",
-      "locations": "Published Supplementary Protocol MOESM3 steps 99–109 and Hafner et al. 2012 publisher-associated original PMC3508525, PCR amplification steps 49–56",
-      "findings": "Record the directly named barcoded-small-RNA library antecedent and bound its applicability. The predecessor diagnostic and preparative allocations have a different source schedule; the local published Supplementary Protocol supplies the actual PCR and Pippin branch.",
-      "deferred": [
-        "Main version-of-record Methods beyond checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-5020",
-      "reviewer": "checkpoint_5020_source_reader",
-      "date": "2026-12-06",
-      "documents": 3,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Published Supplementary Protocol MOESM3 materials and intact-library handoff; revised NEB E7530 v10.1, pp. 2–3 and §§3.5–3.8; published manuscript PMC6289640 comparative footprint analyses.",
-      "findings": "The historical-comparator default prep adds adapter and USER from a separately required Illumina oligo stock and keeps index and universal primers separate from high-fidelity PCR mix. Record the shared comparator stock for the native-cell intact RNA branch; exact study oligo kit remains open.",
-      "deferred": [
-        "Study-era E7530 revision and accessory oligo kit, actual intact/tag library occupied primers and indexes."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-5560",
-      "reviewer": "bounded-source-review-5560",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
-      "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
-      "findings": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library.",
-      "deferred": [
-        "Contemporaneous E7530 manual and actual study index/adapter and sequencing contacts for the two library branches."
-      ],
-      "verification": "all 15 checks passed; visible sequence gate passes; publication graph blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "post-5700",
-      "reviewer": "bounded-source-review-5700",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of downstream native analytical library readout.",
-      "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
-      "findings": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive.",
-      "deferred": [
-        "Exact study sample assignment, contemporaneous E7530 and occupied read sites."
-      ],
-      "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "post-6620",
-      "reviewer": "bounded-source-review-6620",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
-      "locations": "Published intact RNA library method and NIHMS1508063 Supplement 3, figure legends read via document extraction",
-      "findings": "The supplement distinguishes intact RNA from footprint analysis in its coverage plots. It supplies no intact-library adapter order in the reviewed section. The previously checked May 2020 E7530 comparator carries the same cDNA interval through adapter opening and cleanup into PCR.",
-      "deferred": [
-        "Historical adapter, local exceptions, and occupied sequencing-library contacts remain open."
-      ],
-      "verification": "Scoped suite and private render pass; publication remains blocked.",
-      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
-    },
-    {
-      "round": "13800",
-      "reviewer": "checkpoint_13800_source_reader",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Selected endogenous RNA footprint library after recovered RNA material; no capture-label deployment or cell manipulation review.",
-      "locations": "Published Supplementary Table 1, items 28–39; published Supplementary Protocol §§ extraction of labelled RNA footprints, steps 58–68, and library steps 80–103; associated Methods, pp. 14–15.",
-      "findings": "Both printed 29.49 and 29.50 bodies share an activated 5′ end documented by the procedure and a 21-base body. The eight preceding bases remain tied to an unassigned variant. Show shared body through 3′ ligation and report both candidates in a disclosure. Replace repeated downstream workflow with a focused recovery disclosure and account for 16 previously uncovered footprint roles.",
-      "deferred": [
-        "Intact RNA and upstream source-inventory follow-up remain. The selected footprint 3′ adapter variant, that adapter’s distal modification, original complete VOR assignment and occupied acquisition contacts remain open."
-      ],
-      "oligo_scraper": "Ran bundle scraper; 57 hits. Four oversized datasets/manuscript assets were skipped by the scraper, while the published Table 1 and protocol were scanned and read. No absence claim or read sampling.",
-      "verification": "Fifteen native checks, direct build, source review, visible sequence and zero pairing. Audit 42 findings to 26, with pending_originals and upstream/intact RNA inventory unresolved."
-    },
-    {
-      "round": "15320",
-      "reviewer": "checkpoint_15320_source_reader",
-      "date": "2026-12-10",
-      "oligo_scraper": "Ran the required source bundle scraper and checked the relevant oligos and methods in the identified originals.",
-      "documents": 3,
-      "scope": "Selected endogenous human RNA downstream footprint library, with the separate intact RNA readout identified.",
-      "locations": "Published Supplementary Table 1 items 28–39 (MOESM1 lines 263–331), published Supplementary Protocol (MOESM3 steps 88–109), and associated PMC6289640 JATS lines 178–186 for library and read processing.",
-      "findings": "Carry the unknown eight-base adapter-variant interval into the complete-copy first strand and conditional footprint amplicon. Check the printed forward primer on each actual PCR template view for the selected class with a complete 5′ adapter copy, keeping the co-carried original RNA separate. Put the footprint diagnostic substitutions and separate intact transcript readout before the selected molecular route.",
-      "deferred": [
-        "Selected RPI and 3′ adapter variant, distal adapter modification, native first-strand occupancy and reverse PCR site, original complete published Methods assignment, and intact RNA historical kit and acquisition remain open. No raw reads sampled."
-      ],
-      "verification": "17 native checks, private build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 26 source and upstream/intact RNA inventory findings."
-    },
-    {
-      "round": "16560",
-      "reviewer": "round16560_spatial",
-      "date": "2026-12-10",
-      "scope": "source inventory and first reading",
-      "locations": "Published MOESM3 steps 58–79 and published Table 1, plus prior qualified E7530 v10.1 sections 3.1A–3.8; official GSE110380 series and linked SRX3675315 and SRX3675319 original archive records.",
-      "findings": "Show separate populated field observations for variable footprint reads (means 26.91/40.05) and fixed 50-base intact-RNA reads. Add the retained footprint library interval at the readout. Account for the directly supported intact workup and explicitly conditional kit-family operations, reducing graph findings 26 to 1.",
-      "documents": 3,
-      "deferred": [
-        "Defining VOR applicability, exact historical E7530 kit and native primers, individual 3-prime adapter identity, and run cycle or index geometry remain open. No reads sampled."
-      ],
-      "verification": "17 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
-      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
-    }
-  ],
-  "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM3_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round11_reader",
+    "date": "2026-10-29",
+    "locations": "Labeling steps and steps33–109; source499–880: capture/split/T1/CIP/PNK/PK/workup/intactRNAkit/footprintadapters/RT/PCR/size selection",
+    "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled. Implementation review correction: step46/source533–534 saved50µl radioactive first-wash Urea-PAGE marker preserved as separate QC material, remaining washes discarded without a perfect molecular partition."
+   },
+   "pass_2": null,
+   "source_version": "Published publisher protocol original, active operational authority"
+  },
+  {
+   "id": "source_3",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM4_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM4_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-curator-2026-12-06",
+    "date": "2026-12-06",
+    "locations": "Supplementary Data 1, read_me worksheet",
+    "finding": "Mass spectrometry processing and quantification scope; does not identify a footprint oligo or RNA library kit stock."
+   },
+   "pass_2": null,
+   "reason": "Scoped read of the original; no source-absence claim.",
+   "source_version": "Published original, selected sections"
+  },
+  {
+   "id": "source_4",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM5_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM5_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5560",
+    "date": "2026-12-06",
+    "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
+    "finding": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "source_5",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM6_ESM.xlsx",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM6_ESM.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers",
+    "finding": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles."
+   },
+   "pass_2": null,
+   "reason": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles.",
+   "inspection_scope": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers"
+  },
+  {
+   "id": "source_6",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM7_ESM.xlsx.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM7_ESM.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-7140",
+    "date": "2026-12-06",
+    "locations": "Publisher MOESM7 workbook, Supplementary Data 4 read_me, MaxquantOutput and LFQ/iBAQ worksheet headings",
+    "finding": "This workbook reports protein mass-spectrometry quantification and derived protein groups. It provides no information for the isolated RNA library preparation question."
+   },
+   "pass_2": null,
+   "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
+  },
+  {
+   "id": "source_7",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM8_ESM.xlsx",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM8_ESM.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers",
+    "finding": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor."
+   },
+   "pass_2": null,
+   "reason": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor.",
+   "inspection_scope": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers"
+  },
+  {
+   "id": "source_8",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM9_ESM.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM9_ESM.txt",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-7140",
+    "date": "2026-12-06",
+    "locations": "Publisher MOESM9 plain-text file, UniProt FASTA headers and sequence text",
+    "finding": "The expected native library precursor is RNA-derived cDNA. This supplement is a protein reference sequence dataset used in protein analysis and is outside that procedural scope."
+   },
+   "pass_2": null,
+   "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
+  },
+  {
+   "id": "source_9",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_PMC6289640.pdf.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-precursor-source-check-5480",
+    "date": "2026-12-06",
+    "locations": "Associated PMC6289640 manuscript PDF, RNA-seq library prep and sRNA library prep pp. 22 onward, text from line 784",
+    "finding": "Native recovered RNA follows distinct intact and footprint readouts. Intact RNA names E7530 and limits depletion to total RNA, while footprints cite independent short RNA library procedures."
+   },
+   "pass_2": null,
+   "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+  },
+  {
+   "id": "source_10",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_PMC6289640.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round11_reader",
+    "date": "2026-10-29",
+    "locations": "Provenance22; overview32–48; acquisition/analysis184",
+    "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled."
+   },
+   "pass_2": null,
+   "source_version": "Associated accepted manuscript; main final-VOR applicability unverified"
+  },
+  {
+   "id": "source_11",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-1.pdf.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-04",
+    "locations": "Associated NIHMS1508063-supplement-1 Table 1, items 28–39",
+    "finding": "Two adapter bodies and eight RPI orders match published counterparts for the shared 21-base contact."
+   },
+   "pass_2": null,
+   "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+  },
+  {
+   "id": "source_12",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-2.docx.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-2.docx",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round11_reader",
+    "date": "2026-10-29",
+    "locations": "Source154–196/209–307 selected preparation/library sections; not assumed whole-version equivalent",
+    "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled."
+   },
+   "pass_2": null,
+   "source_version": "Associated-manuscript protocol, preliminary/history only; active order subsequently based on published protocol"
+  },
+  {
+   "id": "source_13",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-3.docx",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-3.docx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_7980_native_sources",
+    "date": "2026-12-06",
+    "locations": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion",
+    "finding": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library."
+   },
+   "pass_2": null,
+   "reason": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library.",
+   "inspection_scope": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion"
+  },
+  {
+   "id": "source_14",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-4.pdf.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-4.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5700",
+    "date": "2026-12-06",
+    "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
+    "finding": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "e7530_v101_2020",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NEB E7530S/L instruction manual v10.1 (May 2020); later reference",
+   "pass_1": {
+    "reviewer": "checkpoint_2680_source_reader",
+    "date": "2026-12-05",
+    "locations": "E7530 §§3.1A–3.5, §6 and revision history p. 32; published Supplementary Protocol materials list and step 79, MOESM3 text lines 138 and 615–618",
+    "finding": "Step 79 delegates intact library preparation to E7530, sets 10-minute fragmentation, and restricts rRNA depletion to total-RNA controls. The later kit manual supports the inferred random-primed first strand, complementary strand, cleanup, end repair/dA-tailing and ligation order. The kit does not include specific adapter and primer stocks. The study revision and adapter-specific opening and indexing stay unresolved."
+   }
+  },
+  {
+   "id": "hafner_2012_barcoded_library",
+   "role": "predecessor",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Associated manuscript of 10.1016/j.ymeth.2012.07.030",
+   "inspection_scope": "PCR amplification steps 49–56 define diagnostic versus preparative aliquots and comparator cleanup. Proximity-CLIP defines its own actual six-tube series and Pippin selection. No stock or sequencing settings transferred.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "srx3675315",
+   "role": "linked_material",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source_10",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675315&rettype=full&retmode=xml",
+   "inspection_scope": "Intact bound RNA GSM2989387, HiSeq 3000 SRR6701083 and SRR6701084. Each run has one 50-base fixed populated field and one empty field. Matched in GSE110380. No reads sampled."
+  },
+  {
+   "id": "srx3675319",
+   "role": "linked_material",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source_10",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3675319&rettype=full&retmode=xml",
+   "inspection_scope": "RBP footprints GSM2989391, HiSeq 3000 SRR6701090 and SRR6701091. One field per run, stored means 26.91 (SD 4.42) and 40.05 (SD 3.88) respectively. Matched in GSE110380. No reads sampled."
+  },
+  {
+   "id": "vor_main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/user_proximity-clip_s41592-018-0220-y.pdf.txt",
+   "original": "https://www.nature.com/articles/s41592-018-0220-y.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Version of record, Nature Methods 15, 1074–1082 (2018); publisher PDF downloaded interactively by the user 2026-12-21 (MANIFEST user_ row, md5 00ce95791d36c14481e98dee4e41e93b)",
+   "inspection_scope": "Methods: Proximity-CLIP labeling, preparative extraction/pulldown, RBP footprinting, RNA elution, RNA-seq library preparation (E7530), sRNA library preparation (gel windows, 3′/5′ ligations, RT, diagnostic/preparative PCR, expected sizes), sequencing and footprint analysis (.txt lines 1784–2150); Results lines 1120–1135 (two footprint size classes).",
+   "pass_1": {
+    "reviewer": "moredocs5_reader",
+    "date": "2026-12-21",
+    "locations": ".txt lines 1784–2150 and 1120–1135",
+    "finding": "Published Methods match the accepted manuscript PMC6289640 in every chemistry value checked; the 41–70 nt upper band conflicts with published Supplementary Protocol step 82 (41 to ~80 nt), already declared as a SourceDiscrepancy now attributed to the published main text. No new oligo; adapters and primers deferred to Supplementary Table 1."
+   }
+  },
+  {
+   "id": "benhalevy_2017_parclip",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/PMC11145949_PMC11145949.xml.txt",
+   "original": "pmccloud:PMC11145949",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Author manuscript of Methods 2017;118–119:41–49, DOI 10.1016/j.ymeth.2016.11.009",
+   "pass_1": {
+    "reviewer": "disabled_hold_reader",
+    "date": "2026-12-20",
+    "locations": "Abstract; Introduction lines 47–49; oligo table lines 186–220; 3′ and 5′ ligation lines 492–576; RT/PCR lines 602–638; results 648–652",
+    "finding": "Cited as ref. 7 for the adenylated 3′ adapter and marker preparation. Its own 3′ adapters are App-…-L (3′ aminohexyl block) with a different body; it mentions optional randomized adapter-end nucleotides. Supports a blocked 3′ adapter end but does not assign the Proximity-CLIP block or variant."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "hung_2016_apex2",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/PMC4863649_PMC4863649.xml.txt",
+   "original": "pmccloud:PMC4863649",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Author manuscript of Nat Protoc 11:456–475 (2016), DOI 10.1038/nprot.2016.018",
+   "pass_1": {
+    "reviewer": "disabled_hold_reader",
+    "date": "2026-12-20",
+    "locations": "Abstract line 28; APEX2/BP chemistry lines 40–42; activity assays 58–68; materials 190–210",
+    "finding": "Delegated for proximity biotinylation. Confirms 30 min BP preincubation, 1 min H2O2 activation and quench used locally; protein labeling only, no RNA sequence or library chemistry. Proximity-CLIP MOESM3 prints its own labeling steps, which the graph uses."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "hafner_2010_parclip",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/par-clip__10.1016+j.cell.2010.03.009/j.cell.2010.03.009_PMC2861495.xml.txt",
+   "original": "https://doi.org/10.1016/j.cell.2010.03.009",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "disabled_hold_reader",
+    "date": "2026-12-20",
+    "locations": "Abstract line 61; Results lines 73–101",
+    "finding": "Delegated for 4SU labelling and 365 nm crosslinking; supports the selected T-to-C copying signature. Proximity-CLIP prints its own labeling and crosslinking conditions; no library oligos inherited."
+   },
+   "pass_2": null
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "rna_round11_reader",
+   "date": "2026-10-29",
+   "locations": "Exact source sections above and protocol note; none chemistry-read for CeFra",
+   "finding": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled. No independent second/absence pass."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [],
+ "open_questions": [
+  "Per-sample 3′ adapter variant (29.49 or 29.50), footprint RPI and intact NEBNext index assignments are study-specific values not assigned in the reviewed sources; GEO files are already demultiplexed.",
+  "The 3′ adapter terminal block is not printed in Supplementary Table 1; the delegated predecessor uses a 3′ aminohexyl block for a different adapter family."
+ ],
+ "conclusion": "Hold 'pending_originals' discharged 2026-12-20: published MOESM1 Table 1 and MOESM3 protocol supply procedure and oligos; delegated Benhalevy 2017, Hafner 2012, Hafner 2010 and Hung 2016 originals read; E7530 and TruSeq Small RNA contacts drawn as inferred standard vendor chemistry. Graph publishable; no absence claim and no two-reader pass, so review stays in_progress. 2026-12-21: version-of-record main text (user-supplied publisher PDF) read; it matches the accepted manuscript and keeps the upper-footprint-window discrepancy with Supplementary Protocol step 82. User-supplied MOESM1/MOESM3 are byte-identical to the Springer copies.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-11",
+   "reviewer": "rna_round11_reader",
+   "date": "2026-10-29",
+   "documents": 3,
+   "scope": "Defining/chemistry originals first; no recursive chase. Identity-only/uncollected if original blocked.",
+   "locations": "Provenance22; overview32–48; acquisition/analysis184; Source154–196/209–307 selected preparation/library sections; not assumed whole-version equivalent; Labeling steps and steps33–109; source499–880: capture/split/T1/CIP/PNK/PK/workup/intactRNAkit/footprintadapters/RT/PCR/size selection",
+   "findings": "Published-protocol wholeRNA and footprint order; selected4SU-copying report separate from physical RNA/protein adduct. Exact original oligos and full readout geometry unassembled.",
+   "deferred": [
+    "Published oligoTable1 in MOESM1; available but unreviewed at three-original cap",
+    "Published protocol cites APEX2proteomics10.1038/nprot.2016.018 and PAR-CLIP/streamlined library10.1016/j.ymeth.2016.11.009; actual precursor originals unreviewed",
+    "Historical NEBNextUltraRNA kit and complete acquired primer/run geometry"
+   ],
+   "oligo_scraper": "Mandatory actual-bundle scan; selected original contexts inspected. Proximity/CAP large-file skips explicit; empty CeFra/TRIBE hits do not establish absence.",
+   "verification": "Proximity-CLIP affected suite8checks pass after published step46 QC-fate correction; sourceguard0checked0failed0bundlesskipped5inputswithout exactstates1graph. Other-protocol checks unchanged."
+  },
+  {
+   "round": "unlinked-pages-batch19",
+   "reviewer": "targeted_publication_reader",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Closed selected-original pass; bounded private molecular/provenance fixes, no acquisition.",
+   "locations": "Published MOESM3 steps33–109; hot/cold PNK steps44–47, adapter ligations85–94, PCR104–109.",
+   "findings": "Bounded private correction: gamma-32P ATP and fresh cold ATP are molecular substrates, with the same retained PNK. RNA, adapter and actual ligation mixture pass through heating before fresh ligase. Source ATP-free 3′ versus ATP-containing 5′ supplies remain separate. GlycoBlue and RT dNTP contributions are explicit. Diagnostic PCR is six actual 10µl tubes (9/11/13/15/17/19 cycles), consumed analytically; preparative PCR is three actual 100µl tubes using a separately allocated cDNA contribution. Each tube has copresent primer/enzyme/nucleotide components from its actual aggregate supplies, without asserting commercial premixing. The downstream three-product workup is compound: pooling versus cleanup scheduling remains unassembled. Actual30 of70µl Pippin selection leaves a separate library remainder. Published main, original Table1 and historical kit/read geometry remain genuinely required/unreviewed; no public promotion or absence finding.",
+   "deferred": [
+    "Actualrequiredpublishedmain/originaloligoTable1/historicalkit-read/fulladaptergeometry remainunreviewed/unassembled. Detailedpublishedprotocolsupports actualRNA-to-cDNA librarypreparation, butopaqueproducts/operatorcontinuity cannotwaivethisbroaditem."
+   ],
+   "oligo_scraper": "Mandatory existing bundle scan: /tmp/unlinked25-proximityclip-scraper.log; no exact new oligo ordering adopted.",
+   "verification": "14 direct chem.py checks pass; both private endpoint renders/pairing pass; combined chemistry81 unresolved,0 contradictory; external source guard0 exact/0 failed/4 unknown input states. Required source items unchanged."
+  },
+  {
+   "round": "publication-readiness-followup",
+   "reviewer": "protocol_owner",
+   "date": "2026-12-03",
+   "documents": 2,
+   "scope": "Human RNA footprint library from published original supplements.",
+   "locations": "Published MOESM1 Supplementary Table 1 items 28–36 and MOESM3 steps 85 and 92–94.",
+   "findings": "Table 1 identifies the 5′ RNA adapter in source Rnl1 reaction. It lists 3′ adapter bodies and candidate index primers; experimental assignment remains open. Publisher VOR landing was inaccessible through web.",
+   "deferred": [
+    "Published defining Methods, relevant library predecessor and historical NEBNext kit",
+    "Sample-specific 3′ adapter, exact termini, production index and run layout. No public reads sampled."
+   ],
+   "oligo_scraper": "Cached bundle scan, exact 5′ RNA adapter verified in publisher Table 1.",
+   "verification": "Protocol test, private build, sequence and pairing checks, notes build, source audit and diff check."
+  },
+  {
+   "round": "post-4580",
+   "reviewer": "checkpoint_4580_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source review of the geometry boundary in the private route.",
+   "locations": "Published Supplementary Table 1 items 28–31 (MOESM1), Supplementary Protocol steps 86–98 (MOESM3), and Benhalevy et al. 2017 PMC11145949 Fig. 1 and §2.1 scope",
+   "findings": "Show the verified 21-base body shared by both Table 1 adenylated adapters on the ligated footprint. The two printed variants each have eight preceding bases; the selected prefix and terminal block remain unresolved. The direct predecessor supports the immobilized RNP branch context; the study table supplies the bases.",
+   "deferred": [
+    "Defining version-of-record Methods beyond the checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-4700",
+   "reviewer": "checkpoint_4700_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of the source provenance boundary in the private route.",
+   "locations": "Published Supplementary Protocol MOESM3 steps 99–109 and Hafner et al. 2012 publisher-associated original PMC3508525, PCR amplification steps 49–56",
+   "findings": "Record the directly named barcoded-small-RNA library antecedent and bound its applicability. The predecessor diagnostic and preparative allocations have a different source schedule; the local published Supplementary Protocol supplies the actual PCR and Pippin branch.",
+   "deferred": [
+    "Main version-of-record Methods beyond checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-5020",
+   "reviewer": "checkpoint_5020_source_reader",
+   "date": "2026-12-06",
+   "documents": 3,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Published Supplementary Protocol MOESM3 materials and intact-library handoff; revised NEB E7530 v10.1, pp. 2–3 and §§3.5–3.8; published manuscript PMC6289640 comparative footprint analyses.",
+   "findings": "The historical-comparator default prep adds adapter and USER from a separately required Illumina oligo stock and keeps index and universal primers separate from high-fidelity PCR mix. Record the shared comparator stock for the native-cell intact RNA branch; exact study oligo kit remains open.",
+   "deferred": [
+    "Study-era E7530 revision and accessory oligo kit, actual intact/tag library occupied primers and indexes."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-5560",
+   "reviewer": "bounded-source-review-5560",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+   "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
+   "findings": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library.",
+   "deferred": [
+    "Contemporaneous E7530 manual and actual study index/adapter and sequencing contacts for the two library branches."
+   ],
+   "verification": "all 15 checks passed; visible sequence gate passes; publication graph blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "post-5700",
+   "reviewer": "bounded-source-review-5700",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of downstream native analytical library readout.",
+   "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
+   "findings": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive.",
+   "deferred": [
+    "Exact study sample assignment, contemporaneous E7530 and occupied read sites."
+   ],
+   "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "post-6620",
+   "reviewer": "bounded-source-review-6620",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+   "locations": "Published intact RNA library method and NIHMS1508063 Supplement 3, figure legends read via document extraction",
+   "findings": "The supplement distinguishes intact RNA from footprint analysis in its coverage plots. It supplies no intact-library adapter order in the reviewed section. The previously checked May 2020 E7530 comparator carries the same cDNA interval through adapter opening and cleanup into PCR.",
+   "deferred": [
+    "Historical adapter, local exceptions, and occupied sequencing-library contacts remain open."
+   ],
+   "verification": "Scoped suite and private render pass; publication remains blocked.",
+   "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+  },
+  {
+   "round": "13800",
+   "reviewer": "checkpoint_13800_source_reader",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Selected endogenous RNA footprint library after recovered RNA material; no capture-label deployment or cell manipulation review.",
+   "locations": "Published Supplementary Table 1, items 28–39; published Supplementary Protocol §§ extraction of labelled RNA footprints, steps 58–68, and library steps 80–103; associated Methods, pp. 14–15.",
+   "findings": "Both printed 29.49 and 29.50 bodies share an activated 5′ end documented by the procedure and a 21-base body. The eight preceding bases remain tied to an unassigned variant. Show shared body through 3′ ligation and report both candidates in a disclosure. Replace repeated downstream workflow with a focused recovery disclosure and account for 16 previously uncovered footprint roles.",
+   "deferred": [
+    "Intact RNA and upstream source-inventory follow-up remain. The selected footprint 3′ adapter variant, that adapter’s distal modification, original complete VOR assignment and occupied acquisition contacts remain open."
+   ],
+   "oligo_scraper": "Ran bundle scraper; 57 hits. Four oversized datasets/manuscript assets were skipped by the scraper, while the published Table 1 and protocol were scanned and read. No absence claim or read sampling.",
+   "verification": "Fifteen native checks, direct build, source review, visible sequence and zero pairing. Audit 42 findings to 26, with pending_originals and upstream/intact RNA inventory unresolved."
+  },
+  {
+   "round": "15320",
+   "reviewer": "checkpoint_15320_source_reader",
+   "date": "2026-12-10",
+   "oligo_scraper": "Ran the required source bundle scraper and checked the relevant oligos and methods in the identified originals.",
+   "documents": 3,
+   "scope": "Selected endogenous human RNA downstream footprint library, with the separate intact RNA readout identified.",
+   "locations": "Published Supplementary Table 1 items 28–39 (MOESM1 lines 263–331), published Supplementary Protocol (MOESM3 steps 88–109), and associated PMC6289640 JATS lines 178–186 for library and read processing.",
+   "findings": "Carry the unknown eight-base adapter-variant interval into the complete-copy first strand and conditional footprint amplicon. Check the printed forward primer on each actual PCR template view for the selected class with a complete 5′ adapter copy, keeping the co-carried original RNA separate. Put the footprint diagnostic substitutions and separate intact transcript readout before the selected molecular route.",
+   "deferred": [
+    "Selected RPI and 3′ adapter variant, distal adapter modification, native first-strand occupancy and reverse PCR site, original complete published Methods assignment, and intact RNA historical kit and acquisition remain open. No raw reads sampled."
+   ],
+   "verification": "17 native checks, private build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 26 source and upstream/intact RNA inventory findings."
+  },
+  {
+   "round": "16560",
+   "reviewer": "round16560_spatial",
+   "date": "2026-12-10",
+   "scope": "source inventory and first reading",
+   "locations": "Published MOESM3 steps 58–79 and published Table 1, plus prior qualified E7530 v10.1 sections 3.1A–3.8; official GSE110380 series and linked SRX3675315 and SRX3675319 original archive records.",
+   "findings": "Show separate populated field observations for variable footprint reads (means 26.91/40.05) and fixed 50-base intact-RNA reads. Add the retained footprint library interval at the readout. Account for the directly supported intact workup and explicitly conditional kit-family operations, reducing graph findings 26 to 1.",
+   "documents": 3,
+   "deferred": [
+    "Defining VOR applicability, exact historical E7530 kit and native primers, individual 3-prime adapter identity, and run cycle or index geometry remain open. No reads sampled."
+   ],
+   "verification": "17 native checks passed, readout before 4 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+   "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+  },
+  {
+   "round": "2026-12-20-disabled-hold",
+   "reviewer": "disabled_hold_reader",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the pending_originals publication hold: VOR main, delegated predecessors, end chemistry, vendor kit",
+   "locations": "PMC11145949 lines 186–638; PMC4863649 lines 28–210; PAR-CLIP Cell 2010 PMC2861495 lines 61–101; MOESM1 Table 1 items 28–53; MOESM3 lines 58–61, 615–625; AM Methods 160–184",
+   "findings": "Delegation map is MOESM3 lines 58–61. Table 1 NEBNext Index and RPI families verified by selftest. 3′ block and per-sample identifiers remain unassigned placeholders. VOR body paywalled.",
+   "deferred": [
+    "Version-of-record main body (paywalled; interactive browser retrieval not available to this pass)"
+   ],
+   "oligo_scraper": "Bundle scan rerun with new predecessor XMLs; hits verified in Table 1 and PMC11145949 oligo table.",
+   "verification": "Selftest 19/19; protocol audit 0 findings; PCR primer audit 10 assigned; ends gate pass; pairing lint 0; source-oligo guard 0 failed."
+  },
+  {
+   "round": "2026-12-21-user-docs-moredocs5",
+   "reviewer": "moredocs5_reader",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Read the user-supplied version-of-record article and supplements; replace accepted-manuscript attributions",
+   "locations": "user_proximity-clip_s41592-018-0220-y.pdf.txt lines 1784–2150, 1120–1135; user MOESM1/MOESM3 md5 compared with Springer copies",
+   "findings": "VOR Methods agree with PMC6289640 and MOESM3 except the upper footprint window (41–70 vs ~80 nt), declared as a SourceDiscrepancy citing the published main Methods. No changed oligo or read value.",
+   "deferred": [],
+   "oligo_scraper": "scrape_primers.py rerun on the source directory including user_ files; no new oligo in the main article (Table 1 references only)."
+  }
+ ],
+ "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."
 }

@@ -438,6 +438,30 @@
         "The later detailed protocol main text is not in the source bundle. No public sequencing reads sampled."
       ],
       "verification": "Native checks, public build, visible sequence, graph layout and duplex pairing checks passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "RNA-branch Nextera XT ATM adapters and XT index primers",
+      "locations": "PMC10076218 JATS Methods lines 262-284 (Nextera XT tagmentation and 12-cycle indexing of 1 ng cDNA); Supplementary Table 4 lines 594-657",
+      "findings": "The paper names Nextera XT but prints no XT oligos. Model now gives the ATM adapter input a standard Nextera S5-ME/S7-ME + ME-complement state (inferred, standard vendor chemistry), draws N501/N701 as representative XT index primers instead of N8 placeholders, and moves the buffer/55 C condition into a CONDITION input.",
+      "deferred": [
+        "Actual XT index members per library and index-read cycles not printed by Zhang et al. 2023."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "later_protocol=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "later_protocol: download needed (2025 Nature Protocols article text (supplements on disk))"
+      ]
     }
   ],
   "checkpoint_3440": {

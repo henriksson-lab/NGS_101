@@ -135,6 +135,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
       "verification": "10 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 31 to one."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-protocol re-enable pass",
+      "date": "2026-12-20",
+      "scope": "Discharge the 'pending' NEBNext primer/historical reagent hold; page publication contract",
+      "locations": "Published Method S1 (mmc3.pdf.txt, all of §§1–6); article Methods PMC6588483 JATS lines 203–219; Table S4 oligo rows (selftest transcription check).",
+      "findings": "Method S1 specifies every library reaction; manufacturer references are standard handling. NEBNext Multiplex Oligos are standard vendor chemistry: universal and index primer orders drawn as inferred from NEB E7335 (2026-12-20 rule), index member placeholder. PEG8000 12 µL (Method S1 §5) vs 10 µL (article Methods line 215) declared as SourceDiscrepancy. Hold covered as not applicable. Step labels cleaned of conditions; readout moved after the workflow; page carries data-protocol-complete.",
+      "documents": 2,
+      "deferred": [
+        "Index member, N10 read role and full read landing remain stated read limitations. Final typeset article not compared separately from the accepted manuscript. No reads sampled."
+      ],
+      "verification": "require_publishable passes; 10 native checks pass; protocol audit 0 findings; ends gate passes; pairing 0; PCR primers assigned; source oligos 2 checked 0 failed.",
+      "oligo_scraper": "Scraper run on the source bundle; linker and RT primer orders verified in Method S1 and the article Methods."
     }
   ],
   "linked_information": {

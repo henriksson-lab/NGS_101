@@ -240,6 +240,18 @@
       "deferred": [
         "Native well-specific index members, site occupancy and complete reaction details remain conditional where the defining supplement delegates them."
       ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-review-b01C",
+      "date": "2026-12-20",
+      "scope": "Index 2 primer and index-cycle prose on the sci-ATAC-seq 2015 page (unresolved-primers prose row)",
+      "locations": "Cusanovich 2015 Supplementary Materials lines 46-60 (PCR with standard Nextera barcodes; MiSeq v2 300-cycle custom recipe, custom primers per refs 17-18); Adey 2014 Genome Research p. 2047 Methods; Amini 2014 Supplementary Table 4 sequencing-primer rows; GEO GSE67446 GSM1647121 barcode description.",
+      "findings": "No Index 2 primer and no index-read cycle counts are printed in the defining supplement or either delegated original; the model keeps the inferred flow-cell P5 Index 2 entry (MiSeq forward-strand workflow) consistent with the GEO PCR-i5-then-Tn5-i5 barcode order. Visible text now states exactly what the sources omit. Per-experiment Tn5 and PCR index members are not listed in the 2015 supplement.",
+      "documents": 3,
+      "deferred": [
+        "Shendure-lab demultiplexing code (github shendurelab/human-atac) not checked for index-read lengths."
+      ]
     }
   ],
   "checkpoint_4980_scope": "The existing early representative end and primer geometry agrees with the checked narrow scope. Exact 2015 run members and later local index stock remain open."

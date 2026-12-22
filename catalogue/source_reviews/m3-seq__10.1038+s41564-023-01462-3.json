@@ -247,8 +247,8 @@
       "role": "linked_material",
       "locator": "https://github.com/brwaang55/m3seq_scripts/blob/main/metadata/737K-cratac-v1.reverse_complement.csv",
       "availability": "unread",
-      "relevance": "relevant",
-      "reason": "The exact raw CSV is registered in the source manifest as gh_737K-cratac-v1.reverse_complement.csv. Its members and correspondence to specific experimental libraries remain unreviewed.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Analysis barcode whitelist (reverse-complemented 10x ATAC 737K list) from the author scripts repo; does not define drawn chemistry. Earlier: The exact raw CSV is registered in the source manifest as gh_737K-cratac-v1.reverse_complement.csv. Its members and correspondence to specific experimental libraries remain unreviewed.",
       "pass_1": {
         "reviewer": "audit_m3_astar",
         "date": "2026-10-16",
@@ -330,6 +330,16 @@
         "Individual BC2 and sample index memberships, historical vendor revision applicability, actual precursor populations and occupied instrument primer sites. No raw read sampling or non-native application review."
       ],
       "verification": "Native build and publication, source oligo guard, visible sequence and closed-view pairing. Readout precedes both retained views."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "author_barcode_csv=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

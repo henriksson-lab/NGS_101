@@ -55,8 +55,8 @@
       "role": "vendor",
       "locator": "Nextera XT Sample Preparation Guide explicitly cited by Additionalfile2 Step8",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual guide cited by detailed Step8;exact historical revision/identity not resolved or retrieved. No absent-disclosure claim.",
+      "relevance": "not_relevant",
+      "reason": "Not needed (2026-12-21, w4_01): Additional file 2 Step 8 uses the standard Nextera XT tagmentation (FC-131-1096) and Nextera PCR Master Mix per the vendor guide, replacing the kit index primers with the study's own printed NexteraXT-PE1 and Illumina-PE2_HBV-For.RevComp primers (Additional file 2 oligo table p3 and Step 8). Under the 2026-12-20 standard-vendor-chemistry rule the Nextera transposon ends are drawn from lib/nextera.py as inferred with the kit named; no exact historical guide revision is required. The study-modified PCR primers are printed in the detailed protocol.",
       "pass_1": null,
       "pass_2": null
     }
@@ -72,12 +72,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Nextera XT Sample Preparation Guide cited by published detailedStep8",
-      "scope": "Identify and review actual historical version before transposome/end/library geometry inheritance."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Full source-specific HBV/deletion/modified-primer/end-repair/circle/final-library geometry and sequencing-primer declarations.",
     "Remaining original figures/results and independent original/linked-material pass."
@@ -126,6 +121,18 @@
       ],
       "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
       "oligo_scraper": "Bibliographic and data availability metadata review only."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_01",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Reassess the unavailable Nextera XT guide; triage the remaining page failures.",
+      "locations": "Additional file 2 (MOESM2) Step 8 lines 640-655 and kit list lines 51-52, oligo table p3 (line 113).",
+      "findings": "The Nextera XT guide is recorded as not needed under the standard-vendor-chemistry rule; the study's custom final-PCR primers are printed. The pending_geometry hold is not discharged: the model has no molecular states for the HBV template, barcode assignment, SbfI/ExoIII nested deletion, S1 blunting, intramolecular circularization, Nextera tagmentation of circles or the final custom-primer library, so the page fails the ends, read-content, visible-sequence and placeholder-output gates.",
+      "deferred": [
+        "Assemble the source-specific molecular geometry (HBV primer sites, barcode, SbfI end, deletion/S1 end, circle junction, Nextera A-end, custom Read 2 primer) and a graph-driven readout; then cover pending_geometry."
+      ]
     }
   ],
   "conclusion": "Bounded publication hold retained. Original required pending_geometry remains uncovered: Full HBV product, source enzyme/end chemistry, historical NexteraXT guide and sequencing-primer declarations. Detailed published Step8 explicitly delegates actual tagmentation to the historical Nextera XT Sample Preparation Guide, whose exact revision is not resolved/inspected locally. Known custom PCR/run primer sequences and source PE150 do not provide that required transposome/product assembly. Current endpoint is K.MOLECULAR with missing literal source-inventory target; typing/inventory-only fixes do not satisfy the original required item.",

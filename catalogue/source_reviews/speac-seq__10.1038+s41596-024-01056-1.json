@@ -37,27 +37,75 @@
     {
       "id": "science_supp_pdf",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10066924/bin/NIHMS1883502-supplement-Supplement.pdf",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/speac-seq__10.1038+s41596-024-01056-1/science.abq4822_supp_NIHMS1883502-supplement-Supplement.pdf(.txt) (PMC NIHMS1883502 supplement of doi:10.1126/science.abq4822; recovered 2026-12-20 by interactive browser)",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The original study supplementary Methods PDF is gated and remains relevant to guide/primer ordering."
+      "pass_1": {
+        "reviewer": "library_ends_repair",
+        "date": "2026-12-20",
+        "locations": "Materials and Methods: 'Genome-scale CRISPR/Cas9 library production' and 'Amplification and analysis of sgRNA sequences from sorted droplets' (extracted lines 264-443); scraper hits lines 308-413 verified",
+        "finding": "Repeats the nine P5 staggered species and the lentiCRISPRv2 P7 index primer exactly as in the Nature Protocols list (including the eight species ending GATGTCCACGAGGTCTCT and the A-truncated 0 nt row); states that sgRNA amplification follows the Broad Institute protocols 'PCR of sgRNAs from gDNA for Illumina Sequencing' and 'Amplification of pDNA libraries'; Brie library in lentiCRISPRv2 (Addgene #73632); 35 cycles below 2,000 droplets, 28 above; sequencing 1x75 bp on MiSeq Micro or NextSeq550; Cutadapt -g ACACCG...GTTTTAG."
+      }
     },
     {
       "id": "science_supp_data",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10066924/bin/NIHMS1883502-supplement-Data_S1-S17.zip",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The original study data ZIP is gated; could contain oligo tables and must be checked before absence claim."
+      "locator": "/husky/henriksson/NGS101_papers/sources/speac-seq__10.1038+s41596-024-01056-1/science.abq4822_supp_NIHMS1883502-supplement-Data_S1-S17.zip (extracted to science.abq4822_data_s1_to_s17_extracted/, XLSX text twins)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "library_ends_repair",
+        "date": "2026-12-20",
+        "locations": "All 17 workbooks, every sheet header and scraper run over the extracted text",
+        "finding": "Differential-expression, screen-ranking (Data S4: sgRNA id, gene, log fold change), gene-list and pathway tables; no oligo, primer or adapter sequences (scraper: 0 hits). Not relevant to library chemistry."
+      },
+      "reason": "Read in full: expression, screen-ranking and pathway tables with no oligo, primer or adapter sequence."
     },
     {
       "id": "geo",
       "role": "linked_material",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE200457",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Raw sequence data can aid inference but cannot independently prove ordered oligo identity; not yet inspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): GEO raw data record; data, not a chemistry source document. Earlier: Raw sequence data can aid inference but cannot independently prove ordered oligo identity; not yet inspected.",
       "discovered_from": "original_study"
+    },
+    {
+      "id": "broad_gpp_sgrna_pcr",
+      "role": "detailed_protocol",
+      "locator": "/husky/henriksson/NGS101_papers/sources/crispr-mip__10.1101+2024.03.28.587082/broadgpp-sequencing-protocol.pdf(.txt) (Broad GPP 'Protocol: PCR of sgRNAs for Illumina sequencing', Addgene mirror https://media.addgene.org/cms/filer_public/61/16/611619f4-0926-4a07-b5c7-e286a8ecf7f5/broadgpp-sequencing-protocol.pdf; undated, no revision printed)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "science_supp_pdf",
+      "pass_1": {
+        "reviewer": "library_ends_repair",
+        "date": "2026-12-20",
+        "locations": "Full text: PCR set-up, cycling, AMPure cleanup, PCR PRIMERS (P5 generic, P7 lentiGuide/lentiCRISPRv2, eight P5 stagger species) and P7 index table",
+        "finding": "All eight Broad P5 species end in TTGTGGAAAGGACGAAACACCG with staggers 0, C, GC, AGC, CAA, TGCACC, ACGCAA, GAAGACCC; P7 for lentiCRISPRv2 identical to the SPEAC P7 index primer; product size 285 nt; '10 uL of P7 primer 5 uM'. The cited exact title differs slightly ('from gDNA'); the cached Addgene mirror is treated as the cited protocol, revision unverified."
+      }
+    },
+    {
+      "id": "addgene_52961_map",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/crispr-mip__10.1101+2024.03.28.587082/addgene-52961_lentiCRISPRv2.gb (Addgene 52961 deposited full sequence 244694)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "protocol",
+      "pass_1": {
+        "reviewer": "library_ends_repair",
+        "date": "2026-12-20",
+        "locations": "Computed primer footprints: hU6 3' end 0-based 2204-2239, scaffold 4119-4195, span to P7 site 4195-4214, P7 site 4214-4239",
+        "finding": "TTGTGGAAAGGACGAAACACCG occurs once (top strand); CCAATTCCCACTCCTTTCAAGACCT pairs once (bottom-strand site); GATGTCCACGAGGTCTCT occurs on neither strand. Backbone only: the Brie member map (Addgene 73632) was not read, so the cloned junction is inferred."
+      }
+    },
+    {
+      "id": "brie_73632_map",
+      "role": "vendor",
+      "locator": "https://www.addgene.org/pooled-library/broadgpp-mouse-knockout-brie/ (Addgene 73632)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "protocol",
+      "reason": "Available, unread (2026-12-20 triage): Addgene pooled library page/map (https://www.addgene.org/pooled-library/broadgpp-mouse-knockout-brie/) publicly fetchable; read for the invariant cassette. Earlier: Deferred under the per-round cap; the backbone map supplies the invariant cassette and the guide interior is a library-specific placeholder."
     }
   ],
   "linked_information": {
@@ -82,7 +130,7 @@
       "evidence": "Refuted by the defining Nature Protocols author manuscript PMC11805652 (Oligonucleotides, lines 153-175), fetched in round 2026-10-17-breadth-first-19: the P5 staggered primer mix (nine species) and the P7 lentiCRISPRv2 index primer are printed verbatim and now transcribed into the module."
     }
   ],
-  "conclusion": "The defining Nature Protocols text became readable as the PMC author manuscript PMC11805652; both ordering primers, the single indexing PCR and the library QC are now transcribed. Remaining open: the lentiCRISPRv2 (Addgene #73632) vector map for the amplicon interior, the publisher's typeset version and the gated PMC supplements, and GSE200457.",
+  "conclusion": "Both library ends are now drawn: the printed 8 nt stagger species and the lentiCRISPRv2 P7 index primer land exactly on the deposited lentiCRISPRv2 backbone (inferred interior, Brie member map unread); Read 1 1x75 bp from Wheeler 2023. Published discrepancy: eight of nine printed P5 species (both SPEAC sources) end in GATGTCCACGAGGTCTCT, absent from lentiCRISPRv2, while the followed Broad protocol uses TTGTGGAAAGGACGAAACACCG. Open: Brie member map, typeset Nature Protocols version, gated NIHMS2026815 Supp_Data_1/2, index read, GSE200457 (not analysed).",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -143,6 +191,35 @@
       ],
       "scope": "Primer-derived Illumina library terminal only. No absence finding or public-read analysis.",
       "verification": "The standard build, construction check, direct visible-sequence gate, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "library_ends_repair",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Wheeler 2023 supplement lines 264-443; Data S1-S17 all sheets; Broad GPP sgRNA PCR protocol full text; lentiCRISPRv2 52961 map footprints computed; Nature Protocols Oligonucleotides 150-176 and PCR/sequencing 636-705 re-read",
+      "oligo_scraper": "Run on the whole speac bundle including extracted Data S1-S17; supplement hits at lines 308-413 verified; Data S1-S17 zero hits.",
+      "findings": "PCR geometry changed from unavailable to exact (8 nt species + P7 index primer on the 52961 cassette). Final library drawn with both Illumina ends and inferred vector interior; sequencing plan Read 1 75 cycles (Wheeler), Index 1 unassigned. Stagger SourceDiscrepancy rewritten (vector-incompatible 3' ends; earlier stagger-insert enumeration corrected); P7 stock discrepancy cites the Broad 5 uM. Cycle program moved to a condition input.",
+      "deferred": [
+        "Brie member map Addgene 73632",
+        "Publisher typeset Nature Protocols version",
+        "NIHMS2026815 Supp_Data_1/2 (PMC gate)",
+        "GSE200457 reads (not analysed)"
+      ],
+      "scope": "Capped library-ends pass; no accepted missing-information claim.",
+      "verification": "selftest pass; page built; lint_pairing 0; audit_pcr_primers assigned 2; ends gate passes; source oligos 18 checked 0 failed; flow audit no split flows."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "geo=D; brie_73632_map=C",
+      "documents": 1,
+      "deferred": [
+        "brie_73632_map: available, still to read (Addgene pooled library page/map (https://www.addgene.org/pooled-library/broadgpp-mouse-knockout-brie/) publicly fetchable; read for the inva)"
+      ]
     }
   ]
 }

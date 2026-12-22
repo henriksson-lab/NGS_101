@@ -6,11 +6,16 @@
       "id": "published_main",
       "role": "defining",
       "locator": "https://www.nature.com/articles/nmeth.2886.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher VOR remains gated. DOI-matched publicly available associated manuscript was rechecked only for the downstream sequencing readout.",
-      "inspection_scope": "PublishedDOI/titleidentityfromselectedledger andfailedmainidentity/bodyattempt only; notpreparationauthority.",
-      "pass_1": null,
+      "reason": "Recovered 2026-12-20 by user browser download (AGENTS.md interactive route); revalidated PDF.",
+      "inspection_scope": "Published Methods: Constructing plasmid libraries, Sorting, PCR amplification of inserts and sequencing, Data analysis (nmeth.2886.pdf.txt lines ~770-890).",
+      "pass_1": {
+        "reviewer": "recovered_sources_round_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Published nmeth.2886.pdf Methods lines 770-890; scraper over source dir (only Table S2 oligos; YFP_F/R are RT-PCR validation).",
+        "finding": "Matches the associated manuscript for every modelled step including literal 0.4-um strainer; PacBio RS stated without SMRTbell, primer, index or read-length detail."
+      },
       "pass_2": null
     },
     {
@@ -153,6 +158,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-20-recovered-sources",
+      "reviewer": "recovered_sources_round_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "First pass on the recovered published PDF; no chemistry change.",
+      "locations": "nmeth.2886.pdf Methods (plasmid libraries, sorting, PCR amplification and sequencing, data analysis).",
+      "findings": "Version equivalence of associated manuscript and VOR confirmed for the modelled steps. No new oligo. SMRT finishing remains unassigned in both.",
+      "deferred": [
+        "Associated AM supplement and ZIP20 unread; SMRTbell/primer/read-length not in any inspected source; Pacific Biosciences kit documents not queued (no study-specific modification known)."
+      ],
+      "oligo_scraper": "Ran scrape_primers on the source dir; only Table S2 oligos already modelled.",
+      "verification": "see round ledger report"
     }
   ],
   "linked_information": {
@@ -161,19 +180,13 @@
     "pass_2": null,
     "notes": "Actualrelevantcitedvendor/Addgene/Gateway/PacBio/differentiationsources ordinaryunread; knownfullH19sequencepresenceexplicit, notabsence. MainfinalneededURLisactualfailedoriginal, no guessedSMRTdisclosuretarget.",
     "deferred_targets": [
-      "ActualfullpublishedmainPDFneededforversionverification; operationalrecipequalifiedtoassociatedAM.",
       "AssociatedAMsupplement, ZIP20, Addgene51291/51292/vendor/Gateway/PacBio/differentiation/validation originals ordinaryunread, notdefaultrecipeauthority.",
       "FullH19vectorsequenceispresentinselectedSIbutnotwholecoordinatevalidated; actualBACfragmentsequences, Gateway/genomicjunctions, initialPCRcyclecompletiongeometry/offproducts andcellcopyoccupanciesunassembled.",
       "PreciseSMRTfinishing/SMRTbelladapter/endmodifications, sequencingprimer/polymerasedoses/index/readlength andrecoveryquantitiesunassembled; nosyntheticdisclosureURLorabsenceclaim."
     ]
   },
   "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://www.nature.com/articles/nmeth.2886.pdf",
-      "why": "ExactofficialpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified."
-    }
-  ],
+  "pending_sources": [],
   "conclusion": "Source-qualifiedpublicschematicreadywithversionandmolecularlimits; graphpublicationchecks pass, completechemistry/sourceabsenceaudit notclaimed.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round42",

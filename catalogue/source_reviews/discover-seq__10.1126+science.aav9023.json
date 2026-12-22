@@ -64,8 +64,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; chemistry relevance cannot yet be excluded."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): per the author preprint supplement captions, Table S1 lists indels and DISCOVER scores (data). Earlier: Original Science supplementary table is behind PMC download gate; chemistry relevance cannot yet be excluded."
     },
     {
       "id": "science_supp_methods",
@@ -73,7 +73,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original supplementary PDF is behind PMC download gate; may contain method details."
+      "reason": "Original supplementary PDF is behind PMC download gate; may contain method details. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "preprint",
@@ -119,32 +119,32 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): per the preprint supplement captions, Table S2 lists indels and DISCOVER scores (data). Earlier: Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "science_supp_table_s3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): per the preprint supplement captions, Table S3 lists indels and DISCOVER scores in iPSCs (data). Earlier: Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "science_supp_table_s4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): per the preprint supplement captions, Table S4 lists indels and DISCOVER scores in mouse tissues (data). Earlier: Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "science_supp_table_s5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): per the preprint supplement captions, Table S5 lists guide protospacers and ChIP-qPCR primers, neither part of the drawn ChIP-seq library. Earlier: Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
     },
     {
       "id": "science_supp_table_s7",
@@ -152,7 +152,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S7.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     },
     {
       "id": "science_supp_table_s8",
@@ -160,7 +160,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6589096/bin/NIHMS1030113-supplement-Table_S8.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked."
+      "reason": "Original Science supplementary table is behind PMC download gate; molecular-method relevance has not been checked. 2026-12-20 triage: still needed and not automatically obtainable; download requested from the maintainer."
     }
   ],
   "linked_information": {
@@ -246,6 +246,32 @@
       ],
       "oligo_scraper": "Ran the full cached bundle and directly checked the vendor enrichment section and PCR box table.",
       "verification": "Local suite, graph/page build, pairing lint and source guard passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_round_b03",
+      "date": "2026-12-20",
+      "scope": "TruSeq ChIP PCR Primer Cocktail components and ligated adapter ends",
+      "documents": 1,
+      "locations": "Illumina TruSeq ChIP Sample Preparation Guide 15023092 Rev B, p. 25 (extracted lines 1175-1210) and consumables tables",
+      "findings": "The guide places the PPC on the adapter ends but prints no oligo sequence. Assigned inferred PPC components (P5 and P7 ends) and drew the doubly ligated fragment with standard full-length TruSeq adapter arms; the library PCR now has exact inferred geometry.",
+      "deferred": [
+        "Illumina does not print the PPC oligo lengths or modifications or the TruSeq ChIP adapter orders."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "science_supp_table_s1=D; science_supp_methods=A; science_supp_table_s2=D; science_supp_table_s3=D; science_supp_table_s4=D; science_supp_table_s5=D; science_supp_table_s7=A; science_supp_table_s8=A",
+      "documents": 8,
+      "deferred": [
+        "science_supp_methods: still needed (download requested)",
+        "science_supp_table_s7: still needed (download requested)",
+        "science_supp_table_s8: still needed (download requested)"
+      ]
     }
   ]
 }

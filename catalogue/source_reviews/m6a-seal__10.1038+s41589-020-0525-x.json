@@ -1,226 +1,262 @@
 {
-  "dir": "m6a-seal__10.1038+s41589-020-0525-x",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "main",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41589-020-0525-x",
-      "original": "https://www.nature.com/articles/s41589-020-0525-x",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round27",
-        "date": "2026-10-30",
-        "locations": "HTML607abstract/identity; fullMethods inaccessible",
-        "finding": "Subscriptionpreviewonly;actualfullarticleaccessbarrier."
-      },
-      "pass_2": null,
-      "reason": "Standard fetch saved a subscription preview; full published main/Methods requires access."
-    },
-    {
-      "id": "si1",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-020-0525-x/MediaObjects/41589_2020_525_MOESM1_ESM.pdf",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-020-0525-x/MediaObjects/41589_2020_525_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "coordinator_round27",
-        "date": "2026-10-30",
-        "locations": "Table1/selectedTable2/figures1–19captions/Note3",
-        "finding": "Positive chemical-labeling/spike-in preparation; not a complete library recipe."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "geo-human-seal-input",
-      "role": "supplement",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
-      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "protocol_curator",
-        "date": "2026-12-03",
-        "locations": "GSM4487615 identity, extraction protocol, library strategy and platform",
-        "finding": "Sample submitter names reserved fragmented poly(A)+ RNA and separately recovered RNA as directional library kit inputs. Kit version and study-specific molecular geometry are unresolved."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "neb_e7760_oligo_inventory",
-      "role": "vendor",
-      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf?hash=96A193322891001D9CAB27CD7D85849F&rev=9443df4c416d4734ab3f9857f74ba9f6",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "NEBNext Ultra II Directional RNA Library Prep E7760/E7765 manufacturer archived manual",
-      "inspection_scope": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections. Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "publisher_formatted_methods_access_copy",
-      "role": "defining",
-      "locator": "https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine",
-      "source_version": "Wang et al. publisher-formatted text, DOI 10.1038/s41589-020-0525-x",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "main",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5320",
-        "date": "2026-12-06",
-        "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
-        "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "neb_e7770_may2020",
-      "role": "vendor",
-      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf",
-      "source_version": "NEB E7770/E7775 original v3.1_5/20; edition comparator",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "publisher_formatted_methods_access_copy",
-      "pass_1": {
-        "reviewer": "bounded-source-review-5320",
-        "date": "2026-12-06",
-        "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
-        "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "neb_e7760_e7765_april_2021_manual",
-      "role": "vendor",
-      "locator": "https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf",
-      "source_version": "NEB E7760/E7765 revision 4.0 (April 2021)",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "round16480-library-reader",
-        "date": "2026-12-10",
-        "locations": "§4.2–§4.9, specifically §§4.4, 4.5, 4.6.1 and 4.6.5–7, 4.7.8–9, 4.8.1A/B and 4.9; revision history p. 49",
-        "finding": "Conditional directional guidance establishes the cDNA cleanup, end prep and downstream recovery stages. It postdates the study and does not assign the native kit or separate oligo products. Exact PDF viewed through the browser mirror; automated cache retrieval in publisher cooldown."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-27",
-      "reviewer": "coordinator_round27",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Main subscription-preview identity/abstract only; actual published SI Table1,Table2 selected roles,Figures1–19 captions andNote3. No full main/graph claim. Original selection recorded before content reading.",
-      "locations": "SI43–44/120/156–193/388–486/583–617",
-      "findings": "Positive source chemical-labeling and spike/control preparation; actual main Methods access barrier prevents full preparation model. No operational adapter absence inferred.",
-      "oligo_scraper": "Run twice after fetching; 41hits in2sourcefiles. Analytical qPCR/SELECT roles distinguished from sequencing oligos.",
-      "deferred": [
-        "Published full main/Methods",
-        "Remaining SI originals and directly identified control-kit originals"
-      ],
-      "verification": "Notes-only selectedcriticalreviewclosed against originalSI; no graph/fullsource/absenceaudit."
-    },
-    {
-      "round": "2026-12-03-molecular-followup",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-03",
-      "documents": 3,
-      "scope": "Publisher article preview, published SI MOESM1 selected positive preparation/readout, and exact submitter HEK293T-SEAL input-control record. Metadata reviewed without reads.",
-      "locations": "Publisher title/abstract and data availability; SI Table 1 and Fig. 17; GSM4487615 title, extraction protocol, platform",
-      "findings": "Separate input and enrichment-arm RNA handoffs to the directional kit per study-sample metadata.",
-      "oligo_scraper": "Ran against the cached source bundle and checked assay roles; no new oligo assignment.",
-      "deferred": [
-        "Published full Methods",
-        "Study-applicable historical NEBNext Ultra II RNA library kit manual and multiplex oligo set",
-        "Remaining supplements and linked control methods"
-      ]
-    },
-    {
-      "round": "post-4820",
-      "reviewer": "checkpoint_4820_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections",
-      "findings": "Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
-      "deferred": [
-        "Version-of-record production Methods, actual study adapter and associated USER applicability, exact NEB manual edition and native PCR/read contacts."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "3 focused checks and private build pass; visible sequence blocked; publication graph blocked"
-    },
-    {
-      "round": "post-5320",
-      "reviewer": "bounded-source-review-5320",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical assay.",
-      "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
-      "findings": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional.",
-      "deferred": [
-        "Resolve the study catalog designation and manufacturer revision before assigning dUTP marking, USER treatment or physical read contacts."
-      ],
-      "verification": "all 3 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
-      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
-    },
-    {
-      "round": "post-5980",
-      "reviewer": "checkpoint_5980_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
-      "locations": "Published Supplementary Table 1, MOESM1; existing published Methods and GSM4487615 source comparison",
-      "findings": "Scope the table to HEK293T HiSeq X Ten PE150 and processing totals. Historical adapter order and kit identity remain separately gated.",
-      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
-      "deferred": [
-        "Exact kit edition, USER applicability, occupied oligo contacts and selected index. Keep disabled."
-      ],
-      "verification": "Private suite/build and pairing lint, current gate and source-review schema"
-    },
-    {
-      "round": "15360",
-      "reviewer": "checkpoint_15360_source_reader",
-      "date": "2026-12-10",
-      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
-      "documents": 3,
-      "scope": "Native HEK293T affinity-enriched and input libraries and fixed mate metadata.",
-      "locations": "Published MOESM1 Supplementary Table 1, HEK293T HiSeq X Ten runs. NCBI full archive XML for matched IP SRR11581699 and input SRR11581703, Run/Statistics/Read, library titles and platform.",
-      "findings": "The kit-family cDNA model carries the same first-strand-derived interval through second-strand synthesis, ligation, amplification and both retained library endpoints. Put the IP/input comparison first and show fixed 150-base mates for both matched deposits. The kit discrepancy and matched-input collection-point discrepancy remain visible.",
-      "deferred": [
-        "Historical kit edition and second-strand label fate, exact adapter and occupied primer and index geometry, and published-versus-deposited input allocation remain open. No reads sampled."
-      ],
-      "verification": "4 native checks, direct build, 6 visible linked reaction steps after the readout, visible sequence and zero pairing findings. Audit retains 27 source and comparator-inventory findings."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16480",
-      "reviewer": "round16480-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
-      "locations": "Wang et al. published Methods and Supplementary Figure 1/Table 1; NEB E7760/E7765 revision 4.0 (April 2021), §4 and revision history p. 49, verified in manufacturer mirror",
-      "findings": "Add the conditional second-strand cDNA bead cleanup before end preparation on both library paths. Tie end prep, ligation, recovery and PCR inventory to exact comparison sections. Keep both source discrepancies visible with a compact enrichment readout.",
-      "deferred": [
-        "April 2021 guide postdates publication. Study kit identity and revision, input-allocation history, USER applicability and actual adapter, PCR and index contacts remain open."
-      ],
-      "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, graph findings reduced from 27 to 1, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null,
-    "notes": "SI Note3 names HiScribe T7 and EpiMark control-kit originals, unreviewed not access-blocked. Preprint superseded and excluded. Full main necessary before complete linked-material enumeration."
+ "dir": "m6a-seal__10.1038+s41589-020-0525-x",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seal__10.1038+s41589-020-0525-x/user_ye_s41589-020-0525-x.pdf",
+   "original": "https://www.nature.com/articles/s41589-020-0525-x",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "md6_B",
+    "date": "2026-12-22",
+    "locations": "user_ye_s41589-020-0525-x.pdf.txt Methods lines 1410-1600",
+    "finding": "Published Methods agree with the publisher-formatted copy read earlier: labeled input reserved after labeling, streptavidin C1 capture, two DTT elutions, NEBNext Ultra II RNA (non-directional) kit, HiSeq X Ten PE150. Kit name and input timing conflict with GEO; declared as SourceDiscrepancy."
+   },
+   "pass_2": null,
+   "inspection_scope": "Published version of record PDF (user download 2026-12-22): Methods sections FTO expression, HEK293T poly(A)+ isolation, FTO oxidation in poly(A)+ RNA, DTT labeling, biotinylation, m6A-SEAL-seq and library construction, MeRIP-seq, data preprocessing (.txt lines 1410-1600)."
   },
-  "missing_claims": [],
-  "conclusion": "Source-positive limited preparation notes with submitter-supported RNA routing to the named kit. Full defining Methods remains access-blocked; no full-library graph or missing-information acceptance.",
-  "independent_implementation_recheck": {
-    "reviewer": "independent_targeted_reader_round27",
+  {
+   "id": "si1",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-020-0525-x/MediaObjects/41589_2020_525_MOESM1_ESM.pdf",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-020-0525-x/MediaObjects/41589_2020_525_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "coordinator_round27",
     "date": "2026-10-30",
-    "scope": "Already-selected publishedSI MOESM1original only:Table1 43–44/120,Fig1 388–391,Fig7–15 417–466,Note3 583–617; mainfullMethodsunavailable. Before-openpeerrecord/tmp/round27-targeted-peer-original-counts.tsv. Noadditionaloriginal.",
-    "finding": "Notes distinguishmodel-RNAFTO/DTToptimization,biologicalpoly(A)+conditionsandcontrolIVT/spikeallocation. PE150HiSeq-XtenandSR75NextSeq500supported. No corecapture/libraryrecipeoradapterinferredfromqPCR/SELECT. Selectedscopeclosed,nocriticaldefect;notfullsource/absenceaudit."
+    "locations": "Table1/selectedTable2/figures1–19captions/Note3",
+    "finding": "Positive chemical-labeling/spike-in preparation; not a complete library recipe."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "geo-human-seal-input",
+   "role": "supplement",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
+   "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "protocol_curator",
+    "date": "2026-12-03",
+    "locations": "GSM4487615 identity, extraction protocol, library strategy and platform",
+    "finding": "Sample submitter names reserved fragmented poly(A)+ RNA and separately recovered RNA as directional library kit inputs. Kit version and study-specific molecular geometry are unresolved."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "neb_e7760_oligo_inventory",
+   "role": "vendor",
+   "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf?hash=96A193322891001D9CAB27CD7D85849F&rev=9443df4c416d4734ab3f9857f74ba9f6",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NEBNext Ultra II Directional RNA Library Prep E7760/E7765 manufacturer archived manual",
+   "inspection_scope": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections. Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "publisher_formatted_methods_access_copy",
+   "role": "defining",
+   "locator": "https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine",
+   "source_version": "Wang et al. publisher-formatted text, DOI 10.1038/s41589-020-0525-x",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "main",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5320",
+    "date": "2026-12-06",
+    "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+    "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "neb_e7770_may2020",
+   "role": "vendor",
+   "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf",
+   "source_version": "NEB E7770/E7775 original v3.1_5/20; edition comparator",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "publisher_formatted_methods_access_copy",
+   "pass_1": {
+    "reviewer": "bounded-source-review-5320",
+    "date": "2026-12-06",
+    "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+    "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "neb_e7760_e7765_april_2021_manual",
+   "role": "vendor",
+   "locator": "https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf",
+   "source_version": "NEB E7760/E7765 revision 4.0 (April 2021)",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "round16480-library-reader",
+    "date": "2026-12-10",
+    "locations": "§4.2–§4.9, specifically §§4.4, 4.5, 4.6.1 and 4.6.5–7, 4.7.8–9, 4.8.1A/B and 4.9; revision history p. 49",
+    "finding": "Conditional directional guidance establishes the cDNA cleanup, end prep and downstream recovery stages. It postdates the study and does not assign the native kit or separate oligo products. Exact PDF viewed through the browser mirror; automated cache retrieval in publisher cooldown."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "published_si_user_copies",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seal__10.1038+s41589-020-0525-x/user_ye_41589_2020_525_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "User-supplied MOESM1, MOESM3 and MOESM4 are byte-identical (cmp) to the publisher supplements already on disk and read."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-27",
+   "reviewer": "coordinator_round27",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Main subscription-preview identity/abstract only; actual published SI Table1,Table2 selected roles,Figures1–19 captions andNote3. No full main/graph claim. Original selection recorded before content reading.",
+   "locations": "SI43–44/120/156–193/388–486/583–617",
+   "findings": "Positive source chemical-labeling and spike/control preparation; actual main Methods access barrier prevents full preparation model. No operational adapter absence inferred.",
+   "oligo_scraper": "Run twice after fetching; 41hits in2sourcefiles. Analytical qPCR/SELECT roles distinguished from sequencing oligos.",
+   "deferred": [
+    "Published full main/Methods",
+    "Remaining SI originals and directly identified control-kit originals"
+   ],
+   "verification": "Notes-only selectedcriticalreviewclosed against originalSI; no graph/fullsource/absenceaudit."
+  },
+  {
+   "round": "2026-12-03-molecular-followup",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-03",
+   "documents": 3,
+   "scope": "Publisher article preview, published SI MOESM1 selected positive preparation/readout, and exact submitter HEK293T-SEAL input-control record. Metadata reviewed without reads.",
+   "locations": "Publisher title/abstract and data availability; SI Table 1 and Fig. 17; GSM4487615 title, extraction protocol, platform",
+   "findings": "Separate input and enrichment-arm RNA handoffs to the directional kit per study-sample metadata.",
+   "oligo_scraper": "Ran against the cached source bundle and checked assay roles; no new oligo assignment.",
+   "deferred": [
+    "Published full Methods",
+    "Study-applicable historical NEBNext Ultra II RNA library kit manual and multiplex oligo set",
+    "Remaining supplements and linked control methods"
+   ]
+  },
+  {
+   "round": "post-4820",
+   "reviewer": "checkpoint_4820_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections",
+   "findings": "Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
+   "deferred": [
+    "Version-of-record production Methods, actual study adapter and associated USER applicability, exact NEB manual edition and native PCR/read contacts."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "3 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+  },
+  {
+   "round": "post-5320",
+   "reviewer": "bounded-source-review-5320",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical assay.",
+   "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+   "findings": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional.",
+   "deferred": [
+    "Resolve the study catalog designation and manufacturer revision before assigning dUTP marking, USER treatment or physical read contacts."
+   ],
+   "verification": "all 3 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
+   "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+  },
+  {
+   "round": "post-5980",
+   "reviewer": "checkpoint_5980_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+   "locations": "Published Supplementary Table 1, MOESM1; existing published Methods and GSM4487615 source comparison",
+   "findings": "Scope the table to HEK293T HiSeq X Ten PE150 and processing totals. Historical adapter order and kit identity remain separately gated.",
+   "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+   "deferred": [
+    "Exact kit edition, USER applicability, occupied oligo contacts and selected index. Keep disabled."
+   ],
+   "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+  },
+  {
+   "round": "15360",
+   "reviewer": "checkpoint_15360_source_reader",
+   "date": "2026-12-10",
+   "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+   "documents": 3,
+   "scope": "Native HEK293T affinity-enriched and input libraries and fixed mate metadata.",
+   "locations": "Published MOESM1 Supplementary Table 1, HEK293T HiSeq X Ten runs. NCBI full archive XML for matched IP SRR11581699 and input SRR11581703, Run/Statistics/Read, library titles and platform.",
+   "findings": "The kit-family cDNA model carries the same first-strand-derived interval through second-strand synthesis, ligation, amplification and both retained library endpoints. Put the IP/input comparison first and show fixed 150-base mates for both matched deposits. The kit discrepancy and matched-input collection-point discrepancy remain visible.",
+   "deferred": [
+    "Historical kit edition and second-strand label fate, exact adapter and occupied primer and index geometry, and published-versus-deposited input allocation remain open. No reads sampled."
+   ],
+   "verification": "4 native checks, direct build, 6 visible linked reaction steps after the readout, visible sequence and zero pairing findings. Audit retains 27 source and comparator-inventory findings."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16480",
+   "reviewer": "round16480-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+   "locations": "Wang et al. published Methods and Supplementary Figure 1/Table 1; NEB E7760/E7765 revision 4.0 (April 2021), §4 and revision history p. 49, verified in manufacturer mirror",
+   "findings": "Add the conditional second-strand cDNA bead cleanup before end preparation on both library paths. Tie end prep, ligation, recovery and PCR inventory to exact comparison sections. Keep both source discrepancies visible with a compact enrichment readout.",
+   "deferred": [
+    "April 2021 guide postdates publication. Study kit identity and revision, input-allocation history, USER applicability and actual adapter, PCR and index contacts remain open."
+   ],
+   "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, graph findings reduced from 27 to 1, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_08",
+   "date": "2026-12-21",
+   "documents": 2,
+   "scope": "Wave-4 recheck of the unavailable defining article Methods.",
+   "locations": "Source bundle MANIFEST.tsv; s41589-020-0525-x.html (nature.com response); Europe PMC REST lookup for doi:10.1038/s41589-020-0525-x (PMID 32341502).",
+   "findings": "The saved article page is still a subscription preview without Methods; no user_* download present; Europe PMC has no PMC copy. Protocol stays disabled; DOI added to the wave-4 download list.",
+   "deferred": [
+    "doi:10.1038/s41589-020-0525-x published article with Methods (user download needed)."
+   ],
+   "verification": "No model change."
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_B",
+   "date": "2026-12-22",
+   "documents": 3,
+   "scope": "Read the user-supplied published article and supplement copies; replace the directional-kit comparison with the published non-directional NEBNext Ultra II RNA route and standard NEBNext chemistry.",
+   "locations": "user_ye_s41589-020-0525-x.pdf.txt Methods 1410-1600; user MOESM1/3/4 (cmp identical to publisher files); neb_e7770_may2020 (already read) for kit step order.",
+   "findings": "Published Methods: FTO (31-505, 0.2 uM, Fe(II)/ascorbate/aKG/HEPES pH 7, 37 C 5 min), 200 mM DTT HEPES pH 4 37 C 3 h, MTSEA-XX-biotin 100 uM in HEPES pH 7/EDTA/20% DMF 25 C 1 h; 50 ng labeled RNA saved as input; MyOne Streptavidin C1 capture, high-salt washes, two 100 mM DTT elutions combined and ethanol precipitated; NEBNext Ultra II RNA Library Prep Kit (non-directional); human HiSeq X Ten PE150. Model switched from the GEO-named directional kit to the published kit; GEO directional naming and pre-labeling input reservation declared as SourceDiscrepancies (published vs deposited, not published errors). Standard NEBNext adaptor/USER/primers inferred under the vendor rule; index member unreported. full_methods hold covered as modelled.",
+   "deferred": [
+    "Index member and cycle mask (not reported; stated read limitation)",
+    "Strandedness of the deposited human libraries (directional per GEO, non-directional per article)"
+   ],
+   "oligo_scraper": "scrape_primers.py run on the source directory including user_* twins; hits are qPCR, SELECT and spike-in template oligos (Supplementary Tables 2-3, Note 3); no library adapters printed.",
+   "verification": "protocol.py test 8/8 PASS; build; protocol.py audit 0 graph findings, visible sequence present, 0 pairing; audit_pcr_primers assigned; ends gate passes; lint_pairing 0; source oligo guard 0 failed."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null,
+  "notes": "SI Note3 names HiScribe T7 and EpiMark control-kit originals, unreviewed not access-blocked. Preprint superseded and excluded. Full main necessary before complete linked-material enumeration."
+ },
+ "missing_claims": [],
+ "conclusion": "Published Methods read 2026-12-22. Full enrichment and input routes modelled with the published NEBNext Ultra II RNA kit and inferred standard NEBNext chemistry; GEO kit/input conflicts declared on the page. No missing-information claim is made.",
+ "independent_implementation_recheck": {
+  "reviewer": "independent_targeted_reader_round27",
+  "date": "2026-10-30",
+  "scope": "Already-selected publishedSI MOESM1original only:Table1 43–44/120,Fig1 388–391,Fig7–15 417–466,Note3 583–617; mainfullMethodsunavailable. Before-openpeerrecord/tmp/round27-targeted-peer-original-counts.tsv. Noadditionaloriginal.",
+  "finding": "Notes distinguishmodel-RNAFTO/DTToptimization,biologicalpoly(A)+conditionsandcontrolIVT/spikeallocation. PE150HiSeq-XtenandSR75NextSeq500supported. No corecapture/libraryrecipeoradapterinferredfromqPCR/SELECT. Selectedscopeclosed,nocriticaldefect;notfullsource/absenceaudit."
+ }
 }

@@ -8,79 +8,94 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_PMC7158953.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Final-version author manuscript of published article:Methods198\u2013220 antigen oligos/conjugation/staining,10x/CITE library preparation and read parsing;Figure1caption618. Not treated as superseded preprint."
+      "inspection_scope": "Final-version author manuscript of published article:Methods198–220 antigen oligos/conjugation/staining,10x/CITE library preparation and read parsing;Figure1caption618. Not treated as superseded preprint."
     },
     {
       "id": "supplement1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-1.pdf",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Article-linked supplement route recorded by standard fetcher; exact content not inspected.",
-      "reason": "PMC preparing-download gate and no PMCCloud counterpart; no challenge bypass."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-1.pdf. Earlier: Recovered 2026-12-20 by interactive browser download; not yet inspected."
     },
     {
       "id": "cite_protocol",
       "role": "detailed_protocol",
-      "locator": "https://cite-seq.com",
-      "availability": "unread",
+      "locator": "https://cite-seq.com; archived as CITE-seq Supplementary Protocol version 2017-07-11 (nmeth.4380 MOESM3), fetched into this source directory",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Article explicitly says CITE library prep with increased antigenPCR cycles; historical website/protocol revision unresolved.",
-      "reason": "Original revision retrieval/read deferred by cap; no current export substituted."
+      "pass_1": {
+        "reviewer": "seq_ends_20261220",
+        "date": "2026-12-20",
+        "locations": "MOESM3 text lines 214–287 (SPRI separation, ADT amplification, 1.6X cleanup) and 403–444 (oligo list)",
+        "finding": "For 10x the ADT PCR uses the Illumina PE 1.0 P5 oligo and a TruSeq Small RNA RPIx primer, 8–12 cycles, then 1.6X SPRI. The website revision LIBRA-seq used is not established; this dated version is used as an inferred delegate."
+      }
     },
     {
       "id": "chromium_vdj",
       "role": "vendor",
-      "locator": "10x Genomics B-cell Single Cell V(D)J solution cited in defining Methods",
-      "availability": "unavailable",
+      "locator": "10x Genomics B-cell Single Cell V(D)J solution; era-matched CG000109 Rev D (2017) assay configuration fetched via scg:data/10X-Genomics/CG000109*",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Historical guide revision/design unassigned.",
-      "reason": "Exact cited kit revision not established in this capped reading."
+      "pass_1": {
+        "reviewer": "seq_ends_20261220",
+        "date": "2026-12-20",
+        "locations": "CG000109 Rev D, Protocol Steps 1.5 and 4.1",
+        "finding": "Gel-bead TSO CTACACGACGCTCTTCCGATCT-N16-N10-TTTCTTATArGrGrG and cDNA primers (partial Read 1; AAGCAGTGGTATCAACGCAGAG). Its tail pairs with the LIBRA tag 3′ end. The full user guide CG000086 revision used by the study remains unread."
+      }
     },
     {
       "id": "supp_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-2.pdf",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Individual article-linked original identified by fetch manifest; contents uninspected.",
-      "reason": "Standard fetcher recorded PMC download gate/no Cloud object."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-2.pdf. Earlier: Recovered 2026-12-20 by interactive browser download; not yet inspected."
     },
     {
       "id": "supp_3",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-3.pdf",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Individual article-linked original identified by fetch manifest; contents uninspected.",
-      "reason": "Standard fetcher recorded PMC download gate/no Cloud object."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-3.pdf. Earlier: Recovered 2026-12-20 by interactive browser download; not yet inspected."
     },
     {
       "id": "supp_4",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-4.pdf",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Individual article-linked original identified by fetch manifest; contents uninspected.",
-      "reason": "Standard fetcher recorded PMC download gate/no Cloud object."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-4.pdf. Earlier: Recovered 2026-12-20 by interactive browser download; not yet inspected."
     },
     {
       "id": "supp_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-6.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Individual article-linked original identified by fetch manifest; contents uninspected.",
-      "reason": "Standard fetcher recorded PMC download gate/no Cloud object."
+      "pass_1": {
+        "reviewer": "seq_ends_20261220",
+        "date": "2026-12-20",
+        "locations": "supplement-6.pdf.txt, all three panel summaries",
+        "finding": "Antigen libraries: paired end 150 + 150 cycles; fastp insert size peaks 52 bp (Ramos, NIH45) and 54 bp (N90, 15-base identifiers)."
+      }
     },
     {
       "id": "supp_Supplementary_Figure_5",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7158953/bin/NIHMS1542046-supplement-Supplementary_Figure_5.pdf",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Individual article-linked original identified by fetch manifest; contents uninspected.",
-      "reason": "Standard fetcher recorded PMC download gate/no Cloud object."
+      "reason": "Available, unread (2026-12-20 triage): On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-Supplementary_Figure_5.pdf. Earlier: Recovered 2026-12-20 by interactive browser download; not yet inspected."
     }
   ],
   "bounded_checks": [
@@ -90,7 +105,7 @@
       "date": "2026-10-28",
       "documents": 1,
       "scope": "13-base antigen-library branch and BCR source-limited handoff; not N90 15-base variant or complete vendor review",
-      "locations": "Published-version article Methods198\u2013220;Figure1caption618",
+      "locations": "Published-version article Methods198–220;Figure1caption618",
       "findings": "5prime-amino antigen DNA with PS bonds and TSO-compatible3prime sequence;4FB/HyNic conjugation and FPLC;streptavidinPE/FACS;source bead co-indexing; additiveprimer amplification and retained SPRI branches. Antigen13 differs from N90 15; cell barcode length not supplied from memory. CITE inheritance is library-processing scoped, not polyA antigen capture.",
       "deferred": [
         "Article-linked original supplements from individual manifest URLs",
@@ -115,6 +130,22 @@
       ],
       "oligo_scraper": "Ran scraper on the source bundle and checked the reagent directly in the defining Methods.",
       "verification": "Protocol suite and build, duplex lint, visible reaction sequence gate and source-review checker."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "supplement1=C; supp_2=C; supp_3=C; supp_4=C; supp_Supplementary_Figure_5=C",
+      "documents": 1,
+      "deferred": [
+        "supplement1: available, still to read (On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-1.pdf)",
+        "supp_2: available, still to read (On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-2.pdf)",
+        "supp_3: available, still to read (On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-3.pdf)",
+        "supp_4: available, still to read (On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-4.pdf)",
+        "supp_Supplementary_Figure_5: available, still to read (On disk: sources/libra-seq__10.1016+j.cell.2019.11.003/j.cell.2019.11.003_supp_NIHMS1542046-supplement-Supplementary_Figure_5.pdf)"
+      ]
     }
   ],
   "linked_information": {
@@ -131,7 +162,7 @@
   ],
   "publication_preparation_recheck": {
     "date": "2026-10-30",
-    "scope": "j.cell.2019.11.003_PMC7158953.xml.txt Methods198\u2013220: antigen oligo pattern/13-base dictionary/5amino/PS additive primer; 4FB/HyNic conjugation/FPLC/analytical checks; streptavidinPE incremental additions; cell markers/PBS-BSA washes/FACS; Chromium/CITE handoff and separate retained antigen/BCR fractions; NovaSeq/processing. No supplement or historical CITE/10x guide reopened.",
+    "scope": "j.cell.2019.11.003_PMC7158953.xml.txt Methods198–220: antigen oligo pattern/13-base dictionary/5amino/PS additive primer; 4FB/HyNic conjugation/FPLC/analytical checks; streptavidinPE incremental additions; cell markers/PBS-BSA washes/FACS; Chromium/CITE handoff and separate retained antigen/BCR fractions; NovaSeq/processing. No supplement or historical CITE/10x guide reopened.",
     "originals_read": 1,
     "source_cap": 3,
     "source_investigation_closed": true,

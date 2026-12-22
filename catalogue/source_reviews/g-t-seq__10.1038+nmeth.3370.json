@@ -143,7 +143,7 @@
       "locator": "Klein et al. 2002 Nat Biotechnol 20:387–392, DOI 10.1038/nbt0402-387; cited as reference 11 by Macaulay 2015 for earlier RNA/DNA separation",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The predecessor full method has not yet been obtained and independently read; 2015 prints its own exact capture oligo, but the inherited separation chemistry still needs the linked-source check."
+      "reason": "The predecessor full method has not yet been obtained and independently read; 2015 prints its own exact capture oligo, but the inherited separation chemistry still needs the linked-source check. Still needed (2026-12-20 triage): Klein 2002 Nat Biotechnol predecessor RNA/DNA separation method; no PMC/Europe PMC copy."
     },
     {
       "id": "guzvic_2014_capture",
@@ -151,7 +151,7 @@
       "locator": "Gužvić et al. 2014 Cancer Res 74:7383–7394; cited as reference 12 by Macaulay 2015 for earlier RNA/DNA separation",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The cited predecessor full method has not yet been obtained and independently read."
+      "reason": "The cited predecessor full method has not yet been obtained and independently read. Still needed (2026-12-20 triage): Guzvic 2014 Cancer Res predecessor RNA/DNA separation method; no PMC copy found."
     },
     {
       "id": "picelli_smartseq2",
@@ -180,8 +180,8 @@
       "role": "vendor",
       "locator": "Contemporaneous GenomiPhi V2 MDA and PicoPLEX WGA guides, named in Macaulay 2015 Online Methods lines 612–616",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The 2015 vendor reagent specifications have not yet been checked; the original paper treats the two WGA kits as alternative branches."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard commercial GenomiPhi V2 MDA and PicoPLEX WGA kits used as alternative branches; exact 2015 guide revisions not required. Earlier: The 2015 vendor reagent specifications have not yet been checked; the original paper treats the two WGA kits as alternative branches."
     },
     {
       "id": "genomiphi_v2_2006",
@@ -212,6 +212,20 @@
       },
       "pass_2": null,
       "discovered_from": "macaulay_2015"
+    },
+    {
+      "id": "nextera_adapter_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v00, October 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing_ends_curator",
+        "date": "2026-12-19",
+        "locations": "Original PDF pp. 10–13, Nextera Transposase Adapters, Nextera Index Kit – PCR Primers and Nextera XT index tables.",
+        "finding": "The Nextera XT kit falls within the documented adapter family. Both transferred oligos, fixed PCR arms and eight-position index families support the compatible dual-arm product. The selection for an individual G&T-seq cell remains unassigned."
+      }
     }
   ],
   "linked_information": {
@@ -241,7 +255,7 @@
       "evidence": "The original 2015 Online Methods lines 612-623 choose MDA or PicoPLEX and Nextera XT, but do not choose individual index members or disclose proprietary WGA primer compositions; contemporaneous vendor documents have not yet been independently checked."
     }
   ],
-  "conclusion": "The original 2015 Methods are recovered and establish the defining capture, TSO and PCR oligos. The two-base TSO difference from the 2016 author protocol is disclosed on the page. Downstream vendor kit identity and selected index members remain blocked; no missing information is accepted.",
+  "conclusion": "The 2015 bead-derived transcriptome and GenomiPhi genomic branches now have source-supported compatible Nextera XT boundaries. Both PCR-derived ends and all compatible read contacts follow from the same retained product. Individual run assignments, exact index members and WGA primer compositions remain open. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "post-7180",
@@ -364,6 +378,34 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing_ends_curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "2015 ordinary G&T-seq endogenous RNA and genomic Nextera XT library termini.",
+      "locations": "Macaulay accepted 2015 Online Methods, Library preparation and sequencing; historical Illumina 15031942 Rev. C pp. 23–31; Illumina Adapter Sequences v00 pp. 10–13.",
+      "findings": "The defining protocol delegates both branches to Nextera XT. Original manufacturer orders fix both transferred strands and both PCR-derived ends. Reciprocal copies are checked following the initial gap fill. The retained library in each pool has compatible mate and index contacts. The recipe and EGA catalogue do not establish which roles were acquired for each branch.",
+      "deferred": [
+        "Cited Smart-seq2 detailed predecessor comparison outside the selected Nextera XT scope.",
+        "Historical PicoPLEX manual exact revision, for the distinct WGA alternative."
+      ],
+      "oligo_scraper": "Ran the bundle scraper after importing both verified manufacturer originals and checked the sequence and PCR orders against the exact pages.",
+      "verification": "13 native checks, both ends pass, eight visible compatible contacts and zero pairing findings."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "klein_2002_capture=A; guzvic_2014_capture=A; wga_kit_historical=B",
+      "documents": 1,
+      "deferred": [
+        "klein_2002_capture: paper still needed, not obtainable automatically",
+        "guzvic_2014_capture: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "checkpoint_5500_scope": "Native G&T-seq MDA readout only. Confirmed historic named GenomiPhi V2 comparator while exact study stock and the separate PicoPlex documentation remain unresolved."

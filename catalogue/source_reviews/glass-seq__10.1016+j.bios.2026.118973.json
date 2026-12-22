@@ -114,6 +114,18 @@
       ],
       "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
       "verification": "4 native checks; private build; readout before 3 open reactions; 2 graph findings; visible sequence missing; 0 pairing."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_07",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of the unavailable defining article.",
+      "locations": "MANIFEST.tsv (ScienceDirect HTTP 403, PubMed abstract HTTP 203, DOI journal-article row); Europe PMC and PMC DOI lookups 2026-12-21 (not in PMC, no open access).",
+      "findings": "needed0 remains unavailable: case (e). Nothing from the article or its Supplementary Information is on disk, so no chemistry can be assigned. Added to the wave-4 download list. Protocol stays disabled; placeholder outputs, no-sequence-step and ends findings were not reworked.",
+      "deferred": [
+        "Published article and SI https://doi.org/10.1016/j.bios.2026.118973 (user download)"
+      ]
     }
   ],
   "pass_1": null,

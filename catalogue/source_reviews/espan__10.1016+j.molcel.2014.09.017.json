@@ -86,6 +86,17 @@
       "reason": "Exact cited Viggiani et al. DOI 10.1101/pdb.prot5385. Publisher routes full protocol to sign-in. Repository record provides the abstract.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.molcel.2014.09.017",
+      "source_version": "Molecular Cell 56(2):551–563, 2014, publisher version of record (PII S1097-2765(14)00749-7)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Only the PMC author manuscript (NIHMS667987) and the published Supplemental Procedures are on disk. User rule 2026-12-20: an author manuscript does not substitute for the version of record. cell.com returned a Cloudflare challenge (HTTP 403) on 2026-12-21; listed for manual download.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -184,6 +195,18 @@
       ],
       "verification": "12 native checks passed, private build and audit with three graph findings, reduced from four, and sequence gate met. Readout precedes five open reactions. No pairing findings.",
       "oligo_scraper": "Mandatory scraper reran on the recovered source bundle with 28 sequence hits. Source-printed reagent identities were checked against Meyer Supplementary Table S2 and scoped by the explicit eSPAN operations."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "disabled-wave4-w4_06",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check every source marked unavailable before repair (wave 4).",
+      "locations": "MANIFEST.tsv of the source directory (no user_* download present); one interactive-style retry of https://www.cell.com/action/showPdf?pii=S1097-2765(14)00749-7; https://cshprotocols.cshlp.org/content/2010/2/pdb.prot5385.full.pdf; Europe PMC/PMC checked for an open copy.",
+      "findings": "The published Molecular Cell main article and the Viggiani et al. BrdU IP protocol is still not on disk. The publisher route returned a Cloudflare challenge (HTTP 403); no PMC/Europe PMC copy of the version of record or supplement exists beyond what is already recorded. The protocol stays blocked and the item is on the manual download list.",
+      "deferred": [
+        "Manual download of the published Molecular Cell main article and the Viggiani et al. BrdU IP protocol (https://www.cell.com/action/showPdf?pii=S1097-2765(14)00749-7; https://cshprotocols.cshlp.org/content/2010/2/pdb.prot5385.full.pdf)."
+      ]
     }
   ],
   "checkpoint_5580_scope": "Exact linked supplement and eSPAN sequencing statement checked. The exact eSPAN supplementary procedure and erratum full text still block study-specific closure."

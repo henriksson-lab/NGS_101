@@ -5,43 +5,221 @@
     {
       "protocol": "10x-chromium-gem-x-single-cell-3-ge-v4",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
+      "inputs": [
+        {
+          "material": "preamp_primer_stock",
+          "label": "cDNA Primers PN-2000089",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x Genomics CG000731 Rev A; manual singleplex GEX workflow \u00a72.2",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "kapa_primer_premix",
+          "label": "Illumina Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, Illumina kit family.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "kapa_calibration_standards",
+          "label": "Illumina library quantification DNA standards for separate reference wells",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, Illumina kit family.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "other_indexed_ge_libraries",
+          "label": "Separate libraries with distinct index pairs",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "10x Genomics CG000731 Rev A; manual singleplex GEX workflow \u00a74, Sequencing, Library Pooling.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": [
+        {
+          "protocol": "10x-chromium-gem-x-single-cell-3-ge-v4",
+          "version": "CG000731 Rev A",
+          "name": "cleaned_cdna_for_kit_c",
+          "material": "cleaned_cdna",
+          "producer": "cdna_cleanup",
+          "page": "10x-3prime-v4.html",
+          "source": "CG000731 Rev A \u00a72.3; Library Construction Kit C CG000791 Rev A takes the manually generated GEM-X 3\u2032 cDNA after Step 2.",
+          "limitation": "Purified bulk-amplified cDNA before fragmentation, adapter ligation and index PCR. The modeled variable insert and conditionally reconstructed ends remain open. Kit C chemistry and automated aliquot specifications are not inherited from the manual pathway."
+        }
+      ]
     },
     {
       "protocol": "10x-chromium-gem-x-single-cell-5-ge-v3",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
+      "inputs": [
+        {
+          "material": "preamp_primer_stock",
+          "label": "15 \u00b5L cDNA Primers PN-2000089",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x Genomics CG000733 Rev A; manual singleplex GEX workflow \u00a72.2",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "preamp_polymerase",
+          "label": "50 \u00b5L Amp Mix PN-2000047/2000103 for cDNA amplification",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x Genomics CG000733 Rev A; manual singleplex GEX workflow \u00a72.2",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": [
+        {
+          "protocol": "10x-chromium-gem-x-single-cell-5-ge-v3",
+          "version": "CG000733 Rev A",
+          "name": "cleaned_cdna_for_kit_c",
+          "material": "cleaned_cdna",
+          "producer": "cdna_cleanup",
+          "page": "10x-5prime-v3.html",
+          "source": "CG000733 Rev A \u00a72.3; Library Construction Kit C CG000791 Rev A takes the manually generated GEM-X 5\u2032 cDNA after Step 2.",
+          "limitation": "Purified bulk-amplified cDNA before fragmentation, adapter ligation and index PCR. The modeled variable insert and conditionally reconstructed ends remain open. Kit C chemistry and automated aliquot specifications are not inherited from the manual pathway."
+        }
+      ]
     },
     {
       "protocol": "10x-chromium-gem-x-single-cell-5-vdj-v3",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KAPA Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, complete Illumina kit family.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-chromium-single-cell-3-ge-v1__10.1038+ncomms14049",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "preamp_primer_mix",
+          "label": "2 \u00b5L Chromium v1 cDNA Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Zheng et al. PMC5241818 Results, Fig. 1e; CG00026 Rev B Step 3, cDNA Amplification Reaction",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "preamp_additive",
+          "label": "5 \u00b5L cDNA Additive",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "CG00026 Rev B \u00a73.5 cDNA Amplification Reaction",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KR0405 v8.17 (January 2017), pp. 1\u20132 and 6\u20137, KK4824.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-chromium-single-cell-3-ge-v2",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "preamp_primer_stock",
+          "label": "cDNA Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "CG00052 Rev D \u00a72.2 and CG000108 Rev A Fig. 4",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "quantification_primer_mix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KR0405 v8.17 (January 2017), KK4824, pp. 1\u20132 and 6\u20137.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-chromium-single-cell-3-ge-v3",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
+      "inputs": [
+        {
+          "material": "preamp_primer_stock",
+          "label": "cDNA Primers",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "CG000183 Rev A \u00a72.2 and Appendix",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "quantification_primer_mix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KR0405 v8.17 (January 2017), KK4824, pp. 1\u20132 and 6\u20137.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": [
+        {
+          "protocol": "10x-chromium-single-cell-3-ge-v3",
+          "version": "CG000183 Rev A",
+          "name": "full_length_cdna_rev_a",
+          "material": "cdna_spri_kept",
+          "producer": "cdna_spri",
+          "page": "10x-3prime-v3.html",
+          "source": "CG000183 Rev A \u00a72.3m\u2013n, printed p. 33",
+          "limitation": "Purified full-length amplified cDNA before sizing, fragmentation, Read 2 adapter ligation, and sample indexing. Barcode and UMI architecture are modeled, with variable transcript and identifier bases. A downstream 3\u2032 v3 name alone does not establish this guide revision."
+        }
+      ]
     },
     {
       "protocol": "10x-chromium-single-cell-3-v3-cell-surface-protein",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, KK4824.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "gene_expression_library_for_pool",
+          "label": "Separately completed 3\u2032 Gene Expression library with a distinct sample index",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "CG000185 Rev B, Sequencing, Library Pooling, p. 57.",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "",
+            "stage": "Finished and independently indexed 3\u2032 Gene Expression library for optional final pooling",
+            "page": "",
+            "source": "CG000185 Rev B, Sequencing, Library Pooling, p. 57.",
+            "limitation": "The guide permits pooling with the Feature Barcode library only after separate indexing. No particular gene-expression index member or library composition is assigned in this Feature Barcode graph.",
+            "version": "CG000185 Rev B",
+            "title": "10x CG000185 Rev B \u2014 3\u2032 Gene Expression library route",
+            "url": "https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000185_ChromiumSingleCell3__FeatureBarcode_CellSurfaceProtein_Rev_B.pdf"
+          }
+        }
+      ],
       "exports": []
     },
     {
@@ -53,37 +231,100 @@
     {
       "protocol": "10x-chromium-single-cell-5-ge-v1",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "preamp_primer_mix",
+          "label": "cDNA Primer Mix PN-220106",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "CG000109 Rev D Table 2B (Protocol Option 2: 5' Gene Expression), p. 9, Protocol 4.1",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-chromium-single-cell-5-vdj-v2",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KAPA Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, KK4824.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-chromium-single-cell-atac",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "10x-chromium-single-cell-multiome-atac-gene-expression",
-      "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, KK4824.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "peer_atac_libraries",
+          "label": "Separate Single Cell ATAC libraries for a compatible pool",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Authoritative source: 10x Genomics <a href=\"https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry\">CG000168 Rev A user guide</a>. Sequencing, Library Pooling, p. 41.",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-fixed-rna-profiling-flex",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "Illumina Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, Illumina kit family.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "kapa_calibration_standards",
+          "label": "Illumina library quantification DNA standards for separate reference wells",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, Illumina kit family.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "10x-visium-spatial-gene-expression",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "cdna_primer_mix",
+          "label": "PN-2000089 cDNA primer stock",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Commercial protocol: 10x Genomics <a href=\"https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000239_Visium_Spatial_Gene_Expression_User_Guide_Rev_F.pdf\">CG000239 Rev F</a>. The <a href=\"https://cdn.10xgenomics.com/raw/upload/v1655151898/support/in-line%20documents/Dual_Index_Kit_TT_Set_A.json\">Dual Index TT Set A table</a> publishes the 96 well-specific i7/i5 pairs. Steps 3.1\u20133.2 and Appendix p70",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1\u20132, KK4824.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": [
         {
           "protocol": "10x-visium-spatial-gene-expression",
@@ -102,13 +343,37 @@
           "material": "full_length_cdna",
           "producer": "cdna_cleanup",
           "page": "visium.html",
-          "source": "10x Genomics CG000239 Rev A, Appendix printed p75 and Steps4.2\u20134.3 printed pp49\u201350; exact source cited by Engblom et al.2023",
-          "limitation": "Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff."
+          "source": "10x Genomics CG000239 Rev A, Appendix printed p75 and Steps 4.2\u20134.3m pp. 49\u201350; exact source cited by Engblom et al. 2023",
+          "limitation": "Step 4.3m transfers the recovered 40 \u00b5L cDNA stock before any downstream selection. Spatial VDJ takes its own aliquot. Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff."
         }
       ]
     },
     {
+      "protocol": "2b-rad__10.1038+nmeth.2023",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "2ome-seq__10.1093+nar+gkw810",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "3-reads__10.1038+nmeth.2288",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "3-t-fill__10.1093+nar+gks1249",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "3p-seq__10.1038+nature09616",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -126,6 +391,18 @@
       "exports": []
     },
     {
+      "protocol": "5pseq__10.1016+j.cell.2015.05.008",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "6mace-seq__10.1093+nar+gky1104",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "abseq__10.1038+srep44447",
       "status": "inspected_declaration",
       "inputs": [],
@@ -138,19 +415,19 @@
       "exports": []
     },
     {
-      "protocol": "act-seq__10.1038+s41467-019-11559-1",
+      "protocol": "ap-seq__10.1186+s13059-018-1582-2",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "airr-umi-5-race__10.1007+978-1-0716-2115-8_19",
+      "protocol": "apex-rip__10.7554+eLife.29224",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "alkaniline-seq__10.1002+anie.201810946",
+      "protocol": "apex-seq__10.1016+j.cell.2019.05.027",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -158,24 +435,7 @@
     {
       "protocol": "arm-seq__10.1038+nmeth.3508",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "treated_kit_reagents",
-          "label": "Actual named historical NEBNext Small RNA Library Prep Kit for Illumina contributions; edition, components and packaging unassembled",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Cozen et al. 2015 doi:10.1038/nmeth.3508, Methods Treatment of RNA with AlkB; library preparation; associated author manuscript, whole VOR equivalence not established",
-          "status": "needs_source_review"
-        },
-        {
-          "material": "control_kit_reagents",
-          "label": "Actual named historical NEBNext Small RNA Library Prep Kit for Illumina contributions; edition, components and packaging unassembled",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Cozen et al. 2015 doi:10.1038/nmeth.3508, Methods Treatment of RNA with AlkB; library preparation; associated author manuscript, whole VOR equivalence not established",
-          "status": "needs_source_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -206,12 +466,6 @@
       "exports": []
     },
     {
-      "protocol": "astar-seq__10.1101+829960",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "atac-seq__10.1038+nmeth.2688",
       "status": "inspected_declaration",
       "inputs": [],
@@ -230,19 +484,28 @@
       "exports": []
     },
     {
-      "protocol": "bali__10.1073+pnas.2527896123",
+      "protocol": "bacs__10.1038+s41592-024-02439-8",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "bali__10.1073+pnas.2527896123",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Independent libraries with unresolved pool membership and volumes",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "PublishedPNAS2026PMC13214022 main129\u2013141 andSIAppendix321\u2013389/TableS2originalp32. SIjoint450\u2013555 read onlyforpositivealternativeboundary; no2024preprintauthority. Twooriginals, sourceinvestigationclosed.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "basic__10.1021+sb500356d",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "bd-rhapsody__10.1038+s41592-018-0255-0",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -255,6 +518,33 @@
     },
     {
       "protocol": "biobrick__10.1186+1754-1611-2-5",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "bisdrip-seq__10.7554+eLife.28306",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other prepared libraries for the five- or six-sample lane",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Published eLife28306v2 Methods514\u2013546,584\u2013592; controls556\u2013582 identified separately. Source-boundary partial graph; Pico-Methyl library stages checked against vendor reference.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "bismapr__10.7554+eLife.65146",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "bl-hi-c__10.1038+s41467-017-01754-3",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -284,6 +574,29 @@
       "exports": []
     },
     {
+      "protocol": "bubble-seq__10.1101+gr.155218.113",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "genomic",
+          "label": "source log-phaseGM06990 chromosomalDNA; ten RI isolations per duplicate library",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "<a href=\"https://doi.org/10.1101/gr.155218.113\">Defining article</a>; Published PMC3814878 Introduction41\u201345, Results49 and Methods221\u2013233; EuropePMC archive member inventory",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "peer_cloned_dna",
+          "label": "Other cloned DNA contributions from the same origin library",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Bubble-seq Results, preparation of the B1 and B2 genomic origin libraries",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "butt-seq__10.1101+gad.350434.123",
       "status": "inspected_declaration",
       "inputs": [],
@@ -304,11 +617,61 @@
     {
       "protocol": "cagescan__10.1038+nmeth.1470",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_barcoded_libraries",
+          "label": "Other independently barcoded CAGEscan libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Original CAGEscan Online Methods, p. 17, CAGEscan cDNA sequencing.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "cap-seq-long-read-microbiome__10.1038+s41592-026-03360-y",
+      "status": "no_unique_graph",
+      "inputs": []
+    },
+    {
+      "protocol": "cap-seq-rna-proximity__10.1038+s41589-019-0368-5",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Seven other indexed libraries in the same pool",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Methods, Wang et al. 2019 (labeling and purification of cellular RNA, enrichment, library construction for next-generation sequencing). Next-generation sequencing; Reporting Summary, Randomization",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "cap-seq__10.1371+journal.pgen.1001134",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "capp-seq__10.1038+nm.3519",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_indexed",
+          "label": "Other indexed libraries in the same capture (9\u201312 in total; members unassigned)",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Newman et al., Nature Medicine 20:548\u2013554 (2014), DOI 10.1038/nm.3519, version of record: Online Methods, cell-free DNA purification, library construction and hybrid selection (nm.3519.pdf.txt 1911\u20131962); published Supplementary Methods A3/A4, pp. 12\u201313. PMC4016134 author-manuscript Methods 128\u2013146 consistent.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "cappable-seq__10.1186+s12864-016-2539-z",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -326,6 +689,12 @@
       "exports": []
     },
     {
+      "protocol": "catch-it-ngs-preparation__10.1016+B978-0-12-391938-0.00007-0",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "catch-nanopore__10.1093+nar+gky411",
       "status": "inspected_declaration",
       "inputs": [],
@@ -338,15 +707,45 @@
       "exports": []
     },
     {
+      "protocol": "cats__10.4161+rna.29304",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "miseq_peer_library",
+          "label": "C39R synthetic control library",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Published CATS Results and Deep Sequencing, PMC4179956 XML lines 102, 106 and 166, Figure 3A (R10), and Supplementary Figure 4 option 1",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "cc-seq__10.1038+s41467-019-12802-5",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_library_aliquots",
+          "label": "Other multiplexed library aliquots",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC6813358, Methods and Supplementary Table 5. This graph begins after extraction.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "cel-seq2__10.1186+s13059-016-0938-8",
       "status": "inspected_declaration",
       "inputs": [
         {
           "material": "peer_wells",
-          "label": "barcoded duplex cDNA from the other cells of one IVT",
+          "label": "Independently barcoded duplex cDNA from other wells assigned to this IVT",
           "kind": "molecular material",
           "primary": false,
-          "source": "https://doi.org/10.1186/s13059-016-0938-8",
+          "source": "https://doi.org/10.1186/s13059-016-0938-8; Additional file 4, second-strand synthesis and cDNA cleanup",
           "status": "pool_or_control_review"
         }
       ],
@@ -361,20 +760,14 @@
           "label": "independently indexed ds-cDNA from other cells",
           "kind": "molecular material",
           "primary": false,
-          "source": "<a href=\"https://doi.org/10.1016/j.celrep.2012.08.003\">Hashimshony et al., Cell Reports2012</a>; original mmc4 CEL-Seq Protocol2012-07-16 and mmc5 article/S1.",
+          "source": "<a href=\"https://doi.org/10.1016/j.celrep.2012.08.003\">Hashimshony et al., Cell Reports (2012)</a>, with the original CEL-Seq protocol and supplemental methods.",
           "status": "pool_or_control_review"
         }
       ],
       "exports": []
     },
     {
-      "protocol": "cello-seq__10.1038+s41587-021-01093-1",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "cfmedip-seq__10.1038+s41596-019-0202-2",
+      "protocol": "ceu-seq__10.1038+nchembio.1836",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -388,7 +781,16 @@
     {
       "protocol": "chair__10.1038+s41592-025-02658-7",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "cdna_amplification_primer_stock",
+          "label": "cDNA Primers",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published ChAIR Supplementary Information, DNA and RNA library construction",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -434,6 +836,18 @@
       "exports": []
     },
     {
+      "protocol": "chip-dip__10.1038+s41588-024-02000-5",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "chip-nexus__10.1038+nbt.3121",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "chip-seq__10.1038+nmeth1068",
       "status": "inspected_declaration",
       "inputs": [],
@@ -443,6 +857,27 @@
       "protocol": "chipmentation__10.1038+nmeth.3542",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "chirp-seq__10.1016+j.molcel.2011.08.027",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "chor-seq__10.1016+j.molcel.2018.08.010",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "pcr_primer_stock",
+          "label": "KAPA Library Amplification Primer Mix from KK8504 (10\u00d7, 20 \u00b5M each in the supplier guide)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "ChOR-seq Key Resources Table, KK8504; KAPA HyperPrep KR0961 v5.16, kit components",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -458,6 +893,30 @@
       "exports": []
     },
     {
+      "protocol": "cider-seq__10.1093+nar+gky914",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "circle-damage-seq__10.1126+sciadv.abi6508",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "circtail-seq__10.1261+rna.054494.115",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "circulome-seq__10.1534+g3.117.300141",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "cirseq__10.1038+nprot.2014.118",
       "status": "inspected_declaration",
       "inputs": [],
@@ -466,30 +925,49 @@
     {
       "protocol": "cite-seq__10.1038+nmeth.4380",
       "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "cdna_primer_mix",
+          "label": "10x v2 cDNA Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x CG000108 Rev A Fig. 4, Steps 1.5 and 2.2, and CG00052 Rev D.",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "claps-seq__10.1093+nar+gkab1022",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_qualified_aliquots",
+          "label": "Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Published CLAPS-seq Methods, second adaptor ligation, PMC8643665 line 121",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "click-code-seq__10.1021+jacs.8b03715",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "click-display__10.1093+nar+gkad643",
+      "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
       "protocol": "clippr-seq__10.1093+nar+gkae058",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "clippr_kit_inventory",
-          "label": "Actual Collibri Stranded RNA library preparation aggregate supplies; number/packaging/addition schedule unassembled, not a proven premix",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Published OUP/NAR2024 PDF Methods77\u2013122/Resultsmethodologyp4/actualFig1p5; associatedSIrolemap p1 andTableS8rawXML validationroles. AMXMLidentityheaderonly excluded; conservative4identity exposure/capexception recorded. No vendor/predecessor recipe inheritance.",
-          "status": "needs_source_review"
-        },
-        {
-          "material": "clipp_kit_inventory",
-          "label": "Actual Collibri Stranded RNA library preparation aggregate supplies; number/packaging/addition schedule unassembled, not a proven premix",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Published OUP/NAR2024 PDF Methods77\u2013122/Resultsmethodologyp4/actualFig1p5; associatedSIrolemap p1 andTableS8rawXML validationroles. AMXMLidentityheaderonly excluded; conservative4identity exposure/capexception recorded. No vendor/predecessor recipe inheritance.",
-          "status": "needs_source_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -501,19 +979,13 @@
     {
       "protocol": "codec__10.1038+s41588-023-01376-0",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "cola-seq__10.1016+j.molcel.2022.11.004",
-      "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "cells",
-          "label": "Source K562 library cohort: RNA from200million cells",
-          "kind": "biological sample",
-          "primary": true,
-          "source": "Accepted author manuscript NIHMS1854138/PMC10448999, DOI10.1016/j.molcel.2022.11.004; introduction72/workflow90\u201394/STARMethods216\u2013230. Final publication equivalence unverified. TableS4/S5 identities cited, actual oligo documents unresolved; no preprint sequence inheritance.",
+          "material": "amplification_primer_mix",
+          "label": "xGen Library Amplification Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Bae et al. 2023 CODEC Methods, IDT 1077677",
           "status": "needs_source_review"
         }
       ],
@@ -526,13 +998,81 @@
       "exports": []
     },
     {
+      "protocol": "constellation-seq__10.1016+j.isci.2021.102147",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "library_amplification_stock",
+          "label": "Nextera XT library PCR supplies with unresolved revision",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC7900351 Results and Transparent Methods, DropSeq and Constellation-Seq of DropSeq libraries",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "cotech__10.1038+s41592-021-01129-z",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
+      "protocol": "cp-rna-seq__10.1073+pnas.1510077112",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "cpd-seq__10.1073+pnas.1606667113",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "dna",
+          "label": "Purified yeast genomic DNA after source cell exposure and extraction",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Mao et al. 2016, published SI Materials and Methods, UV Irradiation and Yeast Genomic DNA Isolation",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "",
+            "stage": "Recovered Saccharomyces genomic DNA before library sonication",
+            "page": "",
+            "source": "Mao et al. 2016, published SI Materials and Methods, UV Irradiation and Yeast Genomic DNA Isolation",
+            "limitation": "The published library path uses DNA recovered after final extraction and ethanol precipitation. Native sequence and lesion occupancy remain unassigned. Purified DNA irradiated in vitro is a separate source control.",
+            "version": "",
+            "title": "Mao et al. 2016, published Supporting Information",
+            "url": "https://doi.org/10.1073/pnas.1606667113"
+          }
+        },
+        {
+          "material": "a2_library",
+          "label": "A2 separately produced and purified library",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Mao et al. 2016, published CPD-Seq Library Preparation and Sequencing, PMC4987812",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "a3_library",
+          "label": "A3 separately produced and purified library",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Mao et al. 2016, published CPD-Seq Library Preparation and Sequencing, PMC4987812",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "cpec__10.1371+journal.pone.0006441",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "cpt-seq__10.1038+ng.3119",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -551,12 +1091,6 @@
     },
     {
       "protocol": "crispr-sciatac__10.1038+s41587-021-00902-x",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "crispr-umi-schmierer__10.15252+msb.20177834",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -582,11 +1116,56 @@
     {
       "protocol": "cut-tag__10.1038+s41467-019-09982-5",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other independently indexed libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Kaya-Okur2019 bulk Methods; Picelli2014 oligos; protocols.io wnufdew v1",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "cutac__10.7554+eLife.63274",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other independently indexed CUTAC libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Henikoff et al. 2020, eLife 63274 v2, Results and Library preparation and sequencing",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "cypherseq__10.1093+nar+gkv915",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "cyphyrna-seq__10.1080+15476286.2021.1999105",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "total_rna",
+          "label": "TRIzol-isolated total RNA (D. vulgaris for the linear library; 1 \u00b5g E. coli RNA for the circular spike-in branch)",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "PublishedVORPMC8782182 Fig1/overview87\u2013119, Methods185\u2013247; publishedSupplementaryDOCX TableS5 originalXMLcells independentlyread inclmodifications. DOI10.1080/15476286.2021.1999105.",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "d-seq-draycott2022__10.1371+journal.pbio.3001622",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -594,19 +1173,102 @@
     {
       "protocol": "dab-seq__10.1038+s41467-021-21810-3",
       "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "p1_dna_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p1_antibody_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p2_dna_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p2_antibody_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p3_dna_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p3_antibody_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p4_dna_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "p4_antibody_library_mix",
+          "label": "25 \u00b5L Mission Bio Library Mix for this reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "daf-seq__10.1038+s41587-025-02914-3",
+      "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
       "protocol": "damage-seq__10.1073+pnas.1614430113",
       "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "dap-seq__10.1016+j.cell.2016.04.038",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "dart-seq-targeted-capture__10.1038+s41592-018-0259-9",
+      "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "pcr_mix",
-          "label": "Unassigned molecular reagent supply for source library PCR; no kit recipe inferred",
+          "material": "index_pcr_nucleotides",
+          "label": "Source library PCR nucleotide supply; formulation unassembled",
           "kind": "molecular material",
           "primary": false,
-          "source": "Published Hu2016 main Results/Figure1; relevant SI unavailable, scope explicitly partial",
+          "source": "https://doi.org/10.1038/s41592-018-0259-9; exactpublishedMOESM3 DART-seqprotocol andTable1; associatedAMPMC6378878 context, no whole finalVOR/AMequivalence",
           "status": "needs_source_review"
         }
       ],
@@ -628,6 +1290,21 @@
       "protocol": "ddrad-seq__10.1371+journal.pone.0037135",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "depace-seq__10.1093+nar+gkag784",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "r_pcr_supplies",
+          "label": "R-library PCR supplies; formulation and dose unassigned",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published DEPACE-seq Methods, PMC13443447 lines 104 and 106",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -661,31 +1338,13 @@
       "exports": []
     },
     {
-      "protocol": "direct-seq__10.1186+s13059-020-02044-w",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "disco__10.1038+s41592-021-01391-1",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "discover-seq__10.1126+science.aav9023",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "dm-trna-seq__10.1038+nmeth.3478",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "dms-mapseq__10.1038+nmeth.4057",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -703,18 +1362,24 @@
       "exports": []
     },
     {
-      "protocol": "dnbseq-library-circularization",
+      "protocol": "dnase-hi-c__10.1038+nmeth.3205",
       "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "indexed_library",
-          "label": "MGI Duplex UMI/UDB dual-barcode PCR library (caller-selected upstream preparation)",
+          "material": "library_a_tail_datp",
+          "label": "dATP for the sequencing-library dA ends",
           "kind": "molecular material",
-          "primary": true,
-          "source": "Commercial protocol: MGI <a href=\"https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B02-185-7.0-MGIEasy-Dual-Barcode-Circularization-Kit-User-Manual-2.pdf\">MGIEasy Dual Barcode Circularization Kit User Manual 7.0</a> (part SOP-013-B02-185, kit version V1.0, Sep. 2024) and <a href=\"https://en.mgi-tech.com/Uploads/Temp/file/20240530/66583952cae5b.pdf\">DNBSEQ Dual Barcode Adapter &amp; Barcode Sequences 3.0</a>. (Manual7.0 sections1.1\u20131.2; no selected complete upstream polymer)",
+          "primary": false,
+          "source": "Ma et al., version of record Online Methods and publisher Supplementary Note 2/Table 23; whole-genome K562 route",
           "status": "needs_source_review"
         }
       ],
+      "exports": []
+    },
+    {
+      "protocol": "dnbseq-library-circularization",
+      "status": "inspected_declaration",
+      "inputs": [],
       "exports": []
     },
     {
@@ -724,13 +1389,28 @@
       "exports": []
     },
     {
-      "protocol": "double-stranded-ancient-dna-with-partial-udg__10.1098+rstb.2013.0624",
+      "protocol": "dpc-seq-endogenous-crosslinks__10.1038+s41556-024-01391-1",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
       "protocol": "dr-seq__10.1038+nbt.3129",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_cdna_templates",
+          "label": "Other P1-completed cDNA samples with non-overlapping barcodes",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Dey et al. 2015, associated manuscript PMC4374170, For mRNA sequencing, JATS line 74",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "drap3r__10.1038+s41467-025-68230-1",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -750,13 +1430,47 @@
     {
       "protocol": "drop-bs__10.1038+s41467-023-40411-w",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, kit KK4824.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "kapa_standards",
+          "label": "KK4824 library calibration standards",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, kit KK4824.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "loading_background",
+          "label": "Source PhiX or other high-complexity libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Defining source: https://doi.org/10.1038/s41467-023-40411-w",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "drop-chip__10.1038+nbt.3383",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "library_master_mix",
+          "label": "12.5 \u00b5L PfuUltra II Hotstart PCR Master Mix for library PCR",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Rotem et al., published Drop-ChIP Methods: https://sites.duke.edu/deep/files/2015/12/5F8AB851-C99B-4726-BB56-B56E242C86C8.pdf",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -768,7 +1482,16 @@
     {
       "protocol": "drop-seq__10.1016+j.cell.2015.05.002",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "tag_reagent",
+          "label": "Loaded Nextera XT Amplicon Tagment Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Defining source: https://doi.org/10.1016/j.cell.2015.05.002 and its Macosko et al. 2015 Cell Supplemental Information (Elsevier 1-s2.0-S0092867415005498-mmc1.pdf): Table S6 oligos and Supplemental Experimental Procedures (Drop-Seq)",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -796,9 +1519,18 @@
       "exports": []
     },
     {
-      "protocol": "duplex-repair__10.1093+nar+gkab855",
+      "protocol": "duplex-pro-seq__10.1371+journal.pone.0204265",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "phix",
+          "label": "Separately denatured PhiX, at 5% of the library concentration",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Published Duplex Pro-Seq DNA sequencing, PMC6168144 line 220.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -846,17 +1578,20 @@
     {
       "protocol": "eclip__10.1038+nmeth.3810",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "qpcr_dilution_water",
+          "label": "Water for the 1:10 cDNA dilution",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Supplementary Protocol 1, Day 4, pp. 14\u201315",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "emp-cloning__10.1371+journal.pone.0053360",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "emriboseq__10.1038+nature14183",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -868,9 +1603,30 @@
       "exports": []
     },
     {
+      "protocol": "ep-seq__10.1038+s41467-024-45630-3",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "epi-decoder__10.1371+journal.pbio.2005542",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "epicpcr__10.1038+ismej.2015.124",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_samples",
+          "label": "Other barcoded epicPCR sample libraries (equal stoichiometry)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Spencer et al., ISME J (2016) doi:10.1038/ismej.2015.124, PMC4737934 Methods; Supplementary Methods printed pp. 2\u20133 and Tables S2\u2013S5",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -880,7 +1636,43 @@
       "exports": []
     },
     {
+      "protocol": "epigbs__10.1038+nmeth.3763",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other qualified species libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Wagemaker et al., EpiGBS lab protocol (2016), DOI 10.1038/protex.2016.006",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "et-recombineering__10.1038+2417",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "etam-seq__10.1038+s41587-022-01587-6",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "cdna_ligation_atp",
+          "label": "ATP for the cited cDNA ligation",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "eTAM-seq PMC10625715 Methods line 211; cited Hu et al. 2022, PMC9378555, cDNA 3\u2032-adapter ligation",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "etip-seq__10.1038+s41598-020-75004-w",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -900,16 +1692,7 @@
     {
       "protocol": "fastgro__10.1016+j.celrep.2020.108373",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "library_supplies",
-          "label": "Aggregate source historical NEBNext UltraII Directional RNA-library supplies; packaging/stock count/internal order unassigned",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Published Cell Reports33,108373(10Nov2020), actual publisher-layout PDF cached as NIHMS1645786-supplement-2, MethodsPDFp16/e3(lines2218\u20132240). Detailed cited protocol export is separate/version-qualified; no complete equivalence asserted.",
-          "status": "needs_source_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -927,7 +1710,24 @@
     {
       "protocol": "find-seq__10.1038+s41596-024-01021-y",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "xt_kit",
+          "label": "Nextera XT amplicon tagmentation mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Shin et al. step 102 and Illumina Nextera XT 15031942 v07, Tagment Genomic DNA, Amplify Libraries and Clean Up Libraries",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "xt_other_indexed_wells",
+          "label": "Indexed astrocyte libraries from other wells",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Clark et al. 2023 publisher Methods, PDF p. 11, scFIND-seq",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -938,6 +1738,18 @@
     },
     {
       "protocol": "fisseq__10.1126+science.1250212",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "five-six-letter-epigenetic-sequencing__10.1038+s41587-022-01652-0",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "flash-rna-protein-interactions__10.1093+nar+gkz1141",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -955,7 +1767,7 @@
       "exports": []
     },
     {
-      "protocol": "g-t-seq__10.1038+nmeth.3370",
+      "protocol": "g4rp-seq__10.1038+s41467-018-07224-8",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -963,13 +1775,47 @@
     {
       "protocol": "gage-seq__10.1101+2023.07.20.549578",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "dna_other_libraries",
+          "label": "Other indexed libraries of the same modality",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41588-024-01745-3\">Zhou et al., <i>Nature Genetics</i> (2024)</a> (protocol first posted as bioRxiv 10.1101/2023.07.20.549578).",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "rna_tn5_stock",
+          "label": "Nextera XT Amplicon Tagment Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41588-024-01745-3\">Zhou et al., <i>Nature Genetics</i> (2024)</a> (protocol first posted as bioRxiv 10.1101/2023.07.20.549578).",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "rna_other_libraries",
+          "label": "Other indexed libraries of the same modality",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41588-024-01745-3\">Zhou et al., <i>Nature Genetics</i> (2024)</a> (protocol first posted as bioRxiv 10.1101/2023.07.20.549578).",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "gam__10.1038+nature21411",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_profiles",
+          "label": "Other indexed libraries selected for the same 96-library batch",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/nature21411\">Beagrie et al., Nature (2017)</a>; Methods WGA/library preparation and Supplementary Table1.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -979,15 +1825,41 @@
       "exports": []
     },
     {
-      "protocol": "genie-atac__10.1093+nar+gkad332",
+      "protocol": "gbs__10.1371+journal.pone.0019379",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "dna",
+          "label": "Source genomic DNA100ng;upstream CTAB extraction outside selected library graph",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Elshire et al.2011 DOI10.1371/journal.pone.0019379;published PMC3087801 Methods83/96\u2013109 and Discussion195\u2013203;published TextS1/TableS1.",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
-      "protocol": "genie__10.1093+nar+gkaa960",
+      "protocol": "gel-seq__10.1039+c7lc00430c",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "genomic_xt_atm",
+          "label": "Prepared Amplicon Tagment Mix (ATM)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620\u20132624",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "transcript_xt_atm",
+          "label": "Prepared Amplicon Tagment Mix (ATM)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620\u20132624",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1005,7 +1877,16 @@
     {
       "protocol": "gloe-seq__10.1016+j.molcel.2020.03.027",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other quantified GLOE library contributions",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published GLOE2020 STAR Methods; MethodsS1 pp4,6-10; FigureS1A",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1038,21 +1919,29 @@
       "inputs": [
         {
           "material": "first_cdna",
-          "label": "selected3\u2032v2 native recovered first-strand10x cDNA; prior version-native kit chemistry bounded",
+          "label": "Recovered Chromium 3\u2032 v2 first-strand cDNA entering the initial PCR",
           "kind": "molecular material",
           "primary": true,
-          "source": "Nam et al. Nature2019 doi:10.1038/s41586-019-1367-0; associated author manuscript PMC6782071 Methods GoT/CircularizationGoT; originalSupplementTable5.",
+          "source": "Nam et al. GoT Methods and Fig. 1a; CG00052 Rev D Steps 2.1\u20132.2 stage reference; CG000108 Rev A Fig. 4 architecture",
           "status": "source_named_handoff",
           "upstream": {
             "protocol": "10x-chromium-single-cell-3-ge-v2",
-            "stage": "Recovered first-strand cDNA after emulsion breakage, before bulk amplification",
+            "stage": "Recovered first-strand cDNA after emulsion breakage and post-GEM-RT recovery, before Step 2.2 bulk amplification",
             "page": "10x-3prime-v2.html",
-            "source": "Nam et al. 2019, associated author manuscript PMC6782071 Methods, GoT 3\u2032 v2 (text196).",
-            "limitation": "The inspected associated author manuscript names 3\u2032 v2 recovered cDNA; final-publication equivalence is not established here. Exact guide revision and complete native first-strand/end compatibility with the linked reference model are not established; its state is not silently imported.",
-            "version": "",
+            "source": "Nam et al. 2019, PMC6782071 GoT Methods and Fig. 1a step 1; CG00052 Rev D \u00a7\u00a72.1\u20132.3 and CG000108 Rev A Fig. 4 as v2 references.",
+            "limitation": "The selected v2 native study adds one amplification cycle after this handoff. Its 3 \u00b5L genotyping aliquot is taken later, after amplification and cleanup. The selected guide revision and complete incoming first-strand geometry remain unassigned.",
+            "version": "3\u2032 v2 chemistry; study guide revision unassigned",
             "title": "",
             "url": ""
           }
+        },
+        {
+          "material": "native_amp_kit",
+          "label": "Historical 10x 3\u2032 v2 cDNA Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x CG00052 Rev D \u00a72.2 and CG000108 Rev A Fig. 4",
+          "status": "needs_source_review"
         }
       ],
       "exports": []
@@ -1082,7 +1971,48 @@
       "exports": []
     },
     {
+      "protocol": "hac-seq__10.1093+nar+gkaa1186",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "halo-seq__10.1093+nar+gkab1185",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "pcr_primer_mix",
+          "label": "KAPA Library Amplification Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA RNA HyperPrep KR1350 v1.16, Table 5 and step 8.1; conditional reference.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "input_pcr_primer_mix",
+          "label": "KAPA Library Amplification Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA RNA HyperPrep KR1350 v1.16, Table 5 and step 8.1; conditional reference.",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "hdst__10.1038+s41592-019-0548-y",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "help-tagging__10.1186+gb-2010-11-4-r36",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "hi-c-original__10.1126+science.1181369",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1100,19 +2030,31 @@
       "exports": []
     },
     {
+      "protocol": "hiclip__10.1038+nature14280",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "hicop__10.1186+s13072-020-00348-6",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "hires__10.1126+science.adg3797",
+      "protocol": "hicut__10.1371+journal.pgen.1010121",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "hrf-seq__10.1093+nar+gku167",
+      "protocol": "histone-h4s47c-chemical-mapping__10.1038+nature11142",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "holo-seq__10.1186+s13059-018-1553-7",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1130,18 +2072,9 @@
       "exports": []
     },
     {
-      "protocol": "hyden-seq__10.1038+nsmb.2957",
+      "protocol": "hybriseq__10.1038+s42003-025-08702-8",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "other_library_stocks",
-          "label": "Actual other source libraries for sequencing pool; indices, stock quantities and whole polymers unassembled",
-          "kind": "sequencing library",
-          "primary": false,
-          "source": "Original HydEn-seq Methods; publisherTable1,selectedARC84",
-          "status": "pool_or_control_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -1168,7 +2101,16 @@
     {
       "protocol": "hydrop-atac__10.7554+eLife.73971",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_hydrop_libraries",
+          "label": "Separate HyDrop-ATAC libraries with distinct i5 indexes",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Paper-linked HyDrop-ATAC v1.0, protocols.io bxsbpnan, bulk PCR and sample index guidance.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1178,7 +2120,28 @@
       "exports": []
     },
     {
-      "protocol": "i-bless__10.1038+s42003-018-0165-9",
+      "protocol": "hypr-seq__10.1073+pnas.2010738117",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "hypro-seq__10.1016+j.molcel.2021.10.009",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other indexed library aliquots",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedElsevier-sponsoredPMC8791277Methods606\u2013632 pluspublishedTableS1mmc2PNCTR(NR)sourcecontext. Selectedmain-explicitPNCTRrepeatprobeRNAseqbranch, notMS ornewercompanionrecipe.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "ice-seq__10.1101+gr.162537.113",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1200,12 +2163,26 @@
           "primary": false,
           "source": "K\u00f6nig et al. 2010 doi:10.1038/nsmb.1838, publisher Supplementary Methods pp1\u20134",
           "status": "needs_source_review"
+        },
+        {
+          "material": "peer_replicate_libraries",
+          "label": "Independent hnRNP C libraries from replicates 2 and 3",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "K\u00f6nig et al. 2010 doi:10.1038/nsmb.1838, publisher Supplementary Methods pp1\u20134 Supplementary Methods, High-throughput sequencing and mapping, pp. 4\u20135.",
+          "status": "pool_or_control_review"
         }
       ],
       "exports": []
     },
     {
       "protocol": "icshape__10.1038+nprot.2016.011",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "id-seq__10.1038+s41467-018-04761-0",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1261,17 +2238,35 @@
     {
       "protocol": "indrop-v2__10.1038+nprot.2016.154",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Separately indexed inDrop libraries, including required members 6 and 12",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Zilionis et al. 2017, steps 160 and 165 and Supplementary Table 2.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "indrops-2__10.1093+nar+gkae1312",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "ivt_phix",
+          "label": "PhiX Control v3 loading library (FC-110-3001)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Supplementary Protocol 1, step 11.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
-      "protocol": "insight__10.1126+sciadv.abe5054",
+      "protocol": "inspiired__10.1016+j.omtm.2016.11.002",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1295,13 +2290,7 @@
       "exports": []
     },
     {
-      "protocol": "issaac-seq__10.1038+s41592-022-01601-4",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "itchip-seq__10.1038+s41556-019-0383-5",
+      "protocol": "iseq__10.1261+rna.036202.112",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1325,13 +2314,43 @@
       "exports": []
     },
     {
+      "protocol": "labs__10.1186+s13059-024-03262-2",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "rna_pcr_mix",
+          "label": "INFERRED \u2014 KAPA Library Amplification Primer Mix (P5/P7)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2\u20139",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "laf-seq__10.1074+jbc.M115.676296",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_barcoded_libraries",
+          "label": "Other independently barcoded libraries",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Li, Ko and Li, doi:10.1074/jbc.M115.676296, Table 1, Methods and Fig. 3",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "lamp-seq__10.1038+s41587-021-00966-9",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "lampore__10.1101+2020.08.07.20161737",
+      "protocol": "laser-seq__10.1093+nar+gky1172",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1339,7 +2358,16 @@
     {
       "protocol": "last-seq__10.1186+s13059-023-03025-5",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "q5",
+          "label": "Q5 High-Fidelity Master Mix for the first library PCR",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published LAST-seq Methods, PMC10413806 JATS line 167",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1356,12 +2384,6 @@
     },
     {
       "protocol": "lenticrispr-v2-screening__10.1038+nmeth.3047",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "lianti__10.1126+science.aak9787",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1404,11 +2426,40 @@
       "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "dna_others",
-          "label": "other independentlyindexednuclear libraries",
+          "material": "rna_others",
+          "label": "Other independently indexed RNA libraries",
           "kind": "molecular material",
           "primary": false,
-          "source": "<a href=\"https://doi.org/10.1038/s41592-024-02239-0\">Wu et al., Nature Methods2024</a>; directly cited pex2423v1 protocol and its original attachedLiMCAOligos workbook.",
+          "source": "Published Wu et al. LiMCA Methods, Library construction, JATS line 201",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "dna_others",
+          "label": "Other independently indexed nuclear libraries",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "LiMCA cited Protocol Exchange v1, Part 2 step 6 nuclear DNA purification",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "lish-seq__10.1093+nar+gkx471",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "lm-seq__10.1038+srep09570",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other samples\u2019 indexed libraries (study-specific pool)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Hou et al. 2015 published Methods, Figure 1 and Supplementary Methods steps 1\u20138 and Table 2.",
           "status": "pool_or_control_review"
         }
       ],
@@ -1428,6 +2479,18 @@
     },
     {
       "protocol": "m3-seq__10.1038+s41564-023-01462-3",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "m6a-label-seq__10.1038+s41589-020-0526-9",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "m6a-ref-seq__10.1126+sciadv.aax0250",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1460,9 +2523,53 @@
       "exports": []
     },
     {
+      "protocol": "m7g-map-seq__10.1093+nar+gkz736",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "hela_cells",
+          "label": "HeLa cells for the selected human library",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "https://doi.org/10.1093/nar/gkz736 Published Methods, Cell culture and RNA isolation and DNase treatment, p. 2",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "other_libraries",
+          "label": "Other independently prepared sample libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "https://doi.org/10.1093/nar/gkz736",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "m7g-seq-zhang2019__10.1016+j.molcel.2019.03.036",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "mab-seq__10.1038+nbt.3073",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "mad-dash__10.1093+nar+gkz425",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other source independently prepared matching-cohort libraries; exact batch identities unassembled",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published2019 DOI10.1093/nar/gkz425 VORPMC6698666 Methods52\u201362; publishedSupplementalMaterials_v3 Methods1085\u20131468 and originalTables_v2 workbookTableS1. Supersededpreprintexcluded.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1471,17 +2578,17 @@
       "inputs": [
         {
           "material": "cdna",
-          "label": "10x Genomics 3\u2032 v3 cDNA, 20 ng per reaction",
+          "label": "Pooled amplified 10x 3\u2032 v3 cDNA taken before fragmentation and sample indexing",
           "kind": "molecular material",
           "primary": true,
           "source": "Defining source: <a href=\"https://doi.org/10.1038/s41587-022-01210-8\">Miller et al., <i>Nature Biotechnology</i> (2022)</a>.",
           "status": "source_named_handoff",
           "upstream": {
             "protocol": "10x-chromium-single-cell-3-ge-v3",
-            "stage": "Full-length amplified cDNA before fragmentation; 20 ng aliquot per reaction",
+            "stage": "Full-length amplified cDNA pooled by sample before fragmentation and sample indexing",
             "page": "10x-3prime-v3.html",
-            "source": "Associated author manuscript PMC9288977 Methods, 10x Genomics 3\u2032 v3 and MAESTER 10x 3\u2032 v3 (text133/157\u2013163); Supplementary Table 3 and Figure 3.",
-            "limitation": "The inspected associated author manuscript identifies 3\u2032 v3 cDNA, not a specific revision of the linked guide; final-publication equivalence remains unverified. Mitochondrial target occupancy and complete first-cycle products are not established by the platform name; this is a source-named link without state inheritance.",
+            "source": "Miller et al., final 2022 10x Genomics and MAESTER from 10x Genomics Methods; Supplementary Table 3 and Figure 3.",
+            "limitation": "CG000183 Rev A \u00a72.3 supplies a stage-matched purified stock. The study guide revision, sampled fraction, mitochondrial target occupancy and first-cycle products remain open. The handoff is a source-named link.",
             "version": "",
             "title": "",
             "url": ""
@@ -1511,7 +2618,16 @@
     {
       "protocol": "mars-seq2-0__10.1038+s41596-019-0164-4",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "peer_plate_libraries",
+          "label": "Other QC-passing, normalized plate libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "MARS-seq2.0 Nature Protocols Steps 59\u201362",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1521,13 +2637,13 @@
       "exports": []
     },
     {
-      "protocol": "matq-seq__10.1038+nmeth.4145",
+      "protocol": "masd-seq__10.1038+s44321-026-00509-2",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "mc-4c__10.1038+s41588-018-0161-5",
+      "protocol": "mazter-seq__10.1016+j.cell.2019.06.013",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1543,6 +2659,29 @@
           "primary": false,
           "source": "https://doi.org/10.1038/s41467-018-05347-6",
           "status": "pool_or_control_review"
+        },
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other indexed libraries selected for the same pool",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Methods, cDNA amplification and Nextera library preparation",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "meta-cs__10.1073+pnas.2013106118",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_cells",
+          "label": "Other independently prepared single-cell libraries; identities/masses unassigned",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Published PNAS 2021 PMC7923680 Methods 169\u2013195 and Datasets S1\u2013S2. Earlier SI Appendix figure review supports context.",
+          "status": "pool_or_control_review"
         }
       ],
       "exports": []
@@ -1554,9 +2693,33 @@
       "exports": []
     },
     {
+      "protocol": "methyl-codec__10.1093+nar+gkaf482",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "primer_mix",
+          "label": "KAPA Library Amplification Primer Mix KK2623 (5 \u00b5L)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC12135180 Methods, line 95; Supplementary Methods, Library amplification; Roche KR0408 v8.17 (KK2623 targets P5 and P7)",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "methyl-hic__10.1038+s41592-019-0502-z",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "sequencing_balance",
+          "label": "At least 50% balanced libraries or PhiX",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Li et al., Sequencing of DNA libraries; matched GSM3359960 and SRX4626250.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1567,6 +2730,18 @@
     },
     {
       "protocol": "methylrad__10.1098+rsob.150130",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "methylsaferseqs__10.1073+pnas.2220704120",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "miclip-nsun2-m5c__10.1016+j.celrep.2013.06.029",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1585,12 +2760,6 @@
     },
     {
       "protocol": "microbe-seq__10.1126+science.abm1483",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "microsplit__10.1126+science.aba5257",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1626,9 +2795,33 @@
       "exports": []
     },
     {
+      "protocol": "mod-seq__10.1261+rna.042218.113",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other prepared library contributions; pool membership unresolved",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Talkish et al. 2014, Methods, PMC3988572 JATS line 116",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "modified-smart-seq__10.1007+7651_2021_435",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_cdna_wells",
+          "label": "Amplified cDNA from other wells on the same plate",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Zheng et al. published chapter \u00a73.7 steps 1\u20137; QIAGEN QIAquick Spin Handbook 01/2020, vacuum procedure",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1650,7 +2843,25 @@
       "exports": []
     },
     {
+      "protocol": "mpe-seq__10.1073+pnas.1424804112",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "mpra__10.1038+nbt.2137",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "msr-seq__10.1038+s41467-022-30261-3",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "mtag-seq__10.1038+ncomms3190",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1659,6 +2870,21 @@
       "protocol": "multi-cut-tag__10.1016+j.molcel.2021.09.019",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "multi-seq__10.1038+s41592-019-0433-8",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "kapa",
+          "label": "KAPA HiFi HotStart ReadyMix for barcode library PCR",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "McGinnis et al. 2019, Supplementary Information, steps 25\u201326",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1674,7 +2900,25 @@
       "exports": []
     },
     {
+      "protocol": "nad-captureseq__10.1038+nature14020",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "nagano-single-cell-hi-c__10.1038+nature12593",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "nail-seq__10.1186+s13059-021-02390-3",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "nano-c__10.1038+s41467-023-41265-y",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1712,6 +2956,21 @@
     {
       "protocol": "nanoseq__10.1038+s41586-021-03477-4",
       "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4835 library quantification primer premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1\u20132, KK4835.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "nanostrand-seq__10.1038+s41421-024-00694-9",
+      "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
@@ -1748,7 +3007,24 @@
     {
       "protocol": "nebnext-ultra-ii-fs-dna-pcr-free",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "quant_primer_mix",
+          "label": "Supplied E7630 Library Quant Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://www.neb.com/en/-/media/nebus/files/manuals/manuale7430_e7435.pdf\">NEB E7430/E7435 original v2.0_6/25</a>, selected high-input350bp route; <a href=\"https://www.neb.com/en/-/media/nebus/files/manuals/manuale7395_e7874_e7876_e7878.pdf\">UDI-UMI original v4.0_6/26</a> is a later dated reference.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "quant_master_mix",
+          "label": "Supplied E7630 Library Quant Master Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://www.neb.com/en/-/media/nebus/files/manuals/manuale7430_e7435.pdf\">NEB E7430/E7435 original v2.0_6/25</a>, selected high-input350bp route; <a href=\"https://www.neb.com/en/-/media/nebus/files/manuals/manuale7395_e7874_e7876_e7878.pdf\">UDI-UMI original v4.0_6/26</a> is a later dated reference.",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1768,6 +3044,14 @@
           "primary": true,
           "source": "Illumina Nextera XT Product Documentation15031942v07 April2023; selected standard genomicDNA/XT-v2 indexes/bead normalization. AdapterSequences1000000002694v22 September2025 is later reference only; troubleshooting770-2015-015 qualifies partial adapters and physical ss endpoint.",
           "status": "pool_or_control_review"
+        },
+        {
+          "material": "atm_stock",
+          "label": "ATM (Amplicon Tagment Mix)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Illumina Nextera XT Product Documentation15031942v07 April2023; selected standard genomicDNA/XT-v2 indexes/bead normalization. AdapterSequences1000000002694v22 September2025 is later reference only; troubleshooting770-2015-015 qualifies partial adapters and physical ss endpoint.",
+          "status": "needs_source_review"
         }
       ],
       "exports": []
@@ -1775,7 +3059,16 @@
     {
       "protocol": "ng-capture-c__10.1038+nmeth.3664",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Independently prepared and differently indexed 3C libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Davies et al. publisher Online Methods, Multiplexed library capture",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1790,7 +3083,7 @@
       "inputs": [
         {
           "material": "nt_matched_control",
-          "label": "Actual corresponding source negative-control PCR library; upstream preparation/amount/whole polymers unassembled",
+          "label": "NT control PCR library; water replaced DNA polymerase I in nick translation",
           "kind": "sequencing library",
           "primary": false,
           "source": "Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches",
@@ -1798,7 +3091,7 @@
         },
         {
           "material": "tdt_matched_control",
-          "label": "Actual corresponding source negative-control PCR library; upstream preparation/amount/whole polymers unassembled",
+          "label": "Matched TdT control PCR library; upstream preparation open",
           "kind": "sequencing library",
           "primary": false,
           "source": "Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches",
@@ -1814,9 +3107,71 @@
       "exports": []
     },
     {
-      "protocol": "nm-seq__10.1038+nmeth.4294",
+      "protocol": "nm-mut-seq__10.1038+s41422-023-00836-w",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "nm-seq__10.1038+nmeth.4294",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "kit_supply",
+          "label": "Historical NEBNext E7330S small-RNA library reagent collection",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Supplementary Protocol 1, Materials and steps 18\u201319. The local column eluate is the RNA template; the E7330S collection supplies the ligation reagents.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "control_rna",
+          "label": "Untreated input fragments allocated to the control library",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1\u201319 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "",
+            "stage": "Fragmented untreated input RNA at the small-RNA library entry",
+            "page": "",
+            "source": "Nm-seq Methods, PMC5712428 line 125",
+            "limitation": "The manuscript explicitly assigns untreated input fragments to a separate kit preparation with overnight 3\u2032 ligation. The exact branch point from the fragmented sample and any control-specific end handling remain unassigned.",
+            "version": "Associated manuscript NIHMS922173",
+            "title": "Dai et al. 2017, Nm-seq Methods",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/"
+          }
+        },
+        {
+          "material": "control_kit_supply",
+          "label": "Separately allocated small-RNA library kit supplies for the untreated input",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1\u201319 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "noir-sequencing__10.1093+dnares+dsv010",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "nome-hic__10.1186+s13059-023-02889-x",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "balancing_library",
+          "label": "Separately prepared RNA-seq or PhiX balancing library",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Fu et al.2023 DOI10.1186/s13059-023-02889-x publishedPMC10018866 mainMethods153/analysis155\u2013163; publishedAdditionalfile1 SupplementaryMethodspp2\u20136, p3 allocationoriginalrendered.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1828,7 +3183,16 @@
     {
       "protocol": "oak__10.1038+s41467-024-53227-z",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "rna_peer_cdna",
+          "label": "Second amplified cDNA aliquot with independent i5",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "OAK scRNA-Seq Methods, PMC11499997 JATS line 190",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1840,25 +3204,54 @@
     {
       "protocol": "olink-explore__10.1016+j.mcpro.2021.100168",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "phix",
+          "label": "Independent PhiX Control v3 library",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1016/j.mcpro.2021.100168\">Wik et al., <i>Molecular &amp; Cellular Proteomics</i> (2021)</a>.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "omni-atac__10.1038+nmeth.4396",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4854 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1\u20132, KK4854.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other separately prepared libraries in the deep sequencing pool",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Published Omni-ATAC Online Methods, Sequencing, JATS lines 265\u2013272.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
-      "protocol": "organic-profiling__10.1038+nmeth.2766",
+      "protocol": "os-seq__10.1038+nbt.1996",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "ottr-seq__10.1073+pnas.2107900118",
-      "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "genomic",
+          "label": "Selected unindexed NA18507 genomic DNA library",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Myllykangas et al. 2011, Nat Biotechnol 29:1024\u20131027: published Online Methods (identical to accepted manuscript PMC4336783 Methods 68\u201398); published Supplementary Methods MOESM13 primer table p. 2 and molecular events pp. 3\u20135 control the exact oligos",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -1916,10 +3309,27 @@
       "exports": []
     },
     {
-      "protocol": "pacbio-isoseq-smrtbell-prep-kit-3-0",
+      "protocol": "pa-m6a-seq__10.1002+anie.201410647",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
+    },
+    {
+      "protocol": "pacbio-isoseq-smrtbell-prep-kit-3-0",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": [
+        {
+          "protocol": "pacbio-isoseq-smrtbell-prep-kit-3-0",
+          "version": "102-396-000 Rev10",
+          "name": "monomer_cdna_for_spk3",
+          "material": "amplified_clean",
+          "producer": "pcr_cleanup",
+          "page": "pacbio-isoseq.html",
+          "source": "PacBio 102-396-000 Rev10 \u00a7\u00a73.1\u20133.3; monomer handoff to 102-359-000 Rev08 \u00a71.5.",
+          "limitation": "This is the size-enriched barcoded monomer cDNA before the separate Rev08 cleanup, repair and ligation. Kinnex full-length arrays use a separate PCR preparation. Exact transcript boundaries, occupied initial contacts and current hairpin bases remain open."
+        }
+      ]
     },
     {
       "protocol": "pacbio-kinnex-full-length-rna",
@@ -1941,6 +3351,18 @@
     },
     {
       "protocol": "pacbio-telobait__10.1038+s41467-023-35823-7",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "padd-seq__10.1093+nar+gkad008",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "paired-damage-seq__10.1038+s41592-025-02632-3",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -1970,6 +3392,12 @@
       "exports": []
     },
     {
+      "protocol": "pal-seq__10.1038+nature13007",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "pandora-seq__10.1038+s41556-021-00652-7",
       "status": "inspected_declaration",
       "inputs": [],
@@ -1982,15 +3410,47 @@
       "exports": []
     },
     {
-      "protocol": "paris__10.1016+j.cell.2016.04.028",
+      "protocol": "pare__10.1038+nbt1417",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
+      "protocol": "paris__10.1016+j.cell.2016.04.028",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_paris_libraries",
+          "label": "Other PARIS libraries in the reported multiplex",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Published PARIS Supplementary Methods, library preparation, lines 100\u2013108",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "pars__10.1038+nature09322",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "v1_library_primer_inventory",
+          "label": "SOLiD library PCR kit primer inventory",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PARS Supplementary Methods, lines 125\u2013128",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "s1_library_primer_inventory",
+          "label": "SOLiD library PCR kit primer inventory",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PARS Supplementary Methods, lines 125\u2013128",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2018,25 +3478,64 @@
       "exports": []
     },
     {
-      "protocol": "phage-atac__10.1038+s41587-021-01065-5",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "phospho-seq__10.1038+s41467-025-56590-7",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
+      "protocol": "photag__10.1038+s41589-022-01044-0",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "cdna_primer_stock",
+          "label": "Feature cDNA Primers 4 PN-2000277",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x CG000330 Rev A (5' v2 Dual Index with Feature Barcode, Cell Surface Protein), Appendix, Oligonucleotide Sequences",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "photon__10.1038+s41467-025-59801-3",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "xt_stock",
+          "label": "Amplicon Tagment Mix from Nextera XT FC-131-1024",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC12078482 Methods192\u2013222/Fig1; publishedSI MOESM1/Table1 originalp6. Two originals, capped selected pass, not a full linked-source or absence audit.",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "photoselective-sequencing-pss__10.1038+s41592-023-01845-8",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "final_quant_kit",
+          "label": "KAPA Library Quantification Kit KK4835 / 07960204001",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Roche KR0405 v9.17, September 2017, pp. 1\u20132 and 6\u20137; PSS Methods, Library amplification and quantification",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "pi-atac-seq__10.1038+s41467-018-07115-y",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "pi-atac-seq__10.1038+s41467-018-07115-y",
+      "protocol": "pic__10.1038+s41467-021-24691-8",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2047,10 +3546,18 @@
       "inputs": [
         {
           "material": "other_libraries",
-          "label": "other PicoPLEX libraries, each with a different dual-index pair (up to 48 in all)",
+          "label": "Equal-volume aliquots of other uniquely dual-indexed PicoPLEX libraries",
           "kind": "sequencing library",
           "primary": false,
           "source": "Rubicon Genomics (now Takara Bio) <a href=\"https://takara.co.kr/file/manual/pdf/PicoPLEX-DNA-seq-Manual-QAM-106-002-updated%28RB3381%29.pdf\">PicoPLEX DNA-seq Instruction Manual QAM-106-002</a> (Cat# R300381).",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "pool_qpcr_primers",
+          "label": "Shared KAPA Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PicoPLEX DNA-seq Instruction Manual QAM-106-002, Library Quantification, p. 14; KAPA KR0405 v8.17 Product Description.",
           "status": "pool_or_control_review"
         }
       ],
@@ -2063,19 +3570,7 @@
       "exports": []
     },
     {
-      "protocol": "pip-seq__10.1038+s41587-023-01685-z",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "pipe__10.1002+prot.21786",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "pixel-seq__10.1016+j.cell.2022.10.021",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2093,6 +3588,21 @@
       "exports": []
     },
     {
+      "protocol": "plato__10.1038+nbt.2539",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other source independently prepared/quantified secondPCR libraries; actual batch identities unassembled",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Zhu et al.2013 nbt.2539 first-party main; published MOESM14 OnlineMethods Ribosome display/ORFeome precipitation/mRNA preparation/Analysis",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "playr__10.1038+nmeth.3742",
       "status": "no_unique_graph",
       "inputs": []
@@ -2102,18 +3612,34 @@
       "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "kit_reagents",
-          "label": "Actual historical NEBNext UltraII Directional RNA Library Prep E7760S reagent collection; edition, components and stock packaging unassembled",
+          "material": "chromatin",
+          "label": "Crude nuclear pellet from 10\u2077 HeLa or HCT116 cells",
           "kind": "molecular material",
-          "primary": false,
-          "source": "Sousa-Lu\u00eds et al.2021 doi:10.1016/j.molcel.2021.02.034, VOR STAR Methods JATS487\u2013503",
-          "status": "needs_source_review"
+          "primary": true,
+          "source": "POINT STAR Methods, POINT methodology and library prep; Nojima et al. (2016), DOI 10.1038/nprot.2016.012, cell fractionation steps 8\u201312",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "",
+            "stage": "Crude nuclear pellet collected before NUN1 resuspension",
+            "page": "",
+            "source": "POINT published STAR Methods (JATS line 489); Nojima et al. 2016, Cell fractionation steps 8\u201313, with pellet recovered at step 12.",
+            "limitation": "POINT uses the cited crude nuclear preparation and supplies its own downstream detergent treatment. The crude fraction is represented as a molecular class with unassigned occupancy.",
+            "version": "Nature Protocols 11:413\u2013429 (2016)",
+            "title": "Nojima et al. mammalian NET-seq protocol",
+            "url": "https://doi.org/10.1038/nprot.2016.012"
+          }
         }
       ],
       "exports": []
     },
     {
       "protocol": "pore-c__10.1038+s41587-022-01289-z",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "pore-cupine__10.1038+s41587-020-0712-z",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2142,9 +3668,24 @@
       "exports": []
     },
     {
-      "protocol": "prox-seq__10.1038+s41592-022-01684-z",
+      "protocol": "protseq-barcode-cycle-sequencing__10.1016+j.isci.2021.103586",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "prox-seq__10.1038+s41592-022-01684-z",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_indexed_wells",
+          "label": "Other normalized and indexed well libraries",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41592-022-01684-z\">Vistain etal.,NatureMethods2022</a>; publishedMOESM1 plateMethods and MOESM3Tables7\u201310.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2153,31 +3694,29 @@
       "inputs": [
         {
           "material": "library_mix_bulk",
-          "label": "Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition",
+          "label": "Fresh Phusion HF buffer, dNTPs, dye, DMSO and library primers",
           "kind": "molecular material",
           "primary": false,
           "source": "PublishedPMC6710248 mainMethods163\u2013187/Fig1; publishedSI MOESM1 Note1/Table1 originalp11. Two selected originals; no full linked-source or absence audit.",
           "status": "needs_source_review"
-        },
-        {
-          "material": "other_pcr_contributions",
-          "label": "Other actual source PCR products contributing to the library pool; identities, amounts and upstream preparations unassigned",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "PublishedPMC6710248 mainMethods163\u2013187/Fig1; publishedSI MOESM1 Note1/Table1 originalp11. Two selected originals; no full linked-source or absence audit.",
-          "status": "pool_or_control_review"
         }
       ],
       "exports": []
     },
     {
-      "protocol": "proximity-network-assay__10.1101+2025.06.19.660329",
+      "protocol": "proximity-clip__10.1038+s41592-018-0220-y",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
       "protocol": "pseudo-seq__10.1038+nature13802",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "pt-seq-platinum__10.1126+sciadv.adx6809",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2192,6 +3731,44 @@
       "protocol": "q5-site-directed-mutagenesis",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "qti-seq__10.1038+nmeth.3208",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_barcoded_libraries",
+          "label": "Other quantified barcoded library aliquots",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Nature Methods Online Methods (UCSF institutional copy), cDNA library construction and Deep sequencing; associated PMC4344187 for prior method trace. Selected cultured-cell branch.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "quantm-trnaseq__10.1038+s41467-020-17879-x",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "glycoblue_extract",
+          "label": "GlycoBlue carrier for cDNA precipitation",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC7428014 main59/189/193 andFig1p4; publishedData1MOESM5 actualmodifiedlibraryorders andSI1. UntreatedHEK293 branch; noYAMAT/DM/mim constructor inheritance.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "other_library_aliquots",
+          "label": "Other library contributions; normalization volumes unassigned",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC7428014 main59/189/193 andFig1p4; publishedData1MOESM5 actualmodifiedlibraryorders andSI1. UntreatedHEK293 branch; noYAMAT/DM/mim constructor inheritance.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2236,23 +3813,41 @@
       "inputs": [
         {
           "material": "indexed_cdna",
-          "label": "Tn5Prime indexed SIRV E2 full-length ds cDNA",
+          "label": "Pooled dual-indexed full-length Tn5Prime human B-cell cDNA, before tagmentation",
           "kind": "molecular material",
           "primary": true,
           "source": "Defining source: <a href=\"https://doi.org/10.1073/pnas.1806447115\">Volden et al., <i>PNAS</i> (2018)</a>.",
           "status": "source_named_handoff",
           "upstream": {
             "protocol": "",
-            "stage": "Amplified full-length, dual-indexed SIRV E2 cDNA before Tn5 tagmentation",
+            "stage": "Pooled full-length human B-cell cDNA before R2C2-specific ISPCR/Nextera A Universal reamplification",
             "page": "",
-            "source": "Volden et al. 2018, published Results and Materials and Methods (PMC6166824, lines 65, 145\u2013149); reference 13; Supplementary Table S3.",
-            "limitation": "The cited Tn5Prime method supplies the cDNA preparation, not a tagmented Illumina library. No source-owned Tn5Prime intermediate is modelled here; this link imports no molecular state. The R2C2 study's SIRV-specific preparation and oligos remain local.",
-            "version": "",
+            "source": "Volden et al. 2018, published Materials and Methods, Single B Cell Lysates (PMC6166824, lines 145\u2013153), and Supplementary Table S3; Cole et al. 2018, published Tn5Prime Figure 1 and Construction of Tn5Prime libraries.",
+            "limitation": "Cole establishes the amplified, indexed cDNA stage before Tn5 fragmentation. Volden adds a B-cell-specific reamplification of the pooled full-length cDNA for R2C2. The SIRV E2 aliquots enter directly and separately. The molecular state is declared locally.",
+            "version": "Cole et al., Nucleic Acids Research 46:e62 (2018)",
             "title": "Tn5Prime \u2014 Cole et al. 2018",
             "url": "https://doi.org/10.1093/nar/gky182"
           }
         }
       ],
+      "exports": []
+    },
+    {
+      "protocol": "rad-seq__10.1371+journal.pone.0003376",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "radd-seq__10.1016+j.bpr.2021.100017",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "rag-seq__10.1093+gpbjnl+qzae072",
+      "status": "inspected_declaration",
+      "inputs": [],
       "exports": []
     },
     {
@@ -2264,15 +3859,15 @@
           "label": "Chromium 3\u2032 v2 full-length cDNA (2 extra amplification cycles)",
           "kind": "molecular material",
           "primary": true,
-          "source": "Singh et al., NatureCommunications(2019), <a href=\"https://doi.org/10.1038/s41467-019-11049-4\">doi:10.1038/s41467-019-11049-4</a>; Methods droplet RNA, capture design, targeted capture, Nanopore sequencing and demultiplexing.",
+          "source": "Singh et al. 2019, Droplet-based scRNA-Seq, PMC6635368 JATS line 166",
           "status": "source_named_handoff",
           "upstream": {
             "protocol": "10x-chromium-single-cell-3-ge-v2",
-            "stage": "Full-length amplified cDNA before expression-library fragmentation",
+            "stage": "Amplified full-length Chromium 3\u2032 v2 cDNA before the expression/capture split",
             "page": "10x-3prime-v2.html",
-            "source": "Singh et al. 2019, published Methods, droplet RNA preparation and source initial cDNA allocation.",
-            "limitation": "RAGE-Seq adds two source-specific amplification cycles before this input. The linked standard v2 preparation does not supply that extra step or an established exact historical revision; molecular state remains locally declared.",
-            "version": "",
+            "source": "Singh et al. 2019 Methods, Droplet-based scRNA-Seq and Targeted capture (PMC6635368, lines 164\u2013174); CG00052 Rev D Steps 2\u20133 as a stage reference.",
+            "limitation": "RAGE-Seq adds two cycles to the initial cDNA amplification and allocates the same sample\u2019s cDNA stock before expression-library fragmentation. The guide places that stock after the Step 2.3 cleanup; study-specific cleanup and QC are unassigned. The capture aliquot enters a separate PCR after this split. Molecular state remains locally declared, with the historical guide revision unassigned.",
+            "version": "Chromium Single Cell 3\u2032 v2; study guide revision unassigned",
             "title": "",
             "url": ""
           }
@@ -2281,21 +3876,85 @@
       "exports": []
     },
     {
+      "protocol": "raid__10.1038+s41598-018-37977-7",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "library_rt_mix",
+          "label": "Reported mixed library RT primer stock",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62\u201390; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8\u201312",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "library_dntp",
+          "label": "Library RT dNTPs",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62\u201390; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8\u201312",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "index_mix",
+          "label": "One 9 \u00b5L library PCR mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62\u201390; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8\u201312",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "raisin-rna-seq__10.1016+j.cell.2020.08.003",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_wells",
+          "label": "Independent indexed libraries from the other 383 wells; each carries its own barcode",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067\u20131072.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "ramda-seq__10.1038+s41467-018-02866-0",
       "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other prepared indexed libraries",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Hayashi et al., <a href=\"https://doi.org/10.1038/s41467-018-02866-0\">Nature Communications (2018)</a>, published Methods standard plate preparation, Supplementary Note1 and Supplementary Data3.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "rap-rna__10.1016+j.cell.2014.08.018",
+      "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "rampage__10.1101+gr.139618.112",
+      "protocol": "rapture__10.1534+genetics.115.183665",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_plates",
+          "label": "Other plate libraries, each with its own plate index",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Ali et al., Genetics 202(2), pp. 389\u2013400 (2016), published PDF: Fig. 1, New RAD Protocol pp. 397\u2013398, Rapture and sequencing pp. 398\u2013399; Ali et al. 2016, published File S3 (sample, well and plate barcodes)",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2305,9 +3964,90 @@
       "exports": []
     },
     {
-      "protocol": "redeem__10.1038+s41586-024-07066-z",
+      "protocol": "rdip-seq__10.1186+s13072-015-0040-6",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "multiplex_partners",
+          "label": "Other indexed library contributions in the study pool",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Nadel et al.2015,10.1186/s13072-015-0040-6; published main Methods202\u2013216; SI1pp19\u201324; SI2TableS4",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "reap-seq__10.1038+nbt.3973",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "rna_cdna_primer_mix",
+          "label": "10x v1 cDNA Primer Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "10x Genomics CG00026 Rev B, sections 3.3\u20133.4",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "record-seq__10.1038+s41586-018-0569-1",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "phix",
+          "label": "Actual sourcePhiX DNA-library spike5\u201310percent; percentbasis/stockvolumeunassigned",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Schmidt et al.2018,10.1038/s41586-018-0569-1; published university-mirrored article Methods1385\u20131458/ExtendedDataFig2, published SI Notes9\u201312/PrimerDesignNotes1\u20132/Tables4\u20137.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "redac-t-seq__10.1016+j.molcel.2022.05.016",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "redbs-seq__10.1038+nchem.1893",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "redeem__10.1038+s41586-024-07066-z",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "rna_cdna_primer_stock",
+          "label": "Supplied cDNA Primers PN 2000089",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Weng et al. Supplementary Methods; 10x CG000338 Rev A \u00a76.1, p. 54",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "relacs__10.1038+s42003-018-0219-z",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_finished_libraries",
+          "label": "Other normalized library contributions; count, identities and amounts unassigned",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC6281648 Methods 145\u2013201 and Supplementary Fig. 1C/Table 2. The cited detailed protocol and vendor manual support scoped reference views.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2323,6 +4063,12 @@
       "exports": []
     },
     {
+      "protocol": "rgen-seq__10.1038+s41598-021-03160-8",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "ribo-seq__10.1126+science.1168978",
       "status": "inspected_declaration",
       "inputs": [],
@@ -2331,7 +4077,32 @@
     {
       "protocol": "ribomethseq-illumina__10.1093+nar+gkw547",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "sr50_independent_library",
+          "label": "Separately prepared yeast total-RNA library for HiSeq 1000 (Table S2 sample 4)",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "Marchand2016 Supplementary Table S2, File008.doc.txt Table S2 run-type key and rows1\u20134",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "pe75_other_libraries",
+          "label": "Other libraries multiplexed for this source run",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Marchand2016 PMC5027498 Methods RNA fragmentation/End repair/Library preparation/Sequencing, lines62\u201380",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "sr50_other_libraries",
+          "label": "Other libraries multiplexed for this source run",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Marchand2016 PMC5027498 Methods RNA fragmentation/End repair/Library preparation/Sequencing, lines62\u201380",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2356,24 +4127,51 @@
       "exports": []
     },
     {
+      "protocol": "rims-seq__10.1093+nar+gkab705",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "rna-bs-seq-squires2012__10.1093+nar+gks144",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "rna-tagging__10.1038+nmeth.3651",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "rnascope__10.1016+j.jmoldx.2011.08.002",
       "status": "no_unique_graph",
       "inputs": []
     },
     {
-      "protocol": "s3-atac__10.1038+s41587-021-00962-z",
+      "protocol": "rnp-map__10.1038+s41587-020-0709-7",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "tagment_mix",
+          "label": "5 \u00b5L of study Amplicon Tagment Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Weidmann et al., doi:10.1038/s41587-020-0709-7, Methods, Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "rock-and-roi__10.1038+s41467-025-66248-z",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "s3-wgs__10.1038+s41587-021-00962-z",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "safe-seqs__10.1073+pnas.1105422108",
+      "protocol": "rrbs-illumina__10.1038+nature07107",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2381,7 +4179,16 @@
     {
       "protocol": "saferseqs__10.1038+s41587-021-00900-z",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "library_q5_stock",
+          "label": "NEBNext Ultra II Q5 Master Mix for library amplification",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PMC8627329 Methods, Library preparation and Anchored hemi-nested PCR",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2399,7 +4206,16 @@
     {
       "protocol": "scbs-seq__10.1038+nmeth.3035",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "peer_indexed_libraries",
+          "label": "11\u201313 separately indexed single-cell libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Defining source: https://doi.org/10.1038/nmeth.3035; Online Methods, Single-cell Library Preparation",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2411,7 +4227,24 @@
     {
       "protocol": "sccare-seq__10.1038+s41594-023-01066-9",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "dna_peer_wells",
+          "label": "Other indexed wells for this library branch",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41594-023-01066-9\">Qu, Sun et al., <i>Nature Structural &amp; Molecular Biology</i> (2023)</a>.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "rna_peer_wells",
+          "label": "Other indexed wells for this library branch",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/s41594-023-01066-9\">Qu, Sun et al., <i>Nature Structural &amp; Molecular Biology</i> (2023)</a>.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2422,6 +4255,21 @@
     },
     {
       "protocol": "sccc__10.1016+j.cell.2020.06.037",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "expression_amp_stock",
+          "label": "Expression cDNA amplification stock",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published scCC Methods, single cell RNA-seq library preparation and Key Resources; 10x Chromium 3\u2032 v2 CG00052 Rev D, cDNA Amplification and cleanup",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "sccomplete-seq__10.1093+nar+gkaf699",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2441,11 +4289,26 @@
     {
       "protocol": "scdamid__10.1016+j.cell.2015.08.040",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other independently indexed scDamID libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Defining source: https://doi.org/10.1016/j.cell.2015.08.040",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "scdnase-seq__10.1038+nature15740",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "scedu-seq__10.1038+s41592-024-02308-4",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2460,6 +4323,21 @@
       "protocol": "scget-seq__10.1038+s41587-021-01031-1",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "scgr-seq__10.1016+j.isci.2021.102882",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "dna_standards",
+          "label": "Takara DNA standards for library quantification",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published scGR-seq Methods, Single-cell RNA sequencing",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2486,7 +4364,16 @@
     {
       "protocol": "sci-atac-seq3__10.1126+science.aba7612",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "normalized_peer_libraries",
+          "label": "Other independently normalized 2 nM libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Domcke et al., sci-ATAC-seq3 Methods (PMC7785298 line 209); authors\u2019 protocols.io.be8mjhu6, step 12",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2513,6 +4400,29 @@
     {
       "protocol": "sci-hi-c__10.1038+nmeth.4155",
       "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "pcr_polymerase",
+          "label": "KAPA Hi-Fi library-PCR master mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Ramani et al. 2017; doi:10.1038/nmeth.4155",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "pcr_water",
+          "label": "Water for library PCR",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Ramani et al. 2017; doi:10.1038/nmeth.4155",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "sci-l3-wgs__10.1016+j.molcel.2019.08.002",
+      "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
@@ -2525,7 +4435,16 @@
     {
       "protocol": "sci-rna-seq3__10.1038+s41586-019-0969-x",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_rt_wells",
+          "label": "Nuclei with independently RT-indexed cDNA from other wells",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Defining source: https://doi.org/10.1038/s41586-019-0969-x",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2555,7 +4474,24 @@
     {
       "protocol": "scifi-atac-seq__10.1101+2023.09.17.558155",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "peer_wells",
+          "label": "Tagmented nuclei after addition of stop buffer in the other wells",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Defining source: Zhang et al., Genome Biology 25:90 (2024), https://doi.org/10.1186/s13059-024-03235-5 (Additional files 1-2); droplet chemistry: 10x CG000209 v1.1 guide (cited Rev E and comparator Rev G inspected)",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "balance_library",
+          "label": "Prepared library from an unrelated experiment",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Additional file 1, Supplementary Methods VI.5",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2564,10 +4500,10 @@
       "inputs": [
         {
           "material": "peer_wells",
-          "label": "first-strand cDNA from the other RT wells",
+          "label": "Other cells or nuclei carrying first-strand cDNA from their RT wells",
           "kind": "molecular material",
           "primary": false,
-          "source": "Defining source: Datlinger et al., Nature Methods 18:635 (2021), https://doi.org/10.1038/s41592-021-01153-z, Supplementary Table 1 and Supplementary Protocol v2021-01-25; gel-bead oligo drawn only in the article's Extended Data Fig. 3a (image)",
+          "source": "Datlinger et al. published Methods, PMC7612019 lines 183\u2013189",
           "status": "pool_or_control_review"
         }
       ],
@@ -2576,16 +4512,7 @@
     {
       "protocol": "sciplex-atac-seq__10.1186+s12864-023-09832-1",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "pcrwell_peers",
-          "label": "independently PCR-indexed otherwell libraries",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Booth et al., <a href=\"https://doi.org/10.1186/s12864-023-09832-1\">BMCGenomics2023 Methods169\u2013197/247\u2013271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.",
-          "status": "pool_or_control_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -2603,13 +4530,39 @@
     {
       "protocol": "scm-t-seq__10.1038+nmeth.3728",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "rna_peer_libraries",
+          "label": "Other separately prepared one-fifth-volume Nextera XT transcriptome libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Angermueller et al. (2016), Online Methods, Sample collection & Single-cell sequencing",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "peer_scbs_libraries",
+          "label": "Other independently purified scBS-seq libraries from the same parallel plate preparation",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Angermueller et al. (2016), Online Methods, Library preparation and sequencing",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "scmethyl-hic__10.1038+s41592-019-0502-z",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "peer_indexed_libraries",
+          "label": "Other independently prepared indexed libraries",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41592-019-0502-z",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2627,19 +4580,45 @@
     {
       "protocol": "scnmt-seq__10.1038+s41467-018-03149-4",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "scnome-seq__10.7554+eLife.23203",
-      "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "rna_kapa",
+          "label": "11 \u00b5L of 2\u00d7 KAPA HiFi HotStart ReadyMix for cDNA preamplification",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Clark et al., Nature Communications (2018), <a href=\"https://doi.org/10.1038/s41467-018-03149-4\">doi:10.1038/s41467-018-03149-4</a>; published PMC5823944 Methods136\u2013144 and interpretation Results.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "peer_dna_libraries",
+          "label": "Other purified indexed scBS-seq libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Clark et al., Nature Communications (2018), <a href=\"https://doi.org/10.1038/s41467-018-03149-4\">doi:10.1038/s41467-018-03149-4</a>; published PMC5823944 Methods136\u2013144 and interpretation Results.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "scone-seq__10.1126+sciadv.abp8901",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "scope-seq__10.1186+s13059-018-1607-x",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "xt_stock",
+          "label": "FC-131-1024 Amplicon Tagment Mix (ATM)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Illumina Nextera XT Reference Guide 15031942 v03, pp. 5\u20138 and 23",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2660,13 +4639,16 @@
     {
       "protocol": "scrcat-seq__10.1038+s41467-020-18976-7",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "screpli-seq__10.1038+s41596-020-0378-5",
-      "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Independently prepared and indexed libraries for multiplexed sequencing",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Liu et al., Nature Communications (2020); doi:10.1038/s41467-020-18976-7 (Fig. 1a legend)",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2688,24 +4670,28 @@
       "exports": []
     },
     {
-      "protocol": "scsnv-seq__10.1186+s13059-024-03169-y",
+      "protocol": "scsplat__10.1101+2021.10.14.464375",
       "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "expanded",
-          "label": "expanded edited population carrying source iBAR6N/PuroR12N guide cassette; source lentiviral integration and doxycycline-induced base editing precede these library branches",
-          "kind": "biological sample",
-          "primary": true,
-          "source": "Defining source: <a href=\"https://doi.org/10.1186/s13059-024-03169-y\">Cooper et al., <i>Genome Biology</i> (2024)</a>.",
-          "status": "needs_source_review"
+          "material": "snmc_seq2_lane_companion",
+          "label": "Independently prepared snmC-seq2 libraries for the K562 batch 1 lane",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Raine et al., Scientific Reports (2022), doi:10.1038/s41598-022-09798-2, Methods scWGBS library preparation and sequencing; Methods, sequencing of scSPLAT K562 batch 1; Luo et al. 2018, snmC-seq2 library preparation",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "snmc-seq2__10.1038+s41467-018-06355-2",
+            "stage": "Finished snmC-seq2 libraries independently prepared and added at lane pooling",
+            "page": "snmc-seq2.html",
+            "source": "Raine et al., Scientific Reports (2022), doi:10.1038/s41598-022-09798-2, Methods scWGBS library preparation and sequencing; Methods, sequencing of scSPLAT K562 batch 1; Luo et al. 2018, snmC-seq2 library preparation",
+            "limitation": "Luo et al. 2018 Methods describe post-index PCR SPRI purification and concentration measurement. The scSPLAT Methods establish shared lane allocation of independently prepared libraries. Specific companion library members, indexes and pool contributions are unassigned.",
+            "version": "Luo et al. 2018",
+            "title": "",
+            "url": ""
+          }
         }
       ],
-      "exports": []
-    },
-    {
-      "protocol": "scsplat__10.1101+2021.10.14.464375",
-      "status": "inspected_declaration",
-      "inputs": [],
       "exports": []
     },
     {
@@ -2716,12 +4702,6 @@
     },
     {
       "protocol": "sctaps__10.1101+2024.02.12.579864",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "sctem-seq__10.1038+s41598-022-09765-x",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2741,7 +4721,24 @@
     {
       "protocol": "sdr-seq__10.1038+s41592-025-02805-0",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "dna_index_mix",
+          "label": "25 \u00b5L Mission Bio Library PCR MM (2\u00d7) for this indexing reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "SDR-seq V2 Supplementary Table 2, Extended Data Fig. 3e and cited protocols.io v1 step 10.1",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "rna_index_mix",
+          "label": "25 \u00b5L Mission Bio Library PCR MM (2\u00d7) for this indexing reaction",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "SDR-seq V2 Supplementary Table 2, Extended Data Fig. 3e and cited protocols.io v1 step 10.1",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2751,7 +4748,13 @@
       "exports": []
     },
     {
-      "protocol": "seq-scope__10.1016+j.cell.2021.05.010",
+      "protocol": "select-seq__10.64898+2026.07.07.736965",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "send-seq__10.1038+s41564-019-0500-z",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2777,17 +4780,20 @@
     {
       "protocol": "shape-map__10.1038+nmeth.3029",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "companion_libraries",
+          "label": "Other libraries in the reported pool; assignment open",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1038/nmeth.3029\">Siegfried et al. (2014)</a>, published author manuscript PMC4259394, Online Methods pp. 8\u201310.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "shape-seq__10.1073+pnas.1106501108",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "share-seq__10.1016+j.cell.2020.09.056",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2817,13 +4823,22 @@
       "exports": []
     },
     {
-      "protocol": "single-stranded-ancient-dna__10.1038+nprot.2013.038",
+      "protocol": "simsen-seq__10.1093+nar+gkw224",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_samples",
+          "label": "Other prepared libraries for full-run lane multiplexing; batch membership and normalization procedure unassigned",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "PublishedPMC4914102 Methods65\u201375/Results79\u201393/Fig1; TableS1File008workbook universalprimers andTP4row,File006SIcaptions",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
-      "protocol": "site-seq__10.1038+nmeth.4284",
+      "protocol": "single-stranded-ancient-dna__10.1038+nprot.2013.038",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2849,23 +4864,51 @@
     {
       "protocol": "slide-dna-seq__10.1038+s41586-021-04217-4",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "kapa_primer_premix",
+          "label": "KK4824 Library Quantification Primer Premix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, kit KK4824.",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "kapa_standards",
+          "label": "KK4824 library calibration standards",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA KR0405 v11.20 (November 2020), pp. 1\u20132, kit KK4824.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "slide-seq__10.1126+science.aaw1219",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "tagment_stock",
+          "label": "Nextera XT Amplicon Tagment Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1126/science.aaw1219\">Rodriques et al., Science2019</a>; PMC6927209 original author-manuscript supplement.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "lane_library_companions",
+          "label": "Five other libraries sharing the selected lane",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1126/science.aaw1219\">Rodriques et al., Science2019</a>; PMC6927209 original author-manuscript supplement.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "slide-seqv2__10.1038+s41587-020-0739-1",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "slide-tags__10.1038+s41586-023-06837-4",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2877,9 +4920,47 @@
       "exports": []
     },
     {
-      "protocol": "small-seq__10.1038+nbt.3701",
+      "protocol": "smac-seq__10.1038+s41592-019-0730-2",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "smart-3seq__10.1101+gr.234807.118",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "other_quantified_library_stocks",
+          "label": "Separate quantified library stocks after cleanup",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Smart-3SEQ Methods, Library preparation and Library characterization and sequencing.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "smart-seq-total__10.1073+pnas.2113568118",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "index_pcr_supplies",
+          "label": "Actual per-well IndexAmp, i5 and i7 aliquots plus KAPA mix; final 4 \u00b5L includes 1.5 \u00b5L cDNA",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Isakova et al.2021 DOI10.1073/pnas.2113568118; published PMC8713755 Methods111\u2013133, SI FigS2/TableS2 and Supplementary Protocol",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "phix",
+          "label": "Independent PhiX control library",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Isakova et al.2021 DOI10.1073/pnas.2113568118; published PMC8713755 Methods111\u2013133, SI FigS2/TableS2 and Supplementary Protocol",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2891,7 +4972,24 @@
     {
       "protocol": "smart-seq3__10.1038+s41587-020-0497-0",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "atm_stock",
+          "label": "Nextera XT Amplicon Tagment Mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Hagemann-Jensen et al. 2020 doi:10.1038/s41587-020-0497-0, Methods and Supplementary Table 1; author protocol V.3 doi:10.17504/protocols.io.bcq4ivyw.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "other_indexed_wells",
+          "label": "Indexed libraries prepared in other wells",
+          "kind": "molecular material",
+          "primary": true,
+          "source": "Hagemann-Jensen et al. 2020 doi:10.1038/s41587-020-0497-0, Methods and Supplementary Table 1; author protocol V.3 doi:10.17504/protocols.io.bcq4ivyw.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2907,27 +5005,54 @@
       "exports": []
     },
     {
-      "protocol": "smmip__10.1101+gr.147686.112",
+      "protocol": "smile-seq__10.1038+nmeth.4143",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "smol-seq__10.1038+s41587-025-02554-7",
+      "protocol": "smm-seq__10.1126+sciadv.abm3259",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_libraries",
+          "label": "Other independently prepared sample libraries",
+          "kind": "sequencing library",
+          "primary": true,
+          "source": "PublishedPMC8993124 main76/82/134\u2013140;originalPDFp4verified; the local adapter end is inferred from the filled hairpin and the NEB HpyCH4III cut rule; publishedSI tablesS1\u2013S3/FigS1\u2013S4captions.2originals;historicalkits/predecessorsdeferred.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "sn-m3c-seq__10.1038+s41592-019-0547-z",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "paired_amp",
+          "label": "Indexed contact library in the corresponding PCR plate well",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Lee et al. 2019 library Methods citing Luo et al. 2018 Supplementary Methods steps 17\u201322",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "snaptotal-seq__10.1038+s41467-024-50291-3",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "library_pcr_dntps",
+          "label": "dNTP mix for library amplification",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published snapTotal-seq Methods, Sequencing library construction",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2939,31 +5064,79 @@
     {
       "protocol": "snatac-seq__10.1038+s41593-018-0079-3",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "base_diversity_library",
+          "label": "Separate base-diversity library from Supplementary Table 5",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Preissl et al., published combinatorial ATAC-seq Methods, PMC5862073 line 164",
+          "status": "source_named_handoff",
+          "upstream": {
+            "protocol": "",
+            "stage": "Independently prepared sequencing-ready base-diversity library",
+            "page": "",
+            "source": "Preissl et al., published combinatorial ATAC-seq Methods, PMC5862073 line 164; Supplementary Table 5 spike-in rows",
+            "limitation": "The source describes different transposon and PCR oligos for this library. It enters only at lane loading. Its complete product ensemble and contribution to the lane remain unassigned.",
+            "version": "",
+            "title": "Preissl et al. 2018 and Supplementary Table 5",
+            "url": "https://doi.org/10.1038/s41593-018-0079-3"
+          }
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "snhi-c__10.1038+nature21711",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "peer_cell_libraries",
+          "label": "Prepared libraries from other nuclei on the lane",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "snmc-seq2__10.1038+s41467-018-06355-2",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "paired_amp",
+          "label": "Indexed library in the corresponding PCR plate well",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Luo et al., Nature Communications2018, <a href=\"https://doi.org/10.1038/s41467-018-06355-2\">doi:10.1038/s41467-018-06355-2</a>; published PMC6147798 Methods141\u2013153 and original MOESM1 SupplementaryMethods/Table2.",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "snmc2t-seq__10.1016+j.xgen.2022.100107",
       "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "snrandom-seq__10.1038+s41467-023-38409-5",
-      "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "cdna_amplification_mix",
+          "label": "One dispensed cDNA amplification mixture",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published PMC9004682 STAR Methods lines 542 and 546, RT and cDNA amplification",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "paired_amp",
+          "label": "Indexed library in the corresponding well of the other PCR plate",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "<a href=\"https://doi.org/10.1016/j.xgen.2022.100107\">Luo et al., Cell Genomics2022</a>, published PMC9004682 Results215/Methods540\u2013554; nuclear finish explicitly inherits Luo2018 snmC-seq2.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -2985,7 +5158,19 @@
       "exports": []
     },
     {
+      "protocol": "spacecat__10.1038+s41467-021-25279-y",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
       "protocol": "spatac-seq__10.1038+s41556-024-01449-0",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "spatial-atac-hi-c__10.1038+s41592-026-03217-4",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -2998,12 +5183,6 @@
     },
     {
       "protocol": "spatial-atac-seq__10.1101+2021.06.06.447244",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
-      "protocol": "spatial-cut-tag-rna-seq__10.1038+s41586-023-05795-1",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3032,8 +5211,8 @@
             "material": "full_length_cdna",
             "producer": "cdna_cleanup",
             "page": "visium.html",
-            "source": "10x Genomics CG000239 Rev A, Appendix printed p75 and Steps4.2\u20134.3 printed pp49\u201350; exact source cited by Engblom et al.2023",
-            "limitation": "Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff."
+            "source": "10x Genomics CG000239 Rev A, Appendix printed p75 and Steps 4.2\u20134.3m pp. 49\u201350; exact source cited by Engblom et al. 2023",
+            "limitation": "Step 4.3m transfers the recovered 40 \u00b5L cDNA stock before any downstream selection. Spatial VDJ takes its own aliquot. Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff."
           }
         }
       ],
@@ -3046,7 +5225,7 @@
       "exports": []
     },
     {
-      "protocol": "spear-atac__10.1038+s41467-021-23213-w",
+      "protocol": "spec-seq__10.1534+genetics.114.170100",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3054,11 +5233,26 @@
     {
       "protocol": "spindrop__10.1038+s41467-023-40322-w",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "reference_library_pcr_primer_mix",
+          "label": "InDrop reference library PCR primer mix",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "spinDrop Methods, Picoinjection of RT mix; Zilionis et al. 2017, steps 160\u2013163",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "splash__10.1016+j.molcel.2016.04.028",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "splinkerette-pcr__10.1371+journal.pone.0010168",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3070,7 +5264,48 @@
       "exports": []
     },
     {
+      "protocol": "spots__10.1038+s41587-022-01536-3",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "qpcr_primer_stock",
+          "label": "Analytical Visium cDNA Primers PN 2000089",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "SPOTS Supplementary Methods cDNA amplification; CG000239 Rev A pp. 11, 48 and 75, conditional Visium reference",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "cdna_primer_stock",
+          "label": "15 \u00b5L Visium cDNA Primers (2000089)",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Published Nature Biotechnology Methods (SPOTS, solutions, sequencing); published SI MOESM1 Supplementary Note 2 pp.14\u201321 and MOESM3 antibody table",
+          "status": "needs_source_review"
+        }
+      ],
+      "exports": []
+    },
+    {
       "protocol": "sprite__10.1016+j.cell.2018.05.024",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "ssb-seq__10.3390+ijms150713111",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "ssgap-seq__10.1093+nar+gkad263",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "ssingle-illumina__10.1038+s41467-019-13602-7",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3096,13 +5331,31 @@
     {
       "protocol": "stereo-seq__10.1016+j.cell.2022.04.003",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "library_kapa",
+          "label": "KAPA HiFi HotStart ReadyMix for library PCR",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Chen et al. 2022 STAR Methods, Library construction and sequencing, p. e5",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "stevens-single-cell-hi-c__10.1038+nature21429",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_pooled_libraries",
+          "label": "Other independently prepared single-cell libraries",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Defining source: <a href=\"https://doi.org/10.1038/nature21429\">Stevens et al., <i>Nature</i> (2017)</a>.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3114,22 +5367,22 @@
     {
       "protocol": "strand-seq__10.1038+nmeth.2206",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other indexed Strand-seq libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Falconer et al., published Library construction and Illumina sequencing, lines 122\u2013126",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
       "protocol": "strt-c1__10.1038+nmeth.2772",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "pooled_tagged_cdna_peers",
-          "label": "other chamber-indexed tagmented cDNA",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "https://doi.org/10.1038/nmeth.2772",
-          "status": "pool_or_control_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -3139,6 +5392,14 @@
         {
           "material": "subarray_pool_peers",
           "label": "other well-indexed cDNA from the subarray",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "https://doi.org/10.1038/s41598-017-16546-4",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "pooled_capture_peers",
+          "label": "other indexed subarray cDNA captured on streptavidin beads",
           "kind": "molecular material",
           "primary": false,
           "source": "https://doi.org/10.1038/s41598-017-16546-4",
@@ -3153,19 +5414,13 @@
       "inputs": [
         {
           "material": "pooled_cdna_peers",
-          "label": "other well-barcoded cDNA from the plate",
+          "label": "other well-barcoded cDNA on separately prepared beads",
           "kind": "molecular material",
           "primary": false,
           "source": "https://doi.org/10.1101/gr.110882.110",
           "status": "pool_or_control_review"
         }
       ],
-      "exports": []
-    },
-    {
-      "protocol": "structure-seq2__10.1093+nar+gkx533",
-      "status": "inspected_declaration",
-      "inputs": [],
       "exports": []
     },
     {
@@ -3216,7 +5471,7 @@
       "exports": []
     },
     {
-      "protocol": "tab-seq__10.1016+j.cell.2012.04.027",
+      "protocol": "tadrim-seq__10.1038+s41467-024-53534-5",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3224,17 +5479,41 @@
     {
       "protocol": "tail-seq__10.1016+j.molcel.2014.02.007",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "phix_library",
+          "label": "Prepared PhiX Control v3 library (FC-110-3001)",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Chang et al. 2014 Supplemental Information (mmc1), Extended Experimental Procedures: 'Construction of TAIL-seq library' and 'Oligonucleotide sequences for TAIL-seq'; \u2018Preparation of spike-ins\u2019, printed p. 6; Illumina 2013 technical note, \u2018Using a PhiX Control for HiSeq Sequencing Runs\u2019, FC-110-3001",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
-      "protocol": "tang-2009__10.1038+nmeth.1315",
+      "protocol": "tam-seq__10.1126+scitranslmed.3003726",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
     },
     {
-      "protocol": "taps__10.1038+s41587-019-0041-2",
+      "protocol": "tamc-seq__10.1038+ncomms2527",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "phix_spike",
+          "label": "Actual source1percent PhiX loadingcontrol library contribution; full control polymer and stock preparation unreviewed",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "AssociatedPMC3679896 Methods136\u2013156/Fig1 andpublishedSI MOESM327S14lines481\u2013493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "tang-2009__10.1038+nmeth.1315",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3246,18 +5525,9 @@
       "exports": []
     },
     {
-      "protocol": "target-seq__10.1016+j.molcel.2019.01.009",
+      "protocol": "tcc__10.1038+nbt.2057",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "tx_peers",
-          "label": "independently prepared othercell transcriptome libraries;equalmolarpooling",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "Rodriguez-Meira et al. MolecularCell2019 doi:10.1016/j.molcel.2019.01.009; publishedPMC6436961 STARMethods/keyresources; originalmmc1 full-length96well protocol; mmc3TableS2.",
-          "status": "pool_or_control_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -3265,12 +5535,12 @@
       "status": "inspected_declaration",
       "inputs": [
         {
-          "material": "cdna_supplies",
-          "label": "Actual source cDNA/library-preparation molecular supplies; whole oligos, enzymes and internal order unassembled",
+          "material": "peer_indexed_libraries",
+          "label": "Other separately indexed libraries",
           "kind": "molecular material",
           "primary": false,
-          "source": "Published2016SupplementaryDiscussion2a286\u2013340/Fig/abstract and originalTable3MOESM90 DNA probes. Defining Nature main cached as subscriptionpreview, fullMethods and2017detailedprotocol ordinary unreviewed. Narrow applied production route, not reconstructed full2016recipe.",
-          "status": "needs_source_review"
+          "source": "Archer et al. 2016, Methods, Supplementary Discussion and Supplementary Table 3",
+          "status": "pool_or_control_review"
         }
       ],
       "exports": []
@@ -3284,7 +5554,16 @@
     {
       "protocol": "tell-seq__10.1101+gr.260380.119",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_human_libraries",
+          "label": "Other independently prepared human libraries",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Chen et al. 2020, TELL-seq library construction and sequencing, PMC7370886 line 180.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3312,7 +5591,13 @@
       "exports": []
     },
     {
-      "protocol": "tgirt-seq__10.1261+rna.054809.115",
+      "protocol": "tif-seq__10.1038+nature12121",
+      "status": "inspected_declaration",
+      "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "time-chip__10.7554+eLife.15316",
       "status": "inspected_declaration",
       "inputs": [],
       "exports": []
@@ -3333,15 +5618,18 @@
       "exports": []
     },
     {
-      "protocol": "timelapse-seq__10.1038+nmeth.4582",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "tip-seq__10.1083+jcb.202103078",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_indexed_libraries",
+          "label": "Other independently indexed and checked libraries",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Bartlett et al., Journal of Cell Biology (2021), Table S1; doi:10.1083/jcb.202103078",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3351,18 +5639,9 @@
       "exports": []
     },
     {
-      "protocol": "tla__10.1038+nbt.2959",
+      "protocol": "top-seq__10.1016+j.molcel.2016.12.012",
       "status": "inspected_declaration",
-      "inputs": [
-        {
-          "material": "ngs_prep",
-          "label": "manufacturer Illumina library-preparation components; selected kit unassigned",
-          "kind": "molecular material",
-          "primary": false,
-          "source": "de Vree et al., Nat Biotechnol32:1019\u20131025 (2014), doi10.1038/nbt.2959. Published main Online Methods: TLA sample preparation and Bioinformatics; Supplementary Fig1 and generic tissue-culture Supplementary Protocol through TLA PCR. Generic locus only, not a target-specific demonstration.",
-          "status": "needs_source_review"
-        }
-      ],
+      "inputs": [],
       "exports": []
     },
     {
@@ -3380,7 +5659,16 @@
     {
       "protocol": "trael-seq__10.1371+journal.pbio.3000886",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "quantity_primer_mix",
+          "label": "KAPA Library Quantification Primer Premix targeting P5 and P7",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "KAPA Library Quantification Kit KR0405 v8.17, Product Description and kit codes.",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3435,15 +5723,18 @@
       "exports": []
     },
     {
-      "protocol": "tt-seq__10.1126+science.aad9841",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "tuc-seq__10.1002+anie.201707465",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "other_purified_amplicons",
+          "label": "Other separately purified amplicon stocks",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Riml et al. 2017 Supporting Information (anie201707465-sup-0001)",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3465,12 +5756,6 @@
       "exports": []
     },
     {
-      "protocol": "umi-4c__10.1038+nmeth.3922",
-      "status": "inspected_declaration",
-      "inputs": [],
-      "exports": []
-    },
-    {
       "protocol": "user-cloning__10.1093+nar+gkm041",
       "status": "inspected_declaration",
       "inputs": [],
@@ -3479,7 +5764,55 @@
     {
       "protocol": "vasa-seq__10.1038+s41587-022-01361-8",
       "status": "inspected_declaration",
-      "inputs": [],
+      "inputs": [
+        {
+          "material": "plate_other_well_cdna",
+          "label": "Independently synthesized barcoded cDNA from other wells",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "Salmen et al. published VASA-plate Methods, PMC9750877 line 288; Muraro et al. cited SORT-seq, PMC5092539 line 250",
+          "status": "pool_or_control_review"
+        }
+      ],
+      "exports": []
+    },
+    {
+      "protocol": "volumetric-dna-microscopy__10.1038+s41587-025-02613-z",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "cdna_pcr0_master",
+          "label": "One prepared cdna PCR stock: Platinum Taq HiFi (0.02 U/\u00b5l), 200 \u00b5M dNTP, 2 mM MgSO4, 1\u00d7 HiFi buffer, 300 nM of each primer",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC12339006.2main40\u201376/190\u2013240 +publishedSI1S2/S3/S4actualPDFp6\u20138 +publishedTable3MOESM5actualXLSXZIP/XML;3originals. RNAmodality, no 2019/companionrecipe inheritance.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "cdna_pcr1_master",
+          "label": "One prepared cdna PCR stock: Platinum Taq HiFi (0.02 U/\u00b5l), 200 \u00b5M dNTP, 2 mM MgSO4, 1\u00d7 HiFi buffer, 300 nM of each primer",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC12339006.2main40\u201376/190\u2013240 +publishedSI1S2/S3/S4actualPDFp6\u20138 +publishedTable3MOESM5actualXLSXZIP/XML;3originals. RNAmodality, no 2019/companionrecipe inheritance.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "cdna_pcr2_master",
+          "label": "One prepared cdna PCR stock: Platinum Taq HiFi (0.02 U/\u00b5l), 200 \u00b5M dNTP, 2 mM MgSO4, 1\u00d7 HiFi buffer, 300 nM of each primer",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC12339006.2main40\u201376/190\u2013240 +publishedSI1S2/S3/S4actualPDFp6\u20138 +publishedTable3MOESM5actualXLSXZIP/XML;3originals. RNAmodality, no 2019/companionrecipe inheritance.",
+          "status": "needs_source_review"
+        },
+        {
+          "material": "cdna_pcr3_master",
+          "label": "One prepared cdna PCR stock: Platinum Taq HiFi (0.02 U/\u00b5l), 200 \u00b5M dNTP, 2 mM MgSO4, 1\u00d7 HiFi buffer, 300 nM of each primer",
+          "kind": "molecular material",
+          "primary": false,
+          "source": "PublishedPMC12339006.2main40\u201376/190\u2013240 +publishedSI1S2/S3/S4actualPDFp6\u20138 +publishedTable3MOESM5actualXLSXZIP/XML;3originals. RNAmodality, no 2019/companionrecipe inheritance.",
+          "status": "needs_source_review"
+        }
+      ],
       "exports": []
     },
     {
@@ -3489,9 +5822,32 @@
       "exports": []
     },
     {
-      "protocol": "xr-seq__10.1101+gad.261271.115",
+      "protocol": "xdrop__10.1002+humu.24063",
       "status": "inspected_declaration",
       "inputs": [],
+      "exports": []
+    },
+    {
+      "protocol": "xr-seq__10.1101+gad.261271.115",
+      "status": "inspected_declaration",
+      "inputs": [
+        {
+          "material": "cpd_nhf1_companion",
+          "label": "Other NHF1 CPD library from the same source workflow",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Hu2015 original XR-seq Methods; SupplementalMaterial/Table5; NHF1 lane",
+          "status": "pool_or_control_review"
+        },
+        {
+          "material": "pp_nhf1_companion",
+          "label": "Other NHF1 6-4PP library from the same source workflow",
+          "kind": "sequencing library",
+          "primary": false,
+          "source": "Hu2015 original XR-seq Methods; SupplementalMaterial/Table5; NHF1 lane",
+          "status": "pool_or_control_review"
+        }
+      ],
       "exports": []
     },
     {

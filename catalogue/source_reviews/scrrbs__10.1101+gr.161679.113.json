@@ -44,21 +44,21 @@
     {
       "id": "publisher_supp",
       "role": "supplement",
-      "locator": "Publisher Supplemental Material including cited Supplemental Table 5 for a separate nested-PCR assay",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "The original Methods line 109 cites Supplemental Table 5 for a separate nested-PCR assay, but the full publisher supplement is unavailable and may contain other chemistry details; absence of library oligos cannot be certified from it.",
+      "locator": "https://genome.cshlp.org/content/23/12/2126/suppl/DC1",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The publisher inventory lists only the supplemental figure legends PDF. Prior direct request for that attachment returned HTTP 404. Original Methods assign Table 5 to validation nested PCR and Table 6 to computational alignment.",
       "pass_2": null,
       "discovered_from": "article",
-      "inspection_scope": "Guo et al. Genome Research issue PDF p. 2135 supplementary locator and archived PMC3847781 supplementary ZIP member list. Confirmed the canonical publisher supplement landing route fails and the cached archive ZIP holds only figures and main Table 1 images. Its inventory does not include the named Supplemental Table 5."
+      "inspection_scope": "Publisher supplemental inventory; Guo 2013 JATS lines 107–113 assigning Supplemental Tables 5 and 6; available supplement member inventory. This linked route is not required for the selected single-cell library."
     },
     {
       "id": "gu2011",
       "role": "linked_material",
       "locator": "Gu et al. Nature Protocols 2011 bulk RRBS doi:10.1038/nprot.2010.190, cited by Guo 2013 Methods line 105",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Bulk predecessor original source not cached; may identify adapter chemistry, not exact single-cell index choice.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The defining Methods line 105 limits this procedural citation to its separate bulk-cell RRBS preparation. The 2011 publisher overview and Figure 4 title corroborate the prior scope check.",
       "pass_2": null,
       "discovered_from": "article"
     },
@@ -98,6 +98,27 @@
       },
       "pass_2": null,
       "discovered_from": "natprotoc2015"
+    },
+    {
+      "id": "methylcode_mecov50_va",
+      "role": "linked_material",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/methylcode_bisulfite_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Invitrogen MECOV-50 Version A, 6 March 2007, 25-1015",
+      "inspection_scope": "Previously read original pp. 6–7, thermal conversion and on-column desulfonation.",
+      "finding": "The 2013 Methods govern the Zymo-Spin and tRNA recovery and study-specific 30 µL eluate."
+    },
+    {
+      "id": "original_mouse_mesc_archive",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR867073",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "GSE47343, GSM1147584/SAMN02178366/SRX286313/SRR867073, endogenous mouse embryonic stem cell. 2 MiB compressed from each mate. Both ENA range responses 206 for bytes 0–2,097,151. Analysed 27,152 matched pairs of 101 bases. Validated pre-adapter mate-prefix overlap with at most two mismatches.",
+      "finding": "Paired complete outer arms in 110 pairs across 95 distinct prefixes (25–37-base intervals). In 79 of the 110 pairs, both mate starts are compatible with expected restriction/bisulfite flanks. Exact P7 with CAGATC 157 reads and 137 prefixes. Exact P5 306 reads and 273 prefixes. CAGATC in 1,696/1,814 index-spanning Read 1 records. 1,030 paired 79–89-base intervals yielded both diagnostic opposite primer-region starts. The actual PAGE boundary is unresolved."
     }
   ],
   "linked_information": {
@@ -113,16 +134,17 @@
       "date": "2026-10-16",
       "locations": "Original Genome Research JATS lines 47 and 103-109; Europe PMC supplementary ZIP central directory; later Nat Protoc MOESM429/430 inventory",
       "finding": "The original and available supplements contain no exact scRRBS adapter or library-PCR oligos. The original cites Gu 2011 bulk RRBS and a separate nested-PCR Supplemental Table 5; both Gu and the publisher supplement remain unavailable, as does the full 2015 detailed protocol, so missing sequence identity stays blocked."
-    }
+    },
+    "notes": "Original single-cell library production uses the named MethylCode vendor conversion and study-specific recovery. Gu 2011 supplies the separate bulk-cell route. Supplemental Table 5 concerns nested-PCR validation, and Table 6 concerns the data pipeline. The archived original sample supports positive terminal inference. Exact stock order and inter-round workup remain open."
   },
   "missing_claims": [
     {
       "claim": "Exact indexed adapter and PCR-primer identities",
       "disposition": "blocked",
-      "evidence": "Main scRRBS Methods name generic premethylated indexed Illumina adapters and omit PCR-primer bases; historical adapter/index product choice and bulk predecessor remain unexamined."
+      "evidence": "The matched original paired archive supports a CAGATC-bearing TruSeq-class final library. Exact premethylated stock, protection sites and PCR primer orders remain open."
     }
   ],
-  "conclusion": "Two independent readings of defining article and available archives. Native 2013 adapter and primer assignments remain open. The 2015 detailed protocol has been read and establishes its own adapter and PCR contacts. The remainder of the 2013 source review is recorded separately.",
+  "conclusion": "Both compatible original-library boundaries and paired primer regions now have matched archive support. The distinct 2015 PCR recipe remains a folded comparator. The physical selection boundary and exact stock remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -180,6 +202,33 @@
       "findings": "Confirmed the canonical publisher supplement landing route fails and the cached archive ZIP holds only figures and main Table 1 images. Its inventory does not include the named Supplemental Table 5.",
       "deferred": [
         "The original nested-PCR assay table remains unread. Its role is orthogonal validation, with exact study-specific production adapter assignment handled separately."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "focused-original-mesc-archive-review",
+      "date": "2026-12-19",
+      "documents": 1,
+      "scope": "2013 original mouse embryonic stem cell, with already reviewed vendor and comparator evidence. Deposit metadata and paired prefixes checked after defining/delegated-method scope was recorded.",
+      "locations": "Guo 2013 original JATS lines 103–113 and Data Access line 137. Prior review of Invitrogen MECOV-50 Version A pp. 6–7 and Guo 2015 Table 1/Steps 24–31 re-used. GEO GSE47343/GSM1147584 and ENA SRR867073 metadata and paired range sampling are recorded in original_mouse_mesc_archive.",
+      "oligo_scraper": "The source-bundle scraper ran before archive analysis. Only upstream schematic sequences matched in this package, and those did not supply the reconstructed original oligos.",
+      "findings": "Full P5/P7-compatible paired read-through on 110 short molecules. 1,030 longer paired reads corroborate locally visible opposite primer-region starts. The selected index is supported by direct original-sample read evidence. The graph tracks an illustrative prepared fragment into compatible ligation, sulfonated and recovered U states and ordinary PCR daughters through PAGE and sequencing.",
+      "deferred": [
+        "Actual historical premethylated stock and protection-site map, both original PCR primer orders and exact inter-round handling.",
+        "Acquired index and instrument run cycles, plus actual PAGE recovery boundary. No newly required unavailable original identified."
+      ],
+      "verification": "Nine native checks, pairing clean, no placeholder-only visible outputs, sequencing-end audit clean, both primer contacts visible."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers-prose",
+      "reviewer": "prose-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "First- and second-round PCR primer inputs and related labels on the published page.",
+      "locations": "Guo et al. 2013 PMC3847781 JATS line 105 (Construction of single-cell RRBS sequencing libraries); 2015 protocol QP1/QP2 as already recorded in the notes (Materials, Table 1).",
+      "findings": "2013 Methods name Illumina standard premethylated indexed adaptors and polymerases but print no PCR primers. Both rounds now use inferred P5/P7 primers QP1/QP2 (2015 same-team protocol; standard Illumina P5/P7 primers); PCR_PRIMER_EXCEPTIONS removed. Polymerase amounts moved into the program conditions.",
+      "deferred": [
+        "2015 protocol article PDF is not cached in the source directory (read previously from an accessible copy); re-fetch to pin QP1/QP2 transcription."
       ]
     }
   ],

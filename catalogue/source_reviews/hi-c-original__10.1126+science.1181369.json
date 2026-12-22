@@ -20,16 +20,16 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2858594/bin/NIHMS194459-supplement-Supplementary_text.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual standard retrieval returned PMC Preparing-to-download gate; relevant original uninspected."
+      "relevance": "not_relevant",
+      "reason": "Actual standard retrieval returned PMC Preparing-to-download gate; relevant original uninspected. Superseded: this is the author-manuscript copy of the supplement; the published Science Supporting Online Material (author_hosted_2009_supporting_material) was read in full and is the version used (published version first)."
     },
     {
       "id": "supplementary_figures",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2858594/bin/NIHMS194459-supplement-Supplementary_Figures.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actual standard retrieval returned PMC Preparing-to-download gate; relevant original uninspected."
+      "relevance": "not_relevant",
+      "reason": "Actual standard retrieval returned PMC Preparing-to-download gate; relevant original uninspected. Superseded: this is the author-manuscript copy of the supplement; the published Science Supporting Online Material (author_hosted_2009_supporting_material) was read in full and is the version used (published version first)."
     },
     {
       "id": "author_hosted_2009_supporting_material",
@@ -47,6 +47,36 @@
       },
       "pass_2": null,
       "checkpoint_16420_recovery": "Exact PDF recovered from the registered author-hosted route. Title page matches DOI. Reviewed Section I terminal-biotin removal, shearing, paired-end library recovery and Section II paired alignment."
+    },
+    {
+      "id": "illumina_adapter_sequences_v16",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hi-c-original__10.1126+science.1181369/illumina-adapter-sequences-v16.pdf.txt",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v16, obsolete Paired End DNA oligos",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_hosted_2009_supporting_material",
+      "pass_1": {
+        "reviewer": "disabled-reenable-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Paired End DNA oligonucleotide table (PE adapters, PE PCR primers 1.0/2.0, PE Read 1/Read 2 sequencing primers)",
+        "finding": "Standard Illumina PE kit oligos named but not modified by the SOM; drawn as inferred under the 2026-12-20 standard-vendor-chemistry rule."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sra_SRR027956",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hi-c-original__10.1126+science.1181369/sra-SRR027956-full.xml.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "disabled-reenable-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "RUN record: INSTRUMENT_MODEL, Statistics nreads/Read index 0 and 1",
+        "finding": "Illumina Genome Analyzer; two reads of fixed 76 bases (6,443,641 spots)."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -59,7 +89,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The prior author-hosted supplement review establishes the selected downstream library route, PE1.0/PE2.0 primer identities, independent diagnostic aliquots and production cleanup. The current private graph includes this library and sequencing endpoint. Native occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.",
+  "conclusion": "The prior author-hosted supplement review establishes the selected downstream library route, PE1.0/PE2.0 primer identities, independent diagnostic aliquots and production cleanup. The current private graph includes this library and sequencing endpoint. The study used the unmodified Illumina Paired End kit; adapter, PCR primer and sequencing-primer sequences are drawn as inferred from Illumina Adapter Sequences v16 (standard vendor chemistry rule, 2026-12-20). The graph is publishable.",
   "bounded_checks": [
     {
       "round": "post-6860",
@@ -185,6 +215,18 @@
       ],
       "verification": "11 native checks passed, private build and audit with two graph findings and sequence gate met. Structured readout precedes seven open reactions, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory scraper reran on the defining cache and recovered original supplement. Used the original sections to validate inputs and recovery."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph holds native_paired_end_assembly and native_paired_end_acquisition",
+      "locations": "Published SOM Section I lines 147–187 (Biotin pull-down and Paired End sequencing) and Section II line 230; Illumina Adapter Sequences v16 obsolete Paired End DNA table; SRA SRR027956 run XML",
+      "findings": "SOM names unmodified Illumina Paired End adapters, PE1.0/PE2.0 PCR primers and standard Illumina paired-end sequencing; no study modification. Under the 2026-12-20 user rule the kit adapter, PCR primers and sequencing primers are drawn as inferred from Illumina v16. SRR027956 confirms 2 x 76 fixed reads on the Genome Analyzer. Both holds covered as modelled; PMC author-manuscript supplement copies marked superseded by the read published SOM.",
+      "oligo_scraper": "scrape_primers.py run on the source directory as a locator; SOM QC primers and vendor PE table verified in originals.",
+      "deferred": [],
+      "verification": "protocol.py test (10 checks), protocol.py audit clean, require_publishable passes, audit_sequencing_readouts --ends passes, lint_pairing 0, audit_pcr_primers assigned 5, selftest_source_oligos 0 failed."
     }
   ],
   "checkpoint_6480_sequential_contacts": {

@@ -104,7 +104,7 @@
       "locator": "PMC original NIHMS1767668-supplement-ASAP_DOGMA_protocols.pdf and -ASAP_DOGMA_supp_tables.xlsx in MANIFEST.tsv",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC gated download; publisher originals appear parallel but copy equivalence unverified."
+      "reason": "PMC gated download; publisher originals appear parallel but copy equivalence unverified. 2026-12-20 triage: Publisher Springer MOESM1/MOESM2 PDFs and MOESM3 XLSX are on disk; compare against the NIHMS protocols/tables to confirm equivalence."
     },
     {
       "id": "historical_10x_atac",
@@ -292,6 +292,18 @@
       "findings": "Confirmed selected native tag-library RPI-x first copy and documented that the adjacent printed SI-PCR sequence applies to DOGMA-seq. Kept the selected P5 primer fallback. Exact selected ASAP P5 order and contact on the first daughter remain open.",
       "deferred": [
         "Exact selected ASAP P5 order and contact on the first daughter remain open."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pmc_supplement_copy=C",
+      "documents": 0,
+      "deferred": [
+        "pmc_supplement_copy: available, unread"
       ]
     }
   ]

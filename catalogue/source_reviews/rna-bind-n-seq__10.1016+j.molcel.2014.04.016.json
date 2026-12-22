@@ -1,248 +1,278 @@
 {
-  "dir": "rna-bind-n-seq__10.1016+j.molcel.2014.04.016",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4142047.1/PMC4142047.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence"
-    },
-    {
-      "id": "blocked1",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-01.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
-    },
-    {
-      "id": "blocked2",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-02.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
-    },
-    {
-      "id": "blocked3",
-      "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-03.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
-    },
-    {
-      "id": "published_chemistry_supplement",
-      "role": "supplement",
-      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published version-of-record supplement",
-      "pass_1": {
-        "reviewer": "checkpoint_1360_source_reader",
-        "date": "2026-12-04",
-        "locations": "§§1.2–1.3, pp. 3–5; extraction lines 989–1036",
-        "finding": "The published supplement establishes organic recovery, selected RT aliquot, a local RT contact, indexing PCR primer families and gel purification."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "invitrogen_ssiii_1st_strand",
-      "role": "vendor",
-      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Invitrogen SuperScript III First-Strand Synthesis System instructions, part 18080051.pps",
-      "inspection_scope": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations. Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "invitrogen_ssiii_standalone",
-      "role": "vendor",
-      "locator": "https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Invitrogen 18080.pps, 7 December 2004",
-      "inspection_scope": "Contents and first-strand synthesis, pp. 1–2. The standalone enzyme guide is a product candidate. The study supplement specifies the RBNS primer and enzyme name, without a catalogue number."
-    },
-    {
-      "id": "pubmed_24837674_srp041098",
-      "role": "linked_material",
-      "locator": "https://pubmed.ncbi.nlm.nih.gov/24837674/",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": [
-        "source1"
-      ],
-      "inspection_scope": "Databank accession field identifies SRP041098 at study scope. See the separate exact experiment records for selected stored layout."
-    },
-    {
-      "id": "srx516691",
-      "role": "linked_material",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": [
-        "pubmed_24837674_srp041098"
-      ],
-      "source_version": "Official NCBI SRA full experiment XML",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516691&rettype=full&retmode=xml",
-      "inspection_scope": "CELF1 selected condition; SRR1231971; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
-    },
-    {
-      "id": "srx516695",
-      "role": "linked_material",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": [
-        "pubmed_24837674_srp041098"
-      ],
-      "source_version": "Official NCBI SRA full experiment XML",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516695&rettype=full&retmode=xml",
-      "inspection_scope": "CELF1 input pool; SRR1231975; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-16",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Bounded published-first selected originals;associatedMS explicit,source-limited private models only,no abstract-only fullgraph or absenceaudit",
-      "locations": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence",
-      "findings": "Positive source operational/physical fraction scopes preserved;unknown whole molecular geometry/source coverage not promoted.",
-      "deferred": [
-        "Actual named chemistry supplementary01PDF (gated):IVT/RT/primer/library preparation and complete run geometry",
-        "Associated supplements02XLSX/03PDF original scopes and source identities versus final published supplements;actual primary linked documents,not invented missing-disclosure files",
-        "Final published main Methods/version applicability of associated accepted manuscript",
-        "Source prepared-input workup/sourcecontrol library continuation,full protein/primer/conjugate/end geometry,all post-PCR cleanup/adapters/acquisition operations"
-      ],
-      "verification": "Combined16 focused localchecks(8+8),two private builds,schema/pairing0problems pass. Sourceguard0eligible/0failed/0exempt8unassembled inputs (not sequence validation);chemistry0established22unresolved0contradictory. No fullchemistry/sourcevalidation claimed.",
-      "oligo_scraper": "Mandatory fullbundle scraper run;sourcepointers checked in selected scopes. Zero hits/retrievedfiles do not establish absence."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch15",
-      "reviewer": "bounded-publication-pass",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "AssociatedAM main149–155 only; not finalVOR/linked-source/absence completion.",
-      "locations": "PMC4142047 protein/RBNS ExperimentalProcedures149–155.",
-      "findings": "Actualbinding/physicalhandling/buffer-Superasin/thermaleluents typed; unreviewedIVT-RT-PCR explicitlyopaque; SI documentnotreactionreagent. Literalreviewinventory derivesfromclosedsource scope; originalunassembled and finalclass gap remain.",
-      "deferred": [
-        "ActualSI01/02/03 original identity/contents and finalpublishedcomparison; no freshaccessattempt.",
-        "FullpreparedRNA/control library/primer/adapter/product/read andpostPCRphysical scope."
-      ],
-      "oligo_scraper": "Repeated /tmp/unlinked15-rbns-scraper.log in closedpass; zero/partialhits notabsence.",
-      "verification": "12focusedchecks/privatebuild/pairing0 pass; normalgate stillfailsactualunassembled+finalclass. No publicpromotion."
-    },
-    {
-      "round": "2026-12-03-rbns-pcr-library",
-      "reviewer": "bounded-source-model-review",
-      "date": "2026-12-03",
-      "documents": 1,
-      "scope": "Selected CELF1 binding workflow, downstream conventional DNA library formation.",
-      "locations": "PMC4142047 associated manuscript NIHMS598961, Design considerations paragraph lines 58–62, Experimental Procedures 149–155.",
-      "findings": "The PCR creates the indexed sequencing library. The source reports HiSeq 2000 sequencing of the independent input and concentration series in one lane. No extra library-assembly step or primer geometry is inferred.",
-      "deferred": [
-        "Exact oligo identities and PCR geometry; study cleanup, index/read details; actual gated Associated Supplement 01/02/03 and final version reconciliation."
-      ],
-      "oligo_scraper": "Ran on current cache, zero hits, no absence conclusion.",
-      "verification": "13 focused tests, private build, pairing lint, docs and scope review. No exact oligos asserted."
-    },
-    {
-      "round": "post-3140",
-      "reviewer": "checkpoint_3140_source_reader",
-      "date": "2026-12-05",
-      "documents": 1,
-      "scope": "Selected CELF1 and zero-protein library PCR contact references.",
-      "locations": "Published Molecular Cell supplement S109727651400327X-mmc1, Supplemental Methods §§1.2–1.3 pp. 3–5, text lines 989–1035 and rendered RPI1 ordering across the printed line break.",
-      "findings": "RP1 has a 21-base terminal contact on the copied RNA flank. Its daughter provides a 21-base RPI contact on the copied RT arm. Corrected repository RPI1 transcription to the printed CGTGAT.",
-      "deferred": [
-        "Exact historical SuperScript III procedural source, actual extent/occupancy of copied products, per-library index and read geometry, original input comparator preparation. The unassembled graph source item remains open."
-      ],
-      "oligo_scraper": "Cached defining bundle scraped; fixed orders and index were checked in final supplement.",
-      "verification": "13 protocol checks, explicit two 21-base contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
-    },
-    {
-      "round": "post-4780",
-      "reviewer": "checkpoint_4780_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations",
-      "findings": "Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
-      "deferred": [
-        "Actual historical SuperScript III package revision used, independent input-library preparation and exact index/acquisition geometry."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "12280",
-      "reviewer": "audit_12280_named_dependencies",
-      "date": "2026-12-07",
-      "documents": 3,
-      "scope": "RT product identity and RNA fate in the selected concentration library and input comparator.",
-      "locations": "Published Supplemental Methods §1.3, p. 4; standalone Invitrogen 18080.pps pp. 1–2; 18080-051 system MAN0001346 Rev. 3.0 first-strand synthesis.",
-      "findings": "The stand-alone instructions discuss optional RNase H for some long targets, while the system instructions include a separate RNA removal step. Neither is assigned as the study-specific variant by the chemistry supplement.",
-      "deferred": [
-        "Study SuperScript III product and revision; RNA fate after RT; exact run cycles, index assignments and sequencing primer sites."
-      ],
-      "oligo_scraper": "Scanned the original source bundle. No substitute oligo orders used.",
-      "verification": "13 focused checks and private build passed."
-    },
-    {
-      "round": "16000",
-      "reviewer": "checkpoint-16000-first-reading",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Ordinary CELF1 analytical affinity preparation, separate initial RNA comparator and zero-protein control",
-      "locations": "Associated PMC4142047 Experimental Procedures and specific Accession numbers placeholder; original published S109727651400327X-mmc1.pdf Supplemental Methods §§1.2–1.3, text lines 989–1035",
-      "findings": "The open readout explains the randomized 40-base analyte and separate six-base RPI identifier without assigning instrument cycle count. Two retained reactions follow recovered CELF1 selection RNA through the conditional first strand and indexed duplex. Input-composition and zero-protein affinity controls have distinct disclosures. The source-positive contiguous RT contact and distal discrepancy remain available.",
-      "deferred": [
-        "Selected experiment archive and actual cycles, sample-index mapping, native distal RT geometry and correct historical SuperScript III formulation. The defining source still leaves its accession pending. No public raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/rna-bind-n-seq__10.1016+j.molcel.2014.04.016-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
-      "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
-    },
-    {
-      "round": "16600",
-      "reviewer": "checkpoint-16600-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected ordinary analytical library and its readout.",
-      "locations": "Published Supplemental Methods §§1.3 and 2.1, pp. 4–5; exact official XML sra-SRX516691-full.xml and sra-SRX516695-full.xml, Application Read and Statistics. PubMed PMID24837674 links SRP041098 at study scope.",
-      "findings": "Separated the 40-base analyte from its physical six-base index and explained the distinct input and zero-protein controls before the connected RT/PCR route. Matched the selected CELF1 run SRR1231971 and input pool SRR1231975, both with one fixed stored forward read of 40 bases (SD 0).",
-      "deferred": [
-        "Actual instrument and index cycles, sample-index mapping, distal RT geometry and correct historical SuperScript III instructions remain open.",
-        "No raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-bind-n-seq__10.1016+j.molcel.2014.04.016-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
-      "verification": "13 native checks, private build, structured readout ahead of 2 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Direct relevant source targets/questions listed;no recursive source chase or complete missing-information audit."
+ "dir": "rna-bind-n-seq__10.1016+j.molcel.2014.04.016",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4142047.1/PMC4142047.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence"
   },
-  "missing_claims": [],
-  "pending_sources": [
-    "Study-specific SuperScript III formulation, instructions and post-RT RNA handling.",
-    "Associated supplements 02 XLSX and 03 PDF identity and scope against the published supplements.",
-    "Final published main Methods applicability of the associated accepted manuscript.",
-    "Exact assigned indexes, run cycles and occupied sequencing primer sites."
-  ],
-  "blocking_condition": "The published chemistry supplement establishes the main library steps and input comparator. Native RT formulation and RNA handling and complete library/read geometry remain unresolved.",
-  "conclusion": "Bounded source/model hold with source-positive local corrections; no acceptedabsenceclaim.",
-  "input_comparator_sequencing_review": {
-    "locations": "Defining associated PMC4142047 overview JATS line 60; primary published Supplemental Methods S109727651400327X-mmc1 §1.3 pp. 4–5, text twin lines 1020–1035 (bundle scraped); primary Invitrogen SuperScript III enzyme guide first-strand section reviewed as product-family reference.",
-    "finding": "The separate 0.5 pmol RNA input comparator now has its own reverse transcription, indexed PCR and gel recovery. Both it and the selected concentration library feed the source HiSeq 2000 lane pool.",
-    "gate": "The graph retains one uncovered item, unassembled. The inspected original sources establish comparator and lane roles but do not assign study-specific RT stock/version, index members, exact occupied precursor geometry or cycles."
+  {
+   "id": "blocked1",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-01.pdf",
+   "availability": "unavailable",
+   "relevance": "relevant",
+   "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
+   "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+  },
+  {
+   "id": "blocked2",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-02.xlsx",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
+   "reason": "The associated-manuscript supplements 02 and 03 correspond to the published Tables S2–S3 or the combined article/supplement PDF. The published article cites Table S2 for SKA robustness and Table S3 for the CLIP S/B comparison (journal PDF mmc3 text lines 361 and 950); the library chemistry is in Supplemental Experimental Procedures §§1.2–1.3, read in mmc1 and mmc3. The PMC copies themselves remain uninspected."
+  },
+  {
+   "id": "blocked3",
+   "role": "supplement",
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4142047/bin/NIHMS598961-supplement-03.pdf",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
+   "reason": "The associated-manuscript supplements 02 and 03 correspond to the published Tables S2–S3 or the combined article/supplement PDF. The published article cites Table S2 for SKA robustness and Table S3 for the CLIP S/B comparison (journal PDF mmc3 text lines 361 and 950); the library chemistry is in Supplemental Experimental Procedures §§1.2–1.3, read in mmc1 and mmc3. The PMC copies themselves remain uninspected."
+  },
+  {
+   "id": "published_chemistry_supplement",
+   "role": "supplement",
+   "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published version-of-record supplement",
+   "pass_1": {
+    "reviewer": "checkpoint_1360_source_reader",
+    "date": "2026-12-04",
+    "locations": "§§1.2–1.3, pp. 3–5; extraction lines 989–1036",
+    "finding": "The published supplement establishes organic recovery, selected RT aliquot, a local RT contact, indexing PCR primer families and gel purification."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "invitrogen_ssiii_1st_strand",
+   "role": "vendor",
+   "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Invitrogen SuperScript III First-Strand Synthesis System instructions, part 18080051.pps",
+   "inspection_scope": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations. Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "invitrogen_ssiii_standalone",
+   "role": "vendor",
+   "locator": "https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Invitrogen 18080.pps, 7 December 2004",
+   "inspection_scope": "Contents and first-strand synthesis, pp. 1–2. The standalone enzyme guide is a product candidate. The study supplement specifies the RBNS primer and enzyme name, without a catalogue number."
+  },
+  {
+   "id": "pubmed_24837674_srp041098",
+   "role": "linked_material",
+   "locator": "https://pubmed.ncbi.nlm.nih.gov/24837674/",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "source1"
+   ],
+   "inspection_scope": "Databank accession field identifies SRP041098 at study scope. See the separate exact experiment records for selected stored layout."
+  },
+  {
+   "id": "srx516691",
+   "role": "linked_material",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "pubmed_24837674_srp041098"
+   ],
+   "source_version": "Official NCBI SRA full experiment XML",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516691&rettype=full&retmode=xml",
+   "inspection_scope": "CELF1 selected condition; SRR1231971; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
+  },
+  {
+   "id": "srx516695",
+   "role": "linked_material",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "pubmed_24837674_srp041098"
+   ],
+   "source_version": "Official NCBI SRA full experiment XML",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX516695&rettype=full&retmode=xml",
+   "inspection_scope": "CELF1 input pool; SRR1231975; Illumina HiSeq 2000, one forward application READ_SPEC and one fixed 40-base stored read (stdev 0). No instrument cycles or read-primer geometry inferred."
+  },
+  {
+   "id": "published_article_mmc3",
+   "role": "defining",
+   "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc3.pdf",
+   "source_version": "Molecular Cell 54, 887–900 (2014), journal-typeset article with Supplemental Information (publisher file mmc3)",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Experimental Procedures (text lines 1477–1520: proteins, RBNS binding, pulldown, elution, RT/PCR delegated to Supplemental Experimental Procedures), Accession Numbers (SRP041098), appended Supplemental Methods §§1.2–1.3."
+  },
+  {
+   "id": "published_table_s1_mmc2",
+   "role": "supplement",
+   "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc2.xlsx",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Supplementary Table 1, R value tables for RBFOX2, CELF1 and MBNL1; no library chemistry.",
+   "inspection_scope": "Sheet headers and first rows of all three sheets."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-16",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Bounded published-first selected originals;associatedMS explicit,source-limited private models only,no abstract-only fullgraph or absenceaudit",
+   "locations": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence",
+   "findings": "Positive source operational/physical fraction scopes preserved;unknown whole molecular geometry/source coverage not promoted.",
+   "deferred": [
+    "Actual named chemistry supplementary01PDF (gated):IVT/RT/primer/library preparation and complete run geometry",
+    "Associated supplements02XLSX/03PDF original scopes and source identities versus final published supplements;actual primary linked documents,not invented missing-disclosure files",
+    "Final published main Methods/version applicability of associated accepted manuscript",
+    "Source prepared-input workup/sourcecontrol library continuation,full protein/primer/conjugate/end geometry,all post-PCR cleanup/adapters/acquisition operations"
+   ],
+   "verification": "Combined16 focused localchecks(8+8),two private builds,schema/pairing0problems pass. Sourceguard0eligible/0failed/0exempt8unassembled inputs (not sequence validation);chemistry0established22unresolved0contradictory. No fullchemistry/sourcevalidation claimed.",
+   "oligo_scraper": "Mandatory fullbundle scraper run;sourcepointers checked in selected scopes. Zero hits/retrievedfiles do not establish absence."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch15",
+   "reviewer": "bounded-publication-pass",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "AssociatedAM main149–155 only; not finalVOR/linked-source/absence completion.",
+   "locations": "PMC4142047 protein/RBNS ExperimentalProcedures149–155.",
+   "findings": "Actualbinding/physicalhandling/buffer-Superasin/thermaleluents typed; unreviewedIVT-RT-PCR explicitlyopaque; SI documentnotreactionreagent. Literalreviewinventory derivesfromclosedsource scope; originalunassembled and finalclass gap remain.",
+   "deferred": [
+    "ActualSI01/02/03 original identity/contents and finalpublishedcomparison; no freshaccessattempt.",
+    "FullpreparedRNA/control library/primer/adapter/product/read andpostPCRphysical scope."
+   ],
+   "oligo_scraper": "Repeated /tmp/unlinked15-rbns-scraper.log in closedpass; zero/partialhits notabsence.",
+   "verification": "12focusedchecks/privatebuild/pairing0 pass; normalgate stillfailsactualunassembled+finalclass. No publicpromotion."
+  },
+  {
+   "round": "2026-12-03-rbns-pcr-library",
+   "reviewer": "bounded-source-model-review",
+   "date": "2026-12-03",
+   "documents": 1,
+   "scope": "Selected CELF1 binding workflow, downstream conventional DNA library formation.",
+   "locations": "PMC4142047 associated manuscript NIHMS598961, Design considerations paragraph lines 58–62, Experimental Procedures 149–155.",
+   "findings": "The PCR creates the indexed sequencing library. The source reports HiSeq 2000 sequencing of the independent input and concentration series in one lane. No extra library-assembly step or primer geometry is inferred.",
+   "deferred": [
+    "Exact oligo identities and PCR geometry; study cleanup, index/read details; actual gated Associated Supplement 01/02/03 and final version reconciliation."
+   ],
+   "oligo_scraper": "Ran on current cache, zero hits, no absence conclusion.",
+   "verification": "13 focused tests, private build, pairing lint, docs and scope review. No exact oligos asserted."
+  },
+  {
+   "round": "post-3140",
+   "reviewer": "checkpoint_3140_source_reader",
+   "date": "2026-12-05",
+   "documents": 1,
+   "scope": "Selected CELF1 and zero-protein library PCR contact references.",
+   "locations": "Published Molecular Cell supplement S109727651400327X-mmc1, Supplemental Methods §§1.2–1.3 pp. 3–5, text lines 989–1035 and rendered RPI1 ordering across the printed line break.",
+   "findings": "RP1 has a 21-base terminal contact on the copied RNA flank. Its daughter provides a 21-base RPI contact on the copied RT arm. Corrected repository RPI1 transcription to the printed CGTGAT.",
+   "deferred": [
+    "Exact historical SuperScript III procedural source, actual extent/occupancy of copied products, per-library index and read geometry, original input comparator preparation. The unassembled graph source item remains open."
+   ],
+   "oligo_scraper": "Cached defining bundle scraped; fixed orders and index were checked in final supplement.",
+   "verification": "13 protocol checks, explicit two 21-base contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
+  },
+  {
+   "round": "post-4780",
+   "reviewer": "checkpoint_4780_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations",
+   "findings": "Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
+   "deferred": [
+    "Actual historical SuperScript III package revision used, independent input-library preparation and exact index/acquisition geometry."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "12280",
+   "reviewer": "audit_12280_named_dependencies",
+   "date": "2026-12-07",
+   "documents": 3,
+   "scope": "RT product identity and RNA fate in the selected concentration library and input comparator.",
+   "locations": "Published Supplemental Methods §1.3, p. 4; standalone Invitrogen 18080.pps pp. 1–2; 18080-051 system MAN0001346 Rev. 3.0 first-strand synthesis.",
+   "findings": "The stand-alone instructions discuss optional RNase H for some long targets, while the system instructions include a separate RNA removal step. Neither is assigned as the study-specific variant by the chemistry supplement.",
+   "deferred": [
+    "Study SuperScript III product and revision; RNA fate after RT; exact run cycles, index assignments and sequencing primer sites."
+   ],
+   "oligo_scraper": "Scanned the original source bundle. No substitute oligo orders used.",
+   "verification": "13 focused checks and private build passed."
+  },
+  {
+   "round": "16000",
+   "reviewer": "checkpoint-16000-first-reading",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Ordinary CELF1 analytical affinity preparation, separate initial RNA comparator and zero-protein control",
+   "locations": "Associated PMC4142047 Experimental Procedures and specific Accession numbers placeholder; original published S109727651400327X-mmc1.pdf Supplemental Methods §§1.2–1.3, text lines 989–1035",
+   "findings": "The open readout explains the randomized 40-base analyte and separate six-base RPI identifier without assigning instrument cycle count. Two retained reactions follow recovered CELF1 selection RNA through the conditional first strand and indexed duplex. Input-composition and zero-protein affinity controls have distinct disclosures. The source-positive contiguous RT contact and distal discrepancy remain available.",
+   "deferred": [
+    "Selected experiment archive and actual cycles, sample-index mapping, native distal RT geometry and correct historical SuperScript III formulation. The defining source still leaves its accession pending. No public raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/rna-bind-n-seq__10.1016+j.molcel.2014.04.016-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+   "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+  },
+  {
+   "round": "16600",
+   "reviewer": "checkpoint-16600-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected ordinary analytical library and its readout.",
+   "locations": "Published Supplemental Methods §§1.3 and 2.1, pp. 4–5; exact official XML sra-SRX516691-full.xml and sra-SRX516695-full.xml, Application Read and Statistics. PubMed PMID24837674 links SRP041098 at study scope.",
+   "findings": "Separated the 40-base analyte from its physical six-base index and explained the distinct input and zero-protein controls before the connected RT/PCR route. Matched the selected CELF1 run SRR1231971 and input pool SRR1231975, both with one fixed stored forward read of 40 bases (SD 0).",
+   "deferred": [
+    "Actual instrument and index cycles, sample-index mapping, distal RT geometry and correct historical SuperScript III instructions remain open.",
+    "No raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16600-rna-bind-n-seq__10.1016+j.molcel.2014.04.016-scraper.txt. Relevant hits checked in originals where applicable. No absence claim.",
+   "verification": "13 native checks, private build, structured readout ahead of 2 visible reactions, visible sequence present, 1 source graph hold and 0 pairing findings. Source oligo guard and research note rendering passed."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled_repair_rbns",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge the unassembled hold: published main Methods applicability, supplement identity, RT/PCR geometry and sequencing primers.",
+   "locations": "Journal PDF mmc3 Experimental Procedures lines 1477–1520 and Accession Numbers; published Supplemental Methods mmc1 §§1.2–1.3 text lines 985–1036; mmc2 sheet headers; SuperScript III guides previously read.",
+   "oligo_scraper": "Bundle oligos re-verified directly in mmc1 §1.2–1.3; the published article PDF repeats the same Supplemental Methods.",
+   "findings": "The published main Methods match the accepted manuscript and delegate library steps to the published Supplemental Methods. RT primer and RPI arm (GTGCCAAGG) differ at one base from the printed RNA flank and T7 template (GTGTCAAGG) and the primer has an extra 5′ base; declared as a published discrepancy and shown on the page. Standard small RNA Read 1 and index primer footprints are drawn as inferred from RP1 and RPI; index acquisition and per-library RPI assignment are not reported and shown open.",
+   "deferred": [
+    "Per-library RPI assignment, index-read acquisition and run cycles are not reported; shown open on the page. No raw reads sampled."
+   ],
+   "verification": "13 native checks, graph publishable, ends gate passes, protocol audit 0 findings."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Direct relevant source targets/questions listed;no recursive source chase or complete missing-information audit."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Study-specific SuperScript III formulation, instructions and post-RT RNA handling.",
+  "Exact assigned indexes, run cycles and occupied sequencing primer sites."
+ ],
+ "blocking_condition": "The published chemistry supplement establishes the main library steps and input comparator. Native RT formulation and RNA handling and complete library/read geometry remain unresolved.",
+ "conclusion": "Bounded source/model hold with source-positive local corrections; no acceptedabsenceclaim.",
+ "input_comparator_sequencing_review": {
+  "locations": "Defining associated PMC4142047 overview JATS line 60; primary published Supplemental Methods S109727651400327X-mmc1 §1.3 pp. 4–5, text twin lines 1020–1035 (bundle scraped); primary Invitrogen SuperScript III enzyme guide first-strand section reviewed as product-family reference.",
+  "finding": "The separate 0.5 pmol RNA input comparator now has its own reverse transcription, indexed PCR and gel recovery. Both it and the selected concentration library feed the source HiSeq 2000 lane pool.",
+  "gate": "The graph retains one uncovered item, unassembled. The inspected original sources establish comparator and lane roles but do not assign study-specific RT stock/version, index members, exact occupied precursor geometry or cycles."
+ }
 }

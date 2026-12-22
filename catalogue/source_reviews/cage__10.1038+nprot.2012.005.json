@@ -54,10 +54,10 @@
       "role": "supplement",
       "locator": "PMC4094379 NIHMS595870 supplementary PDF",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC download gate; publisher ESM script is not proven equivalent."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): JATS shows the supplement carries Supplementary Fig. 1 (optional oligo-dT priming comparison) and Supplementary data 1 (make_ctss.sh analysis script); publisher copies MOESM282 PNG and MOESM283 script are on disk. Earlier: PMC download gate; publisher ESM script is not proven equivalent."
     },
     {
       "id": "predecessor_cage",
@@ -234,6 +234,16 @@
         "Exact genomic tag bases and complete sample-specific historical run selection remain open. No reads were sampled."
       ],
       "verification": "15 native checks, direct graph publication, source schema, build, visible sequence and pairing passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "pmc_supp=D",
+      "documents": 1,
+      "deferred": []
     }
   ],
   "final_analytical_handoff_review": {

@@ -63,20 +63,118 @@
     {
       "id": "ont_kit",
       "role": "linked_material",
-      "locator": "ONT EXP-NBD104 and SQK-LSK109 historical kit guides",
-      "availability": "unavailable",
+      "locator": "https://static.igem.org/mediawiki/2021/7/72/T--UPF_Barcelona--Protocol_nanopore_Seq.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical manufacturer manuals and proprietary motor/barcode oligo sequences not cached.",
+      "reason": "Exact printed Oxford Nanopore revV_14Aug2019, 27 pages, 1351811 bytes, MD5 77dd06748d3e6f8692696574cef8e7d6. Positive kit-family match. The defining article omits the implemented revision and sample barcode assignment.",
       "pass_2": null,
-      "discovered_from": "article"
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "yeast-telotag-ends",
+        "date": "2026-12-19",
+        "locations": "Printed p. 3 overview figure, p. 6 EXP-NBD104 barcode table, pp. 9–14 end preparation, ligation and recovery, pp. 16–18 MinION SpotON loading.",
+        "finding": "The barcode donor is drawn with dT opposing the tailed DNA. The printed 24 nt barcode identities omit carrier arms and sample assignment. The overview puts AMII outside the barcode on both ends. Native AMII bases and the exact contacts remain open."
+      }
     },
     {
       "id": "tdt_guide",
       "role": "linked_material",
-      "locator": "Terminal transferase and Sulfolobus Pol IV vendor documents",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20210507015558id_/https://www.neb.com/products/m0315-terminal-transferase",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Enzymatic reagent manuals not cached; tail length remains heterogeneous rather than a specified fixed oligo.",
+      "cached_file": "neb_M0315_product_20210507.html",
+      "source_version": "Original NEB website snapshot 7 May 2021, HTTP 200, 99029 bytes, MD5 05032566c65e6fe0cbf2c16e29971fd3.",
+      "reason": "Article Methods line 187 identifies reagent M0315 and separately defines the study conditions. The manufacturer page is a period comparator. The specific lot and any boxed instructions remain open.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original NEB Product Information, reaction conditions and Heat Inactivation (text lines 994–997, 1289–1328).",
+        "finding": "The same catalog product lists template-independent addition to DNA 3′ hydroxyl termini and heat inactivation at 75 °C for 20 min. The paper reports 70 °C for 10 min, the condition shown in the graph. Residual enzyme activity and effects on the tail remain open."
+      },
+      "pass_2": null,
+      "discovered_from": "article"
+    },
+    {
+      "id": "poliv_guide",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20210417195948id_/https://www.neb.com/products/m0327-sulfolobus-dna-polymerase-iv",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "neb_M0327_product_20210417.html",
+      "source_version": "Original NEB website snapshot 17 April 2021, HTTP 200, 88292 bytes, MD5 f80bb192a008093fed7861486796a34d.",
+      "reason": "Article Methods line 191 identifies reagent M0327S and defines the tagging reaction. The manufacturer page is a period comparator. The specific lot and any boxed instructions remain open.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original NEB supplied reagents, Reaction Conditions, Exonuclease, Strand Displacement and Activity at Temperature (text lines 900–927, 999–1059).",
+        "finding": "The same product is supplied with ThermoPol and uses 55 °C for the vendor reference reaction. It reports activity at 72 °C and lists exonuclease and strand displacement as absent properties. These properties fit a gap-fill role at the temperatures the paper specifies. The native reaction register and downstream oligo assignments remain open."
+      },
+      "pass_2": null,
+      "discovered_from": "article"
+    },
+    {
+      "id": "neb_m0315_period_release_spec",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/m/0/m0315s_l_v1.pdf?hash=97AF4EA3C8535B3200271F3712B6BF9B&rev=8b093441c337490d864277b1d615f6d4",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "tdt_guide",
+      "source_version": "PS-M0315S/L v1.0, printed effective 04 May 2018, PDF metadata creation 13 February 2024, 1,257,270 bytes, MD5 e86a86b079589e761f62c501a9d9f143, external filename neb_PS-M0315S-L_v1_2018.pdf.",
+      "reason": "Named reagent product specification with period effective date and later PDF export. This release-QC specification is distinct from any instructions supplied with the study reagent lot.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original p. 1 Product Name, Catalog #, Unit Definition, Specification Version, Effective Date and assay descriptions.",
+        "finding": "The catalog and document identify the exact M0315S/L reagent family. Its unit assay uses d(A)18 and dTTP; this does not establish a measured dA tract or reaction conditions for W303. The defining Methods supply those conditions."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_m0327_period_release_spec",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/m/0/m0327s_l_v1.pdf?hash=78720769A45190E27B6884D19D0DEFF3&rev=4d6a88b7fe2944f5a1d8e95313c97f32",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "poliv_guide",
+      "source_version": "PS-M0327S/L v1.0, printed effective 02 December 2015, PDF metadata creation 29 March 2016, 1,394,101 bytes, MD5 84fe8fe98e74b01ca5d98c16d541bcb1, external filename neb_PS-M0327S-L_v1_2015.pdf.",
+      "reason": "Contemporaneous manufacturer product specification for the named polymerase. The printed release tests are distinct from lot-specific instructions or the study's gap-fill protocol.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Original pp. 1–2, Product Name, Catalog #, Unit Definition, ThermoPol nuclease assays and signed effective date.",
+        "finding": "The exact preparation grade M0327S/L is specified, with dNTP incorporation activity and limits on nuclease contamination in ThermoPol buffer. The QC tests establish stock properties but do not assign a physical gap-fill register, tail length or stock lot."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sre_xs_2019",
+      "role": "linked_material",
+      "locator": "https://docs.wixstatic.com/ugd/5518db_411fba3c26c14b0189d33e9ade1da96f.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact July 2019 Circulomics Short Read Eliminator Family Handbook v2.0 from distributor-linked manufacturer host. Cached PDF 913179 bytes, MD5 3d75861faac57139d6d31bc1be8455bb. Positive SS-100-121-01 match; study handbook revision unassigned.",
+      "pass_1": {
+        "reviewer": "yeast-telotag-ends-followup",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 3, 5–6, 12 and 16, exact XS identifier, performance and HMW gDNA handling",
+        "finding": "Progressive depletion below about 10 kb, with shorter DNA preferentially lost. Long-enriched DNA is recovered in the pellet, washed and resuspended. The guide supports an inferred product handoff rather than an absolute cut."
+      },
+      "pass_2": null,
+      "discovered_from": "article"
+    },
+    {
+      "id": "ena_prjna730563",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA730563&result=read_run&fields=run_accession,experiment_accession,experiment_title,sample_accession,sample_alias,library_name,instrument_model,library_layout,fastq_ftp,submitted_ftp,submitted_format&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original ENA project report, cached TSV 10191 bytes, MD5 b13d372f933fd625f7b7e398554010b5. Metadata only.",
+      "pass_1": {
+        "reviewer": "yeast-telotag-ends-followup",
+        "date": "2026-12-20",
+        "locations": "Rows SRR14729850/SRX11066850 and SRR14729834/SRX11066866, sample SAMN19235079, alias CALy4.1_210505_parent",
+        "finding": "Both parent runs record GridION and SINGLE with listed archive FASTQs, empty original submitted format/URL, and no FASTQ preprocessing or barcode assignment. The _fast5 library-name suffix is only an identifier."
+      },
       "pass_2": null,
       "discovered_from": "article"
     }
@@ -100,7 +198,7 @@
     {
       "claim": "EXP-NBD104/SQK-LSK109 motor adapter and barcode oligo sequences",
       "disposition": "blocked",
-      "evidence": "Paper names kits without bases; historical ONT guides absent."
+      "evidence": "The exact kit-family revV guide is now available. It gives the genomic-facing dA/dT contact and EXP-NBD104 core identities. Sample assignment, barcode carrier arms and AMII stock ends remain open."
     },
     {
       "claim": "Exact enzymatic poly(A) tail length",
@@ -108,7 +206,7 @@
       "evidence": "TdT synthesis creates a distribution; no per-molecule exact length in article or supplement."
     }
   ],
-  "conclusion": "Two independent readings of final article, published supplement and author preprint. ONT reagent oligos and per-molecule TdT tail length remain blocked; both published discrepancies displayed on page.",
+  "conclusion": "The native TeloTag interval, inferred XS pellet and elution, RevV barcode contact and archive-matched endogenous W303 GridION loading handoff are visible in source order. The study barcode member, carrier arms and both physical AMII termini remain unresolved. The FASTQ trim state is open and no reads were sampled.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -151,6 +249,75 @@
       "deferred": [
         "Exact historical native barcode and motor stock ends remain open. No Cas9 route included."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "yeast-telotag-ends",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected wild-type MinION NGS library, omitting separate Southern analysis.",
+      "locations": "Genome Research Figure 1A, Methods DNA molecular end tagging and Nanopore library preparation and analysis, Data access; published Supplementary Table S5, compare S6; ONT revV printed pp. 3, 6, 9–14 and 16–18.",
+      "findings": "Modeled both genomic dA / barcode dT contacts, retained TeloTag segment and outer AMII location through the bead recovery and selected loaded MinION route. Placed readout beneath the route. Article requires both end barcodes for read selection and later trims adapters, barcodes and the TeloTag; archive PRJNA730563 was not sampled.",
+      "oligo_scraper": "Ran the defining source bundle scraper before and after archiving the exact ONT guide. Checked the five Table S5 TeloTag primer orders and limited the ONT barcode table to its core identities.",
+      "deferred": [
+        "Identify the study-specific revV applicability/lot and both outer AMII physical termini, plus the genotype-to-barcode mapping. No verified study-specific downloadable manual or order file located.",
+        "Verify length-selection manufacturer document and exact public archive preprocessing before any bounded read analysis."
+      ],
+      "verification": "106 native checks, zero pairing findings and expected unresolved-end hold."
+    },
+    {
+      "round": "2026-12-20-yeast-telotag-ends-followup",
+      "reviewer": "yeast-telotag-ends-followup",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous W303 parent haploid DNA only, selected GridION sequencing library. No genetic engineering branch or raw-read sampling.",
+      "locations": "Genome Res final JATS lines 99, 161–165, 185–193, 201–207 and Data access; Circulomics July 2019 exact XS handbook pp. 3, 5–6, 12, 16; ENA W303 parent SRR14729850/SRR14729834. Prior archived ONT RevV review reused for the MinION-format/GridION physical flow-cell handoff.",
+      "findings": "Corrected sharp 10-kb cutoff to progressive depletion and showed a separate recovered pellet and eluate. ENA identifies the endogenous parental W303 platform as GridION with SINGLE layout. The article establishes Guppy basecalling and pre-alignment Porechop trimming. The metadata do not assign the available FASTQs to a trimming stage or connect the library to a barcode core or exact AMII stock geometry.",
+      "oligo_scraper": "Ran bundle scraper, Table S5 orders unchanged.",
+      "deferred": [
+        "Exact study barcode assignment and carrier arms; AMII mating geometry and both full physical termini; precise kit revision used.",
+        "Historical M0315 and M0327S reagent instruction identities and review where relevant. Check all procedural dependencies before considering the archive reads."
+      ],
+      "verification": "108 native checks passed, graph and page build, source transcription and pairing verified, expected AMII hold."
+    },
+    {
+      "round": "2026-12-20-yeast-telotag-period-neb-reagents",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original endogenous parental W303 TeloTag library. Earlier ONT barcode-kit and sample metadata reviews retained.",
+      "locations": "Defining Genome Research version, original Figure 1A p. 618 and Results p. 617, JATS Methods lines 185–193 and 201–207; exact NEB PS-M0315S/L v1.0 p. 1 and PS-M0327S/L v1.0 pp. 1–2.",
+      "oligo_scraper": "Reran on the protocol bundle. Retained the previously verified first Table S5 oligo, with its dT tract checked against the computed complementary dA footprint. No new historical barcode order warranted assignment.",
+      "findings": "The first TeloTag primer is now visibly annealed before both recessed 3-prime ends are filled and ligase seals the remaining nick, following Fig. 1A. The exact NEB product release sheets identify period-effective definitions for M0315 and M0327, with separate PDF creation dates. Neither QC sheet supplies a study lot, molecule-specific TdT tail length, or a gap-fill register. The archive study does not identify a barcode member, carrier arms or exact AMII sequence. Generic kit disclosures cannot supply the physical W303 allocation.",
+      "deferred": [
+        "Exact supplied reagent instructions if a historical revision becomes identifiable. No verified exact link failed access.",
+        "Native barcode assignment and carrier arms, exact AMII mating geometry and both physical ends, plus deposited FASTQ preprocessing. No public sequence records sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-yeast-telotag-neb-period-product-instructions",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Parental endogenous W303 GridION library, specifically TdT tailing and TeloTag gap-fill handoffs. No reads sampled.",
+      "locations": "Defining Genome Research Methods DNA molecular end tagging; NEB M0315 official May 2021 product capture, Reaction Conditions and Heat Inactivation; NEB M0327 official April 2021 product capture, supplied reagents, Reaction Conditions and polymerase activities.",
+      "findings": "Older manufacturer captures provide instructions for the exact catalog products. The M0315 inactivation instruction specifies 75 °C for 20 min. The graph now shows the study's 70 °C, 10-min treatment before oligo(dT) binds. M0327 supports the gap-fill role and supplied ThermoPol. The paper defines the study temperatures and leaves the exact oligo register open. The lot, exact boxed inserts and native downstream barcode/AMII assignment remain open.",
+      "oligo_scraper": "Reran on the original bundle and both retrieved product pages. The new NEB pages establish reagent properties rather than ordered oligos.",
+      "deferred": [
+        "Exact W303 study lots, barcode member and carrier, AMII termini and occupied pore entry, and any pre-deposition trimming. No new access-blocked original verified."
+      ],
+      "verification": "110 native checks, external source revalidation, focused source schema and scratch pairing/readout checks. No split flows or placeholder-only outputs. Expected unresolved AMII terminal evidence hold."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The native barcode flanks are now drawn: AAGGTTAA/CAGCACC+dT on the forward strand and GGTGCTG/TTAACCTT+AGCAAT on the reverse strand (CHTD_500 rev AV section 14, class a; same flanks in Dorado's NBD103/104 kits), with their duplex pairing computed (class d). The AMII top strand is drawn as AATGT + 17-nt stem + ATTGCT (Dorado LSK109, class b; read junction ATTGCT|AAGGTTAA from Porechop, class d) and the partner stem by analogy with the printed NA bottom strand (class d). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

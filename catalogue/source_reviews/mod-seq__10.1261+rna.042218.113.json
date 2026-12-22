@@ -7,36 +7,39 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119 full text",
       "original": "https://doi.org/10.1261/rna.072405.119",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant.",
+      "superseded_by_2026_12_20": "Corrigendum text read in the user-supplied corrected publisher PDF /husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/user_modseq_RNA-2014-Talkish-713-20.pdf.txt (last page, RNA 25:840-856, doi:10.1261/rna.072405.119)."
     },
     {
       "id": "source_2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119_PMC6800519.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6800519/",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant.",
+      "superseded_by_2026_12_20": "Corrigendum text read in the user-supplied corrected publisher PDF /husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/user_modseq_RNA-2014-Talkish-713-20.pdf.txt (last page, RNA 25:840-856, doi:10.1261/rna.072405.119)."
     },
     {
       "id": "source_3",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119_PMC6800519.xml",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6800519/fullTextXML",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant.",
+      "superseded_by_2026_12_20": "Corrigendum text read in the user-supplied corrected publisher PDF /husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/user_modseq_RNA-2014-Talkish-713-20.pdf.txt (last page, RNA 25:840-856, doi:10.1261/rna.072405.119)."
     },
     {
       "id": "source_4",
@@ -126,12 +129,13 @@
       "id": "publisher_modseq_supplement_dc1",
       "role": "supplement",
       "locator": "https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Publisher supplemental package linked from publisher article PDF download cover page",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The publisher link is printed on the download cover page. Opening the linked page in the web tool returned an access failure. File identities and chemistry contents await retrieval. A new checked publisher route met a challenge and host cooldown. The official Europe PMC ZIP still supplies only main-article figure aliases."
+      "reason": "The publisher link is printed on the download cover page. Opening the linked page in the web tool returned an access failure. File identities and chemistry contents await retrieval. A new checked publisher route met a challenge and host cooldown. The official Europe PMC ZIP still supplies only main-article figure aliases.",
+      "inspection_scope": "Package files: SuppFigLegends.docx (Internet Archive, read earlier); user-supplied Tables S1, S2 (replacement), S3 (replacement) read 2026-12-20 (read counts and DMS sites; no oligos or reactions). Mod-seeker python code not read: analysis implementation, read handling stated in the published Data analysis section; outside library-chemistry scope."
     },
     {
       "id": "lau_2001_published",
@@ -176,6 +180,36 @@
       "relevance": "relevant",
       "discovered_from": "source_5",
       "inspection_scope": "WT untreated replicate 1, SRR955862. HiSeq 2000, one fixed 50-base stored read per spot; separate index field unassigned."
+    },
+    {
+      "id": "suppfiglegends_archive",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/rna.042218.113_SuppFigLegends.docx.txt",
+      "original": "http://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1/SuppFigLegends.docx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Internet Archive capture 20150308130905 of the publisher package file",
+      "pass_1": {
+        "reviewer": "reenable_disabled_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Figure S1–S5 legends",
+        "finding": "No library oligo or reaction; Fig. S2 CircLigase efficiency."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "corrected_publisher_pdf",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/user_modseq_RNA-2014-Talkish-713-20.pdf.txt",
+      "original": "https://doi.org/10.1261/rna.042218.113 (corrected online PDF, user browser download 2026-12-20, md5 a31a8f0692403c3f7cfb6e9a10062eb2)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Methods library preparation through sequencing and Data analysis; corrigendum page. Corrected reverse arm GTGACTGG printed.",
+      "pass_1": {
+        "reviewer": "moredocs4_2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Materials and Methods; Data analysis; corrigendum page"
+      }
     }
   ],
   "linked_information": {
@@ -189,20 +223,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1",
-      "scope": "Publisher package locator verified on article PDF cover page; direct opening failed. Individual attachments and chemistry remain unread."
-    },
-    {
-      "locator": "https://doi.org/10.1261/rna.072405.119",
-      "scope": "Official corrigendum2019, indexed primary text read; full local JATS failedHTTP500, PMC HTML had no articlecontent and DOI route noopenfulltext."
-    },
-    {
-      "locator": "Lau et al. 2001 DC1, https://www.sciencemag.org/cgi/content/full/294/5543/858/DC1; historical Zymo/MyOne C1/CircLigase guides",
-      "scope": "Lau main notes 23–24 checked; only cited 5′ linker component applicable. The original methods supplement and historical vendor guides remain to be checked. Previously checked Brar/Ingolia scope is RT and PCR only."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Full source-linked molecular end/primer/read geometry and stated version boundaries remain unassembled, not confirmed absent."
   ],
@@ -332,6 +353,32 @@
       ],
       "verification": "14 native checks passed, private build and audit with one graph finding reduced from 33. Structured readout precedes six open reactions, sequence gate met, pairing is clean and the research note renders.",
       "oligo_scraper": "Mandatory scraper ran. The existing corrected-primer text-matching exception remains narrowly scoped to the corrected order absent in the archived pre-correction main text."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "reenable_disabled_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Publisher supplemental package hold.",
+      "locations": "SuppFigLegends.docx (Figs. S1–S5), Internet Archive capture 2015-03-08 of the DC1 package URL.",
+      "findings": "Legends add no library oligo or reaction; Fig. S2 supports near-complete circularization. Package page itself still serves a Cloudflare challenge.",
+      "deferred": [
+        "Tables S1–S3, Mod-seeker code and the package file list remain unread; pending hold kept."
+      ],
+      "verification": "14 native checks pass; graph remains unpublishable by design."
+    },
+    {
+      "round": "2026-12-20-user-docs-moredocs4",
+      "reviewer": "moredocs4_2026-12-20",
+      "date": "2026-12-20",
+      "documents": 4,
+      "scope": "Corrected publisher PDF with corrigendum; Supplemental Tables S1, S2, S3.",
+      "locations": "Methods, Data analysis, corrigendum page; all three tables.",
+      "findings": "Corrected arm confirmed in the publisher text; tables are data only; Read 1 inferred as standard TruSeq from the RT primer block.",
+      "deferred": [
+        "Mod-seeker code (analysis only, outside chemistry scope)"
+      ],
+      "verification": "pending covered as modelled; SourceDiscrepancy declared for the reverse arm; selftest 16 PASS; protocol audit clean; ends gate pass."
     }
   ],
   "checkpoint_5700_scope": "Native laboratory yeast scope. Preserved original sequencing limits and distinguished the measurement from the pool material."

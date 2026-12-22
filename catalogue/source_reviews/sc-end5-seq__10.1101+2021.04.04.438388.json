@@ -32,11 +32,13 @@
     {
       "id": "chromium_5prime",
       "role": "vendor",
-      "locator": "10x Genomics initial Chromium Single Cell 5-prime Library and Gel Bead Kit user guide, cited at preprint lines 1418-1423",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/26tufAiwI0KCYA0ou2gCWK/1c44cd6e4d1004ba415464aa8dfeac19/CG000086_ChromiumSingleCellV_D_J_ReagentKits__UG_RevF.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact initial kit manual and bead oligo were not in the local source bundle.",
-      "pass_2": null
+      "reason": "The original guide is accessible. The preprint names the initial kit without identifying the printing or exact study lots.",
+      "pass_2": null,
+      "inspection_scope": "Official 10x CG000086 Rev F, 2018, printed cover and pp. 57–64, 75. Same kit product numbers PN-1000006/1000014 and Chip A.",
+      "discovered_from": "preprint"
     },
     {
       "id": "cg000086_revk_comparator",
@@ -110,7 +112,7 @@
       "evidence": "The preprint prints the sc-end5 RT primers and says initial 5-prime kit, but no revision or i7 well. Two independent readers inspected later CG000086 Rev K for same product numbers and its bead/Read 2 architecture; later guide does not establish the historical lot/revision or sample assignment."
     }
   ],
-  "conclusion": "Two independent checks cover the preprint and later same-kit CG000086 Rev K comparator. The source-published sc-end5 RT primers are displayed; general 5-prime bead architecture is known from Rev K, but the original kit revision and selected i7 well remain blocked. No missing-information claim is accepted.",
+  "conclusion": "Both independently primed GEX libraries show source-backed inferred termini and source-reported paired read usage. Exact guide edition, stocks and i7 member/acquisition remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-16",
@@ -223,6 +225,20 @@
       "deferred": [
         "Native adapter strands, selected historical kit revision and sealed junctions remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-scend5",
+      "reviewer": "parallel-curator",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Endogenous iPSC and DMFB transcriptome cDNA, two separately primed sc-end5 branches.",
+      "locations": "Moody et al. 2021 bioRxiv v2 Methods printed lines 340–359 and 435–455, and rendered Fig. 1a p. 20. Official 10x CG000086 Rev F pp. 57–64 and 75 and Rev K GEX steps 6.1–6.6 and appendix pp. 76/78.",
+      "oligo_scraper": "Mandatory protocol-bundle scraper ran; source-printed primers, the 13-base switch interval, and guide oligo orders checked directly.",
+      "findings": "The preprint and matching kit-family guides support a coherent bead-end-retaining P5/P7 duplex. Source Fig.1a places the paired reads. PCR copies follow the source-qualified bead and RT ends, and fragmentation retains the barcode/UMI/TSO on the represented fragment. The Read 2 arm ligates before i7 indexing. Both branches retain independent RT oligos and source cDNA PCR cycles. Earlier unavailability row was corrected to the exact accessible Rev F guide.",
+      "deferred": [
+        "Precise historical booklet edition and oligo lot; selected i7 well and acquired index cycles. No exact new access blocker. No raw read sampling."
+      ],
+      "verification": "Nine native tests, both open sequencing ends, all six visible modelled contacts and all four PCR primer assignments passed. Readout order, pairing lint and source schema passed. The source-oligo guard returned no failures, with the documented dT shorthand exemption verified by the native source-transcription test and three inventory inputs without exact states."
     }
   ],
   "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer.",

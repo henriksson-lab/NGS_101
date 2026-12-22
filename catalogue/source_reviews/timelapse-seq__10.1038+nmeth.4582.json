@@ -342,7 +342,7 @@
       "locator": "Duffy et al. 2015 Experimental Procedures p.6, “Detailed Protocol included in the Supplemental Material”; supplementary Fig. S1 caption refers to “Modeling expected yields” section of Detailed Protocol. CDC Stacks record https://stacks.cdc.gov/view/cdc/36272 lists one figure PDF and three XLSX workbooks, with no separately titled protocol.",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual original article and figure caption name a Detailed Protocol; the recovered three workbooks do not contain it. Its direct original route/attachment identity remains unlocated; this is a pending named original, not a blanket source-absence claim.",
+      "reason": "Actual original article and figure caption name a Detailed Protocol; the recovered three workbooks do not contain it. Its direct original route/attachment identity remains unlocated; this is a pending named original, not a blanket source-absence claim. Still needed (2026-12-20 triage): BioStudies NIHMS711602 supplement 1 is identical to on-disk cdc_36272_DS2.pdf (figures + methods), which only refers to the Detailed Protocol; the Detailed Protocol itself is still missing.",
       "pass_1": {
         "reviewer": "review_slide_crispr",
         "date": "2026-10-16",
@@ -578,6 +578,30 @@
       ],
       "scope": "Visible sequence in the dated SMARTer implementation of the total-RNA branch. No missing-information claim accepted or transferred across assay branches.",
       "verification": "Local graph suite and page build passed; 6 visible sequence steps; pairing lint 0 problems."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: RT primer, LNA-TSO and PCR1/PCR2 primer inputs described as exact oligo unassigned.",
+      "locations": "PMC5831505 Methods (K562 total RNA, SMARTer Pico kit); SMARTer Stranded Total RNA-Seq Kit Pico Input Mammalian manual 112216 Figure 2, Table II (Indexing Primer Set HT barcodes, TruSeq HT D501-D508/D701-D712 correspondence), Section V PCR1/PCR2, Section VII sequencing guidelines (first three Read 1 nt from TSO).",
+      "findings": "The manual states the final library carries P5, TruSeq HT i5/i7 indexes, Read 1/Read 2 primer regions and P7, with three TSO-derived bases starting Read 1. The model now draws that TruSeq HT structure (inferred standard parts, F1/R1 example indexes), declares TruSeq R1/I1/R2/I2 sequencing primers with SequencingReadout, gives PCR1 primers inferred TruSeq HT bodies and PCR2 exact inferred P5/P7 terminal primers. The SMART Pico N6 primer, LNA-TSO and three TSO-derived bases are labelled as not disclosed by Takara; PCR1 geometry stays unavailable for that reason.",
+      "deferred": [
+        "SMART Pico N6 primer, LNA-TSO and PCR1 primer 3-prime contacts: vendor-undisclosed. Study index members and index-read acquisition not reported."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "duffy_2015_detailed_protocol=A",
+      "documents": 1,
+      "deferred": [
+        "duffy_2015_detailed_protocol: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "checkpoint_5280_scope": "Limit enrichment evidence to the explicitly delegated comparator branch. The modelled non-enriched route remains unchanged."

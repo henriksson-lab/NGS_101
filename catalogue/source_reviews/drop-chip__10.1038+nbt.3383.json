@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "native_neighboring_h3k4me3_archive_inventory",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=1559255,1559254,1559253&retmode=xml",
+      "discovered_from": "paper",
+      "cached_file": "ncbi-SRX1073796-SRX1073798-experiment-packages.xml",
+      "source_version": "NCBI combined original experiment packages, HTTP 200, 41988 bytes, MD5 294ae017f486ad72bd75e2f56d2d3f3f.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Original submitted-file inventories and RUN Statistics for GSM1721794–GSM1721796. Comparison to selected GSM1721793 record and previously archived technical pairs. Rotem version of record, Online Methods Library preparation.",
+        "finding": "Each neighboring sample has both original 60-base mates with one varying eight-base tag: SRR2078958 11_GTATAACA, SRR2078959 12_TTCGCTGA and SRR2078960 17_GCACACGA. Their repeated format and the original technical-pair observation support GGTCCAGA as the selected sample label. This does not assign productive adapter orientation or index cycles. The defining prose specifies a 1.1× AMPure purification immediately after dephosphorylation and before BciVI; the graph now includes this retained transition. No read contents sampled."
+      }
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "DOI 10.1038/nbt.3383; nbt.3383_PMC4636926.html.txt",
@@ -175,11 +191,11 @@
     },
     {
       "id": "illumina_reagents",
-      "role": "vendor",
-      "locator": "Rotem et al. 2015 original PMC JATS library preparation, lines 154–161; original article PDF text library preparation lines 641–657; article HTML text lines 1347–1355: only “Illumina adapters” and “Illumina Primers” after BciVI cleavage.",
-      "availability": "unavailable",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/nbt.3383",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The original source gives no catalog number, kit family, revision, strand sequence or selected index; a 2012 TruSeq guide and a 2007 ChIP guide are nonunique vendor candidates, not an identified Drop-ChIP reagent. Retrieval of a matching vendor document cannot be completed without a product identity. The original October 2015 adapter-sequence catalogue establishes generic vendor compatibility only, and the sample-specific purchase or index member remains unresolved.",
+      "reason": "Online Methods names only generic Illumina adapters and primers. A selected product identity is an open model question. The exact contemporaneous Illumina guide candidates remain under the manufacturer's separate evidence rows.",
       "pass_2": {
         "reviewer": "audit_sci_hic",
         "date": "2026-10-16",
@@ -221,6 +237,226 @@
         "locations": "Rotem et al. PMC4636926 publisher-matched text lines 736–753 and Illumina Adapter Sequences 1000000002694 v00 pp. 2 and 33 (UC Davis mirror)",
         "finding": "The dated vendor catalogue includes more than one kit-specific adapter collection. The study names the external adapters and primers only at the post-barcode cleavage library stage, without supplier product or index identifiers needed to select an entry. Preserve the existing regional depiction."
       }
+    },
+    {
+      "id": "broad_molecular_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://web.archive.org/web/20200101223118id_/https://pubs.broadinstitute.org/drop-chip/molbio.php",
+      "source_version": "Archived exact Broad path molbio.php, 2020-01-01 timestamp 20200101223118",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "drop-chip-sequencing-ends-reader",
+        "date": "2026-12-19",
+        "locations": "Protocol tab, BciVI through Illumina PCR and final cleanup.",
+        "finding": "The live original returned 502. The archived original was read and directly links AMPure XP protocol 000387v001. The Illumina adapter and primer names agree with the publication and still leave kit and stock orders open."
+      }
+    },
+    {
+      "id": "broad_computational_analysis_original",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20200101223110id_/https://pubs.broadinstitute.org/drop-chip/computational_analysis.php",
+      "source_version": "Archived Broad computational_analysis.php, 2020-01-01 timestamp 20200101223110; 11,540 bytes, MD5 8cee9fca579d7ac4f83083d789f0eb46",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "broad_molecular_protocol",
+      "pass_1": {
+        "reviewer": "bounded-broad-drop-chip-companions",
+        "date": "2026-12-20",
+        "locations": "Overview flow chart and Syntax tab in the exact archived original, compared to the version of record Online Methods, Sequencing and barcodes.",
+        "finding": "The alignment example applies a 23-base 5′ trim to each mate. The version of record describes the same computational alignment step. This does not specify instrument dark cycles or fixed clipping of the deposited FASTQs. The page points back to the separate molecular biology procedure and identifies the downstream barcode deconvolution script. It does not identify the native Illumina stocks or the productive barcode–adapter bridge."
+      }
+    },
+    {
+      "id": "broad_drop_chip_faq_original",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20200101223120id_/https://pubs.broadinstitute.org/drop-chip/faq.php",
+      "source_version": "Archived Broad faq.php, 2020-01-01 timestamp 20200101223120; 3,501 bytes, MD5 8841bd68106a0443c394cff6e8515d41",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "broad_molecular_protocol",
+      "pass_1": {
+        "reviewer": "bounded-broad-drop-chip-companions",
+        "date": "2026-12-20",
+        "locations": "What does it take to set up Drop-ChIP? and What is the cost of Drop-ChIP?",
+        "finding": "Discusses barcode and device availability and estimates sequencing scale. It does not identify the study’s ligated sequencing adapters, library PCR primers, or run recipe."
+      }
+    },
+    {
+      "id": "broad_deconvolute_barcodes_matlab",
+      "role": "linked_material",
+      "locator": "https://pubs.broadinstitute.org/drop-chip/assets/files/DeconvoluteBarcodes.m",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "discovered_from": "broad_computational_analysis_original",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): analysis code (MATLAB barcode deconvolution script) Earlier: Exact link in the archived Overview diagram. Ordinary retrieval returned HTTP 502 and the exact Wayback CDX lookup returned no capture. The script is relevant to checking code-level barcode parsing. Its described downstream purpose does not establish a dependency for assigning physical library ends.",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "https://pubs.broadinstitute.org/drop-chip/assets/files/DeconvoluteBarcodes.m and exact-path Wayback CDX query",
+          "result": "Live URL HTTP 502 with an HTML error body; exact archive index empty. No script body retrieved."
+        },
+        {
+          "date": "2026-12-20",
+          "route": "https://archive.org/wayback/available?url=https%3A%2F%2Fpubs.broadinstitute.org%2Fdrop-chip%2Fassets%2Ffiles%2FDeconvoluteBarcodes.m&timestamp=20200101",
+          "result": "Official archive API returned 200 JSON with archived_snapshots empty. Prior live HTTP 502 and empty exact CDX retained. This file is a downstream barcode parsing source, not a basis for a kit assignment."
+        }
+      ]
+    },
+    {
+      "id": "ampure_000387v001",
+      "role": "vendor",
+      "locator": "https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/AMPureXPProtocol.pdf",
+      "source_version": "Agencourt 000387v001, original © 2009",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "broad_molecular_protocol",
+      "pass_1": {
+        "reviewer": "drop-chip-sequencing-ends-reader",
+        "date": "2026-12-19",
+        "locations": "Process Overview p. 2 and 96-well binding, wash and elution pp. 5–6.",
+        "finding": "The exact linked vendor PDF is mirrored by UBC. The original Beckman link redirects to its homepage. The guide supports bead capture and eluate recovery. Drop-ChIP specifies its own ratios. The guide does not select the study adapters."
+      }
+    },
+    {
+      "id": "rotem_exact_nature_reprint",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://sites.duke.edu/deep/files/2015/12/5F8AB851-C99B-4726-BB56-B56E242C86C8.pdf",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-drop-chip",
+        "date": "2026-12-20",
+        "locations": "Exact final Nature Biotechnology 33:1165–1172, DOI 10.1038/nbt.3383, PDF p. 1 title/identity, archival Fig. 3A p. 3, and Online Methods pp. 9–10 Barcode/primer design, Library preparation and Sequencing.",
+        "finding": "Final published Fig. 3A says 64 bp. The final methods retain generic Illumina adapter and primer names and the 5-prime A wording after BciVI. The published mate lengths and reported dark cycles agree with the manuscript. Duke holds an accessible institutional copy. The Harvard reprint direct endpoint returns HTTP 403, while the journal endpoint serves article HTML without the PDF in this check."
+      }
+    },
+    {
+      "id": "rotem_ep3495503A1_comparison",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://patentimages.storage.googleapis.com/28/e9/db/d9df68ab1aa321/EP3495503A1.pdf",
+      "reason": "Co-inventor historical comparison corroborates the exact inner order and physical BciVI polarity. The specific earlier example uses different PCR reagents and ChIP antibodies, so it does not assign the selected native oligos.",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-drop-chip",
+        "date": "2026-12-20",
+        "locations": "EP3495503A1 front page (2012 priority, March 2013 original filing and 2019 division publication), paras [0043]–[0044] and SEQ ID 1–2, Example 2 [0090] and [0093]–[0094], Example 3 [0100] selected endogenous nucleosome design.",
+        "finding": "Exact representative Table 2 row-1 60-base strand and SC-PCR1 occur in the filing, and earlier Example 2 describes a restriction-generated 3-prime A overhang and Illumina ligation. The same example uses different universal primer orders, antibody and capture materials. No exact native outer Illumina oligo supplied."
+      }
+    },
+    {
+      "id": "drop_chip_SRX1073795_sra_package",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=1559252&retmode=xml",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-drop-chip",
+        "date": "2026-12-20",
+        "locations": "Exact original archive XML for matched endogenous mouse H3K4me3 metadata GSM1721793/SRX1073795, RUN SRR2078957 SRAFiles and Statistics; compared prior GEO SOFT fields Size selected, Sample description and SRX link.",
+        "finding": "Both submitted R1/R2 filenames contain 10_GGTCCAGA, with exactly 60-base fields at all 13,797,831 spots. Only those paired original FASTQ files are listed. No index FASTQ, dark-cycle register, acquired index count or native barcode-to-outer-adapter junction assignment. GEO describes a 200–1,000 bp size-selected library without assigning a separate method or its position relative to final AMPure. No new read analysis."
+      }
+    },
+    {
+      "id": "illumina_2017_drop_chip_methods_collection",
+      "role": "vendor",
+      "locator": "https://www.illumina.com.cn/content/dam/illumina-marketing/documents/products/research_reviews/dna-sequencing-methods-review-web.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_reagents",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Illumina publication 373-2017-001, printed p. 66, Drop-ChIP or scChIP-seq, References and Associated Kits",
+        "finding": "The vendor identifies HiSeq 2500 as the Illumina technology used in Rotem et al., and places TruSeq ChIP Library Prep Kit under Associated Kits. This association leaves the historical reagent orders open."
+      }
+    },
+    {
+      "id": "illumina_truseq_chip_15023092_rev_b",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_2017_drop_chip_methods_collection",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official October 2013 guide PN 15023092 Rev. B, printed p. 39, complete Set A and Set B indexed-adapter Tables 4–5 and index-cycle note",
+        "finding": "Both supplied adapter sets have six-base indexes. The seventh sequencing cycle is specifically excluded from the sample-sheet index. The matched Drop-ChIP technical interval and label instead contain eight bases. The guide is a distinct stock comparator and leaves actual preparation reagents open."
+      }
+    },
+    {
+      "id": "broad_historical_rabbit_srx110715_index_metadata",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX110715",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "drop_chip_SRX1073795_sra_package",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Official NCBI SRA SRX110715, Broad Institute, Oryctolagus cuniculus RNA, dated basecaller record and Spot descriptor",
+        "finding": "A distinct 2011 endogenous rabbit heart RNA experiment reports GGTCCAGA as its forward barcode. This demonstrates prior reuse of the barcode word without linking any adapter or primer stock to the selected Drop-ChIP library."
+      }
+    },
+    {
+      "id": "drop_chip_explorer_rna_v2",
+      "role": "linked_material",
+      "locator": "https://emea.illumina.com/science/sequencing-method-explorer/kits-and-arrays/drop-chip.html",
+      "source_version": "Official Illumina EMEA Sequencing Method Explorer product page accessed 2026-12-20",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_2017_drop_chip_methods_collection",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Method synopsis, Rotem et al. citation and associated kit link.",
+        "finding": "The page cites the same Drop-ChIP paper and links TruSeq RNA Library Preparation Kit v2 as a method association. It supplies no contemporary study stock assignment."
+      }
+    },
+    {
+      "id": "drop_chip_explorer_chromatin",
+      "role": "linked_material",
+      "locator": "https://emea.illumina.com/science/sequencing-method-explorer/kits-and-arrays/drop-chip-scchip-seq.html",
+      "source_version": "Official Illumina EMEA Sequencing Method Explorer product page accessed 2026-12-20",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_2017_drop_chip_methods_collection",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Method synopsis, Rotem et al. citation and associated kit link.",
+        "finding": "The page cites the same Drop-ChIP paper and links TruSeq ChIP Library Preparation Kit as a method association. It supplies no contemporary study stock assignment."
+      }
+    },
+    {
+      "id": "satija_2015_index_reuse",
+      "role": "other",
+      "locator": "Satija et al. 2015 Nature Biotechnology original, DOI 10.1038/nbt.3192, https://www.nygenome.org/wp-content/uploads/nbt.3192.pdf ; 14 pages, MD5 ea6a30ddfbc4bed0d4772fccf7b9f3bb. Cache Satija-2015-nbt.3192-VOR.pdf.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and online Methods, PDF p. 11, Library preparation and i5/i7 barcode lists.",
+        "finding": "The separate endogenous zebrafish RNA design uses custom Nextera XT chemistry and lists GGTCCAGA, GTATAACA and TTCGCTGA at positions 10–12 of i7, matching the first three inspected Drop-ChIP number–sequence tags. The same paper also lists GGTCCAGA in i5, so the string alone is not unique to an index side or PCR design."
+      }
+    },
+    {
+      "id": "neb_m2200_quick_ligation_substrate",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m2200-quick-ligation-kit, official NEB Quick Ligation Kit current product page with substrate key and reagent identity.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Named M2200/S/L product and substrate figure for dA:dT ends; compared with Rotem Online Methods, Library preparation.",
+        "finding": "Substrate key distinguishes the two opposing 3′ hydroxyl–5′ phosphate pairs at a dA:dT junction. The insert phosphate comes from BciVI in the native route. The opposite seal requires the unreported 5′ end treatment of the generic Illumina adapter partner."
+      }
     }
   ],
   "linked_information": {
@@ -241,7 +477,8 @@
       "reviewer": "root",
       "locations": "MOESM11 p.2 Fig. 2A/B at 600 dpi and MOESM12 original production-adapter workbook; independent source-bundle scraper and visual comparison",
       "finding": "Two direct visual checks expose the nonpairing bottom green blocks in the published figure. Table 2 top strands and computed complements govern the model; exact outer Illumina oligos remain unresolved, so linked-source disposition stays blocked."
-    }
+    },
+    "notes": "New reading of the original Methods alongside Supplementary Fig. 2A resolves the supposed priming-site discrepancy as the intentionally unpaired G-rich design. The technical GGTCCAGA/P7-positive paired archive class lacks any regular double-barcode anchor."
   },
   "missing_claims": [
     {
@@ -255,8 +492,24 @@
       "evidence": "Methods name generic Illumina adapters/primers; matching vendor chemistry not identified."
     }
   ],
-  "conclusion": "Two independent reads now cover the published inner adapter table and Supplementary Fig. 2 image, including four ligation orientations and read direction. Both readers confirmed that Fig. 2A's lower green priming blocks do not pair with its top strand; the public page prints the exact mismatch and the model uses Table 2 forward strands with computed complements. The outer Illumina adapter and library-primer identities remain unresolved because the paper does not select a vendor product or version. No missing-information claim is accepted while relevant identity evidence is unavailable.",
+  "conclusion": "The publisher-format Methods and Supplementary Figure 2A support the G:G loops, the ChIP-before-PacI route and the known inner barcode ends. The co-inventor patent reinforces the representative order and 3-prime BciVI A polarity. The submitted originals are two fixed 60-base files with a shared sample label. Previously checked technical read pairs support TruSeq-class technical molecules carrying the eight-base sample label. The original TruSeq ChIP Rev. B stock lists six-base indexes and remains a comparator. Distal adapter identities and occupied sequencing contacts on nucleosomal molecules remain open. The manufacturer’s two method directory pages link different associated kits. The open readout states the purpose of the study-reported sample barcode separately from the two deposited mates and unassigned cycle schedule. The inferred dA:dT ligation view assigns the adapter 3′ hydroxyl to fresh insert 5′ phosphate at each end and leaves the reciprocal seal open. Satija et al. show the same index family used on distinct Nextera chemistry, including GGTCCAGA in both i5 and i7 lists.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "drop-chip-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected published chromatin prep, original Broad molecular protocol and exact linked bead cleanup; separate bounded public-read check.",
+      "locations": "Rotem et al., Online Methods Library preparation and Sequencing; Broad archived Molecular Biology Protocol tab; Agencourt AMPure 000387v001 pp. 2, 5–6. Earlier Table 2 and Supplementary Figure 2 evidence retained.",
+      "oligo_scraper": "Ran cached source bundle scraper. Exact inner barcode and SC-PCR sequences come from the article and Supplementary Table 2.",
+      "findings": "Both 3′-A/dT adapter junction contributions are now retained through repeat PacI, bead cleanup and final PCR. The Broad archive still names generic Illumina adapters and primers. Metadata GSM1721793 / SRX1073795 / SRR2078957 identifies the selected mouse H3K4me3 preparation, sample description 10_GGTCCAGA, size selection 200–1000 bp and paired-end reads. The first 50,000 reads of each mate were all 60 bases, with 43,302 Read 1 and 39,370 Read 2 records containing a Table 2 reverse or reverse-complement barcode followed by TTAA at the expected position.",
+      "read_check": "Read gzip prefixes (bytes 0–8388607 of each ENA FASTQ) from SRR2078957. Test exact Table 2 barcode and TTAA at offsets 0 or 11, then the opposite TTAA and oriented barcode followed by GTATCCGGGGGA or GTATCCCCCCCA and GATCGGAAGAGC. No read spans that complete junction. The candidate stem occurs without the full anchor in two Read 1 records and 115 Read 2 records at position 0. No adapters were assigned from these matches.",
+      "deferred": [
+        "Historical Illumina product, exact outer oligos and loaded primers, positional index geometry and dark-cycle mask. The matched archive did not resolve them.",
+        "Live Broad page is HTTP 502 and the exact Beckman vendor link resolves to a generic home page. The recovered originals above remove both access blockers."
+      ],
+      "verification": "Four native continuity checks, local build, primer assignment with explicit final-PCR exception, pairing lint and source ledger validation. Expected focused sequencing-end hold remains."
+    },
     {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
@@ -307,8 +560,137 @@
       "deferred": [
         "The full study PCR primer orders and native binding sites remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-followup",
+      "reviewer": "focused-native-loop-and-matched-pair-review",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected mouse H3K4me3 preparation. Original figure/Methods, named restriction reagent and secondary analysis of the previously bounded matched archive subset.",
+      "locations": "Rotem PMC4636926 JATS lines 155–193, publisher MOESM11 Supplementary Fig. 2A/B and Supplementary Table 1, and NEB PacI R0547 cut geometry. Existing Table 2 and archived Broad workup retained.",
+      "oligo_scraper": "Ran the original local bundle scraper. Read the actual table and rendered Supplementary Fig. 2 rather than assigning the lower figure from an empty text extraction.",
+      "findings": "Two native G:G blocks are intentional and are represented before paired copies arise. The displayed route includes H3K4me3 capture, on-bead PacI, RNA and protein removal, then pre-SC-PCR recovery. Paired barcode evidence supports both R2 constants. Technical R1/R2 same-pair evidence supports a TruSeq-class family carrying GGTCCAGA in the run without anchoring the outer family to nucleosomal DNA.",
+      "read_check": "Previously bounded 50,000 read pairs, gzip bytes 0–8388607 per mate from SRR2078957. Exact published barcode form plus TTAA anchor on both mates in 35,026 pairs, of which 29,834 decode to identical barcode. R2 constants GGGGGGGATAC and CCCCCGGATAC in 17,255 and 17,179 respectively. Of 115 R2 stem-start pairs, 114 had exact partner R1 distal sequence with 11-base offset, all 114 carried GGTCCAGA, 113 carried exact complete P7 complement. R2 yielded one exact terminal P5 complement and no pair with both complete arms at exact sequence. None of the 115 had a valid called barcode plus TTAA on either side.",
+      "deferred": [
+        "Determine nucleosomal outer adapter and historical PCR stock from a productive barcode–adapter bridge or original stock record. No newly required gated original identified."
+      ],
+      "verification": "Seven native continuity checks, rendered template-daughter pairing clean, no visible placeholder-only outputs and expected incomplete outer-ends finding."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-drop-chip-inner-readout",
+      "reviewer": "bounded_drop_chip_inner_readout",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous nucleosomal inner sequencing intervals for the selected archived library.",
+      "locations": "Publisher MOESM11 PDF p. 2 Supplementary Fig. 2B, exact Rotem version of record pp. 3 and 10, and NCBI SRX1073795 original package for run SRR2078957.",
+      "oligo_scraper": "External bundle scraper rerun. Fig. 2B checked visually for the Read 2 direction and displayed bases.",
+      "findings": "The figure draws the lower DNA strand in the Read 2 direction with CCCCCGGATAC before the barcode and labels the adjoining distal block generically as Illumina adapter. The open readout now gives both predominant previously observed 11-base prefixes, GGGGGGGATAC and CCCCCGGATAC, with the matched double-anchored pair scope. The model carries the depicted paired-strand interval through BciVI, ligation and the retained PCR library. No new reads were sampled or analyzed.",
+      "deferred": [
+        "Exact occupied read contacts and the connection between the anchored nucleosomal interval and the study's outer adapter sequences remain unassigned."
+      ],
+      "verification": "Native inner interval and visible readout checks, paired scratch render, concrete production outputs and expected hold on outer ends."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-drop-chip-original-custody",
+      "date": "2026-12-20",
+      "reviewer": "round-sequencing-library-ends-drop-chip",
+      "documents": 3,
+      "scope": "Selected endogenous mouse H3K4me3 nucleosome library, version of record, relevant co-inventor historical barcode/restriction comparison and exact archive metadata. No new raw reads sampled or analyzed.",
+      "locations": "Exact Rotem final VOR Fig. 3A and Library Preparation and Sequencing methods; EP3495503A1 [0043]–[0044], [0090], [0093] and supporting p. 13; exact NCBI SRX1073795 package SRR2078957 original filenames and fixed-length Statistics; previously checked GEO GSM1721793 sample lines 21–24 reused.",
+      "oligo_scraper": "Ran on full original source bundle including the exact VOR and patent. Verified the printed forward barcoded adaptor and SC-PCR1 directly at the original patent sequence listing and actual primary Table 2.",
+      "findings": "Archived VOR independently preserves the wording discrepancies but no exact outer stock. Co-inventor patent prints exact representative inner order and independently places BciVI A on the 3-prime product. Original NCBI package gives 13,797,831 spots of exactly two 60-base mate fields, and both filenames carry 10_GGTCCAGA. Open readout now distinguishes the deposited mates and recorded final-size range from actual index acquisition. Both dephosphorylated 5-prime OH ends and the cut 5-prime phosphate/3-prime A substrate geometry are explicit. The preceding technical-arm results were carried forward without further FASTQ analysis because archive lengths and existing evidence do not provide a testable complete junction on the selected nucleosomal branch.",
+      "deferred": [
+        "Exact study-specific Illumina adapter and PCR order, barcode-to-outer-adapter productive bridge, complete primer contacts and executed dark-cycle/index schedule.",
+        "The exact timing of the 200–1,000 bp recorded size selection relative to final 0.7× AMPure remains unassigned."
+      ],
+      "verification": "Native 11 checks including substrate end polarity, inferred dT compatibility, the source-confirmed two archive mates and exact visible continuity, expected single unresolved ends gate, zero pairing or visible output findings, source oligo guard and schema."
+    },
+    {
+      "round": "2026-12-20-drop-chip-historical-stock-comparison",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous murine nucleosome Drop-ChIP library and historical stock comparison. No raw read sampling or analysis.",
+      "locations": "Official Illumina collection 373-2017-001 p. 66, official TruSeq ChIP guide PN 15023092 Rev. B p. 39, and historical Broad SRA SRX110715 barcode metadata. Reused the previously reviewed defining Methods and matching technical read evidence.",
+      "oligo_scraper": "Ran the original Drop-ChIP bundle scraper. Historical Illumina index comparison uses both complete guide tables and the printed six-base index note.",
+      "findings": "The manufacturer distinguishes associated TruSeq ChIP from the HiSeq 2500 used in the paper. Its 2013 stock guide gives six-base indexes. The matched technical molecule in the prior 60-base pair analysis carries an eight-base sample label, which was also used on a separate older Broad rabbit RNA preparation. The vendor association and index recurrence do not assign a physical nucleosomal junction. The visible route now follows repaired DNA continuously through purification and final aliquoting to the retained library.",
+      "deferred": [
+        "Exact productive nucleosomal junction and ordered outer adapter/PCR stocks, native occupied primers and instrument cycle mask. No newly verified gated original."
+      ],
+      "verification": "Native, source and precursor-to-library route checks, scratch pairing and the preserved end hold."
+    },
+    {
+      "round": "2026-12-20-drop-chip-sample-index-custody",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous murine H3K4me3 Drop-ChIP library and manufacturer kit-association provenance. No additional read files opened.",
+      "locations": "Rotem original Results paragraph describing sample indexes and paired-end reads. Illumina EMEA Drop-ChIP and Drop-ChIP/scChIP-Seq pages, method synopsis and kit links. Exact-path availability check for downstream Broad script.",
+      "findings": "The study says it read both kinds of barcode and intervening genomic DNA. The open readout now identifies the use of the sample barcode without assuming its location or cycles or mixing it with the fixed deposited mate lengths. Illumina method pages cite the same study but point to two different related kits. Archive availability has no snapshot for the previously unavailable downstream barcode parser. This does not resolve native adapter ligation or primer contacts.",
+      "deferred": [
+        "Native outer adapter and occupied-primer sequences, nucleosomal barcode-to-adapter join, exact sample-index orientation and cycles. No exact missing physical reagent original newly identified."
+      ],
+      "verification": "18 native checks, three source oligos, source schema, PCR audit and pairing pass. Scratch render shows a connected retained route, no placeholder-only outputs, expected one end hold and no falsely computed contact."
+    },
+    {
+      "round": "2026-12-20-drop-chip-hiseq-handoff-and-dark-cycles",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous mouse H3K4me3 Drop-ChIP library GSM1721793 and its matched archive experiment SRX1073795. No read files opened.",
+      "locations": "Rotem published reprint, Results and Online Methods, Library preparation and Sequencing; publisher MOESM11 p. 2 Supplementary Fig. 2B shaded intervals; official NCBI experiment XML SRX1073795, instrument, original file list and mate statistics for SRR2078957.",
+      "findings": "Methods place final DNA content measurement after the last AMPure recovery and before sequencing. The matched experiment identifies HiSeq 2500. The graph now carries an inferred analytical aliquot separately and preserves the retained duplex at loading. Fig. 2B places the called Read 1 interval just after the 11-nt constant while the opposite Read 2 interval includes its constant. Combined with the Methods description, that supports the inferred Read 1 dark-cycle allocation without specifying an instrument cycle mask or occupied sequencing primer. The original two 60-base files contain sample-labelled called mates and no recorded index file or run recipe. Targeted sample and filename searches gave no matched order or novel verified blocked source.",
+      "oligo_scraper": "Reran the source-bundle scraper and checked original author Methods and rendered Supplementary Fig. 2B. Ordered inner barcode sequences are already source-assigned; outer Illumina orders remain unassigned.",
+      "deferred": [
+        "Exact productive adapter bridge, historical ordered outer arms and PCR stocks, occupied sequencing primers, native sample-index geometry and instrument mask."
+      ],
+      "verification": "Native graph, open-route continuity and endpoint checks, scratch pairing and readout order, preserved both-end hold, source schema and primer audits."
+    },
+    {
+      "round": "2026-12-20-drop-chip-productive-ligation-and-index-reuse",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous murine H3K4me3 library; period zebrafish RNA used only as index-reuse comparator.",
+      "locations": "Rotem VOR, Online Methods Library preparation; NEB M2200 Quick Ligation Kit product key for opposed dA:dT contacts; Satija VOR 2015, PDF p. 11, exact i5/i7 lists and tagging/PCR context.",
+      "oligo_scraper": "Reran on defining source bundle. No new native bases asserted.",
+      "findings": "The prior drawing marked two completed bonds per adapter end. Fresh BciVI 5′ phosphates and the inferred dT donor support only the local modeled bond. The retained ligation graph now leaves the reciprocal adapter partner unassigned and passes the same carried barcode-derived region to repeat PacI and library PCR. Matching historical index list entries are used in a separate Nextera chemistry, including selected GGTCCAGA on both index sides; no identifying evidence for native study stock or physical occupied register.",
+      "deferred": [
+        "Native ordered Illumina adapter and PCR primer family, exact productive barcode-to-adapter stock/partner strand and occupied Read 1/Read 2 contacts. No sequence files opened and no new exact relevant gated source identified."
+      ],
+      "verification": "Native graph and site presentation in scratch, source-schema and primer audits, intended retained end hold."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Illumina adapter bodies and library PCR primers after BciVI.",
+      "locations": "Rotem 2015 publisher reprint Online Methods Library preparation; archived Broad molmol protocol; recorded SRR2078957 technical-pair observations (notes 2026-12-19).",
+      "findings": "Neither source prints adapter or primer orders. Read-backed TruSeq-class technical molecules with GGTCCAGA beside the Read 2 arm and a full P7 complement support drawing a standard TruSeq-class Y adapter (inferred) with that i7 label, and outer P5/P7 enrichment primers (inferred) with exact PCR geometry. TruSeq R1/I1/R2 primers now land on the final library; Read 2 start reproduces the observed CCCCCGGATAC prefix. PCR exception removed; reciprocal seal now supplied by the inferred phosphorylated indexed strand.",
+      "deferred": [
+        "Exact Broad adapter/primer stock orders (not printed); a barcode-anchored nucleosomal read reaching an adapter arm would confirm the junction."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "broad_deconvolute_barcodes_matlab=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
+  "selected_ligation_stop_and_called_mates": {
+    "date": "2026-12-20",
+    "scope": "Native mouse H3K4me3 Drop-ChIP library GSM1721793.",
+    "locations": "Defining publication p. 1167 “Chromatin immunoprecipitation and sequencing” and Online Methods “Extracting samples from fused drops”, “Library preparation” and “Filtering single-cell reads”; archived Broad Computational Analysis alignment syntax.",
+    "findings": "Stopping buffer and unlabeled K562 carrier are added before emulsion separation and aqueous transfer. The graph follows the same barcoded duplex through both steps. The Results place the sample barcode in the post-BciVI Illumina preparation without assigning ligation or PCR as the installing reaction. The original software trim removes the first 23 called bases of each 60-base mate. With the reported layouts, 11 genomic bases are skipped from Read 1 and 37 stored bases per mate remain for alignment.",
+    "open": "Exact native outer adapter and occupied-primer sequences and sample index acquisition. No new read files opened or required source locator established.",
+    "verification": "22 focused checks include the ordered ligation-stop and extraction handoff, visible called-versus-aligned lengths and expected remaining end hold."
+  },
   "checkpoint_6320_renderer_check": {
     "source_scope": "Rotem et al. 2015 PMC4636926 Sequencing PDF lines 762–764 and published Supplementary Fig. 2B.",
     "assessment": "Custom completed-read table uses the selected plan. Indexing is shown as a library feature without assigning an acquisition role or downstream read use to it.",

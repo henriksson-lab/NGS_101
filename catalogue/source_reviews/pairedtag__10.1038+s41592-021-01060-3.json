@@ -45,21 +45,21 @@
       "role": "supplement",
       "locator": "PMC NIHMS1660233 and Springer MOESM1-23 supplementary files",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Main supplement and oligo table read, but other numerical-data workbooks and one blank extraction not all independently classified.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): remaining supplements are numerical data workbooks; main supplement and oligo table already read Earlier: Main supplement and oligo table read, but other numerical-data workbooks and one blank extraction not all independently classified.",
       "discovered_from": "paper"
     },
     {
       "id": "protocol_exchange",
       "role": "linked_material",
       "locator": "Zhu et al 2021 Protocol Exchange doi:10.21203/rs.3.pex-1301/v1",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Article explicitly cites step-by-step protocol at reference 51; DOI route pending or not yet verified.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/pairedtag__10.1038+s41592-021-01060-3/rs.3.pex-1301_v1.pdf. Protocol Exchange pex-1301 v1 already on disk; needs reading. Earlier: Article explicitly cites step-by-step protocol at reference 51; DOI route pending or not yet verified.",
       "discovered_from": "paper"
     },
     {
@@ -206,6 +206,18 @@
       "findings": "Verified predecessor use of RT primers carrying matching first-round sample labels. Paired-Tag independently specifies its oligo(dT) plus random-hexamer primer populations and local Maxima RT stock.",
       "deferred": [
         "The existing Methods versus Supplementary Table 1 dT-length discrepancy remains visible. Predecessor primers do not assign Paired-Tag oligos."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "other_supplements=D; protocol_exchange=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "protocol_exchange: read /husky/henriksson/NGS101_papers/sources/pairedtag__10.1038+s41592-021-01060-3/rs.3.pex-1301_v1.pdf"
       ]
     }
   ]

@@ -430,9 +430,9 @@
       "role": "linked_material",
       "locator": "https://community.nanoporetech.com/rna_contaminants",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "input_qc",
-      "reason": "The actual named source redirects to a customer sign-in shell rather than scientific content. The standard fetcher rejected only240visiblecharacters; no source content has been read or excluded as irrelevant.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Vendor community note on RNA contaminants behind a login; not part of the drawn DNA rapid chemistry. Earlier: The actual named source redirects to a customer sign-in shell rather than scientific content. The standard fetcher rejected only240visiblecharacters; no source content has been read or excluded as irrelevant.",
       "pass_1": null,
       "pass_2": null,
       "availability_checks": [
@@ -688,7 +688,9 @@
       "scope": "Bounded repair of visible adapter attachment.",
       "locations": "Defining RSE_9177_v114 rev Q, 12 December 2025, and CHTD_500 v1 rev AV, sections 15–16.",
       "findings": "Shows the published Rapid Adapter strand alongside tagged genomic DNA in the attachment product. The connecting molecular geometry remains unassigned.",
-      "deferred": ["FRA tag bases, attachment junction, complementary partner, and exact motor-bearing strand."],
+      "deferred": [
+        "FRA tag bases, attachment junction, complementary partner, and exact motor-bearing strand."
+      ],
       "verification": "Normal page build, all eight local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -708,6 +710,27 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 8/8 pass (RA strand, fragmentation programme, attachment minutes, RA:ADB dilution from source text); page builds; pairing 0 problems; chemistry 0 established/0 conditional/2 unresolved/0 contradictory; source guard 1 exact checked (RA top strand), 0 failed, 0 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "rna_contaminants=D",
+      "documents": 1,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The FRA tag is drawn as GCTTGGGTGTTTAACC + the 50-nt MuA transposon end, the sequence ONT's Dorado v0.7.0 searches for directly after the adapter in RAD114/ULK114 reads (class b; AdapterDetector.cpp l.66; same bases in the CHTD rapid-barcode flank, class a). The MuA identity (US9834811B2 SEQ ID NO:1) and the 3′-CA transfer to genomic DNA are inferred (class d). The printed RA top strand stays as class a. Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

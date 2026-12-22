@@ -75,22 +75,22 @@
       "role": "vendor",
       "locator": "ChemGenes custom bead LOT L142464-1",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Defining published PMC10400590 Methods line 191 specifies the custom ChemGenes lot L142464-1 and component architecture. Exact lot search identified the paper but no independent vendor lot certificate, sequence sheet or actual replacement lot. Native schematic uses only article-qualified stock evidence."
+      "reason": "vendor-undisclosed component (2026-12-20 triage): vendor-undisclosed custom ChemGenes bead lot; the article specifies the bead oligo architecture used on the page and no lot sheet is a disclosure document. Earlier: Defining published PMC10400590 Methods line 191 specifies the custom ChemGenes lot L142464-1 and component architecture. Exact lot search identified the paper but no independent vendor lot certificate, sequence sheet or actual replacement lot. Native schematic uses only article-qualified stock evidence."
     },
     {
       "id": "other_datasets",
       "role": "supplement",
       "locator": "Original Springer MOESM2-17 datasets and numerical workbooks",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Some are bisulfite data/results; chemistry relevance and blank extractions not fully classified."
+      "reason": "Available, unread (2026-12-20 triage): Published Springer MOESM1-17 all on disk in sources/drop-bs__10.1038+s41467-023-40411-w/ (s41467-023-40411-w_supp_*); need classification reading. Earlier: Some are bisulfite data/results; chemistry relevance and blank extractions not fully classified."
     },
     {
       "id": "kapa_kk4824_kr0405_v1120",
@@ -222,6 +222,30 @@
       "findings": "Made the verified P5 copy on the first P7 daughter explicit. Both use the one pre-PCR mixture. The indexing reaction now receives the physical post-PCR bead eluate. Complete heterogeneous duplex orientations and actual indexing oligo species remain unresolved.",
       "deferred": [
         "Complete heterogeneous duplex orientations and actual indexing oligo species remain unresolved."
+      ]
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_round_b03",
+      "date": "2026-12-20",
+      "scope": "N5XX and Ad2.XX index primer windows and indexing-PCR input labels",
+      "documents": 2,
+      "locations": "Published Supplementary Information MOESM1 Supplementary Fig. 1 (extracted lines 95-150); PMC10400590 Methods line 219",
+      "findings": "Constant primer arms are printed; index windows are placeholders in the source. Drew 8-base inferred index windows from the standard Nextera N5xx and Buenrostro 2013 Ad2.x sets whose names and 3' ends match; moved EvaGreen and the cycling programme into a CONDITION input.",
+      "deferred": [
+        "The article does not report the index members or index-read cycles; GEO GSE204691 sample metadata not checked in this round."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "chemgenes_bead=B; other_datasets=C",
+      "documents": 1,
+      "deferred": [
+        "other_datasets: available, still to read (Published Springer MOESM1-17 all on disk in sources/drop-bs__10.1038+s41467-023-40411-w/ (s41467-023-40411-w_supp_*); need classification re)"
       ]
     }
   ],

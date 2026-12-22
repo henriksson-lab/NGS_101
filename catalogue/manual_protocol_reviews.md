@@ -72,3 +72,49 @@ results belong in the audit ledger. Only a user review adds a manual checkoff.
 scMNase-seq was on the review list. Its item received no judgment. The
 quoted “Conditional adapter junction” label was found on scMNase-seq
 and is part of the repetition follow-up.
+
+## 2026-12-20 — PORE-cupine re-enabled (agent-checked, not a manual checkoff)
+
+Status changed from `disabled` to `documented` at the user's request ("re-enable PORE-cupine if it
+passes"). Checks that passed: wrapper-free protocol test (17/17), `tools/protocol.py audit` (0 graph
+and 0 pairing findings, visible sequence), sequencing-ends gate, flow and first-view presentation
+screens (one tracked route `column_rna` → `library`, readout after all reactions), pairing lint. The
+page was rebuilt on graph-driven renderers. No manual visual review of the assembled page by the user
+is recorded yet.
+
+## 2026-12-21 — PhoTag scope approved and re-enabled (user decision)
+
+The user approved the stated scope: the page draws only the single-cell multiomics route (PBMC–Raji PD-L1 coculture, 10x 5′ v2 with TotalSeq-C feature barcoding). The paper's separate single-cell TCR and bulk RNA-seq experiments are left out. They use unmodified vendor kits, and the paper prints no oligos for them. Status set to `documented`, profile `droplet_scrna`. This approves the scope only; no manual visual review of the assembled page is recorded.
+
+## 2026-12-21 — SMiLE-seq inferred GA2seq primers accepted (user decision)
+
+The user accepted the page as drawn. The unprinted GA2seq forward and reverse primers are shown as standard Illumina primers, marked inferred. The forward primer is P5 plus the Read 1 site; the reverse primer is the 20-nt P7 contact that the bait's Adaptor RV already carries. The bait's arms, its spike-in sequencing on standard lanes, and its in-bait barcodes (no index read) support this. Still open: any 5′ extension of the real reverse primer and the exact forward-primer variant. Neither changes the sequenced molecule. This approves the inference only; no manual visual review of the assembled page is recorded.
+
+## 2026-12-21 — PLATO ref. 5 judged outside procedural scope; re-enabled (user decision)
+
+The user judged the unread ribosome-display chapter (Amstutz et al. 2006, PLATO ref. 5) irrelevant to the core protocol. It covers only the plasmid behind pRD-DEST and the template PCR outside the sequenced PRDREV-to-INDEX amplicon. The source review records it as not relevant, with that reason. Status set to `documented`, profile `illumina_rna`. No manual visual review of the assembled page is recorded.
+
+## 2026-12-21 — Native-RNA ends exception; RNA004 and DRAP3R published (user decision)
+
+The user approved a narrow exception to the library-ends gate for direct-RNA nanopore libraries, which have no 5′ adapter by design. A strand passes only if three things hold. Its 5′-terminal placeholder is declared `terminus="native-5prime"`. Its 3′-terminal placeholder is either absent or declared `terminus="undisclosed-adapter"` (the unpublished ONT RLA/motor). At least three known bases sit next to that 3′ end. `Scene` enforces where each mark may go, and the readout must match the production output. The exception is implemented in `lib/chemdraw.py` and `lib/presentation_audit.py` and tested in `tools/selftest_presentation_audit.py`. RNA004 now passes the gate. DRAP3R was restored (status `documented`, profile `nanopore`). Agent judgements awaiting the user's sign-off: the inferred AMPure cleanup before RLA ligation, the open workflow starting from depleted RNA, the registered "poly(T)" letter slip, and the read-row label "Sequencing output". No manual visual review is recorded for either page.
+
+## 2026-12-21 — DRAP3R "poly(T) RNAs" wording kept in the register (user decision)
+
+The user kept the published Methods wording "poly(T) RNAs" (the captured RNAs carry poly(U); see Results and Fig. S1a) as a registered discrepancy. It cannot cause confusion, but naming it explicitly guards against terminology drift. Separately, the reviewer-flagged NNAAAA-versus-AAAAAA mismatch in Fig. 1a was a pre-publication graphic error that the authors corrected (peer-review file, response to minor comment 1). It is a revision change, not a published error, and is not registered.
+
+## 2026-12-21 — DRAP3R agent judgements accepted (user decision)
+
+The user accepted three agent judgements on the DRAP3R page:
+1. The inferred AMPure XP 2X cleanup between proteinase K and RLA ligation.
+2. Starting the open workflow at the 500 ng of depleted RNA, with poly(A) and rRNA depletion in the closed "Full preparation" section.
+3. The read-table row label "Sequencing output".
+
+No manual visual review of the assembled page is recorded.
+
+## 2026-12-22 — CHART-seq Kingston companion judged not needed (user decision)
+
+The user decided that the December 2011 Kingston Lab roX2 CHART companion protocol is not needed, provided the drawn route's gaps are filled from the published SI, its cited Hi-C original (Lieberman-Aiden et al. 2009 SOM, ref. S4) and standard Illumina inference. The companion is cited by neither the article nor the SI. The source review records it as not relevant, with that reason. The library is drawn as the standard Illumina Paired End route, marked inferred. GEO's unstated "modified" PE ChIP-seq description stays as a visible caveat. No status change and no manual visual review of the assembled page are recorded.
+
+## 2026-12-22 — PhIP-Seq T7-Pep library as declared starting input (user decision, "for now")
+
+The user accepted, "fair enough for now", treating the prebuilt T7-Pep phage display library as a declared upstream starting input rather than a hold. Its cloning into T7FNS2 is described in the published Online Methods, but the vector and oligo-pool sequences are not printed. The `upstream_display_library` source item is covered as excluded with that reason. The qualifier "for now" means the decision may be revisited if the vector or pool sequences become available. No status change and no manual visual review of the assembled page are recorded.

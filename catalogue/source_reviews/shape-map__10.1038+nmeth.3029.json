@@ -81,13 +81,55 @@
     {
       "id": "truseq_original",
       "role": "linked_material",
-      "locator": "Historical Illumina TruSeq adapter source for fragmented-cDNA SHAPE-MaP route",
-      "availability": "unavailable",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/TruSeq_DNA_SamplePrep_v2_Guide_15026486_A.pdf (archive /husky/henriksson/NGS101_papers/sources/shape-map__10.1038+nmeth.3029/TruSeq_DNA_SamplePrep_v2_Guide_15026486_A.pdf)",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Illumina 15026486 Rev. A August 2011, printed pp. 83–89, Ligate Adapters and Enrich DNA Fragments.",
+        "finding": "The documented family attaches full indexed forks to dA-tailed DNA. The PCR cocktail anneals at the adapter ends and enriches targets with a fork at both ends. The exact 2014 study lot and Q5 emulsion PCR orders are not established by this guide."
+      },
       "pass_2": null,
-      "reason": "Paper names TruSeq adapter; original era-specific kit sequence source not inspected.",
+      "reason": "Historical family guide but no identified study-specific manual or kit lot.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "illumina_truseq_v2_2014_datasheet",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/Documents/products/datasheets/datasheet_truseq_sample_prep_kits.pdf (archive /husky/henriksson/NGS101_papers/sources/shape-map__10.1038+nmeth.3029/datasheet_truseq_sample_prep_kits.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Illumina pub. 770-2009-039, current as of 17 November 2014, Fig. 4A–E and adjoining text.",
+        "finding": "Full forked adapters bring the two cluster handles, mate sequencing regions and the index to the dA-tailed DNA before amplification. This applies as a manufacturer family comparator for the forked adapters the paper names."
+      }
+    },
+    {
+      "id": "illumina_truseq_v22_oligos",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf (archive /husky/henriksson/NGS101_papers/sources/shape-map__10.1038+nmeth.3029/1000000002694_22_ilmn-adapter-sequences.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "truseq_original",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Illumina Adapter Sequences #1000000002694 v22 p. 80, TruSeq Single Indexes.",
+        "finding": "The ordered universal and index 1 arms expose 12 paired bases and one free 3′ dT. The indexed-adapter diagram’s optional leading A belongs to the end-prepared insert. The table’s six-base index 1 is a permitted example, with no sample assignment."
+      }
+    },
+    {
+      "id": "deigan_2009_ribosome_isolation",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.0806929106",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "discovered_from": "paper",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): upstream RNA isolation; the model starts from prepared RNA and no read analysis is planned. Earlier: Published Methods reference 38 for non-denaturing extraction of 16S/23S RNA. The 2014 model starts with prepared RNA; check this original before matching raw reads."
     }
   ],
   "linked_information": {
@@ -108,11 +150,11 @@
   "missing_claims": [
     {
       "claim": "Exact endpoint for each alternative targeted or fragmented-cDNA branch",
-      "evidence": "Defining paper Online Methods 513–542 checked; multiple supplement and TruSeq linked documents require deeper or independent review.",
+      "evidence": "The selected 16S preparation supports the inferred TruSeq family boundaries. Exact 2014 index member, enrichment PCR orders and run acquisition remain unassigned. Other preparations are outside scope.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "First located source pass only. No missing-information claim accepted; independent pass 2 and listed source gaps remain open.",
+  "conclusion": "The fragmented E. coli DH5α 16S route shows the inferred compatible TruSeq full forks at both cDNA ends and the completed daughter after local emulsion PCR. Exact study adapter and index orders, enrichment PCR oligos and executed acquisition remain open. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -171,6 +213,42 @@
       ],
       "scope": "Scope is the 16S RNA conversion example and cited emulsion method. No complete source review or absence claim.",
       "verification": "Mandatory bundle scraper run. Local self-test, page build, visible sequence gate, pairing lint and source-review schema check pass."
+    },
+    {
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "round": "2026-12-19-sequencing-library-ends",
+      "documents": 3,
+      "scope": "Previously reviewed nonpathogenic endogenous E. coli DH5α 16S fragmented library only.",
+      "locations": "Illumina 770-2009-039 Fig. 4A–E; Illumina 15026486 Rev. A printed pp. 83–89; Illumina oligo document v22 p. 80. The already reviewed defining Methods and reference rRNA data continue to supply the selected preparation and its insert reference.",
+      "findings": "Both dA/dT-compatible forks supply fully printed reference outer arms. The screen preserves a representative 16S sequence through reverse transcription, duplex formation, both joins, Q5 emulsion PCR and the pooled readout. R1, i7 and R2 contacts are computed candidate placements. PCR oligo and sample index identity remain open. No raw reads were sampled.",
+      "oligo_scraper": "Run on the source bundle; the printed v22 universal and indexed orders verified against page 80.",
+      "deferred": [
+        "Exact sample-level library/run record; non-denaturing 16S isolation predecessor before read sampling."
+      ],
+      "verification": "Native build, focused sequence-ends and reaction-output audit, and zero pairing failures in scratch."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Prose row: library PCR primer orders described as unassigned.",
+      "locations": "PMC4259394 Online Methods p. 9 (fragmented-library preparation, emulsion PCR); TruSeq DNA Sample Prep v2 Guide 15026486 Rev. A p. 89 (PCR enrichment with primers annealing to adapter ends); Illumina Adapter Sequences 1000000002694 v22 PCR primer listings.",
+      "findings": "The study prints no emulsion-PCR primers. Because the ligated TruSeq forks carry complete P5 and P7 ends and the vendor guide states that enrichment primers anneal to the adapter ends, the model now draws inferred standard P5 and P7 terminal primers with PCRGeometry.exact on the finished library; the PCR_PRIMER_EXCEPTIONS entry was removed. Cleanup waste wording now states that recoveries are not reported.",
+      "deferred": [
+        "Study-specific emulsion-PCR primer orders (any 5-prime extension beyond P5/P7) are unpublished; no further original identified."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "deigan_2009_ribosome_isolation=D",
+      "documents": 1,
+      "deferred": []
     }
   ]
 }

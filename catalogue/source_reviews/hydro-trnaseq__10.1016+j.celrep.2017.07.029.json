@@ -49,8 +49,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 1 is Table S1 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC 'Preparing to download' gate; original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -59,8 +59,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 2 is Table S2 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -69,8 +69,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-3.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 3 is Table S3 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -79,8 +79,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-4.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 4 is Table S4 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -89,8 +89,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-5.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 5 is Table S5 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -99,8 +99,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-6.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): PMC supplement 6 is Table S6 (JATS caption: read counts/tRNA annotation/modification analysis results) Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     },
@@ -108,9 +108,9 @@
       "id": "blocked_supplement_6",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5564215/bin/NIHMS894202-supplement-7.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/hydro-trnaseq__10.1016+j.celrep.2017.07.029/1-s2.0-S2211124717309956-mmc1.pdf. Supplemental Information PDF; publisher Cell Reports mmc1 fetched 2026-12-20; needs reading. Earlier: PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); original contents not inspected; no irrelevance/absence conclusion.",
       "pass_1": null,
       "pass_2": null
     }
@@ -268,6 +268,31 @@
       ],
       "scope": "One inferred inherited library precursor and first PCR extension. No public reads, exact study barcode assignment, or accepted absence finding.",
       "verification": "16 local tests, five direct graph/chemistry checks, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Unresolved-primer prose queue: primer/adapter/reagent input labels and the Read 1 primer.",
+      "locations": "Gogakos 2017 PMC5564215 Experimental Procedures (xml.txt lines 118-124); Hafner 2012 PMC3508525 Oligonucleotides (forward primer with JATS underline), Enzymes list (xml.txt lines 146-170).",
+      "oligo_scraper": "Earlier scraper results rechecked against the Hafner oligo section.",
+      "findings": "All drawn primers and adapters already had printed bases (GEO 3' adapter; Hafner 2012 RNA 5' adapter, forward and reverse PCR primers). Input labels that said 'unassigned' were rewritten to name the Hafner 2012 reagent or state what the study does not report. Read 1 now uses the forward-primer region Hafner underlines as the Illumina sequencing primer (CCACCGACAGGTTCAGAGTTCTACAGTCCGA), declared as an inherited primer.",
+      "deferred": [
+        "Study-specific reagent doses, the CIP-to-PNK transfer and the run cycle mask are not reported by Gogakos 2017."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "blocked_supplement_0=D; blocked_supplement_1=D; blocked_supplement_2=D; blocked_supplement_3=D; blocked_supplement_4=D; blocked_supplement_5=D; blocked_supplement_6=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 7,
+      "deferred": [
+        "blocked_supplement_6: read /husky/henriksson/NGS101_papers/sources/hydro-trnaseq__10.1016+j.celrep.2017.07.029/1-s2.0-S2211124717309956-mmc1.pdf"
+      ]
     }
   ],
   "final_gel_recovery_review": {

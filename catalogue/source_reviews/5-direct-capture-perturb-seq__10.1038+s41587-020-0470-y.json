@@ -65,8 +65,8 @@
       "role": "linked_material",
       "locator": "10x Chromium Single Cell V(D)J Reagent Kits User Guide CG000086, named by JATS line 137",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Historic guide not present locally; local CG000331 v2 is a successor, not proof of original kit oligos.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x Chromium V(D)J standard kit guide; successor CG000331 v2 is on disk and any authoritative 10x document suffices. Earlier: Historic guide not present locally; local CG000331 v2 is a successor, not proof of original kit oligos.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -76,8 +76,8 @@
       "role": "linked_material",
       "locator": "10x PN-2000007 Poly-dT RT Primer and PN-220106 Non-Poly(dT) amplification primer original specifications",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Kit identifiers are printed but full exact oligos not in checked defining Methods or Supplementary Note 3.",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x catalogue poly-dT RT primer and non-poly(dT) amplification primer are standard 10x kit components; draw from any authoritative 10x guide, marked inferred. Earlier: Kit identifiers are printed but full exact oligos not in checked defining Methods or Supplementary Note 3.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -124,6 +124,16 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 103/103 pass; page build pass; pairing 0 problems; chemistry 0 established/0 conditional/8 unresolved/0 contradictory; source guard 3 exact checked/0 failed, 3 inputs without exact states; Markdown built (note+MANIFEST); review schema checked"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tenx_cg000086=B; tenx_catalog_oligos=B",
+      "documents": 2,
+      "deferred": []
     }
   ]
 }

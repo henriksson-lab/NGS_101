@@ -261,10 +261,10 @@
       "id": "pmc_tables",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11289786/bin/NIHMS2007856-supplement-Supplementary_Tables.xlsx",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the likely publisher MOESM3 but file identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/prox-seq__10.1038+s41592-022-01684-z/s41592-022-01684-z_41592_2022_1684_MOESM3_ESM.xlsx. publisher Supplementary Tables on disk (MOESM3, reagent/barcode table); needs reading. Earlier: The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the likely publisher MOESM3 but file identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
       "pass_1": {
         "reviewer": "review_slide_crispr",
         "date": "2026-10-16",
@@ -282,10 +282,10 @@
       "id": "pmc_info",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11289786/bin/NIHMS2007856-supplement-Supplementary_info.pdf",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the likely publisher MOESM1 but file identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/prox-seq__10.1038+s41592-022-01684-z/s41592-022-01684-z_41592_2022_1684_MOESM1_ESM.pdf. publisher Supplementary Information on disk (MOESM1); needs reading. Earlier: The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the likely publisher MOESM1 but file identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
       "pass_1": {
         "reviewer": "review_slide_crispr",
         "date": "2026-10-16",
@@ -304,9 +304,9 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11289786/bin/NIHMS2007856-supplement-Supplementary_Data_1.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "original",
-      "reason": "The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the possibly publisher MOESM4 or another result workbook; identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Supplementary Data 1 is a PLA count data workbook (publisher MOESM4) Earlier: The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the possibly publisher MOESM4 or another result workbook; identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
       "pass_1": {
         "reviewer": "review_slide_crispr",
         "date": "2026-10-16",
@@ -325,9 +325,9 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/11289786/bin/NIHMS2007856-supplement-Supplementary_Data_2.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "original",
-      "reason": "The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the possibly publisher source data; identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Supplementary Data 2 is a result data workbook Earlier: The author manuscript JATS links this separate PMC supplementary file. PMC download endpoint remains gated; the possibly publisher source data; identity not verified. The available publisher bundle may duplicate it, but identity has not been established.",
       "pass_1": {
         "reviewer": "review_slide_crispr",
         "date": "2026-10-16",
@@ -469,6 +469,19 @@
       ],
       "oligo_scraper": "Ran on the defining local source bundle and checked the three selected originals. No raw reads analyzed.",
       "verification": "Eighteen native checks including three sequencing primer transcriptions and the reporter feature spans. No scoped chemistry contradictions. Graph and pairing verification."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "pmc_tables=C; pmc_info=C; pmc_data_1=D; pmc_data_2=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 2,
+      "deferred": [
+        "pmc_tables: read /husky/henriksson/NGS101_papers/sources/prox-seq__10.1038+s41592-022-01684-z/s41592-022-01684-z_41592_2022_1684_MOESM3_ESM.xlsx",
+        "pmc_info: read /husky/henriksson/NGS101_papers/sources/prox-seq__10.1038+s41592-022-01684-z/s41592-022-01684-z_41592_2022_1684_MOESM1_ESM.pdf"
+      ]
     }
   ]
 }

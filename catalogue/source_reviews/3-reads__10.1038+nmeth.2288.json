@@ -120,6 +120,37 @@
       },
       "pass_2": null,
       "discovered_from": "geo_cu5t45_forward"
+    },
+    {
+      "id": "published_article_vor",
+      "role": "defining",
+      "locator": "/husky/henriksson/NGS101_papers/sources/3-reads__10.1038+nmeth.2288/user_3-reads_nmeth.2288.pdf",
+      "source_version": "Nature Methods 10:133–139 (2013), version of record",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://www.nature.com/articles/nmeth.2288.pdf",
+      "pass_1": {
+        "reviewer": "moredocs5-3reads",
+        "date": "2026-12-21",
+        "locations": "Published PDF (user browser download 2026-12-21, md5 0830a6d9...) Online Methods: Cell culture, 3′READS, Identification of pA; main-text Fig. 1 and text lines 121–200",
+        "finding": "Published 3′READS Methods match the author manuscript in every reagent, order and value (Poly(A)Purist MAG, 70 °C 5 min fragmentation, CU5T45/C1 capture, RNase H 5 U/50 µl, PNK, RNeasy, Rnl2tr then Rnl1, SuperScript III, 12-cycle Phusion, GAIIx 72 nt single read). Only change: oligos cited as Supplementary Table 1 (AAM: Table 2). No new conflict."
+      }
+    },
+    {
+      "id": "published_supplement_user",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/3-reads__10.1038+nmeth.2288/user_3-reads_41592_2013_BFnmeth2288_MOESM157_ESM.pdf",
+      "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fnmeth.2288/MediaObjects/41592_2013_BFnmeth2288_MOESM157_ESM.pdf",
+      "source_version": "Published Supplementary Information (user browser download 2026-12-21)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "moredocs5-3reads",
+        "date": "2026-12-21",
+        "locations": "Whole file compared byte-for-byte",
+        "finding": "Byte-identical (md5 8b632797...) to the previously read publisher supplement source_1; Supplementary Table 1 unchanged."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -134,10 +165,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "Definingpublishedmainfinalversionapplicability",
-      "scope": "AssociatedAMselectedrecipeandpublishedSIinventoriesdistinct;ordinaryunreviewedversionapplicability,noassertedpublicationconflict."
-    },
     {
       "locator": "RemainingpublishedSIdiscussion/figures/dataandhistoricalnamedkitoriginals",
       "scope": "Available/unfollowedwithinboundedpass,noabsenceclaims."
@@ -299,6 +326,32 @@
       ],
       "verification": "16 native checks, private build and structured readout ahead of 5 open steps. Visible sequence present and zero pairing. Two native source/geometry findings remain.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with original source scope retained."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-3reads-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Graph holds pending_rt and published_methods",
+      "locations": "Published Supplementary Table 1 (MOESM157 text lines 839–863); PMC3560312 Methods 3′READS paragraph; nature.com article page (preview only)",
+      "findings": "Computed contacts show Table 1 5′-adapter and RT-primer rows carry swapped route labels (reverse RT primer printed 3′→5′); with reassignment each route has an RT primer on its 3′ adapter and one site per printed PCR primer. Modelled both routes and declared a SourceDiscrepancy; pending_rt covered. Version-of-record Methods unavailable, published_methods kept.",
+      "oligo_scraper": "scrape_primers.py run on the source directory; Table 1 hits verified in the rendered supplement text.",
+      "deferred": [
+        "Version-of-record main text and Methods (https://www.nature.com/articles/nmeth.2288) — subscription preview only; needs interactive institutional download."
+      ],
+      "verification": "selftest 20 checks; protocol.py audit 1 finding (published_methods hold); lint_pairing 0; audit_pcr_primers assigned; selftest_source_oligos 0 failed; ends gate passes."
+    },
+    {
+      "round": "2026-12-21-user-docs-moredocs5",
+      "reviewer": "moredocs5-3reads",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Graph hold published_methods",
+      "locations": "user_3-reads_nmeth.2288.pdf.txt Online Methods lines 1572–1660; user supplement compared to MOESM157",
+      "findings": "Published Methods equal the AAM recipe (only the Supplementary Table number differs); supplement byte-identical. published_methods covered; graph publishable; page carries data-protocol-complete.",
+      "oligo_scraper": "scrape_primers.py rerun; user-file hits are figure labels only.",
+      "deferred": [],
+      "verification": "selftest 20/20; protocol.py audit 0 findings; lint_pairing 0; audit_pcr_primers assigned; selftest_source_oligos 0 failed; ends gate passes; presentation flow 0."
     }
   ],
   "source_oligo_exemption_review": {

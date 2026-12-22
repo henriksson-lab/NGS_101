@@ -110,6 +110,18 @@
       ],
       "verification": "26 native checks, direct private build and early structured readout, 27 existing graph findings, no qualifying visible reaction sequence and zero pairing.",
       "oligo_scraper": "Ran the defining source bundle scan. No new oligo assignment was made."
+    },
+    {
+      "round": "2026-12-21-disabled-reenable-wave3",
+      "reviewer": "disabled_reenable_w3_13",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Hold pending: Amplicon-EZ finishing, Z/P product and primer geometry, premix bookkeeping",
+      "locations": "Published PMC11094070 Methods lines 259, 279–295 (length extension, barcoding PCR with barcode and NGS adapter, gel extraction, submission to GENEWIZ; USEARCH read merging).",
+      "findings": "STILL HELD. The barcoding primers carry a TruSeq Read 1 handle (A1-Bod) and a Read 2 handle (B1-Bod), so the submitted amplicons carry partial Illumina adapters. The Methods only say the products were submitted for NGS by GENEWIZ; how the service completed the P5/P7 ends and whether it added i5/i7 indexes is not stated in the article or supplements, and this changes the final-library drawing. Needed: the GENEWIZ/Azenta Amplicon-EZ (partial-adapter) service library specification for the 2023–2024 study period, or the SRA/GEO library description from the submitter. Also open: the page has no visible workflow or final library; 14 graph inputs/steps lack source-inventory items; Methods line 279 generic premix versus the Results five-triphosphate pool bookkeeping is still unassigned.",
+      "deferred": [
+        "GENEWIZ/Azenta Amplicon-EZ partial-adapter completion specification for the study period."
+      ]
     }
   ],
   "independent_implementation_recheck": {

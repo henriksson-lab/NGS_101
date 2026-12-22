@@ -5,22 +5,22 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "https://doi.org/10.1126/science.adg3797",
+      "locator": "https://www.science.org/doi/10.1126/science.adg3797",
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Science defining full text absent; DOI route still manual in MANIFEST.tsv."
+      "reason": "Ordinary GET to the verified Science version-of-record landing and exact PDF both returned HTTP 403 (request 208)."
     },
     {
       "id": "science_supplement",
       "role": "supplement",
-      "locator": "Science adg3797 supplementary methods and tables linked from defining article",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.adg3797/suppl_file/science.adg3797_sm.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Publisher supplement not obtained; the article-specific variant inventory cannot be checked."
+      "reason": "Ordinary GET to the exact Science supplementary PDF URL returned HTTP 403. Article-specific variants and procedural links remain open. The exact combined journal source request is 208. Tables S1-S2 from the separate publisher archive were recovered on 2026-12-20 (rows science_table_s1/s2); they hold per-cell metadata only and do not replace the blocked supplementary-methods PDF."
     },
     {
       "id": "author_bioprotocol",
@@ -136,6 +136,46 @@
           "finding": "The manufacturer table identifies index families and acquisition orientation. Per-well index assignment and complete native Tn5/adapter pairing in the selected HiRES library do not follow from these values."
         }
       ]
+    },
+    {
+      "id": "illumina_ud_named_sku_listing",
+      "role": "linked_material",
+      "locator": "https://www.illumina.com/products/by-type/accessory-products/dna-rna-ud-indexes.html",
+      "source_version": "Official product table, Illumina DNA/RNA UD Indexes Sets A–D for Tagmentation",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_bioprotocol",
+      "inspection_scope": "Specific manufacturer listings of all four catalog numbers (20091654, 20091656, 20091658 and 20091660). Each entry identifies a 10-base index set for tagmentation. The already reviewed official index-sequence table provides both shared arm orders. Scope does not extend to an executed member pair or native run cycles. The verified HTML text twin identifies Sets A–D at lines 7540–7556, 7704–7720, 7868–7884 and 8032–8048."
+    },
+    {
+      "id": "science_table_s1",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hires__10.1126+science.adg3797/science.adg3797_table_s1.xlsx.txt",
+      "source_version": "Science Table S1 from https://www.science.org/doi/suppl/10.1126/science.adg3797/suppl_file/science.adg3797_tables_s1_and_s2.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Whole sheet hires_brain_metadata (1), header plus 399 rows; scrape_primers.py 0 hits",
+        "finding": "Per-cell metadata for 399 mouse-cortex cells (read totals, DNA/RNA reads, contacts, genes, UMIs, cell type, RMSD). No oligo, adapter, index member or run setting. Outside the selected embryo preparation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "science_table_s2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hires__10.1126+science.adg3797/science.adg3797_table_s2.xlsx.txt",
+      "source_version": "Science Table S2 from https://www.science.org/doi/suppl/10.1126/science.adg3797/suppl_file/science.adg3797_tables_s1_and_s2.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "Whole sheet hires_emb_metadata (1), header plus 7,469 rows; row 3 GasaE751001; Stage column tally; scrape_primers.py 0 hits",
+        "finding": "Per-cell metadata for 7,469 embryo cells, stages E70/E75/E80/E85/E95/EX05/EX15. GSM6998595 cell GasaE751001 is E75 ExE ectoderm with both DNA and RNA reads. No oligo, adapter, index member, read length or index cycle."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -155,12 +195,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact TruePrep terminal oligos and selected per-well i5/i7 members",
+      "claim": "Loaded TTE orders and selected per-well UD index members and acquisition",
       "disposition": "blocked",
-      "evidence": "Bio-protocol and TD501 manual establish four HiRES primers and the standard finished TruePrep shell; loaded adapter oligos, source-specific junction and exact selected i5/i7 wells remain open. Defining Science full text/supplement unavailable."
+      "evidence": "The author protocol identifies the exact index catalog numbers. The official tables and TruePrep fixed shell support inferred terminal duplex classes. The selected index pair, executed acquisition and native TTE end details remain open while the Science sources are inaccessible."
     }
   ],
-  "conclusion": "Two independent passes cover the readable detailed protocol, author pipeline and kit/index references. Defining Science article/supplement and exact HiRES adapter/index choices remain blocked; no missing claim accepted.",
+  "conclusion": "The exact study-named Illumina UD families, author RNA-P7 oligo and TruePrep fixed shell support two inferred P5/P7-ended classes carried through one physical library. The original Science article and supplement remain blocked.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",
@@ -247,13 +287,41 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
-      "locations": "Author Bio-protocol 4886, Procedure H conclusion, PDF line 700; study GEO GSM6998595, Data processing lines 19\u201321.",
+      "locations": "Author Bio-protocol 4886, Procedure H conclusion, PDF line 700; study GEO GSM6998595, Data processing lines 19–21.",
       "findings": "Tie the joint PE150 table and typed endpoint to the same roles and lengths. Explain that Read 2 contributes to contact mapping for DNA and to read classification and deduplication for RNA; RNA alignment uses Read 1.",
       "deferred": [
         "Exact historical index mask and native strand placements remain unassigned."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-19",
+      "reviewer": "bounded-hires-ends",
+      "documents": 3,
+      "scope": "Selected endogenous developing mouse embryo sample, GSM6998595. Computed representative contact and RNA-derived classes in one per-well mixture.",
+      "locations": "Author HiRES Bio-protocol 4886 Materials 37–43 and steps H9–H15; original study sample GSM6998595 library/processing paragraphs; official Illumina four-SKU listing (20091654/56/58/60). The separately reviewed exact Vazyme TD501 manual and Illumina adapter sequence table supply the prior fixed-arm evidence.",
+      "oligo_scraper": "Ran the study bundle scraper. Verified the four in-study oligos against the author protocol and the sequence-identifying RNA classifier against the selected study sample. Earlier verified manufacturer fixed arms and current exact SKUs match the two staged PCR additions.",
+      "findings": "The four named index families supply shared P5 and P7 orders with 10-base index windows. Build checked i5 and RNA-P7 contacts, followed by i7 on the retained s7 sides of both classes. The computed RNA product lists the classifier immediately after the Read 2 entry, followed by its N8 UMI. Keep both duplexes in the same pooled library and make their production and PE150 readouts open.",
+      "deferred": [
+        "Full Science original and exact supplementary file, both returned HTTP 403.",
+        "Exact native TTE oligo stocks, tagmentation cut registers, selected index members and sequencing index acquisition. Public sequencing reads were not sampled."
+      ],
+      "verification": "14 native checks, open production has sequence in every retained output, both terminal duplexes pass the ends gate, zero pairing issues."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "paper=A; science_supplement=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "paper: download needed (Defining Science article; publisher 403)",
+        "science_supplement: download needed (Science supplementary PDF (methods/oligos); publisher 403)"
+      ]
     }
   ],
   "checkpoint_4960_scope": "Source evidence supports the local RNA-P7 reference and same-well staged indexing. The publisher Science supplementary PDF still could not be inspected. Exact primary identity and native paired-PCR sites remain open.",

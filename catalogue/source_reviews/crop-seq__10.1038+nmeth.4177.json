@@ -83,9 +83,9 @@
    "id": "dropseq_methods",
    "role": "linked_material",
    "locator": "Original Drop-seq detailed bead synthesis supplement/ordered oligo source",
-   "availability": "unavailable",
+   "availability": "available",
    "relevance": "relevant",
-   "reason": "Exact original bead/linker ordered sequence remains unverified; local upstream drawing is not evidence.",
+   "reason": "Available unread (2026-12-20 triage): Drop-seq bead oligo sources are on disk: Macosko 2015 published Cell supplements (mmc1, Table S6) under drop-seq__10.1016+j.cell.2015.05.002 and the Drop-seq protocol v3.1 in this bundle. Path: /husky/henriksson/NGS101_papers/sources/drop-seq__10.1016+j.cell.2015.05.002/j.cell.2015.05.002_1-s2.0-S0092867415005498-mmc1.pdf.txt. Earlier: Exact original bead/linker ordered sequence remains unverified; local upstream drawing is not evidence.",
    "pass_1": null,
    "pass_2": null,
    "discovered_from": "dropseq_paper"
@@ -152,6 +152,18 @@
    ],
    "scope": "Capped defining-source pass only; no full chemistry validation and no accepted missing-information claim. The earlier 'blocked' status for the bead-barcode absence claim stands unchanged.",
    "verification": "local suite 2 checks pass; page builds; pairing 0 problems; chemistry 8 steps, 0 established/0 conditional/10 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, 3 inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+  },
+  {
+   "round": "2026-12-20-missing-source-triage",
+   "reviewer": "missing-source-triage",
+   "date": "2026-12-20",
+   "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+   "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+   "findings": "dropseq_methods=C",
+   "documents": 1,
+   "deferred": [
+    "dropseq_methods: available, unread (/husky/henriksson/NGS101_papers/sources/drop-seq__10.1016+j.cell.2015.05.002/j.cell.2015.05.002_1-s2.0-S0092867415005498-mmc1.pdf.txt)"
+   ]
   }
  ]
 }

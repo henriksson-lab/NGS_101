@@ -173,9 +173,9 @@
       "role": "linked_material",
       "locator": "Author original 2023 EasySci_RNA_pipeline.zip at https://zenodo.org/records/8395492/files/EasySci_RNA_pipeline.zip?download=1 (DOI 10.5281/zenodo.8395492)",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "author_pipeline_readme",
-      "reason": "Zenodo record and archive listing are accessible, but original archive contents have not yet been retrieved or inspected in this audit.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): analysis-pipeline code archive; no library chemistry. Earlier: Zenodo record and archive listing are accessible, but original archive contents have not yet been retrieved or inspected in this audit.",
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
@@ -194,9 +194,9 @@
       "role": "linked_material",
       "locator": "NCBI GEO GSE212606, linked in original MOESM2 reporting summary p.2: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE212606",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "reporting",
-      "reason": "Original GEO page returned browser challenge; raw-run metadata/read lengths not inspected.",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): GEO data-portal run metadata; not a chemistry source for the drawing. Earlier: Original GEO page returned browser challenge; raw-run metadata/read lengths not inspected.",
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
@@ -290,6 +290,16 @@
         "Exact publication-era script parameterization in the separate Zenodo archive and named loaded primer identities remain open."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "original_pipeline_archive=D; geo_metadata=D",
+      "documents": 2,
+      "deferred": []
     }
   ]
 }

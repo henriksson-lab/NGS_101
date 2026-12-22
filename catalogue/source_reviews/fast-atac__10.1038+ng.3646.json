@@ -452,6 +452,18 @@
       ],
       "verification": "4 checks including full cited primer families, page and pairing lint",
       "oligo_scraper": "8 hits across defining originals; checked cited modified primers directly in the original workbook"
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer prose round",
+      "date": "2026-12-20",
+      "scope": "Prose row: continued-PCR index-member statement",
+      "locations": "Defining Online Methods Fast-ATAC sequencing (JATS lines 194-198); cited Nature 2015 MOESM36 v2_Ad1/v2_Ad2 families (lines 6, 99)",
+      "findings": "Primers already drawn from printed families; only the per-sample 8-base barcode pair is unreported by Corces et al. 2016. Statement rewritten to say so; split volumes removed from labels.",
+      "documents": 2,
+      "deferred": [
+        "Per-sample v2_Ad1/v2_Ad2 barcode pair (not reported by the defining article)"
+      ]
     }
   ],
   "checkpoint_4920_scope": "The final qPCR method class is source-stated and the FC-121-1030 transposition kit is independently identified. Exact study-specific dual-index members remain blocked. No Nextera vendor PCR or sequencing-primer recipe transfers to the reported NextSeq run."

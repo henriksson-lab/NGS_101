@@ -1,205 +1,240 @@
 {
-  "dir": "traps-seq__10.1038+s41592-023-01841-y",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "published_main",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41592-023-01841-y",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "inspection_scope": "Published identity/abstract screened at discovery;full coreMethods unread in boundedpass.",
-      "reason": "DirectpublisherrequestredirectedtoinaccessibleNatureIDP;completedstandardget_sourcesrecordsmanualdefiningfulltext https://doi.org/10.1038/s41592-023-01841-y:noopenfulltextfound(publisherpageonly). PublishedSIavailable;no challengebypass."
-    },
-    {
-      "id": "published_si",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/traps-seq__10.1038+s41592-023-01841-y/s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe. Fig3 caption202–203 independently checked: antibody covalently coupled to streptavidin before oligo association;exact coupling recipe unreviewed."
-    },
-    {
-      "id": "published_table2_oligo_rows",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published supplementary information MOESM1 PDF, Supplementary Table 2, printed p. 27 and final p. 28",
-      "inspection_scope": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph. Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "illumina_miseq_15041638_v01_custom",
-      "role": "vendor",
-      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-system-custom-primers-guide-15041638-01.pdf",
-      "source_version": "Illumina MiSeq Custom Primers Guide 15041638 v01, February 2016",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "gsm6042329_cytokine",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
-      "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "GEO sample self record",
-      "discovered_from": "published_main",
-      "pass_1": {
-        "reviewer": "checkpoint_16700_readout",
-        "date": "2026-12-10",
-        "locations": "Lines 2, 10, 18 and 21",
-        "finding": "Defines the primary human PBMC/T cell cytokine preparation and per-cell processing."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "srx14835582_cytokine",
-      "role": "linked_material",
-      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
-      "original": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Exact experiment archive XML",
-      "discovered_from": "gsm6042329_cytokine",
-      "pass_1": {
-        "reviewer": "checkpoint_16700_readout",
-        "date": "2026-12-10",
-        "locations": "EXPERIMENT title, PLATFORM and SRR18735443 Statistics/Read",
-        "finding": "Run is paired HiSeq X Ten, 28 fixed and 26.29 mean SD 4.76 stored. READ_SPEC absent; no physical cycle or feature assignment."
-      },
-      "pass_2": null
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-13",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Selected source-local physical reporter interfaces and all known operational continuation steps;main-unread opaque boundaries explicit,not a complete method review.",
-      "locations": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe.;PublishedSI Fig3 caption202–203 (text647–651) verified during independent-review follow-up.",
-      "findings": "🟢 The defining published abstract describes surface trapping of secreted proteins followed by oligonucleotide-antibody probing and joint sequencing with transcriptomes. That supports the broad interface,not a full library chemistry. The inspected published SI supplies validation experiments and custom reporters;the defining main's core conjugation,capture,pulse,copying and library Methods remain unread. The small local graph therefore uses explicit opaque source boundaries and remains private/incomplete.\n\n🟢 SupplementaryTable2 antiIFNγ barcode1 is `CCTTGGCACCCGAGAATTCCAACGAGTAGCTCGAGACAAAAAAAAAAAAAAAAAAAAAAAAA*A*A`;barcode2 changes the16-base reporter window to `AGATCAAGAAGCTTCG`. Both are physically5′Biotin-TEG modified and have two terminal phosphorothioate links. TheA27 tail is preserved as printed. Barcode1/2 are named source reporter identities;exact temporal pulse assignment is not reconstructed,and neither is assigned a per-RNA UMI meaning. Published SI Fig3 caption202–203 explicitly states covalent antibody–streptavidin coupling before oligo association;the graph preserves those source-supported stages. Exact coupling reagent/site/workup and stoichiometry remain unassembled;no direct covalent antibody–DNA bond or ideal binding occupancy inferred.\n\n🟢 The original table wraps barcode1 after its first11identity bases,and the intervening modification column prints5′Biotin-TEG before continuation `GAGAC...`. The rendered original verifies the complete polymer;local transcription checks independently preserve both fragments and modifications. No synthetic source text or per-strand sourceguard exemption is used for this extraction limitation.\n\nThe SI qPCR/FAM-polyT standards,fluorescent saturation assays and cell-array validation establish their stated assay contexts. They do not disclose the missing core NGS reaction order in this pass. In particular,FAM-polyT extension/qPCR is not inserted as a transcriptome-library construction step;fluorescent antibody exchange is not silently converted into sequential DNA reporter pulses. SI Table2 additive/amplification primer names alone are not complete operations or a historical kit recipe.\n\nThe model distinguishes secreted protein,cell-surface capture complex,antibody-associated DNA reporter and cellular RNA. It does not convert protein into DNA,declare all unbound reporters removed,predict perfect same-cell secretion capture,or add an unreviewed kit default. Published joint sequencing is represented only as an unresolved source continuation with no invented read configuration.\n\nAccess scope: the defining paper identity/abstract was verified at candidate screening. Direct publisher access redirected to an inaccessible Nature identity endpoint;standard source acquisition supplied published SI but no defining main by the bounded inspection. Remaining source PDFs/tables are not promoted to a complete method review. No absence claim is accepted.\n\nComponent ancestry: no whole CITE-seq or SEC-seq inheritance is declared from endpoint similarity. Source-specific cell-surface trapping distinguishes this candidate from nanovialSEC-seq;actual core chemistry must be inspected before a stronger component ancestry edge or temporal barcode contract.",
-      "deferred": [
-        "Defining final published main and core capture/conjugation/pulse/library Methods https://www.nature.com/articles/s41592-023-01841-y",
-        "Source-specific exact library/index/cell identifier/copying geometry and operational order",
-        "Remaining published SI/originals and independent source review"
-      ],
-      "oligo_scraper": "/tmp/round13-traps-selected-si-hits.log;earlierwhole-bundlescancompleted1023hits/6files;redundantlaterall-datarescanstoppedbecausesource-dataworkbooksoutofinspection scope.",
-      "verification": "scGR8+TRAPS8+TetTCR12=28localchecks pass;3privatebuilds,pairing0problems. Sourceguard13checked0failed/0exemptions after narrowsharedoriginal-format fixes forTRAPSmodificationcolumnwrap andTetTCRbalancedNmanufacturingdirective. Chemistry0established45unresolved0contradictory;review2in_progress+1blocked valid. Independentselected-sourcecriticalreviewfoundnoconsequentialdefect;TRAPSFig3positivecovalentAb–streptavidinthenoligoassociationrefinementretained. These checks establishonlytheirselectedscope,notfullchemistry/sourcecoverage."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-batch15",
-      "reviewer": "publication_followup_reader",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Closed-source bounded physical/provenance corrections; original publication holds retained",
-      "locations": "s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf(.txt): Fig3captionprinted202-203/extracted650-670;Table2firstIFNreporter/mods1624-1651 andactualrender/tmp/round13-traps-oligos.png printedp27. IncidentalTable1antibodyinventoryrender/tmp/round13-traps-table.png printedp26 identityonly, no newrecipe.",
-      "findings": "Actualrequired definingmaincorecapture/pulse/copy/libraryMethods unread. SIreporters/conjugationcaption/validation qPCR/FAMpolyT/fluorescence are not coreNGSorder. Source-positivecapturecomponent doesnotfulfilproducer/fullassemblyscope. Bothrequireditems remainuncovered. Biotin reporter association is physical BINDING/no molecule change; literal limited inventory, required main/fullgeometry items preserved. No source-item exclusions or opaque-product coverage waiver.",
-      "deferred": [
-        "defining_methods_unread",
-        "other_sources"
-      ],
-      "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight; actual TRAPS Table2 rendered original checked. No new original/acquisition or zero-hit absence conclusion.",
-      "verification": "9focusedchecksPASS/privatebuildPASS; combinedguard1exact0failed0exempt0unknownexternalinputs; SUGARproducedDNA-tagclass remainswhole-unassembledoutsidedefaultguard. Combined17unresolved0contradictory; pairing0. No finished marker or public promotion."
-    },
-    {
-      "round": "molecular-audit-680",
-      "reviewer": "plac_repair",
-      "date": "2026-12-03",
-      "documents": 3,
-      "locations": "Publisher version-of-record Figure 1 caption panel e (publisher/author-hosted figure caption); published MOESM1 Table 2 reporter identity and accessory primers; defining study GSE200690 depositor sample inventory, records GSM6042322–GSM6042329. Mandatory external bundle oligo scraper run.",
-      "findings": "Carries the source reporter DNA to physical droplet partition with barcoded primers, then records four reported output library classes rather than one combined output. The chemistry inside the downstream preparation boundary remains unresolved.",
-      "deferred": [
-        "Defining version-of-record Methods behind publisher subscription preview; applicable delegated historical platform workflow and exact copying, physical library splits, pooling and run geometry. Earlier preprint is not used to fill the model."
-      ],
-      "scope": "Ordinary human cell transcriptome/reporter measurement only. Depositor sample inventory used, no public sequencing reads sampled and no absence claim.",
-      "verification": "Private protocol suite and preview, pairing lint, source guard and review schema, notes build and diff check."
-    },
-    {
-      "round": "post-4680",
-      "reviewer": "checkpoint_4680_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped source review of the physical handoff and acquisition boundary in the private route.",
-      "locations": "Published Reporting Summary MOESM2 Data collection and Data analysis lines 69–78",
-      "findings": "Pool the prepared cDNA and hashtag DNA for the stated HiSeq X endpoint. Keep MiSeq v3 protein-library acquisition separately scoped without assigning a physical protein pool.",
-      "deferred": [
-        "Core defining full Methods, compatible historical kit revision, exact custom protein sequencing primers and full acquired read masks"
-      ],
-      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
-      "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
-    },
-    {
-      "round": "post-4800",
-      "reviewer": "checkpoint_4800_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for the disabled native analytical route.",
-      "locations": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph",
-      "findings": "Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
-      "deferred": [
-        "Published full Methods and explicit assay-specific custom MiSeq primer roles, occupied contacts and masks."
-      ],
-      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
-      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "post-4980",
-      "reviewer": "checkpoint_4980_source_reader",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source provenance review for a disabled native analytical library route.",
-      "locations": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
-      "findings": "The vendor independently configures custom Read 1, Index Read and Read 2 primer roles. The Reporting Summary identifies MiSeq v3 and customized primers for protein libraries but does not specify which roles were selected. The guide cannot assign study oligo orders or a cycle mask.",
-      "deferred": [
-        "Acquire the full defining Methods or exact run sheet and reconstruct the actual custom primer roles and occupied sites."
-      ],
-      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
-      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
-    },
-    {
-      "round": "15380",
-      "reviewer": "checkpoint_15380_analytical_reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Cells carrying endogenous cytokine reporters and the matched protein archive.",
-      "locations": "Published Supplementary Information MOESM1 Table 2 protein reporter and additive primer orders; MOESM2 Reporting Summary Data collection; matched GEO GSM6042329 and ENA SRX14835582/SRR18735443.",
-      "findings": "The selected IFN-γ reporter sequence and handle survive the first-copy interval, tag fraction and inferred cytokine library. Readout separates cell barcode, cytokine or surface tag, RNA and sample hashtag roles. The Reporting Summary describes MiSeq for protein; the matched cytokine deposit lists paired HiSeq X Ten. Keep read roles and cycle masks open.",
-      "deferred": [
-        "Defining full capture/pulse/NGS Methods remain inaccessible in the selected publisher route. Actual native stock, as-run layout and index/primer placements remain open. No raw reads sampled."
-      ],
-      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
-      "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
-    },
-    {
-      "round": "16700",
-      "reviewer": "checkpoint_16700_readout",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected late endogenous cytokine reporter cDNA analysis from human primary PBMC/T cells.",
-      "locations": "GEO GSM6042329 self record lines 2, 10, 18 and 21; SRA SRX14835582 Statistics/Read for SRR18735443; published MOESM2 Reporting Summary acquisition.",
-      "findings": "Start the open view at selected copied reporter and show its separate retained library. Source-scoped late operations account for 27 graph items. Distinguish cell barcode, UMI, endogenous cytokine feature and hashtag. Match HiSeq X Ten archive, 28 fixed and 26.29 mean SD 4.76 variable stored bases, against conflicting Summary MiSeq statement.",
-      "deferred": [
-        "Full defining Methods PDF returned invalid non-PDF content and preparation, run mask, actual custom primers and read-feature placement stay open. No raw reads sampled."
-      ],
-      "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
-      "verification": "14 native checks, private build, structured readout before 2 visible reactions, visible sequence, 6 graph and 0 pairing findings, oligo guard."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Specific originals/source versions and pending linked targets separated from unassigned molecular questions. No missing-information gate acceptance."
+ "dir": "traps-seq__10.1038+s41592-023-01841-y",
+ "status": "blocked",
+ "source_checklist": [
+  {
+   "id": "published_main",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/traps-seq__10.1038+s41592-023-01841-y/user_traps_seq_s41592-023-01841-y.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published version of record PDF (user download 2026-12-22): Methods lines 3006-3230 (Ab-oligo conjugates, SCA, end-point TRAPS-seq, on-array secretion tracing, library preparation, data processing); Fig. 1 legend."
   },
-  "missing_claims": [],
-  "pending_sources": [
+  {
+   "id": "published_si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/traps-seq__10.1038+s41592-023-01841-y/s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe. Fig3 caption202–203 independently checked: antibody covalently coupled to streptavidin before oligo association;exact coupling recipe unreviewed."
+  },
+  {
+   "id": "published_table2_oligo_rows",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published supplementary information MOESM1 PDF, Supplementary Table 2, printed p. 27 and final p. 28",
+   "inspection_scope": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph. Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "illumina_miseq_15041638_v01_custom",
+   "role": "vendor",
+   "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-system-custom-primers-guide-15041638-01.pdf",
+   "source_version": "Illumina MiSeq Custom Primers Guide 15041638 v01, February 2016",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "gsm6042329_cytokine",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
+   "original": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "GEO sample self record",
+   "discovered_from": "published_main",
+   "pass_1": {
+    "reviewer": "checkpoint_16700_readout",
+    "date": "2026-12-10",
+    "locations": "Lines 2, 10, 18 and 21",
+    "finding": "Defines the primary human PBMC/T cell cytokine preparation and per-cell processing."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "srx14835582_cytokine",
+   "role": "linked_material",
+   "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
+   "original": "https://www.ncbi.nlm.nih.gov/sra/SRX14835582",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Exact experiment archive XML",
+   "discovered_from": "gsm6042329_cytokine",
+   "pass_1": {
+    "reviewer": "checkpoint_16700_readout",
+    "date": "2026-12-10",
+    "locations": "EXPERIMENT title, PLATFORM and SRR18735443 Statistics/Read",
+    "finding": "Run is paired HiSeq X Ten, 28 fixed and 26.29 mean SD 4.76 stored. READ_SPEC absent; no physical cycle or feature assignment."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "published_si_user_copy",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/traps-seq__10.1038+s41592-023-01841-y/user_traps_seq_41592_2023_1841_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "User-supplied MOESM1, byte-identical (cmp) to the publisher SI already read; Supplementary Table 2 rendered printed pp. 27-28 re-inspected: no sequencing-primer rows."
+  }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-13",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Selected source-local physical reporter interfaces and all known operational continuation steps;main-unread opaque boundaries explicit,not a complete method review.",
+   "locations": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe.;PublishedSI Fig3 caption202–203 (text647–651) verified during independent-review follow-up.",
+   "findings": "🟢 The defining published abstract describes surface trapping of secreted proteins followed by oligonucleotide-antibody probing and joint sequencing with transcriptomes. That supports the broad interface,not a full library chemistry. The inspected published SI supplies validation experiments and custom reporters;the defining main's core conjugation,capture,pulse,copying and library Methods remain unread. The small local graph therefore uses explicit opaque source boundaries and remains private/incomplete.\n\n🟢 SupplementaryTable2 antiIFNγ barcode1 is `CCTTGGCACCCGAGAATTCCAACGAGTAGCTCGAGACAAAAAAAAAAAAAAAAAAAAAAAAA*A*A`;barcode2 changes the16-base reporter window to `AGATCAAGAAGCTTCG`. Both are physically5′Biotin-TEG modified and have two terminal phosphorothioate links. TheA27 tail is preserved as printed. Barcode1/2 are named source reporter identities;exact temporal pulse assignment is not reconstructed,and neither is assigned a per-RNA UMI meaning. Published SI Fig3 caption202–203 explicitly states covalent antibody–streptavidin coupling before oligo association;the graph preserves those source-supported stages. Exact coupling reagent/site/workup and stoichiometry remain unassembled;no direct covalent antibody–DNA bond or ideal binding occupancy inferred.\n\n🟢 The original table wraps barcode1 after its first11identity bases,and the intervening modification column prints5′Biotin-TEG before continuation `GAGAC...`. The rendered original verifies the complete polymer;local transcription checks independently preserve both fragments and modifications. No synthetic source text or per-strand sourceguard exemption is used for this extraction limitation.\n\nThe SI qPCR/FAM-polyT standards,fluorescent saturation assays and cell-array validation establish their stated assay contexts. They do not disclose the missing core NGS reaction order in this pass. In particular,FAM-polyT extension/qPCR is not inserted as a transcriptome-library construction step;fluorescent antibody exchange is not silently converted into sequential DNA reporter pulses. SI Table2 additive/amplification primer names alone are not complete operations or a historical kit recipe.\n\nThe model distinguishes secreted protein,cell-surface capture complex,antibody-associated DNA reporter and cellular RNA. It does not convert protein into DNA,declare all unbound reporters removed,predict perfect same-cell secretion capture,or add an unreviewed kit default. Published joint sequencing is represented only as an unresolved source continuation with no invented read configuration.\n\nAccess scope: the defining paper identity/abstract was verified at candidate screening. Direct publisher access redirected to an inaccessible Nature identity endpoint;standard source acquisition supplied published SI but no defining main by the bounded inspection. Remaining source PDFs/tables are not promoted to a complete method review. No absence claim is accepted.\n\nComponent ancestry: no whole CITE-seq or SEC-seq inheritance is declared from endpoint similarity. Source-specific cell-surface trapping distinguishes this candidate from nanovialSEC-seq;actual core chemistry must be inspected before a stronger component ancestry edge or temporal barcode contract.",
+   "deferred": [
     "Defining final published main and core capture/conjugation/pulse/library Methods https://www.nature.com/articles/s41592-023-01841-y",
     "Source-specific exact library/index/cell identifier/copying geometry and operational order",
     "Remaining published SI/originals and independent source review"
-  ]
+   ],
+   "oligo_scraper": "/tmp/round13-traps-selected-si-hits.log;earlierwhole-bundlescancompleted1023hits/6files;redundantlaterall-datarescanstoppedbecausesource-dataworkbooksoutofinspection scope.",
+   "verification": "scGR8+TRAPS8+TetTCR12=28localchecks pass;3privatebuilds,pairing0problems. Sourceguard13checked0failed/0exemptions after narrowsharedoriginal-format fixes forTRAPSmodificationcolumnwrap andTetTCRbalancedNmanufacturingdirective. Chemistry0established45unresolved0contradictory;review2in_progress+1blocked valid. Independentselected-sourcecriticalreviewfoundnoconsequentialdefect;TRAPSFig3positivecovalentAb–streptavidinthenoligoassociationrefinementretained. These checks establishonlytheirselectedscope,notfullchemistry/sourcecoverage."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-batch15",
+   "reviewer": "publication_followup_reader",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Closed-source bounded physical/provenance corrections; original publication holds retained",
+   "locations": "s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf(.txt): Fig3captionprinted202-203/extracted650-670;Table2firstIFNreporter/mods1624-1651 andactualrender/tmp/round13-traps-oligos.png printedp27. IncidentalTable1antibodyinventoryrender/tmp/round13-traps-table.png printedp26 identityonly, no newrecipe.",
+   "findings": "Actualrequired definingmaincorecapture/pulse/copy/libraryMethods unread. SIreporters/conjugationcaption/validation qPCR/FAMpolyT/fluorescence are not coreNGSorder. Source-positivecapturecomponent doesnotfulfilproducer/fullassemblyscope. Bothrequireditems remainuncovered. Biotin reporter association is physical BINDING/no molecule change; literal limited inventory, required main/fullgeometry items preserved. No source-item exclusions or opaque-product coverage waiver.",
+   "deferred": [
+    "defining_methods_unread",
+    "other_sources"
+   ],
+   "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight; actual TRAPS Table2 rendered original checked. No new original/acquisition or zero-hit absence conclusion.",
+   "verification": "9focusedchecksPASS/privatebuildPASS; combinedguard1exact0failed0exempt0unknownexternalinputs; SUGARproducedDNA-tagclass remainswhole-unassembledoutsidedefaultguard. Combined17unresolved0contradictory; pairing0. No finished marker or public promotion."
+  },
+  {
+   "round": "molecular-audit-680",
+   "reviewer": "plac_repair",
+   "date": "2026-12-03",
+   "documents": 3,
+   "locations": "Publisher version-of-record Figure 1 caption panel e (publisher/author-hosted figure caption); published MOESM1 Table 2 reporter identity and accessory primers; defining study GSE200690 depositor sample inventory, records GSM6042322–GSM6042329. Mandatory external bundle oligo scraper run.",
+   "findings": "Carries the source reporter DNA to physical droplet partition with barcoded primers, then records four reported output library classes rather than one combined output. The chemistry inside the downstream preparation boundary remains unresolved.",
+   "deferred": [
+    "Defining version-of-record Methods behind publisher subscription preview; applicable delegated historical platform workflow and exact copying, physical library splits, pooling and run geometry. Earlier preprint is not used to fill the model."
+   ],
+   "scope": "Ordinary human cell transcriptome/reporter measurement only. Depositor sample inventory used, no public sequencing reads sampled and no absence claim.",
+   "verification": "Private protocol suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+  },
+  {
+   "round": "post-4680",
+   "reviewer": "checkpoint_4680_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped source review of the physical handoff and acquisition boundary in the private route.",
+   "locations": "Published Reporting Summary MOESM2 Data collection and Data analysis lines 69–78",
+   "findings": "Pool the prepared cDNA and hashtag DNA for the stated HiSeq X endpoint. Keep MiSeq v3 protein-library acquisition separately scoped without assigning a physical protein pool.",
+   "deferred": [
+    "Core defining full Methods, compatible historical kit revision, exact custom protein sequencing primers and full acquired read masks"
+   ],
+   "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+   "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+  },
+  {
+   "round": "post-4800",
+   "reviewer": "checkpoint_4800_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for the disabled native analytical route.",
+   "locations": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph",
+   "findings": "Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
+   "deferred": [
+    "Published full Methods and explicit assay-specific custom MiSeq primer roles, occupied contacts and masks."
+   ],
+   "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+   "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "post-4980",
+   "reviewer": "checkpoint_4980_source_reader",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source provenance review for a disabled native analytical library route.",
+   "locations": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
+   "findings": "The vendor independently configures custom Read 1, Index Read and Read 2 primer roles. The Reporting Summary identifies MiSeq v3 and customized primers for protein libraries but does not specify which roles were selected. The guide cannot assign study oligo orders or a cycle mask.",
+   "deferred": [
+    "Acquire the full defining Methods or exact run sheet and reconstruct the actual custom primer roles and occupied sites."
+   ],
+   "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+   "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+  },
+  {
+   "round": "15380",
+   "reviewer": "checkpoint_15380_analytical_reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Cells carrying endogenous cytokine reporters and the matched protein archive.",
+   "locations": "Published Supplementary Information MOESM1 Table 2 protein reporter and additive primer orders; MOESM2 Reporting Summary Data collection; matched GEO GSM6042329 and ENA SRX14835582/SRR18735443.",
+   "findings": "The selected IFN-γ reporter sequence and handle survive the first-copy interval, tag fraction and inferred cytokine library. Readout separates cell barcode, cytokine or surface tag, RNA and sample hashtag roles. The Reporting Summary describes MiSeq for protein; the matched cytokine deposit lists paired HiSeq X Ten. Keep read roles and cycle masks open.",
+   "deferred": [
+    "Defining full capture/pulse/NGS Methods remain inaccessible in the selected publisher route. Actual native stock, as-run layout and index/primer placements remain open. No raw reads sampled."
+   ],
+   "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+   "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+  },
+  {
+   "round": "16700",
+   "reviewer": "checkpoint_16700_readout",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected late endogenous cytokine reporter cDNA analysis from human primary PBMC/T cells.",
+   "locations": "GEO GSM6042329 self record lines 2, 10, 18 and 21; SRA SRX14835582 Statistics/Read for SRR18735443; published MOESM2 Reporting Summary acquisition.",
+   "findings": "Start the open view at selected copied reporter and show its separate retained library. Source-scoped late operations account for 27 graph items. Distinguish cell barcode, UMI, endogenous cytokine feature and hashtag. Match HiSeq X Ten archive, 28 fixed and 26.29 mean SD 4.76 variable stored bases, against conflicting Summary MiSeq statement.",
+   "deferred": [
+    "Full defining Methods PDF returned invalid non-PDF content and preparation, run mask, actual custom primers and read-feature placement stay open. No raw reads sampled."
+   ],
+   "oligo_scraper": "Ran the required source-bundle primer scraper and checked source facts in original records. No absence conclusion from scraper output.",
+   "verification": "14 native checks, private build, structured readout before 2 visible reactions, visible sequence, 6 graph and 0 pairing findings, oligo guard."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_15",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Unavailable-source triage for publication.",
+   "locations": "MANIFEST.tsv, Europe PMC search, catalogue/extra_sources.tsv retrieval rows.",
+   "findings": "Queried Europe PMC (no PMCID) and tried the Springer content PDF route (host cool-down). Published supplements remain on disk and read; the version-of-record main text remains unavailable, so the protocol stays held.",
+   "deferred": [
+    "Published Nature Methods article. Not in PMC or Europe PMC. nature.com redirected to an institutional IdP; link.springer.com/content/pdf route deferred by host cool-down (2026-12-21). The bioRxiv preprint on disk does not substitute"
+   ],
+   "oligo_scraper": "No new chemistry source retrieved; scraper not rerun.",
+   "verification": "tools/get_sources.py --slugs run; no model change."
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_B",
+   "date": "2026-12-22",
+   "documents": 2,
+   "scope": "Read the user-supplied published article Methods and SI copy; compare with the GEO-derived private model.",
+   "locations": "user_traps_seq_s41592-023-01841-y.pdf.txt Methods 3006-3230; MOESM1 Supplementary Table 2 (.txt 1597-1730; rendered PDF pages 28-29 = printed pp. 27-28).",
+   "findings": "Published Methods agree with the model's GEO-derived library order (10x 3' v3.1, silane, 35 uL preamp with surface/hashtag additive primers, double SPRI split, KAPA tag PCRs with Table 2 P7/read 2 primers, HiSeq for cDNA+hashtag, MiSeq v3 for protein tags) and supply the capture core (Miltenyi CapAb, 37 C 45 min; two-round tracing with barcode-1/2 Ab-oligos). Published omission: Methods cite custom MiSeq sequencing primers in Supplementary Table 2, but the table lists none (recorded in published_discrepancies_extra.tsv). GEO cytokine run on HiSeq X Ten differs from the Methods MiSeq assignment.",
+   "deferred": [
+    "Incorporate the published capture core, v3.1 bead/RT/preamp and tag-PCR geometry into the graph (modelling work, no missing paper)",
+    "Protein-library custom sequencing primers (unprinted; bounded read check of SRR18735443 could resolve the tag read layout)"
+   ],
+   "oligo_scraper": "scrape_primers.py run on the source directory; user_* SI skipped as identical to the publisher SI; main PDF hits are none beyond SI Table 2 oligos.",
+   "verification": "Native self-test 14/14 PASS after hold-text update; no graph change."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Specific originals/source versions and pending linked targets separated from unassigned molecular questions. No missing-information gate acceptance."
+ },
+ "missing_claims": [],
+ "pending_sources": [
+  "Protein-library custom MiSeq sequencing primers (referenced in published Methods, not printed in Supplementary Table 2)",
+  "Model incorporation of the published capture core and full library geometry"
+ ]
 }

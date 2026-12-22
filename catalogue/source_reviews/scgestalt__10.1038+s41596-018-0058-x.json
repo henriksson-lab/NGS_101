@@ -63,20 +63,27 @@
     {
       "id": "indrops_v3",
       "role": "predecessor",
-      "locator": "inDrops V3 capture chemistry referred to in primary protocol and MOESM2 GitHub link",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nprot.2016.154.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Capture-oligo primary source/version was not located in this pass.",
+      "source_version": "Zilionis et al. Nature Protocols 12, 44–73 (2017), reference 73 of Raj and Gagnon",
+      "reason": "The exact cited inDrops protocol is available in the indrop-v2 source bundle. Its printed ending oligos are for its own library and do not assign scGESTALT's exact compatible PE2 region.",
+      "pass_1": {
+        "reviewer": "bounded_scgestalt_finishing_review",
+        "date": "2026-12-20",
+        "locations": "Zilionis et al. 2017 version of record, Reagent Setup PE2-N6 and PE1/PE2 primer mix, Steps 146–151, and Raj and Gagnon Fig. 3b and Steps 83–84, 97.",
+        "finding": "Raj and Gagnon Step 84 uses the same 9 µl fragmented input and delegates its physical preparation. The original shows STOP with AMPure purification before secondary RT. Its PE2-N6 and final PCR contacts differ from the scGESTALT Step 97 pair. The cited reference cannot assign the exact PE2 and bead-region geometry of the illustrated matched libraries."
+      },
       "pass_2": null
     },
     {
       "id": "github_indrops",
       "role": "linked_material",
-      "locator": "https://github.com/indrops/ (MOESM2 line 43)",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Linked repository not checked for version-specific capture oligo in this pass.",
-      "discovered_from": "other_supp",
+      "locator": "https://github.com/indrops/indrops",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The primary Step 105 cites this software to process transcriptome reads. Its landing README identifies a data-processing pipeline, not the source of the final primer orders or version-specific native bead synthesis procedure.",
+      "discovered_from": "paper",
       "pass_2": null
     }
   ],
@@ -107,8 +114,22 @@
       "evidence": "The versioned inDrops source and linked GitHub repository need independent follow-up."
     }
   ],
-  "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
+  "conclusion": "The original protocol and supplementary index table establish both final PCR-derived physical ends on the representative transcriptome and lineage products. The lineage nested PCR accounts for both final primer contacts. Original exact bead and PE2 geometry, full internal sequencing contacts and the two independent source-review passes for the newly reviewed delegate remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends-scgestalt",
+      "reviewer": "bounded_scgestalt_finishing_review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Analytical preparation of the matched transcriptome and lineage libraries from the recovered mixed RNA, without modifying lineage recording.",
+      "locations": "Raj and Gagnon 2018 Reagents primer table, Fig. 3b–c and Steps 83–104; its published MOESM1 Supplementary Table 2; Zilionis et al. 2017 reference 73 Reagent Setup and Steps 146–151.",
+      "oligo_scraper": "Ran the external source bundle scraper. Verified exact R1-PCR-ix1 and R2-PCR orders and checked PE1Sa and PE1Sb in the original primary reagent table.",
+      "findings": "Step 97 specifies the same final indexed pair for both libraries. The region copied beyond the round-2 PE1Sb footprint includes the exact 15-base PE1Sa suffix that serves R2-PCR. Both final contacts compute on the lineage precursor. The visible expression product is the source-defined primer-bounded class, with internally unassigned PE2 chemistry. The transcriptome enters secondary RT after the delegated STOP-mix cleanup. The lineage library reaches sequencing after the reported 10 nM dilution. Both read tables now follow their production routes.",
+      "deferred": [
+        "Exact version-specific native bead and PE2 geometry, loaded sequencing primer orders and unresolved internal contact sites. No named relevant original was newly identified as access-blocked, and no reads were sampled."
+      ],
+      "verification": "Native oligo and PCR continuity checks, scratch pairing, both visible library-end checks and source-review audit."
+    },
     {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "root",
@@ -169,6 +190,19 @@
       ],
       "scope": "Regional sequence view for the actual lineage PCR product. No public reads sampled.",
       "verification": "Normal build, five checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Unresolved-primer prose row: lineage nested PCR1/PCR2 geometry (cassette and V3 bead bases).",
+      "locations": "Raj and Gagnon 2018 PMC6279253 xml.txt lines 121, 247-269 (primer table), 797-841 (PCR rounds 1-2), 1788-1790 (Fig. 3 legends); Supplementary Software MOESM6 ref.fa and README.md (example reference amplicon); Zilionis et al. 2017 nprot.2016.154.pdf.txt (V2 bead/PE1 primers; scrape --find GGGTGTCGGGTGCAG: 0 hits).",
+      "findings": "No printed DsRed-barcode v7 sequence or V3 bead primer in the inspected sources; PCR1/PCR2/expression-PCR geometry stays unavailable with precise source-scoped reasons. GESTALT software example ref.fa (barcode version unstated) starts TCGAGCTCAAGCTTCGGAT vs GP12 3' ...CGGAC: noted, not used, not registered (identity unestablished). Moved RT/PCR conditions from step labels to CONDITION inputs.",
+      "documents": 3,
+      "deferred": [
+        "Raj et al. 2018 Nat Biotechnol (scGESTALT) supplement for barcode v7 sequence (unread)",
+        "1CellBio/inDrops V3 bead primer documentation (unread)"
+      ]
     }
   ]
 }

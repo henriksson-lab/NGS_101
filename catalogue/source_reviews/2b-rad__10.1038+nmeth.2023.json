@@ -1,214 +1,244 @@
 {
-  "dir": "2b-rad__10.1038+nmeth.2023",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "published_si",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/2b-rad__10.1038+nmeth.2023/nmeth.2023_41592_2012_BFnmeth2023_MOESM591_ESM.pdf.txt",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published2012MOESM591 exacttitle/DOI;oneoriginalsourcepass",
-      "pass_1": {
-        "reviewer": "dna_round17",
-        "date": "2026-10-29",
-        "locations": "PublishedSI Table6/Table8/Table10p11rendered, DetailedProtocol848–1029, Appendix1031–1067",
-        "finding": "ActualSOLiDAlfIroute,capTinventory/blockedends,sourceoligos,fourprimer/cycleQCandphysicalfractions verified;completegeometryunassembled."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "defining_main",
-      "role": "defining",
-      "locator": "https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf",
-      "original": "https://doi.org/10.1038/nmeth.2023",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_3900_source_reader",
-        "date": "2026-12-06",
-        "locations": "Title page, Online Methods Library preparation and Quality filtering, PDF pp. 1 and 4.",
-        "finding": "The main preparation describes two PCR stages separated by gel selection. It reports 35-base reads and SRP008452 separately from the detailed preparation lane."
-      },
-      "pass_2": null,
-      "source_version": "Published Nature Methods version of record with Online Methods"
-    },
-    {
-      "id": "ler1_alfi_runinfo",
-      "role": "other",
-      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP008452",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "NCBI SRA RunInfo snapshot",
-      "pass_1": {
-        "reviewer": "checkpoint_3900_source_reader",
-        "date": "2026-12-06",
-        "locations": "Ler-1 AlfI SOLiD row, SRX098731 / SRR374361",
-        "finding": "Only matching Arabidopsis AlfI SOLiD experiment. Archive lists single-end SOLiD System 3.0 and 50 mean bases per deposited spot; main Methods state 35-base reads."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": {
-      "reviewer": "checkpoint_3900_source_reader",
-      "date": "2026-12-06",
-      "locations": "Version of record Online Methods, Library preparation and Quality filtering",
-      "finding": "Inspected the two preparation lanes and matched the Ler-1 AlfI SOLiD deposit. Other preparation branches are outside the displayed selected route. No reads were sampled."
-    },
-    "pass_2": null
-  },
-  "missing_claims": [],
-  "conclusion": "The verified version of record and supplement describe differently organized preparation lanes. The matched archive establishes instrument/layout, and its reported mean length differs from the paper. Native adapter cap geometry, PCR contacts and instrument cycles remain open.",
-  "bounded_checks": [
-    {
-      "round": "15140",
-      "reviewer": "protocol_curator",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected native Arabidopsis thaliana Ler-1 AlfI SOLiD library",
-      "locations": "Wang published Online Methods, 2b-RAD and quality filtering; published Supplementary Table 6, Table 10 and detailed SOLiD Ligation and Amplification; original SRA SRR374361 sample and Statistics.",
-      "findings": "Declare the two marked opposed NN-to-tag contacts for the existing inferred long-strand seals. Distinguish the physical six-base barcode from the single archived application read, and the 35-base analysis input from the 50-base stored read. Keep later primer contacts conditional on the inferred PCR descendant.",
-      "deferred": [
-        "Exact native adapter pool members, short-strand seals, inverted cap geometry, mapping between published amplification descriptions and instrument program. No reads sampled."
-      ],
-      "verification": "19 native checks, seven visible production reactions after the readout, genuine read table, visible sequence and zero pairing findings. Two graph source holds.",
-      "oligo_scraper": "Ran the original protocol source bundle."
-    },
-    {
-      "round": "2026-10-29-ngs-expansion-17",
-      "reviewer": "dna_round17",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Coordinatorboundedsourcepassclosed;implementationusedonlyexistingpublishedSI,no acquisition.",
-      "locations": "PublishedSI Table6/Table8/Table10p11rendered, DetailedProtocol848–1029, Appendix1031–1067",
-      "findings": "Two-sidedcutreferenceconservesbothstrands atcallerexplicitcoordinates;invertedTremainsnucleotide16/14inventorywithblockedend;fullnoncanonicalbondgeometryunassembled. PhysicalQC/prep/remainders andlatergel/collectionfatesdistinct. BothrawTable10(3primeinvT+reversedcore)andAppendix(5primecoreT(invT))formspreserved;modelchoosesTable10core15/13+oneinvT. Appendixpostfixadditionversusterminalannotation/fullchemicalequivalenceandapplicabilityremainunreviewed,nopublicationerrorasserted. Source-knownlongadapterbodies/3primeNNendsnowexplicitinreported_adapter_endgeometry;cap/genomicjunctionstillunassembled. Coordinatecutreferenceinferredbydefaultandrequirescentralduplexoverlap. Source-readytransferredeluateisK.LIBRARY,notfullchemical/readgeometryclaim.",
-      "deferred": [
-        "Definingfullmain,historicalSOLiDbeadenrichment/readprimer/runchemistry andcompleteadapter/ligation/PCR/noncanonicalcapbondgeometry."
-      ],
-      "oligo_scraper": "Mandatory87candidates/1SIfile;actualTable10p11renderedmodifications/strandorientationverified.",
-      "verification": "16focusedlocalcheckspass;sourceguard5checked0failed1approvedp4familyexemption,2capinputswithoutcanonicalfullstrandstates,1graph. Chemistry13unresolved0contradictory. Source-review schema/note/ref rendering checked. No fullsource/absenceaudit."
-    },
-    {
-      "round": "2026-12-06-molecular-transition-post-4340",
-      "reviewer": "molecular-transition audit",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Library preparation and acquisition boundary",
-      "locations": "Published MOESM591 final elution lines 1016–1027 and verified SRX098731 metadata",
-      "findings": "Carry the recovered Ler-1 AlfI library eluate to the SOLiD handoff. The supplemental procedure declares the transferred eluate ready for sequencing. The preview carries it into the documented Ler-1 SOLiD handoff while leaving the exact adapter and read geometry unresolved.",
-      "deferred": [
-        "Native cap geometry, priming, and acquired tag width unresolved"
-      ],
-      "verification": "16 checks, build and pairing; visible-sequence gate passes"
-    },
-    {
-      "round": "2026-12-06-source-curation-5040",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 2,
-      "locations": "Wang et al. published version-of-record Online Methods text 571–601 and published MOESM591 Detailed Protocol SOLiD section library amplification and gel recovery text 848–1029, Appendix orders 1031–1067.",
-      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
-      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
-      "findings": "The version of record has a first PCR, 76-bp gel selection and separate barcode PCR. The detailed SOLiD AlfI supplement has a diagnostic and separate preparative branch and near-130-bp gel selection. The preview records the conflict and preserves the detailed AlfI preparation as its selected route.",
-      "deferred": [
-        "Study sample mapping across the two accounts, closed adapter/polymer cap contacts, physical run priming and acquired base span."
-      ],
-      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
-    },
-    {
-      "round": "8900",
-      "reviewer": "bounded-source-review-8900",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Native analytical library and final sequencing handoff.",
-      "locations": "Published 2b-RAD Supplementary Methods, SOLiD AlfI detailed protocol PCR amplification, gel purification and elution.",
-      "findings": "Trace the existing selected duplex interval through PCR, gel isolation, elution, transfer and SOLiD submission.",
-      "deferred": [
-        "Exact SOLiD cap bonds and loaded primers, full adapter order and sample-specific barcode and cycle mask."
-      ],
-      "verification": "Scoped harness, fresh preview, source review structure, and pairing."
-    },
-    {
-      "round": "12860",
-      "reviewer": "checkpoint_12860_native_source_reader",
-      "date": "2026-12-07",
-      "documents": 2,
-      "scope": "Arabidopsis AlfI SOLiD adapter seal",
-      "locations": "Wang et al. published Online Methods and Supplementary Methods SOLiD Ligation and Appendix 1.",
-      "findings": "The selected compatible NN adaptor and tag can seal the Adapter 1 long-strand 3′ hydroxyl to the tag 5′ phosphate. The inferred copy is retained through the analytical/production split.",
-      "deferred": [
-        "Native cap and reciprocal seal, exact PCR branch mapping and SOLiD run mask remain open. The matched archive cannot identify cap chemistry or which PCR preparation was used.",
-        "No raw reads were sampled."
-      ],
-      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
-      "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
-    },
-    {
-      "round": "13660",
-      "reviewer": "checkpoint_13660_native_source_reader",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Original Arabidopsis thaliana Ler-1 native SOLiD/AlfI genotyping route.",
-      "locations": "Version of record Online Methods, 2b-RAD sample preparation and sequencing; Supplementary Table 6, Table 10, oligo Appendix 1; AlfI cleavage diagram p. 1.",
-      "findings": "Depict a selected tag with both long adapter strands sealed at opposite ends, based on the 3′ NN pools and AlfI tag end geometry. Preserve both original 3′ dinucleotides and both paired ordinary short cores.",
-      "deferred": [
-        "Actual cap bonds and short-strand seals, native primer occupancy, assignment between alternative PCR descriptions and SOLiD acquisition remain open. No reads sampled."
-      ],
-      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 87 source hits; relevant source orders checked against Table 10 and Appendix 1.",
-      "verification": "19 native checks, direct build, visible sequence and pairing passed. Existing two source holds remain."
-    },
-    {
-      "round": "checkpoint-13780",
-      "reviewer": "checkpoint-13780-root",
-      "date": "2026-12-08",
-      "documents": 1,
-      "scope": "Actual Ler-1 preparative route versus the compact rendered workflow",
-      "locations": "Published 2b-RAD Supplementary Methods, SOLiD PCR steps 1–2 and Purification steps 1–7",
-      "findings": "The open view now reuses the preparative graph path from the retained digest to the collected eluate. The analytical PCR selects a cycle count without donating material to the production PCR. Gel selection, elution and transfer are visible as separate physical changes.",
-      "deferred": [
-        "Native cap and PCR contacts, mapping to the separate Online Methods preparation and selected SOLiD instrument program remain open. No reads sampled."
-      ],
-      "oligo_scraper": "Re-ran source bundle scraper and read the appropriate supplement sections.",
-      "verification": "19 native checks, direct private build, readout before the seven visible reactions, visible sequence and pairing passed."
-    },
-    {
-      "round": "16320",
-      "reviewer": "checkpoint_16320_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected Arabidopsis Ler-1 AlfI SOLiD analytical library, with first primer contacts on representative ligated material.",
-      "locations": "Wang et al. published Online Methods and Quality filtering; original MOESM591 Supplementary Table 10 physical p. 11 and Appendix 1 physical p. 18 images; cached SRR374361 official read specification and fixed stored statistics.",
-      "findings": "Table 10 and Appendix 1 identify a single inverted dT at each short strand’s 3′ end in opposite writing orientations. An actual-input strand geometry now checks the terminal 11-base sld-4 footprint and leaves two bases of available ordinary template. The isolated sld-3 footprint reaches the Adapter 1 short strand’s 5′ end; continued extension still depends on the unassigned seal. Mapped readout precedes the retained molecular route.",
-      "deferred": [
-        "The native cap bonds and short-strand seals, occupied sld-3 and later primer geometry, applicability between the supplement’s and Online Methods’ PCR branching, and selected SOLiD instrument cycles remain open. No reads were sampled."
-      ],
-      "verification": "Nineteen native tests and the private build pass. Structured readout precedes eight visible reactions, visible sequence passes, and pairing lint reports zero. The same two source holds remain and restoration is not recommended. Research note expands successfully.",
-      "oligo_scraper": "87 candidates in one original text. Verified Table 10 and Appendix 1 directly on the published PDF page images. Existing p4 macro exemption stays scoped."
-    }
-  ],
-  "source_transcription_review": {
-    "reviewer": "coordinator_independent_reader",
-    "date": "2026-10-29",
-    "scope": "OriginalTable10p11andAppendix1031–1067 wholep4fixedflanks plusTable10general6–10/actualstudy6width",
-    "finding": "SingleunassignedN6p4familyguardexemptionapprovedbecause[bc]/(bc)macrowidthunrepresented;fiveotherexactstrandsstaychecked. This is independentselectedsourcetranscriptionreview,notabsenceaudit."
-  },
-  "independent_implementation_recheck": {
+ "dir": "2b-rad__10.1038+nmeth.2023",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "published_si",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/2b-rad__10.1038+nmeth.2023/nmeth.2023_41592_2012_BFnmeth2023_MOESM591_ESM.pdf.txt",
+   "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published2012MOESM591 exacttitle/DOI;oneoriginalsourcepass",
+   "pass_1": {
     "reviewer": "dna_round17",
     "date": "2026-10-29",
-    "scope": "Coordinatorchanges only:partialreported3primeNNends,libraryendpoint,caller-coordinateoverlap/inferredreference;existingoriginalscope,nonewacquisition.",
-    "finding": "No consequentialdefectfound;16localchecks and5literaloligos0fail/1approvedfamilyexemptionpass. This is not an absenceaudit."
+    "locations": "PublishedSI Table6/Table8/Table10p11rendered, DetailedProtocol848–1029, Appendix1031–1067",
+    "finding": "ActualSOLiDAlfIroute,capTinventory/blockedends,sourceoligos,fourprimer/cycleQCandphysicalfractions verified;completegeometryunassembled."
+   },
+   "pass_2": null
   },
-  "checkpoint_12140_scoped_evidence": {
-    "scope": "Published AlfI supplement Amplification steps 1–2 and ENA SRX098731/SRR374361; Arabidopsis Ler-1 only.",
-    "finding": "The supplement gives the six named PCR stock contributions for the analytical and scaled preparative reactions. ENA names AB SOLiD System 3.0 and one forward application read at spot position 1, with 159,543,400 bases across 3,190,868 spots.",
-    "remaining": "The 35-base analysis statement and archive mean of 50 remain distinct. Native SOLiD contacts are open."
+  {
+   "id": "defining_main",
+   "role": "defining",
+   "locator": "https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf",
+   "original": "https://doi.org/10.1038/nmeth.2023",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_3900_source_reader",
+    "date": "2026-12-06",
+    "locations": "Title page, Online Methods Library preparation and Quality filtering, PDF pp. 1 and 4.",
+    "finding": "The main preparation describes two PCR stages separated by gel selection. It reports 35-base reads and SRP008452 separately from the detailed preparation lane."
+   },
+   "pass_2": null,
+   "source_version": "Published Nature Methods version of record with Online Methods"
   },
-  "checkpoint_12540_publication_check": {
-    "source_scope": "Wang et al. published version of record maintained by CSU, Online Methods and recovered publisher Supplementary Methods SOLiD protocol and Appendix 1.",
-    "assessment": "Separate exact SOLiD library preparation mapping and native contacts from acquisition. The Appendix defines the inverted dT extension block. Do not equate the differently staged PCR descriptions without sample linkage.",
-    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  {
+   "id": "ler1_alfi_runinfo",
+   "role": "other",
+   "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP008452",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "NCBI SRA RunInfo snapshot",
+   "pass_1": {
+    "reviewer": "checkpoint_3900_source_reader",
+    "date": "2026-12-06",
+    "locations": "Ler-1 AlfI SOLiD row, SRX098731 / SRR374361",
+    "finding": "Only matching Arabidopsis AlfI SOLiD experiment. Archive lists single-end SOLiD System 3.0 and 50 mean bases per deposited spot; main Methods state 35-base reads."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "solid4_library_preparation_guide",
+   "role": "vendor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/histone-h4s47c-chemical-mapping__10.1038+nature11142/SOLiD4_Library_Preparation_man.pdf.txt",
+   "original": "https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "disabled_holds_reviewer_2026_12_20",
+    "date": "2026-12-20",
+    "locations": "Chapter 3 overview (P1/P2 primers and sequencing-primer compatibility, text lines 2060-2096); barcoded fragment library overview (lines 6672-6684); Appendix D oligonucleotide sequences (lines 12128-12240).",
+    "finding": "sld-3 equals the P1 Adaptor, sld-5 Library PCR Primer 1, sld-6 Library PCR Primer 2; sld-4 follows the multiplex P2-barcode-internal adaptor layout. P1 3' region is compatible with the sequencing primer; the internal adaptor is used to sequence the barcode."
+   },
+   "pass_2": null,
+   "source_version": "Applied Biosystems SOLiD 4 System Library Preparation Guide PN 4445673B (standard vendor chemistry; study used SOLiD System 3.0; exact revision not required under the 2026-12-20 user rule)"
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "checkpoint_3900_source_reader",
+   "date": "2026-12-06",
+   "locations": "Version of record Online Methods, Library preparation and Quality filtering",
+   "finding": "Inspected the two preparation lanes and matched the Ler-1 AlfI SOLiD deposit. Other preparation branches are outside the displayed selected route. No reads were sampled."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "conclusion": "The verified version of record and supplement describe differently organized preparation lanes. The matched archive establishes instrument/layout, and its reported mean length differs from the paper. Native adapter cap geometry, PCR contacts and instrument cycles remain open.",
+ "bounded_checks": [
+  {
+   "round": "15140",
+   "reviewer": "protocol_curator",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected native Arabidopsis thaliana Ler-1 AlfI SOLiD library",
+   "locations": "Wang published Online Methods, 2b-RAD and quality filtering; published Supplementary Table 6, Table 10 and detailed SOLiD Ligation and Amplification; original SRA SRR374361 sample and Statistics.",
+   "findings": "Declare the two marked opposed NN-to-tag contacts for the existing inferred long-strand seals. Distinguish the physical six-base barcode from the single archived application read, and the 35-base analysis input from the 50-base stored read. Keep later primer contacts conditional on the inferred PCR descendant.",
+   "deferred": [
+    "Exact native adapter pool members, short-strand seals, inverted cap geometry, mapping between published amplification descriptions and instrument program. No reads sampled."
+   ],
+   "verification": "19 native checks, seven visible production reactions after the readout, genuine read table, visible sequence and zero pairing findings. Two graph source holds.",
+   "oligo_scraper": "Ran the original protocol source bundle."
+  },
+  {
+   "round": "2026-10-29-ngs-expansion-17",
+   "reviewer": "dna_round17",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Coordinatorboundedsourcepassclosed;implementationusedonlyexistingpublishedSI,no acquisition.",
+   "locations": "PublishedSI Table6/Table8/Table10p11rendered, DetailedProtocol848–1029, Appendix1031–1067",
+   "findings": "Two-sidedcutreferenceconservesbothstrands atcallerexplicitcoordinates;invertedTremainsnucleotide16/14inventorywithblockedend;fullnoncanonicalbondgeometryunassembled. PhysicalQC/prep/remainders andlatergel/collectionfatesdistinct. BothrawTable10(3primeinvT+reversedcore)andAppendix(5primecoreT(invT))formspreserved;modelchoosesTable10core15/13+oneinvT. Appendixpostfixadditionversusterminalannotation/fullchemicalequivalenceandapplicabilityremainunreviewed,nopublicationerrorasserted. Source-knownlongadapterbodies/3primeNNendsnowexplicitinreported_adapter_endgeometry;cap/genomicjunctionstillunassembled. Coordinatecutreferenceinferredbydefaultandrequirescentralduplexoverlap. Source-readytransferredeluateisK.LIBRARY,notfullchemical/readgeometryclaim.",
+   "deferred": [
+    "Definingfullmain,historicalSOLiDbeadenrichment/readprimer/runchemistry andcompleteadapter/ligation/PCR/noncanonicalcapbondgeometry."
+   ],
+   "oligo_scraper": "Mandatory87candidates/1SIfile;actualTable10p11renderedmodifications/strandorientationverified.",
+   "verification": "16focusedlocalcheckspass;sourceguard5checked0failed1approvedp4familyexemption,2capinputswithoutcanonicalfullstrandstates,1graph. Chemistry13unresolved0contradictory. Source-review schema/note/ref rendering checked. No fullsource/absenceaudit."
+  },
+  {
+   "round": "2026-12-06-molecular-transition-post-4340",
+   "reviewer": "molecular-transition audit",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Library preparation and acquisition boundary",
+   "locations": "Published MOESM591 final elution lines 1016–1027 and verified SRX098731 metadata",
+   "findings": "Carry the recovered Ler-1 AlfI library eluate to the SOLiD handoff. The supplemental procedure declares the transferred eluate ready for sequencing. The preview carries it into the documented Ler-1 SOLiD handoff while leaving the exact adapter and read geometry unresolved.",
+   "deferred": [
+    "Native cap geometry, priming, and acquired tag width unresolved"
+   ],
+   "verification": "16 checks, build and pairing; visible-sequence gate passes"
+  },
+  {
+   "round": "2026-12-06-source-curation-5040",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 2,
+   "locations": "Wang et al. published version-of-record Online Methods text 571–601 and published MOESM591 Detailed Protocol SOLiD section library amplification and gel recovery text 848–1029, Appendix orders 1031–1067.",
+   "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+   "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+   "findings": "The version of record has a first PCR, 76-bp gel selection and separate barcode PCR. The detailed SOLiD AlfI supplement has a diagnostic and separate preparative branch and near-130-bp gel selection. The preview records the conflict and preserves the detailed AlfI preparation as its selected route.",
+   "deferred": [
+    "Study sample mapping across the two accounts, closed adapter/polymer cap contacts, physical run priming and acquired base span."
+   ],
+   "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+  },
+  {
+   "round": "8900",
+   "reviewer": "bounded-source-review-8900",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Native analytical library and final sequencing handoff.",
+   "locations": "Published 2b-RAD Supplementary Methods, SOLiD AlfI detailed protocol PCR amplification, gel purification and elution.",
+   "findings": "Trace the existing selected duplex interval through PCR, gel isolation, elution, transfer and SOLiD submission.",
+   "deferred": [
+    "Exact SOLiD cap bonds and loaded primers, full adapter order and sample-specific barcode and cycle mask."
+   ],
+   "verification": "Scoped harness, fresh preview, source review structure, and pairing."
+  },
+  {
+   "round": "12860",
+   "reviewer": "checkpoint_12860_native_source_reader",
+   "date": "2026-12-07",
+   "documents": 2,
+   "scope": "Arabidopsis AlfI SOLiD adapter seal",
+   "locations": "Wang et al. published Online Methods and Supplementary Methods SOLiD Ligation and Appendix 1.",
+   "findings": "The selected compatible NN adaptor and tag can seal the Adapter 1 long-strand 3′ hydroxyl to the tag 5′ phosphate. The inferred copy is retained through the analytical/production split.",
+   "deferred": [
+    "Native cap and reciprocal seal, exact PCR branch mapping and SOLiD run mask remain open. The matched archive cannot identify cap chemistry or which PCR preparation was used.",
+    "No raw reads were sampled."
+   ],
+   "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+   "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
+  },
+  {
+   "round": "13660",
+   "reviewer": "checkpoint_13660_native_source_reader",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Original Arabidopsis thaliana Ler-1 native SOLiD/AlfI genotyping route.",
+   "locations": "Version of record Online Methods, 2b-RAD sample preparation and sequencing; Supplementary Table 6, Table 10, oligo Appendix 1; AlfI cleavage diagram p. 1.",
+   "findings": "Depict a selected tag with both long adapter strands sealed at opposite ends, based on the 3′ NN pools and AlfI tag end geometry. Preserve both original 3′ dinucleotides and both paired ordinary short cores.",
+   "deferred": [
+    "Actual cap bonds and short-strand seals, native primer occupancy, assignment between alternative PCR descriptions and SOLiD acquisition remain open. No reads sampled."
+   ],
+   "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 87 source hits; relevant source orders checked against Table 10 and Appendix 1.",
+   "verification": "19 native checks, direct build, visible sequence and pairing passed. Existing two source holds remain."
+  },
+  {
+   "round": "checkpoint-13780",
+   "reviewer": "checkpoint-13780-root",
+   "date": "2026-12-08",
+   "documents": 1,
+   "scope": "Actual Ler-1 preparative route versus the compact rendered workflow",
+   "locations": "Published 2b-RAD Supplementary Methods, SOLiD PCR steps 1–2 and Purification steps 1–7",
+   "findings": "The open view now reuses the preparative graph path from the retained digest to the collected eluate. The analytical PCR selects a cycle count without donating material to the production PCR. Gel selection, elution and transfer are visible as separate physical changes.",
+   "deferred": [
+    "Native cap and PCR contacts, mapping to the separate Online Methods preparation and selected SOLiD instrument program remain open. No reads sampled."
+   ],
+   "oligo_scraper": "Re-ran source bundle scraper and read the appropriate supplement sections.",
+   "verification": "19 native checks, direct private build, readout before the seven visible reactions, visible sequence and pairing passed."
+  },
+  {
+   "round": "16320",
+   "reviewer": "checkpoint_16320_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected Arabidopsis Ler-1 AlfI SOLiD analytical library, with first primer contacts on representative ligated material.",
+   "locations": "Wang et al. published Online Methods and Quality filtering; original MOESM591 Supplementary Table 10 physical p. 11 and Appendix 1 physical p. 18 images; cached SRR374361 official read specification and fixed stored statistics.",
+   "findings": "Table 10 and Appendix 1 identify a single inverted dT at each short strand’s 3′ end in opposite writing orientations. An actual-input strand geometry now checks the terminal 11-base sld-4 footprint and leaves two bases of available ordinary template. The isolated sld-3 footprint reaches the Adapter 1 short strand’s 5′ end; continued extension still depends on the unassigned seal. Mapped readout precedes the retained molecular route.",
+   "deferred": [
+    "The native cap bonds and short-strand seals, occupied sld-3 and later primer geometry, applicability between the supplement’s and Online Methods’ PCR branching, and selected SOLiD instrument cycles remain open. No reads were sampled."
+   ],
+   "verification": "Nineteen native tests and the private build pass. Structured readout precedes eight visible reactions, visible sequence passes, and pairing lint reports zero. The same two source holds remain and restoration is not recommended. Research note expands successfully.",
+   "oligo_scraper": "87 candidates in one original text. Verified Table 10 and Appendix 1 directly on the published PDF page images. Existing p4 macro exemption stays scoped."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge of solid_preparation_scope and solid_run_assignment holds for the Ler-1 AlfI SOLiD page.",
+   "locations": "Existing reads of the version of record and MOESM591 rechecked through the notes and graph; SOLiD 4 Library Preparation Guide Appendix D and chapter overviews; SRR374361 deposit statistics already in graph.",
+   "findings": "The sld primers are standard SOLiD P1/P2/multiplex components; forward read primed on P1 (vendor design, inferred). PCR-organization and read-length discrepancies remain declared. Holds covered; graph publishable; marker added.",
+   "deferred": [
+    "Inverted-dT cap bonds and short-strand seals, occupied PCR contacts, sample mapping between the two PCR descriptions, barcode member and read, instrument cycle count. No reads sampled."
+   ],
+   "verification": "20 native checks, page build, documented-page checks replicated, ends gate, pairing lint 0, PCR primers assigned, source-oligo guard 0 failed, protocol audit 0 graph findings.",
+   "oligo_scraper": "Existing SI scan reused; vendor guide located with a sequence search for the sld-5 order across cached sources."
+  }
+ ],
+ "source_transcription_review": {
+  "reviewer": "coordinator_independent_reader",
+  "date": "2026-10-29",
+  "scope": "OriginalTable10p11andAppendix1031–1067 wholep4fixedflanks plusTable10general6–10/actualstudy6width",
+  "finding": "SingleunassignedN6p4familyguardexemptionapprovedbecause[bc]/(bc)macrowidthunrepresented;fiveotherexactstrandsstaychecked. This is independentselectedsourcetranscriptionreview,notabsenceaudit."
+ },
+ "independent_implementation_recheck": {
+  "reviewer": "dna_round17",
+  "date": "2026-10-29",
+  "scope": "Coordinatorchanges only:partialreported3primeNNends,libraryendpoint,caller-coordinateoverlap/inferredreference;existingoriginalscope,nonewacquisition.",
+  "finding": "No consequentialdefectfound;16localchecks and5literaloligos0fail/1approvedfamilyexemptionpass. This is not an absenceaudit."
+ },
+ "checkpoint_12140_scoped_evidence": {
+  "scope": "Published AlfI supplement Amplification steps 1–2 and ENA SRX098731/SRR374361; Arabidopsis Ler-1 only.",
+  "finding": "The supplement gives the six named PCR stock contributions for the analytical and scaled preparative reactions. ENA names AB SOLiD System 3.0 and one forward application read at spot position 1, with 159,543,400 bases across 3,190,868 spots.",
+  "remaining": "The 35-base analysis statement and archive mean of 50 remain distinct. Native SOLiD contacts are open."
+ },
+ "checkpoint_12540_publication_check": {
+  "source_scope": "Wang et al. published version of record maintained by CSU, Online Methods and recovered publisher Supplementary Methods SOLiD protocol and Appendix 1.",
+  "assessment": "Separate exact SOLiD library preparation mapping and native contacts from acquisition. The Appendix defines the inverted dT extension block. Do not equate the differently staged PCR descriptions without sample linkage.",
+  "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+ }
 }

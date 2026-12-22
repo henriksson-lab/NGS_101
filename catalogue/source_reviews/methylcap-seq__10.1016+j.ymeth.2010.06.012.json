@@ -179,6 +179,21 @@
       ],
       "verification": "Three native checks and the private build pass. Structured readout precedes eight visible reactions. Visible sequence passes and pairing lint reports zero. One exact source and historical-stock hold remains.",
       "oligo_scraper": "Zero candidates in the local vendor bundle. Primer placement relies on the existing checked order reference and current native geometry comparison, not absence inferred from the scraper."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Re-check availability of the published MethylCap-seq Methods article.",
+      "locations": "Europe PMC search for DOI 10.1016/j.ymeth.2010.06.012; source directory MANIFEST.tsv.",
+      "findings": "Europe PMC has no PMCID (inPMC=N, isOpenAccess=N); no user download is on disk. The academia.edu in-press copy is an author manuscript and cannot substitute for the published version (user rule 2026-12-20). The protocol stays held. Listed in w4_needs_w4_09.txt.",
+      "deferred": [
+        "Published article https://www.sciencedirect.com/science/article/pii/S1046202310001660 is needed before repair."
+      ],
+      "oligo_scraper": "Not re-run for chemistry; no new source text on disk.",
+      "verification": "No model change; protocol remains disabled.",
+      "cap": "Availability check only."
     }
   ],
   "checkpoint_5680_scope": "Added the missing locus-qPCR arm and represented each reported analytical operation explicitly. The published final text and exact kit revision remain open.",

@@ -354,6 +354,34 @@
           "finding": "The previously reviewed 2016 Nature Protocols detailed successor now has its own source row apart from the 2015 Nature Methods predecessor. It supports the bead/on-bead RT comparison and describes ISPCR on the retained RNA branch. It cannot assign the Clark study RT oligo, TSO, or iTAG wells."
         }
       ]
+    },
+    {
+      "id": "clark_v1_2019",
+      "role": "other",
+      "locator": "https://www.protocols.io/view/scnmt-seq-wfgfbjw.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Clark scNMT-seq v1, May 24 2019, DOI 10.17504/protocols.io.wfgfbjw, integer ID 18632",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-scnmt",
+        "date": "2026-12-19",
+        "locations": "Oligonucleotide table, RNA steps 36–42, and first/second DNA synthesis and indexed-PCR steps 66–94.",
+        "finding": "Prints distinct first /5SpC3/N6 and second N6 orders, PE1.0, eight-base iPCRTag family and custom i7 sequencing primer. EL16 Methods calls both stages 6NF; the v1 second-strand contact is an explicitly conditional reconstruction. The document is a later comparator; adjusted schedules and exact oligo choices do not override the 2018 article."
+      }
+    },
+    {
+      "id": "illumina_nextera_adapter_sequence",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences #1000000002694, Nextera Transposase Adapters and PCR Primers",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-scnmt",
+        "date": "2026-12-19",
+        "locations": "Nextera Transposase Adapters and PCR Primers tables, both s5/s7 arms and i5/i7 terminal primer families.",
+        "finding": "Nextera XT is named in Clark 2018. Vendor sequences account for both tagmented ends and the index-PCR primer footprints. The family support does not assign individual EL16 kit index members or cycle masks."
+      }
     }
   ],
   "linked_information": {
@@ -390,7 +418,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "The publisher MOESM2–6 attachments and Picelli 2013 Supplementary Table 2 now each have two located independent original-source reads. The attachments do not provide Clark’s selected TSO or iTAG sequence; Picelli’s table documents multiple TSO variants and cannot select one for Clark. The defining paper, preprint and inherited Smart-seq2, scBS-seq, scM&T-seq and G&T-seq sources likewise have two passes. Clark’s Exiqon TSO variant and iTAG well remain unverified; no missing-information claim is accepted.",
+  "conclusion": "The EL16 RNA and DNA library arms now have inferred source-supported terminal families and paired read entry sites. The later author procedure supplies a compatible first/second DNA synthesis model and eight-base iPCRTag geometry, while the 2018 designation 6NF for both stages leaves the native second-stage primer identity open. No complete source-absence assertion.",
   "bounded_checks": [
     {
       "round": "post-6280",
@@ -522,13 +550,39 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
-      "locations": "Defining Clark et al. PMC5823944, EL16 and E14 sequencing Methods, JATS lines 138\u2013145.",
+      "locations": "Defining Clark et al. PMC5823944, EL16 and E14 sequencing Methods, JATS lines 138–145.",
       "findings": "Both EL16 acquisition tables use the same reported PE125 declarations as their graph plans. Clarify that the earlier MiSeq SE50 DNA QC was a tested subset, including three negative controls, and keep E14 EB PE75 DNA and SE75 RNA separate.",
       "deferred": [
         "Native index acquisition and exact kit-primer contacts remain open."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Public build, graph self-test and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-scnmt",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Published EL16 paired RNA and DNA sequencing libraries. Separate proof of read positions, physical boundaries and production.",
+      "locations": "Clark 2018 Methods136–150; Clark protocols.io v1 oligo table and RNA 36–42, DNA 66–94; Illumina Nextera adapter/PCR sequences.",
+      "findings": "Computes the Nextera XT tagged, gap-filled and PCR-completed states. Uses the named PE1.0/iTAG families and depicts the distinct Clark v1 second-strand handle as a candidate, preserving the 2018 repeated 6NF label. Both 125-base read mates are placed on both libraries. The dedicated iTAG contact remains a candidate for acquisition.",
+      "deferred": [
+        "Exact 2018 second-strand order, Exiqon TSO, kit/index members and physical run primers and masks. No historical equivalence or confirmed absence asserted."
+      ],
+      "oligo_scraper": "Ran defining source-bundle scraper and checked ordered 2019 primer sequences in the original protocol PDF.",
+      "verification": "6 native checks, graph validation, 3 PCRs assigned, 5 readout contacts visible, both terminal ends, zero duplex lint issues, notes and source review checks."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer-placeholder-pass",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Replace the unassigned TSO switch junction with the cited delegated protocol's printed oligo",
+      "locations": "Clark et al. 2018 Methods (PMC5823944 extracted lines 1090-1100: G&T-seq protocols refs 24,25; Exiqon TSO); Macaulay et al. 2016 G&T-seq protocol Reagents (g-t-seq source bundle, extracted lines 645-653); Clark protocols.io v1 10.17504/protocols.io.wfgfbjw oligo table rows 2-4",
+      "findings": "Delegated G&T-seq protocol prints Exiqon TSO AAGCAGTGGTATCAACGCAGAGTACATrGrG+G and bio-Smartseq2-dT; Clark v1 matches. Model now uses this TSO (input state) and draws the switched cDNA as oligo-dT handle-dT30-VN ... CCC-AT-copied handle (copy inferred).",
+      "deferred": [
+        "Exact untemplated C count per molecule (standard three-C model used)"
+      ]
     }
   ],
   "checkpoint_5820_scope": "Checked the existing distinct first-copy, ExoI, recovered precursor and second-copy panels. No additional base interval promoted from precedent."

@@ -49,6 +49,22 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "GSM5322387 K562 dual-label replicate 1 BrdU fraction, SRR14585513 on HiSeq 2500. Two stored read fields have mean 150 and SD 0. No reads sampled."
+    },
+    {
+      "id": "ref70_pem_seq",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pem-seq__10.1038+s41421-019-0088-8/s41421-019-0088-8_PMC6434046.xml.txt",
+      "source_version": "Yin et al. 2019, Cell Discovery 5:18, DOI 10.1038/s41421-019-0088-8, PMC6434046 (published version), with supplementary information MOESM1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "disabled-reenable-nail-2026-12-20",
+        "date": "2026-12-20",
+        "locations": "Materials and methods: Primer extension; Bridge adapter (with RMB) ligation; PCR amplification for Illumina sequencing. Supplementary oligo table (lines 7080–7125 of the text twin)",
+        "finding": "Delegated original for NAIL extraction and P5/P7 tagging. It gives no genomic-DNA extraction or Proteinase K recipe. Tagging: on-bead nested Taq PCR with I5/I7 primers (16 cycles), bead size selection, then FastPfu PCR with P5/P7 tails. Its P5-I5 order equals NAIL's P5-I5; its bridge core CCACGCGTGCTCTACA and N6 splint match NAIL Bridge-1. NAIL's own P7-I7-Index order already carries full P7, so the two-round format is not inherited."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -106,6 +122,20 @@
       ],
       "verification": "18 native checks passed, direct private build and audit with 2 graph finding(s), visible sequence and zero pairing findings. Structured readout precedes 2 open reactions. Research note renders.",
       "oligo_scraper": "Mandatory source-bundle scraper ran. Relevant positive findings were checked against the named originals."
+    },
+    {
+      "round": "2026-12-20-disabled-reenable",
+      "reviewer": "disabled-reenable-nail-2026-12-20",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge graph hold 'unassembled' and the extraction_conditions inventory gap",
+      "locations": "NAIL PMC8188667 Methods lines 179, 183, 193 and 217; Additional file 5 Table S4 bridge and P5-I5/P7-I7-Index rows; Yin 2019 PMC6434046 Materials and methods (bridge ligation, PCR amplification) and supplementary oligo table",
+      "findings": "Table S4 fixes both splinted junctions (N6 splints pairing with genomic ends next to the 5′-P Bridge-1 core and the Bridge-2 3′ OH), the 20-base P5-I5 contact on the Bridge-1 tail and the 20-base P7-I7-Index contact on the copied Bridge-2. The assembled amplicon has TruSeq Read 1, Read 2 and Index 1 sites (standard vendor chemistry, inferred). Read 1 starts with the 17-base RMB, which the Methods use for deduplication. Ref. 70 supplies no extraction recipe; the PNK buffer is unreported in both. The sibling EdU-seq-HU Methods report one 13-cycle tagging PCR with the same primers; the ref. 70 nested format is not inherited. Hold covered as modelled; extraction conditions placed in the reviewed inventory.",
+      "oligo_scraper": "scrape_primers.py run on the NAIL source directory (89 hits) and --find on the ref. 70 supplement for the bridge core; Table S4 orders verified in the workbook text by the protocol selftest.",
+      "deferred": [
+        "Study i7 index sequences and whether the index read was acquired are not reported; the i7 role is declared unassigned. No public reads sampled."
+      ],
+      "verification": "protocol.py test 20 checks, protocol.py audit 0 findings, require_publishable passes, audit_sequencing_readouts --ends passes with 3/3 contacts visible, flow audit 0, lint_pairing 0, audit_pcr_primers assigned 2, selftest_source_oligos 0 failed."
     }
   ],
   "linked_information": {
@@ -115,7 +145,7 @@
     "notes": "Mainexplicitlydelegatesextraction/taggingtoref70; ordinaryunread withinselected3-originalcap. OtherChIPcontrols notproduction."
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositiveprivatepartial from3published originals; no complete reaction/sourceabsenceaudit.",
+  "conclusion": "Published Methods, Table S4 and delegated ref. 70 (Yin 2019) reviewed. The bridge junctions, P5-I5/P7-I7-Index contacts and the TruSeq-compatible final library are modelled from the Table S4 orders; extraction internals and PNK buffer are unreported in both the article and ref. 70. Study i7 indexes and index-read acquisition remain unreported. The graph is publishable.",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round33",
     "date": "2026-10-30",

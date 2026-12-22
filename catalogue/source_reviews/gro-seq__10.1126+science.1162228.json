@@ -144,10 +144,11 @@
       "id": "cameron_uhlenbeck_1977",
       "role": "linked_material",
       "locator": "https://doi.org/10.1021/bi00642a027",
+      "original": "https://pubs.acs.org/doi/pdf/10.1021/bi00642a027",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "core_2008_supp",
-      "reason": "Original ACS full text paywalled through current route. PubMed abstract PMID199248 identifies low-pH phosphatase activity but full mechanistic scope remains unread.",
+      "reason": "The original ACS full text is paywalled. Core’s SOM overview cites this reference for T4 PNK 3′-phosphatase activity. The SOM's separate End Repair Methods independently specify the two selected PNK steps and do not delegate the conditions to this source.",
       "checkpoint_5280_access": "ACS publisher preview and authors' published abstract confirm 3′-phosphatase context. The complete original Methods remain subscriber-gated."
     },
     {
@@ -155,97 +156,56 @@
       "role": "vendor",
       "locator": "Historical Illumina Small RNA Isolation Kit instructions explicitly named in original SOM pp. 18–19",
       "availability": "unread",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "core_2008_supp",
-      "reason": "Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): Illumina small RNA (v1/v1.5) sample prep chemistry; any authoritative Illumina small RNA document suffices. Earlier: Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent.",
       "note": "The published SOM pp. 18–19 names the kit for both adapter contributions and the RT primer; study ligation and RT conditions are stated locally. Exact kit title searches did not identify original instructions. Later TruSeq small-RNA preparation and similarly named Lexogen or Ambion products cannot supply these reagents.",
       "checkpoint_12780_candidate_match": "Illumina 11251913 Rev A cover and copyright p. 1 confirm 2007 origin. Guide pp. 4–5 identify SRA 5′/3′ adapters 1000595/1000596, SRA RT 1000597, and GX1/GX2 1000591/1000592 for the Small RNA Sample Prep Kit. The original Core SOM pp. 18–19 instead names the Small RNA Isolation Kit without catalogue number or revision and supplies its own ligation workup. Rev A remains a period comparator. The exact study assignment remains open.",
       "checkpoint_12780_model_scope": "The defining SOM directly establishes both ligation-condition and inhibitor contributions. Guide conditions and adapter identity are kept provisional."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "audit_nanocut_closeout",
-      "date": "2026-10-16",
-      "locations": "Original article external links, original SOM overview/Methods/ref21/ref39 and actual GEO sample/series relations",
-      "finding": "Recovered original route resolves the old generic reaction-order gap. Actual remaining linked-source scopes are recorded separately. Historical oligo orders/kit revision are model questions, not confirmed unpublished information or a hypothetical unavailable component document."
-    },
-    "pass_2": {
-      "reviewer": "root",
-      "date": "2026-10-16",
-      "locations": "Original main and fresh original SOM381–410/629–746; current local module reviewed against original",
-      "finding": "Independent source and model review confirms source-owned ordering, physical fates and separation from the later route. Full remaining linked-scope gate is not claimed."
-    }
-  },
-  "missing_claims": [],
-  "conclusion": "Original2008 SOM recovered and independently read; bounded source-owned chemistry correction complete. Review remains in_progress for actual linked originals, historical guide identity and remaining supplement scope. No missing-information claim accepted.",
-  "history": [
-    {
-      "date": "2026-10-16",
-      "reason": "Recovered original 2008 SOM through a registered public mirror; rebuilt local source-owned reaction order. Original gated PMC retrieval history remains distinct from original-document availability.",
-      "previous_status": "blocked",
-      "previous_missing_claims": [
-        {
-          "claim": "Exact original GRO-seq sequencing primers and adapter set are unresolved",
-          "disposition": "blocked",
-          "evidence": "2008 primary text lacks oligo table and its historical supplement is inaccessible; 2018 author oligos are later variant evidence only."
-        }
-      ],
-      "previous_conclusion": "First pass separates original 2008 method from later 2018 author implementation; original supplement and second pass pending."
-    }
-  ],
-  "open_model_questions": [
-    "Exact historical Illumina Small RNA Isolation Kit revision, ordered adapter/RT/PCR bases and end modifications remain unassigned pending source reconciliation.",
-    "The known original Read1=33 is structured; sequencing-primer geometry and exact index acquisition remain unassigned.",
-    "The two source10µL RT reactions are declared together; aliquot partitioning is not inferred beyond the original statement."
-  ],
-  "linked_scope_queue": [
-    {
-      "original": "Strobl and Eick, EMBO J11:3307(1992), SOM reference39",
-      "from": "Original nuclei-isolation Methods629–632",
-      "status": "Actual cited nuclei predecessor requires source identity/retrieval/original reading; no whole-kit or reaction transfer from title alone."
     },
     {
-      "original": "Cameron and Uhlenbeck, Biochemistry16:5120(1977), SOM reference21",
-      "from": "Original overview low-pH PNK3′-phosphate removal and bibliography",
-      "status": "Actual mechanistic provenance identified; original/linked-scope checks remain open, not accepted irrelevance."
+      "id": "illumina_obsolete_small_rna_oligos",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "core_2008_supp",
+      "inspection_scope": "Obsolete Small RNA v1 and v1.5 component listing. Confirms one shared 5′ RNA adapter, distinct 3′ adapter orders, shared RT or GX1, GX2, and the period sequencing primer. Reference kit identities remain inferred for GRO-seq."
     },
     {
-      "original": "Historical Illumina Small RNA Isolation Kit instructions",
-      "from": "Original adapter ligation and RT/PCR manufacturer references692–711",
-      "status": "Actual named historical kit guide identity/revision remains to reconcile. Desired exact oligo specification is an open question, not a fabricated unavailable original."
+      "id": "2008_era_illumina_mirna_reference",
+      "role": "other",
+      "locator": "https://link.springer.com/article/10.1186/1471-2164-14-371",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina miRNA sequencing Methods. The report dates three libraries to May and December 2008 and directly prints both adapter bodies, SRA RT primer and GX1/GX2. These supply an independent contemporary comparison of the v1-like chemistry."
     },
     {
-      "original": "GSE13518 actual SRX003135/SRX003136, BioSamples and SRP000629",
-      "from": "Original GEO relations8936–8937/8985–8986 and series32–33",
-      "status": "Actual child metadata remain unread. Later GSE66031/GSE85747 links are labelled reanalyses in GEO; source scope not extended to their raw data."
+      "id": "core_lis_gro_patent_2008_priority",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/54/5f/5f/72c5a3d8e82f9c/US20100062946A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cornell published application US20100062946A1, 2010-03-11; priority 2008-09-08. Original PDF Figure 1 and searchable publication paragraphs [0220]–[0222], [0240]–[0247].",
+      "finding": "The native selected IMR90 report confirms the Illumina Small RNA Isolation Kit for ligation adapters and RT primer, Illumina-specified PCR primers, physical RNA 5′ read entry, 33-base single reads, and the approximate 90-base total adapter contribution. Paragraph [0222] reports 50 conventionally sequenced clones without an associated accession at that locator. Figure 1 draws schematic adapter positions and 5′-first order."
     },
     {
-      "original": "Remaining original SOM result figures/tables and cited materials",
-      "from": "Actual original SOM contents and bibliography",
-      "status": "Bounded Methods/FigureS1/S15/S16 readings do not constitute all-figure/all-reference inspection; no whole-supplement absence claim accepted."
-    }
-  ],
-  "model_corrections": [
-    "Removed rna_cell_assays family imports, custom_library and dead generic workflow/branch selector. Original source owns all reaction order and fates locally.",
-    "Removed fabricated44nt insert and8nt BrU UMI. Source-known roles carry no invented sequence length; BrUTP and incorporated nucleotide tracer are structural inputs.",
-    "Restored both DNase treatments, protein removal/RNA recovery, P30 cleanup, TAP and two distinct PNK functions, both original5′-then3′ adapter ligations, allthree capture/elution/extraction rounds, RNase treatment and PAGE selection.",
-    "Known original33-base read declared in READ_LENGTHS/READ_SPECS and graph acquired roles, with exact historical primer geometry unresolved. Computational trimming/rRNA filtering do not become physical fates.",
-    "Later poly(A)/circle implementation not used to fill original historical adapter identities. Repository modelling corrections are not publication errors."
-  ],
-  "verification_checkpoints": [
-    {
-      "date": "2026-10-16",
-      "reviewer": "audit_nanocut_closeout",
-      "checks": "Seven source-backed tests PASS; schematic builds56,829bytes; pairing zero problems; source guard zero concrete oligos checked/zero failures/five inputs without exact states; chemistry27steps/28unresolved/zero contradictory; review validation/documentation build/scoped whitespace checks PASS.",
-      "scope": "Original reaction/source-transcription checks do not establish a base-level adapter or PCR proof. No source absence accepted; status remains in_progress. Registered original SOM fetch72837 and initial53895 terminal; no raw data downloaded."
+      "id": "illumina_2009_gene_expression_catalogue",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_gene_expression_analysis.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "2009 Illumina product catalogue, printed pp. 146–147, PDF pp. 11–12, Small RNA Discovery and Analysis Product Specifications and Ordering Information.",
+      "finding": "As of Jan 2009 the full FC-102-1009 and oligo-only FC-102-1013 offerings share the named SRA 5′ and 3′ adapters, RT primer and GX1/GX2. The full offering also lists an alternate v1.5 3′ adapter. These comparisons do not tie the native 2008 stock to a catalogue code."
     },
     {
-      "date": "2026-10-16",
-      "reviewer": "root",
-      "checks": "Fresh own-bundle full scraper completed: four hits in one file. Independent original GEO P2 and final incorporated-tracer/structured33-cycle declarations reviewed.",
-      "scope": "Bounded P2 only; source questions and listed actual child obligations remain open."
+      "id": "gro_ena_srp000629_run_metadata",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRP000629",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "ENA study SRP000629 filereport, read_run records SRR014283–SRR014287; matched experiments SRX003135 and SRX003136.",
+      "finding": "All five runs report Illumina Genome Analyzer, SINGLE layout and 33 archived bases per read as calculated from read_count and base_count. This metadata exposes FASTQ paths and provides no separate native clone-archive relation. Read sequences were not downloaded or sampled."
     }
   ],
   "bounded_checks": [
@@ -362,6 +322,129 @@
         "Full Cameron/Uhlenbeck original and exact 2008 Illumina Small RNA Isolation Kit instructions and ordered oligos."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-gro-shared-kit-termini-followup",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Shared historical PCR termini and RNA 5′ sequencing contact in original IMR90 GRO-seq.",
+      "locations": "Published application US20100062946A1, Fig. 1, [0222], [0240]–[0247]; Illumina January 2009 product catalogue print pp. 146–147; ENA SRP000629 run metadata. Rechecked the previously reviewed SOM pp. 10, 18–19 and vendor v1/v1.5 oligo table for the comparison.",
+      "findings": "Both 3′ linker variants pair with the shared SRA RT / GX1 body. Computed PCR products share the same GX2-derived 5′ end, GX1-complement 3′ end and Read 1 footprint directly before the insert. Their adapter-derived totals are 70 and 73 bases. The v1.5 linker contributes ATC at the insert 3′ seam. The patent and defining SOM estimate about 90 adapter-derived bases without localizing a difference. The open view models the termini and sequencing contact as inferred, preserving the unassigned native insert 3′ seam and exact kit revision.",
+      "deferred": [
+        "Identify the exact native 2008 kit/revision or matched conventionally sequenced clones if a verifiable source appears. Those could resolve the native 3′ insert junction and the approximate adapter-length discrepancy.",
+        "ENA study-level run metadata checked. The exact kit scope remains open under the cited-methods gate, so no archived reads were sampled."
+      ],
+      "verification": "The two versioned products and open model are compared in the native regression checks. Open diagram matching, visible readout, PCR primer assignment and pairing are checked separately."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Replace the 'Unassigned 3′ adapter junction' cDNA placeholder and the matching final-library junction.",
+      "locations": "Core 2008 SOM author copy (594009_...pdf.txt) lines 391–405, 691–695, 926–930.",
+      "oligo_scraper": "Ran on the bundle; no adapter bases in the SOM, which names only the Illumina Small RNA Isolation Kit.",
+      "findings": "The SOM's 5′-first order and T4 RNA ligase 1 for both ligations match the v1 workflow; the Small RNA v1 3′ RNA adapter (5′-P ... idT) is drawn inferred in the main route, giving a zero-length 3′ insert junction; PCR geometry exact with inferred GX2/GX1. v1.5 (ATC junction) kept as a closed comparison.",
+      "deferred": [
+        "Exact Illumina kit revision used by the study (not stated)"
+      ],
+      "verification": "suite 14/14, page build, pairing lint 0, PCR audit assigned, ends gate pass, flow screen no findings."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "illumina_small_rna_isolation_historical=B",
+      "documents": 0,
+      "deferred": []
+    }
+  ],
+  "linked_information": {
+    "result": "blocked",
+    "pass_1": {
+      "reviewer": "audit_nanocut_closeout",
+      "date": "2026-10-16",
+      "locations": "Original article external links, original SOM overview/Methods/ref21/ref39 and actual GEO sample/series relations",
+      "finding": "Recovered original route resolves the old generic reaction-order gap. Actual remaining linked-source scopes are recorded separately. Historical oligo orders/kit revision are model questions, not confirmed unpublished information or a hypothetical unavailable component document."
+    },
+    "pass_2": {
+      "reviewer": "root",
+      "date": "2026-10-16",
+      "locations": "Original main and fresh original SOM381–410/629–746; current local module reviewed against original",
+      "finding": "Independent source and model review confirms source-owned ordering, physical fates and separation from the later route. Full remaining linked-scope gate is not claimed."
+    }
+  },
+  "missing_claims": [],
+  "conclusion": "Native 2008 SOM and same-inventor patent define the route and read direction. The open diagram carries inferred shared v1/v1.5 PCR termini and Read 1 contact through production. Exact historical kit identity, native 3′ insert seam, and the difference from the approximate reported adapter total remain open. No missing-information claim accepted.",
+  "history": [
+    {
+      "date": "2026-10-16",
+      "reason": "Recovered original 2008 SOM through a registered public mirror; rebuilt local source-owned reaction order. Original gated PMC retrieval history remains distinct from original-document availability.",
+      "previous_status": "blocked",
+      "previous_missing_claims": [
+        {
+          "claim": "Exact original GRO-seq sequencing primers and adapter set are unresolved",
+          "disposition": "blocked",
+          "evidence": "2008 primary text lacks oligo table and its historical supplement is inaccessible; 2018 author oligos are later variant evidence only."
+        }
+      ],
+      "previous_conclusion": "First pass separates original 2008 method from later 2018 author implementation; original supplement and second pass pending."
+    }
+  ],
+  "open_model_questions": [
+    "Exact historical Illumina Small RNA Isolation Kit revision, ordered adapter/RT/PCR bases and end modifications remain unassigned pending source reconciliation.",
+    "The known original Read1=33 is structured; sequencing-primer geometry and exact index acquisition remain unassigned.",
+    "The two source10µL RT reactions are declared together; aliquot partitioning is not inferred beyond the original statement."
+  ],
+  "linked_scope_queue": [
+    {
+      "original": "Strobl and Eick, EMBO J11:3307(1992), SOM reference39",
+      "from": "Original nuclei-isolation Methods629–632",
+      "status": "Actual cited nuclei predecessor requires source identity/retrieval/original reading; no whole-kit or reaction transfer from title alone."
+    },
+    {
+      "original": "Cameron and Uhlenbeck, Biochemistry16:5120(1977), SOM reference21",
+      "from": "Original overview low-pH PNK3′-phosphate removal and bibliography",
+      "status": "Actual mechanistic provenance identified; original/linked-scope checks remain open, not accepted irrelevance."
+    },
+    {
+      "original": "Historical Illumina Small RNA Isolation Kit instructions",
+      "from": "Original adapter ligation and RT/PCR manufacturer references692–711",
+      "status": "Actual named historical kit guide identity/revision remains to reconcile. Desired exact oligo specification is an open question, not a fabricated unavailable original."
+    },
+    {
+      "original": "GSE13518 actual SRX003135/SRX003136, BioSamples and SRP000629",
+      "from": "Original GEO relations8936–8937/8985–8986 and series32–33",
+      "status": "Actual child metadata remain unread. Later GSE66031/GSE85747 links are labelled reanalyses in GEO; source scope not extended to their raw data."
+    },
+    {
+      "original": "Remaining original SOM result figures/tables and cited materials",
+      "from": "Actual original SOM contents and bibliography",
+      "status": "Bounded Methods/FigureS1/S15/S16 readings do not constitute all-figure/all-reference inspection; no whole-supplement absence claim accepted."
+    }
+  ],
+  "model_corrections": [
+    "Removed rna_cell_assays family imports, custom_library and dead generic workflow/branch selector. Original source owns all reaction order and fates locally.",
+    "Removed fabricated44nt insert and8nt BrU UMI. Source-known roles carry no invented sequence length; BrUTP and incorporated nucleotide tracer are structural inputs.",
+    "Restored both DNase treatments, protein removal/RNA recovery, P30 cleanup, TAP and two distinct PNK functions, both original5′-then3′ adapter ligations, allthree capture/elution/extraction rounds, RNase treatment and PAGE selection.",
+    "Known original33-base read declared in READ_LENGTHS/READ_SPECS and graph acquired roles, with exact historical primer geometry unresolved. Computational trimming/rRNA filtering do not become physical fates.",
+    "Later poly(A)/circle implementation not used to fill original historical adapter identities. Repository modelling corrections are not publication errors."
+  ],
+  "verification_checkpoints": [
+    {
+      "date": "2026-10-16",
+      "reviewer": "audit_nanocut_closeout",
+      "checks": "Seven source-backed tests PASS; schematic builds56,829bytes; pairing zero problems; source guard zero concrete oligos checked/zero failures/five inputs without exact states; chemistry27steps/28unresolved/zero contradictory; review validation/documentation build/scoped whitespace checks PASS.",
+      "scope": "Original reaction/source-transcription checks do not establish a base-level adapter or PCR proof. No source absence accepted; status remains in_progress. Registered original SOM fetch72837 and initial53895 terminal; no raw data downloaded."
+    },
+    {
+      "date": "2026-10-16",
+      "reviewer": "root",
+      "checks": "Fresh own-bundle full scraper completed: four hits in one file. Independent original GEO P2 and final incorporated-tracer/structured33-cycle declarations reviewed.",
+      "scope": "Bounded P2 only; source questions and listed actual child obligations remain open."
     }
   ],
   "checkpoint_5120_scope": "Converted three previously prose-only original dependencies into actionable source targets. Read the actual nuclei predecessor; its deeper references remain follow-up scope only if relevant to the selected isolation."

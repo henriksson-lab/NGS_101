@@ -244,20 +244,11 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "MainMethods108/112 Corces2017OmniATAC andLu2015T-WGBS/Suzuki2018X-WGBS",
-      "scope": "Actual citedcomponent predecessors; only local sourceprinted lysis/inactivation/sizeselection/endrepair used."
-    },
-    {
-      "locator": "Main112ZymoD5030T/PfuTurboCx600410;108AMPureA63880 historical guides",
-      "scope": "Exacthistoricalkit/end/acquisitiongeometry unreviewed, not absence."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
     "Fullstrand/end/primer/index/readgeometry and unreviewedhistoricalkit details remain unassembled, not confirmed absent."
   ],
-  "conclusion": "Publishedsource-qualified notes and incomplete local graph through sourceknownacquisition only; no fullpublication/sourcecoverage claim.",
+  "conclusion": "Published source-qualified graph through acquisition; delegated procedural originals reviewed; open study-specific values (index members, loaded populations, index cycles, QC primers) are stated as open questions. No missing-information claim.",
   "bounded_checks": [
     {
       "round": "first-reading-15300",
@@ -386,6 +377,20 @@
       ],
       "verification": "Fifteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The native assembly and sequencing hold remains.",
       "oligo_scraper": "Nine candidates in three defining-bundle text files. Original-method chemical ancestry supports roles; neither predecessor substitutes its fixed oligo orders for this study."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-review",
+      "reviewer": "disabled_hold_reviewer",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge of the pending native assembly/geometry/acquisition hold for publication. No missing-information conclusion.",
+      "locations": "Published PMC6581052 Methods lines 104–116 (Tn5, Omni-ATAC, methyl-ATAC, Data analysis) and reference list entry Lu et al. 2015 Epigenomics 7:47; published Supplemental Tables S1–S3 text and Figure S1–S6 captions (S6A/B).",
+      "findings": "Delegated procedural originals (Picelli 2014, Adey–Shendure 2012, Corces 2017, Suzuki 2018, Zymo D5030T, Agilent 600410-12 Rev. A.01) were read in earlier passes. Lu 2015 is a \"similar to\" precedent for a fully specified local end repair and is outside procedural scope. AMPure XP and Nextera i5/i7 handles are standard vendor chemistry. The QC Taq PCR primers are not named in Methods or Fig. S6A; recorded as a PCR primer exception. Pending item covered as modelled at nextseq_library. Klenow M2012S/M0212S and 75/76-base read length declared as SourceDiscrepancy.",
+      "deferred": [
+        "Study index members, loaded transposome populations, index cycles and QC PCR primers remain open questions, not unreviewed sources."
+      ],
+      "oligo_scraper": "Scraper rerun on the source directory; Table S3 tokens rechecked against the extracted text; no new oligo.",
+      "verification": "selftest 16 PASS, require_publishable passes, page marker present, ends gate passes, protocol audit 0 findings, pairing 0, PCR primer audit explicit exception, source oligo guard 3 checked 0 failed."
     }
   ],
   "unlinked_page_adjudication": {

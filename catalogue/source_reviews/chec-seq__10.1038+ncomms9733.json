@@ -3,6 +3,31 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "henikoff2011_si_original",
+      "role": "supplement",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/chec-seq__10.1038+ncomms9733/1110731108_pnas.201110731SI.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "henikoff2011",
+      "source_version": "Henikoff et al. 2011 PNAS Supporting Information, 14 pages, 4557181 bytes, MD5 e427c8b1510096f7ce3ea25be14811de",
+      "inspection_scope": "Exact original recovered via BioStudies request 187. Read p. 1 Modified Solexa Library Protocol steps 1–6. Names T4 DNA polymerase, Klenow and T4 PNK for end repair, exonuclease-deficient Klenow and dATP for A-tailing, phenol extraction and S-300 cleanup at both handoffs, an Illumina PE Adapter Mix, post-ligation/post-PCR AMPure and legacy Primer 1.0/2.0 with Phusion. The 2013 directly cited method retains that preparation while substituting TruSeq and relative bead ratios. The defining ChEC Methods use KAPA for amplification. The inherited workup is shown with inferred scope; the legacy PE stocks and Phusion are specific to their original preparation."
+    },
+    {
+      "id": "illumina_truseq_singleindex_v22",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "zentner2013",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-19",
+        "locations": "Original Illumina document 1000000002694 v22, TruSeq Universal Adapter, DNA and RNA Index Adapters 1–12, and adapter trimming sequence section.",
+        "finding": "The selected single-index candidate preserves the complete arms of the vendor family from the multiplex TruSeq route. The family has a six-base window, which does not establish historical ChEC index acquisition."
+      }
+    },
+    {
       "id": "original",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/chec-seq__10.1038+ncomms9733/ncomms9733_PMC4618392.xml.txt",
@@ -279,7 +304,7 @@
       "evidence": "2011 detailed SI and2013 attached supplements remain unread. The separately illustrated Orsi strand list is not proof of an exact2015 index assignment. No absence is accepted."
     }
   ],
-  "conclusion": "Recovered actual later detailed ChEC original and deposited study metadata; independently checked both directly cited library predecessors and two published corrigenda. Corrected source scope and rendered publication notices. Exact original library-member/version comparison and named linked-source reads remain open; no missing information accepted.",
+  "conclusion": "The defining ChEC Methods and both cited preparation originals now support the inferred end-preparation sequence, the candidate TruSeq multiplex adapter route and the defining KAPA PCR. The exact native stock, ratios, primer contacts, index acquisition and other named linked-source reads remain open. No missing-information claim is accepted.",
   "missing_claim_history": [
     {
       "claim": "ChEC-seq adapter oligos are unpublished",
@@ -288,12 +313,6 @@
     }
   ],
   "pending_sources": [
-    {
-      "id": "henikoff2011_si",
-      "discovered_from": "henikoff2011",
-      "locator": "Original 1110731108_pnas.201110731SI.pdf (4.3MB); original PNAS lookup/suppl/doi:10.1073/pnas.1110731108/-/DCSupplemental/pnas.201110731SI.pdf?targetid=nameddest=STXT",
-      "state": "Actual main article identifies detailed SI Experimental Procedures. PMC Cloud has no usable object; registered PMC fallback encountered download gate. Alternate legitimate original recovery pending, not confirmed absence."
-    },
     {
       "id": "zentner2013_supplements",
       "discovered_from": "zentner2013",
@@ -324,9 +343,25 @@
     "Removed shared Henikoff/TruSeq endpoint and graph recipe imports; source-owned combined end polishing/PNK, cleanup fractions, A-tail, ligase and KAPA route.",
     "Retains initial negative ChEC selection separately from positive downstream library cleanups.",
     "PCR exact initialY-arm relation remains an explicit unconstructed model boundary, not a source absence claim.",
-    "Both published corrigenda appear on the public page; original2015 exact adapter member/acquired index mask remains unassigned."
+    "Both published corrigenda appear on the public page; original2015 exact adapter member/acquired index mask remains unassigned.",
+    "2026-12-20: native PCR uses inferred Orsi 2015 P5/P7 enrichment primers with exact geometry; exception removed."
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Candidate library termini on the cited 2013 multiplex TruSeq route. The historical broader source audit remains blocked.",
+      "locations": "Published PMC4618392 JATS Methods Library preparation and sequencing lines 133–135; cited Zentner and Henikoff 2013 Deep Sequencing local line 1217; original Illumina TruSeq Single Indexes document 1000000002694 v22, Universal and DNA/RNA Index Adapters 1–12.",
+      "oligo_scraper": "Ran the source bundle scraper. Verified the full candidate ends against the vendor table and the direct procedural linkage against the original Methods.",
+      "findings": "The defining article cites two sequenced library methods and specifies KAPA as its library amplification exception. The 2013 procedure directly names TruSeq adapters for multiplexing. The vendor single-index table defines complete paired-read arms. The candidate two-adapter product retains the two MNase-defined genomic boundaries and both outer arms through ligation, PCR and the cited post-PCR cleanup. No actual historical index acquisition is assigned.",
+      "deferred": [
+        "Henikoff 2011 Supporting Information file 1110731108_pnas.201110731SI.pdf is still gated at https://pmc.ncbi.nlm.nih.gov/articles/instance/3215028/bin/1110731108_pnas.201110731SI.pdf; publisher https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1110731108/-/DCSupplemental/pnas.201110731SI.pdf?targetid=nameddest=STXT also inaccessible. It supplies the older cited preparation's detailed procedure.",
+        "The native historical kit/index member, exact first-copy geometry, primer stock, loaded primer and index acquisition remain unassigned."
+      ],
+      "verification": "Local native, pairing, in-view primer, focused endpoint and PCR exception checks; readout is source-limited."
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
@@ -381,6 +416,31 @@
       ],
       "scope": "Independent implementation-only critical review using released protocol declarations and parent-supplied frozen source scope. No original documents inspected; automated source suites/guards run. Does not supply an independent original-source absence pass, change historical status, or accept missing-information claims.",
       "verification": "Source suites2pass; pagebuild; chemistry11steps0contradictions (explicitunreadnativeboundary); pairing0; guard0exact0failed5unassigned across3; diffcheckpass."
+    },
+    {
+      "round": "2026-12-20-henikoff-si-chec",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous yeast ChEC library preparation and its two directly cited predecessors.",
+      "locations": "ChEC published PMC4618392 Methods line 135; Zentner and Henikoff 2013 PMC3889552 Deep Sequencing line 1217; recovered Henikoff 2011 SI p. 1, steps 1–6.",
+      "findings": "The recovered older procedure supports the inferred repair enzymes, dA-tailing and interstage cleanup. The 2013 multiplex preparation documents the TruSeq and cleanup-ratio changes. Defining ChEC specifies KAPA amplification. The 2011 legacy PE and Phusion orders remain separate. The open flow preserves the molecular changes and the full workflow exposes the two recovered cleanup handoffs.",
+      "deferred": [
+        "Exact 2015 adapter and primer stocks, occupied native Read 1 and Read 2 sites, bead ratios and index acquisition."
+      ],
+      "verification": "Seven native checks, in-memory sequencing ends, pairing, connected flow, source schema and primer-assignment checks passed. No reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose_b04_A",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Library PCR primer assignment for the inferred TruSeq route.",
+      "locations": "ChEC PMC4618392 Methods line 135 (KAPA amplification, no primer orders); Orsi 2015 PMC4410783 oligo list lines 814-828 (P5/P7 enrichment primers) and KAPA HiFi reagent/PCR lines 898-1162.",
+      "findings": "The defining article names KAPA polymerase but prints no primer. The same laboratory Orsi 2015 protocol prints P5 enrichment primer AATGATACGGCGACCACCGAG and P7 enrichment primer CAAGCAGAAGACGGCATACGAG for KAPA HiFi PCR of TruSeq-arm Y adapters. These are now the inferred native PCR primers with exact geometry on the ligated TruSeq-arm strand; the PCR primer exception was removed. Proteinase K and RNase conditions moved to CONDITION inputs.",
+      "deferred": [
+        "Exact 2015 ChEC adapter stock, primer orders, index member and index cycles are not printed in the ChEC article or its supplements."
+      ]
     }
   ]
 }

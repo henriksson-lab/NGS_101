@@ -107,6 +107,17 @@
       "relevance": "relevant",
       "source_version": "Oxford Nanopore US11085078B2, native 1D library examples.",
       "inspection_scope": "Native dA-tailed genomic DNA AMX 1D example and explicit SQK-LSK108 dT overhang. Demonstrates the regional kit-family contact; original kit guide, study-specific adapter lot and seals remain open."
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/s41592-020-01000-7",
+      "original": "https://www.nature.com/articles/s41592-020-01000-7",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Published Nature Methods version of record",
+      "inspection_scope": "2026-12-20: nature.com article page and PDF URL return only the abstract with 'Access through your institution' (paywall) to the automated client. Only the author manuscript PMC7704922 (NIHMS1638772) is on disk; under the 2026-12-20 user rule an accepted manuscript cannot substitute for the paywalled published version. Interactive browser download (AGENTS.md permission) is needed.",
+      "reason": "published version paywalled/blocked for automated retrieval; needs interactive download (2026-12-21)"
     }
   ],
   "linked_information": {
@@ -299,8 +310,31 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. Two genuine native source holds remain.",
       "oligo_scraper": "13 candidates in three defining-bundle text files. One large data workbook exceeded the default scanner limits. No native full oligo order inferred."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The AMX top strand now starts with the AATGT bases of ONT's Dorado SQK-LSK109 front template (AATGTACTTCGTTCAGTTACGTATTGCT, class b: Dorado v0.7.0 AdapterDetector.cpp l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK108). The leader body placeholder is replaced by AATGT + arm (disabled page). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "wave3_disabled_worker",
+      "finding": "Publication blocked: published VOR https://doi.org/10.1038/s41592-020-01000-7 unavailable (paywall); author manuscript PMC7704922 (NIHMS1638772) is not an accepted substitute. Holds left in place; no coverage added.",
+      "round": "see findings",
+      "scope": "see findings",
+      "locations": "see findings",
+      "findings": "Publication blocked: published VOR https://doi.org/10.1038/s41592-020-01000-7 unavailable (paywall); author manuscript PMC7704922 (NIHMS1638772) is not an accepted substitute. Holds left in place; no coverage added.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
-  "checkpoint_5600_scope": "Checked study-local sequencing finish and limits of historical kit inheritance. Exact native motor-adapter geometry remains open."
+  "checkpoint_5600_scope": "Checked study-local sequencing finish and limits of historical kit inheritance. Exact native motor-adapter geometry remains open.",
+  "blocking_condition": "Published version of record https://doi.org/10.1038/s41592-020-01000-7 needed (paywalled; author manuscript PMC7704922 (NIHMS1638772) only on disk). Retrieve via interactive browser into the source directory, then re-review Methods and discharge the kit holds under the vendor rule."
 }

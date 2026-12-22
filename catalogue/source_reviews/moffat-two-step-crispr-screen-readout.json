@@ -106,6 +106,18 @@
       ],
       "scope": "Independent implementation review only; documents_read0. Does not count as either independent original-source pass or accept missing information; existing source-absence status/checklists unchanged.",
       "verification": "Source-transcription suite4checks and page build pass; chemistry8steps0contradictions9conditional11unresolved; combined two-protocol sourceguard15checked0failed0unrepresented; pairing0problems; schema and diffcheck pass."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "scope": "Prose-placeholder round: Read 1 start after dark cycles; PCR labels.",
+      "locations": "Moffat Lab Pooled CRISPR Screen Protocol v2 REV.20190723 §3.5.4 (pdf.txt lines 1037-1066), Table 1",
+      "findings": "§3.5.4 states 21 dark cycles pass the constant hU6 3' primer region before 26 imaged Read 1 cycles. Read 1 now placed via a computational anchor (TruSeq Read 1 + first 21 bases of the D50x annealing part); first imaged base = terminal G, then 20-nt guide, then GTTTT. Physical primer remains TruSeq Read 1 (binding reference retained). PCR1/PCR2 programs moved to CONDITION inputs.",
+      "documents": 1,
+      "deferred": [
+        "lentiCRISPRv2 (LCV2) plasmid map for the PCR1 native flanks (not read)"
+      ]
     }
   ]
 }

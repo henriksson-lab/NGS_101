@@ -24,12 +24,16 @@
     {
       "id": "science_supp",
       "role": "supplement",
-      "locator": "Science 2014 original supplement: PMC NIHMS574721-supplement-Supplementary_Material.docx (https://pmc.ncbi.nlm.nih.gov/articles/instance/4140943/bin/NIHMS574721-supplement-Supplementary_Material.docx); author-uploaded revised Science supplementary PDF https://www.researchgate.net/profile/Je-Lee-8/publication/267328937_1250212LeeSMrevision1/links/544af26a0cf2bcc9b1d4f309/1250212LeeSMrevision1.pdf; Science DC1 https://www.science.org/doi/suppl/10.1126/science.1250212/suppl_file/",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4140943/NIHMS574721-supplement-Supplementary_Material.docx",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Original NIHMS574721 SCIENCE supplement, In situ reverse transcription and amplification, SOLiD dinucleotide sequencing, Bowtie read alignment, and captions for Figs. S1 and S4–S5 and Movie S6.",
+        "finding": "The recovered first-experiment alignment subsection specifies 27 sequence calls: positions 1–25, 28 and 29 after the sequencing primer. Positions 26 and 27 have no calls. The separate imaging series, offset-primer classes and optical output describe distinct scopes. The DOCX identity and 6,796,344 bytes agree with BioStudies S-EPMC4140943; MD5 c20e9e4d4e3ea0783e2bb492f5787f0b."
+      },
       "pass_2": null,
-      "reason": "PMC original attachment presents a download gate. ResearchGate lists the supplementary PDF under an author-uploaded 2014 resource, but web retrieval reports cache miss and sandbox shell has no DNS; Science DC1 is inaccessible via web. No original supplement text was inspected.",
       "discovered_from": "paper",
       "recovery_attempt": {
         "reviewer": "fisseq_ribo_recovery",
@@ -74,8 +78,22 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Accessible defining JATS and later author detailed protocol have two original-source reads. The 2014 Science supplement remains relevant and unread despite three exact locators; missing-information claims remain blocked.",
+  "conclusion": "The recovered 2014 Science supplement establishes the called positions for the first fibroblast experiment. They are marked within the fixed rolony, measured from the primer's 5′ probe-ligation end. The separate 30-base imaging example, partition sequencing variants and later detailed protocol have independent scope. No absence claim is made.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "2014 Science defining JATS fibroblast results; original NIHMS574721 supplement text lines 8–14 and S4–S5 captions; author 2015 detailed original Figure 4a and Box 1.",
+      "scope": "Original first fibroblast sequencing acquisition on a retained rolling-circle repeat.",
+      "findings": "The original supplement explicitly identifies calls at positions 1–25 and 28–29. The primer-relative range covers 29 bases with two skipped internal positions, so no artificial 5′ or 3′ end is assigned to the repeat. Both called intervals are displayed within the drawn repeat. The original detailed protocol figure remains a separate source for offset and stride.",
+      "deferred": [
+        "Exact ordered fluorescent probe pool and variant-specific partition sequencing primer implementations outside the selected fibroblast output."
+      ],
+      "oligo_scraper": "Reran with the recovered original in the validated bundle and checked the tagged RT and RCA primer hits in the source.",
+      "verification": "Source-based check of the published called positions and production/readout gate for their visible bracketed ranges."
+    },
     {
       "round": "2026-12-06-molecular-transition-post-5420",
       "reviewer": "central_curation",
@@ -121,6 +139,32 @@
       ],
       "scope": "Bounded molecular and rendering review of the RT-to-circularization handoff.",
       "verification": "101 checks, build and pairing passed; source guard 1 checked and 0 failed"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-19",
+      "documents": 2,
+      "locations": "Lee et al. 2014 Science Results lines 118–150 and supplement pointer. Lee et al. 2015 Nature Protocols Box 1, Figure 4a original nihms619650f4.jpg, and Steps 23–28.",
+      "oligo_scraper": "Ran the source bundle scraper. Read the original detailed-protocol locators and inspected the registered rendered Figure 4a.",
+      "findings": "The drawn Figure 4a positions follow the stated five-base stride. Its origin is one greater than the Box 1 origin and it supports 21 and 17 for the two discrepant positions in Box 1 coordinates. The figure identifies the three omitted first images.",
+      "deferred": [
+        "2014 Science supplement, retained cycles and boundaries for the published fibroblast reads, and source-specific pre-extended partition primers."
+      ],
+      "scope": "Detailed-protocol offset series and source discrepancy. The production library is a concatemer with internal read boundaries. Its bulk strand ends do not define the reported reads.",
+      "verification": "Native FISSEQ suite and pairing lint run. The two-end audit remains open for its repeat-specific sequencing boundary."
+    },
+    {
+      "round": "2026-12-20-visible-retained-endpoint",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 0,
+      "scope": "Verify the visible endpoint against its previously reviewed selected preparation and existing material graph.",
+      "locations": "Recovered original 2014 supplementary fibroblast read-position record and 2015 detailed procedure steps 15–16 and 23–33.",
+      "findings": "Open route follows the same rolony through final cross-link quench, primer N contact and offset sequencing before its documented position view.",
+      "deferred": [
+        "Native exact ligated probe orders and other preparations."
+      ]
     }
   ]
 }

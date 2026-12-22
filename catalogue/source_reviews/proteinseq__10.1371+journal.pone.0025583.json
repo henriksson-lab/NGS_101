@@ -42,6 +42,16 @@
         "locations": "Visually rendered published Figure S3, Sample barcode by polymerization inset, read with defining Methods lines 242–256 and Table S8.",
         "finding": "The cartoon places the sample tag between the sequencing and preamplification primer regions, with outer bridge arms. The reference enrichment duplex is built from the two separately represented indexing daughters and the selected 199 bp fraction retains those modeled regions. Exact loaded sequencing primer identity and initial enrichment occupancy remain open."
       }
+    },
+    {
+      "id": "soderberg_2006_conjugation",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "https://doi.org/10.1038/nmeth947 (Söderberg et al. 2006, Supplementary Protocol: antibody–oligonucleotide conjugation)",
+      "source_version": "Nature Methods 3:995 (2006) and its Supplementary Protocol",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "2026-12-21: defining Solid support preparation/probe conjugation delegates probe conjugation to this original; not on disk and not yet read. Blocks closing the conjugation step."
     }
   ],
   "bounded_checks": [

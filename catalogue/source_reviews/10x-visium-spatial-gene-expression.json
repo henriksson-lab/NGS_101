@@ -54,8 +54,8 @@
       "role": "linked_material",
       "locator": "10x Space Ranger 2.1 Slide Serial and Capture Area Parameters https://www.10xgenomics.com/support/software/space-ranger/2.1/analysis/image-slide-parameters; 10x Space Ranger 3.1 Spatial Outputs https://www.10xgenomics.com/support/software/space-ranger/3.1/analysis/spatial-outputs; original slide-specific barcode/layout file in Space Ranger or downloaded by serial remains to inspect; 10x Space Ranger setup lists original `lib/python/cellranger/barcodes/visium-v1.txt` and `visium-v1_coordinates.txt` at https://www.10xgenomics.com/support/cn/software/space-ranger/3.1/tutorials/setup-spaceranger",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Official 10x docs locate the generic 4,992-spot barcode inclusion list (`visium-v1.txt`) and coordinate map (`visium-v1_coordinates.txt`) in the Space Ranger distribution; neither original file has been opened in this review. A serial-specific physical-slide layout additionally requires an actual slide serial.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Space Ranger barcode inclusion list / slide-serial layout files; barcodes are drawn as placeholders, whitelist members do not change the drawn construct Earlier: Official 10x docs locate the generic 4,992-spot barcode inclusion list (`visium-v1.txt`) and coordinate map (`visium-v1_coordinates.txt`) in the Space Ranger distribution; neither original file has been opened in this review. A serial-specific physical-slide layout additionally requires an actual slide serial.",
       "discovered_from": "guide",
       "pass_1": null,
       "pass_2": null
@@ -214,6 +214,28 @@
         "Early assay formulation variant, optional negative-control use and exact measurement values remain run-specific."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Slide capture strand, KOH-transferred strand and first cDNA PCR contact",
+      "locations": "CG000239 Rev F overview Step 2 (.pdf.txt lines 1270-1296), Appendix p. 70 oligos",
+      "findings": "Overview figure draws the capture strand on the slide; the transferred strand is inferred to be the second strand. Added StrandPCRGeometry forward-primer contacts for the Rev F WTA PCR and the Rev A handoff; rewrote labels to state that 10x does not disclose the attachment chemistry; moved the WTA volumes into the programme condition.",
+      "deferred": [
+        "10x does not disclose the slide attachment chemistry."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "slide_whitelist=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_3460": {

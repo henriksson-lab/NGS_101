@@ -210,6 +210,19 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes ten visible reactions. Visible sequence passes and pairing lint reports zero. Two source holds remain and restoration is not recommended. Research-note expansion passes.",
       "oligo_scraper": "Thirty candidates in three cache files. The Y-end check uses the two published oligo orders and the primary source selected reaction."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled-restoration-pass",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Discharge fixation_formulation and native_s2_library_geometry holds; two-ended library and readout",
+      "locations": "Published MOESM1 Supplementary Methods: Primers (Y-Adaptor-F/R, Universal primer 1.0, Index primer 1.0, NTR-F/R), §2 Cell Crosslinking, §9 Library Construction, §10 PCR Amplification, §11 Sequencing.",
+      "findings": "The final library is assembled from the printed oligos: a Y adapter at both dA-tailed ends, the Index Primer 1.0 contact on Y-F and the Universal Primer 1.0 contact on the copied Y-R arm. The resulting P5 ... P7 amplicon carries the TruSeq read and index sites. Standard TruSeq sequencing primers are drawn as inferred (standard-chemistry rule). The fixation formulation is an internal published inconsistency (§2b/§2c volumes against the stated concentrations; consistent with 10 ml), declared as a SourceDiscrepancy and shown on the page.",
+      "deferred": [
+        "Index family members other than the printed CGTGATGT window and the index cycles (not published)"
+      ],
+      "verification": "14 native checks pass; protocol audit 0 graph findings; pairing 0; PCR primer audit assigned; source oligo guard 8 checked 0 failed; ends gate passes."
     }
   ],
   "independent_implementation_review": {

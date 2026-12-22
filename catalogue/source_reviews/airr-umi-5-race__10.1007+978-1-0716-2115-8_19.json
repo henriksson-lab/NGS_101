@@ -1,6 +1,6 @@
 {
   "dir": "airr-umi-5-race__10.1007+978-1-0716-2115-8_19",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "chapter",
@@ -49,6 +49,34 @@
         "locations": "Original Human_IG_CRegion_RC.fasta, IGHA through IGLC3 records; path history and chapter §3.10 step 6",
         "finding": "Human constant-region reverse-complement consensus strings match the analytic roles named in the chapter. Does not disclose physical PCR primers or occupied sites."
       }
+    },
+    {
+      "id": "takara_catalogue_2019",
+      "role": "vendor",
+      "locator": "https://catalog.takara-bio.co.jp/PDFS/smarter_hbcr_kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "chapter",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Takara October 2019, p. 1 product workflow",
+        "finding": "The sheet identifies kits 634466 and 634467 and assigns P7/i7/Read 2 to universal PCR2 forward and P5/i5/Read 1 to chain-specific PCR2 reverse. It diagrams reagent components and roles."
+      }
+    },
+    {
+      "id": "illumina_ht_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "chapter",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Illumina 1000000002694 v00 (October 2015), pp. 15–16, TruSeq HT and MiSeq columns",
+        "finding": "All 12 named i7 words and four named i5 words in the chapter match this table. It establishes the compatible D501 and D703 flanks used for end inference. The 33-base printed i7-side inner flank supports the shared channel geometry. The modeled full Read 2 extension uses the compatible standard 34-base primer footprint and remains conditional."
+      }
     }
   ],
   "linked_information": {
@@ -73,7 +101,7 @@
       "evidence": "At least one relevant named original source is unavailable or unreviewed; absence cannot be confirmed."
     }
   ],
-  "conclusion": "Independent source review found unresolved relevant source access or identity; no missing-information claim is accepted.",
+  "conclusion": "The chapter’s D703/D501 example, the October 2019 Takara workflow and the named TruSeq HT reference support an explicitly inferred terminal model. The exact kit guide remains inaccessible (request 183), which blocks exact primer assignments and a complete source review.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-06",
@@ -106,6 +134,43 @@
       ],
       "scope": "Second-reader re-adjudication of the chapter row only; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "Gupta chapter Fig. 5 p. 359 and §§2.2, 3.4, 3.5, 3.8, 3.10 step 5; Takara October 2019 catalogue sheet p. 1; Illumina 1000000002694 v00 pp. 15–16, known TruSeq PCR2 handle reference.",
+      "oligo_scraper": "Bundle screened. Independently transcribed the eight-base index list, selected header and published flanking strings. Confirmed selected sample words against the chapter example.",
+      "findings": "Both 5′ primer-tail candidates and resulting duplex now trace through semi-nested PCR and bead recovery. The Read 2 example interval is inferred on the template-switched cDNA and is carried through both amplifications. The same published header gives D703 and D501; the displayed sample word orientations agree with the documented MiSeq-compatible family. The graphical ~70-bp blocks are schematic. Exact vendor primer orders, distal deviations from the inferred arms, and the full physical i5 contact remain open. No reads were sampled.",
+      "deferred": [
+        "Takara kit 634467 User Manual (request 183). Exact manual path provides no archived HTTP 200 capture and the official asset remains gated."
+      ],
+      "scope": "Selected endogenous human BCR regional evidence and candidate sequencing caps. A distinct 2022 Illumina/Takara NextSeq 2000 demo is an independently prepared vendor run and was excluded as evidence for the chapter MiSeq sample."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b01-A",
+      "date": "2026-12-20",
+      "scope": "Prose placeholder round: visible 'proprietary oligo-dT RT primer' label and conditions in the RT input/step labels.",
+      "locations": "NBK586949 ch19 §2.1 items 1-7, §3.3 steps 5-8 (RT program), §3.4 step 5 (18 cycles), §3.5 step 6 and Table 1; takara_smarter_hbcr_kit_october_2019 overview.",
+      "findings": "The chapter lists the kit dT Primer without sequence and states that vendor primers are not available; the Takara kit overview prints no oligo. Labels now state that disclosure limit; RT, PCR1 and PCR2 programmes moved into CONDITION inputs; no primer bases could be supported.",
+      "documents": 2,
+      "deferred": [
+        "Takara SMARTer Human BCR IgG IgM H/K/L Profiling Kit user manual (634467) remains unread in this capped pass."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "vendor_assay=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": [
+        "vendor_assay: download needed (Niche Takara SMARTer Human BCR kit 634467 user manual (403); only an October 2019 workflow PDF is on disk (takara_smarter_hbcr_kit_october_2019.pdf))"
+      ]
     }
   ],
   "checkpoint_6000": {

@@ -5,18 +5,32 @@
     {
       "id": "main",
       "role": "defining",
-      "locator": "https://www.nature.com/articles/nature18647",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nature18647.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published defining Nature HTML abstract593/ExtendedData captions/source index1365–1380; subscription preview only, full Methods unavailable in this response. Checkpoint 5160 separately recovered the defining Methods through a mirror of the publisher article.",
+      "inspection_scope": "Verified 17-page publisher PDF, MD5 b0e9c83c893caebf2b183b287f5da0c8. Inspected selected native yeast SSU cDNA library amplification, recovery, sequencing and filtering.",
       "pass_1": {
         "reviewer": "checkpoint 5160 native analytical source review",
         "date": "2026-12-06",
         "locations": "Defining 2016 Nature publisher layout exposed by indexed original mirror, Author Information at lines 71–72 and Methods at lines 86–117.",
         "finding": "Recovered previously unread native Methods. They print split-adaptor RT and indexed PCR design and explicitly describe single-end HiSeq 2500 150 nt acquisition. Quenched PDD workup passes extracted, gel-filtered cDNA into library amplification. Trimming and filtering precede computational footprint analysis. SRP074093 is described as the poly(A)-tract read collection, distinct from mapped Figshare outputs."
       },
-      "pass_2": null,
-      "mirror": "https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling"
+      "pass_2": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Publisher-formatted mirror, Methods lines 273–309; exact RT and PCR orders checked against the independently retrieved Archer 2015 PDF",
+        "finding": "Native Methods identify fixation, lysis, RNase I and both sucrose gradients; PNK, poly(A) polymerase, exact RT primer, CircLigase II, PDD cleanup, both PCR primer orders and native cycling, final 10–250 nt insert selection and single-end HiSeq 150-nt acquisition."
+      },
+      "mirror": "https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling",
+      "source_version": "Nature 535, 570–574 (2016), publisher version of record including Online Methods",
+      "additional_passes": [
+        {
+          "reviewer": "codex",
+          "date": "2026-12-20",
+          "locations": "Archived publisher PDF text lines 1283–1332, Construction of the RNA sequencing libraries and Filtering and mapping of the RNA sequencing reads.",
+          "finding": "The official original confirms the printed split-primer-derived PCR orders, 10–250 nt post-PCR pooled insert selection, gel elution through cellulose acetate, extraction, precipitation, capillary electrophoresis and 150-nt single-end HiSeq sequencing. The open graph now traces the selected gel eluate into the recovered library and separates its analytical aliquot."
+        }
+      ]
     },
     {
       "id": "discussion",
@@ -54,9 +68,66 @@
       },
       "pass_2": null,
       "reason": "Source-qualified account of the operation between the defining paper’s PDD and PCR boundaries."
+    },
+    {
+      "id": "archer_2015_pdd",
+      "role": "linked_material",
+      "locator": "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/1ad5eba5-d98a-49a1-bc5e-a06bf2964c9a/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Publisher original PDF Current Protocols in Human Genetics 85, DOI 10.1002/0471142905.hg1115s85; rendered Fig. 11.15.1A–C, Support Protocols 4, 6, 7 and Basic Protocol 1",
+        "finding": "The exact split-primer adapter and spacer, circularization, probe-directed circle cleavage and both PCR orders match the separately published study. The PCR product spans the footprint-containing arc and excludes the spacer. Protocol variants changing chemistry are outside the 2016 drawn branch."
+      }
+    },
+    {
+      "id": "truseq_small_rna_v02",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqsmallrna/truseq-small-rna-library-prep-kit-reference-guide-15004197-02.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "Printed 15004197 v02 edition dated 2016, PCR reagent listing and p. 33 index-family inventory and pooling guidelines",
+        "finding": "Provides contemporaneous context for Illumina six-base Small RNA indexes and their PCR installation. The study selected a compatible acquisition and specifies its own molecular preparation; the vendor RNA ligation chemistry and a particular kit index are not inherited."
+      }
+    },
+    {
+      "id": "wt_ssu_archive",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR3458591",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-19",
+        "locations": "ENA SRP074093 read-run manifest; SRR3458591 instrument and file reference",
+        "finding": "Identifies wild-type yeast SSU library SRR3458591 as single-end HiSeq 2500. The archive lists a biological FASTQ and no attached index file. No reads were sampled in this pass."
+      }
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original yeast SSU footprint RNA through PCR and HiSeq terminal boundaries",
+      "locations": "Archer 2016 publisher-formatted mirror Methods lines 273–309; Archer 2015 publisher PDF Figure 11.15.1 and Support Protocols 4/6/7; Illumina 15004197 v02 index and PCR sections. Selected archive sample identity confirmed from metadata only.",
+      "oligo_scraper": "Reran source-bundle oligo scraper. Verified the full RT and both PCR orders directly in the two matching original publications.",
+      "findings": "Native split primer establishes two fixed arms plus iSp9 and the T20VN contact. The circular substrate holds its insert on the arc opened by the P5 PCR extension. The reciprocal indexed P7 PCR adds the sample-index region and completes a dual ended duplex. Published 10–250 nt insert selection precedes single-end 150-nt sequencing. Read 1 reads transcript-sense footprint and may read through into anchor and poly(A).",
+      "deferred": [
+        "Selected six-base sample index and acquired index-cycle recipe. The matched single-end SSU deposit does not list a separate index file.",
+        "Direct publisher response remains gated. The corresponding publisher-formatted full Methods are readable in the indexed mirror."
+      ],
+      "verification": "Native self-tests and wrapper-free graph/build/pairing audit passed. Both terminal ends pass the focused audit and both computed sequencing contacts are visible. PCR assignment passes. Source oligo guard checks 52 with zero failures."
+    },
     {
       "round": "post-7760",
       "reviewer": "checkpoint_7760_source_reader",
@@ -148,10 +219,10 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "2016 defining Methods recovered for the native selected footprint route. A second original reading, full occupied primer geometry, and the remaining linked-source evidence are open."
+    "notes": "The native article, cited PDD protocol and period-compatible vendor guide now support the selected footprint-to-read route. The historical selected index code and standalone index cycles remain open. No missing-information claim is made."
   },
   "missing_claims": [],
-  "conclusion": "The original 2016 Methods establish the selected library's acquisition and cleanup handoff. The source and molecule audit remains in progress.",
+  "conclusion": "The historical yeast SSU footprint route shows its phosphorylated split-adapter RT primer through circle closure, probe-directed depletion, the source-defined P5/P7 PCR products, and the 150-nt Read 1 entry. Both physical library ends are established. The exact selected hexamer, separate Index 1 acquisition and many biological substrate sequences remain open.",
   "independent_implementation_recheck": {
     "reviewer": "multi_peer_round42",
     "date": "2026-10-30",

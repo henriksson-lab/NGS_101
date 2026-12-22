@@ -1,6 +1,6 @@
 {
   "dir": "slic-seq__10.1093+nar+gkad604",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "main",
@@ -67,9 +67,33 @@
         "zhou2019_cited_native_library_boundary"
       ],
       "inspection_scope": "Associated NIHMS1536713-supplement-2.docx biological RNA library construction steps 38–40, lines 533–572. Checked matching Table S1 fixed arm and blocker, RT primer and DNA5 adapter, with local Slic-seq differences and actual source conflict retained."
+    },
+    {
+      "id": "zhou2019_version_of_record",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41592-019-0550-4",
+      "source_version": "Zhou et al., Nat. Methods 2019, 16, 1281-1288, published version of record and its published supplementary information",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Slic-seq Methods (PDF line 145) state 'The library was prepared following a previously reported procedure with slight changes (29)'. Only the PMC author manuscript NIHMS1536713 and its Extended Protocols supplement are on disk. The Nature PDF route returned the paywall landing page on 2026-12-21. Per the 2026-12-20 user rule an accepted manuscript does not substitute; the user must download the version of record.",
+      "inspection_scope": "Not inspected; author manuscript read separately (row zhou2019_cited_native_library_boundary).",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "w3_16_source_reader",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Holds adapter_discrepancy and predecessor_limit; identity of the delegated library procedure",
+      "locations": "Published Slic-seq PDF Methods line 145 and reference 29 (line 694); source review rows for the Zhou 2019 author manuscript",
+      "findings": "The library procedure is delegated to reference 29 (Zhou 2019 Nat Methods). Only its author manuscript was read; the version of record is paywalled through the tested route. Both holds stay open and the protocol stays disabled until the version of record is supplied.",
+      "deferred": [
+        "Zhou et al. 2019 version of record https://doi.org/10.1038/s41592-019-0550-4 (unavailable; user download needed)."
+      ]
+    },
     {
       "round": "post-6660",
       "reviewer": "checkpoint_6660_source_reader",
@@ -235,7 +259,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositive privatepartial Slicseq preparation with visiblepublishedmain/SIadapterconflicts andN10/N6processingwording. NarrowSIgeometry/qualitativeendclassesonly; actualusedvariant/fullsubstrates/kit/PCR/readgeometryunassembled. Notcompletechemistry/sourcevalidation oracceptedabsenceaudit.",
+  "conclusion": "Blocked: the delegated library procedure (Zhou et al. 2019, 10.1038/s41592-019-0550-4) has been read only as an author manuscript; the version of record is needed. Adapter discrepancy and predecessor holds remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round37",
     "date": "2026-10-30",

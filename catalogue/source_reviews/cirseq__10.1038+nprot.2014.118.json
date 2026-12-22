@@ -1,162 +1,206 @@
 {
-  "dir": "cirseq__10.1038+nprot.2014.118",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "original",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/nprot.2014.118_PMC4418788.xml.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "second_pass_d_e",
-        "date": "2026-10-16",
-        "locations": "Protocol overview and methods; adapter ligation steps",
-        "finding": "RNA fragments circularized, reverse transcribed to tandem repeats, then ligated into an indexed Illumina library."
-      },
-      "pass_2": {
-        "reviewer": "audit_a_h",
-        "date": "2026-10-16",
-        "locations": "Original PMC4418788 JATS Overview lines 38–50, reagent line 134 and procedure lines 278 onward",
-        "finding": "CirSeq fragments viral RNA, phosphorylates and circularizes it, performs rolling-circle reverse transcription, then constructs an indexed Illumina library; reagent list names TruSeq indexed adapters and PCR primer cocktail FC-121-4001."
-      }
-    },
-    {
-      "id": "author_pdf",
-      "role": "detailed_protocol",
-      "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/qt5tm0q8m0_noSplash_36e73c9d1f9d95ed1131a9aa75c12a23.pdf.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "second_pass_d_e",
-        "date": "2026-10-16",
-        "locations": "Procedure lines 109–130, 440–445 and 1044–1054",
-        "finding": "Author institutional PDF specifies TruSeq indexed adapter/primer kit and ligation order but does not assign a specific index member."
-      },
-      "pass_2": {
-        "reviewer": "audit_a_h",
-        "date": "2026-10-16",
-        "locations": "Original author manuscript PDF lines 109–130, 440–445 and 1044–1054",
-        "finding": "Author-hosted manuscript independently corroborates circle/RCA preparation and TruSeq completion; it does not print a selected commercial adapter oligo member."
-      }
-    },
-    {
-      "id": "acevedo2014_original",
-      "role": "predecessor",
-      "locator": "https://doi.org/10.1038/nature12861",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "shape_cirseq",
-        "date": "2026-10-16",
-        "locations": "Acevedo and Andino 2014 Nature Protocols ref. 7; Nature article lists a Supplementary Information PDF",
-        "finding": "Original CirSeq predecessor and its supplement may disclose adapter choices; search index confirms the supplement exists, but full primary text was inaccessible in this pass."
-      },
-      "pass_2": null,
-      "reason": "The linked original full text or supplement could not be downloaded into the source bundle and browser access was gated; original content remains uninspected.",
-      "discovered_from": "original"
-    },
-    {
-      "id": "illumina_nano_guide",
-      "role": "vendor",
-      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "shape_cirseq",
-        "date": "2026-10-16",
-        "locations": "Illumina guide 15041110 rev. D, revision history p. 2, kit contents pp. 28–29, Set A index table p. 34; browser PDF lines 817–865 and 1050–1069",
-        "finding": "FC-121-4001 is TruSeq Nano DNA LT Set A, with twelve six-base index members. The available guide is a 2015 revision, after the 2014 article, though its revision history dates the initial guide to May 2013. It does not identify the member used by CirSeq."
-      },
-      "pass_2": {
-        "reviewer": "audit_m3_astar",
-        "date": "2026-10-16",
-        "locations": "Original Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev D PDF p.1 date June 2015; p.3 revision history initial release May 2013; pp.28–29 kit table FC-121-4001 and Set A reagent inventory (web lines 813–865); pp.33–34 indexed adapter sequence notes and Set A Table 12 (lines 1050–1069); full CirSeq source-bundle scraper run before vendor read (0 hits).",
-        "finding": "Independent vendor read: FC-121-4001 is LT Set A with 12 indexed adapter tubes AD002/004/005/006/007/012/013/014/015/016/018/019. Table 12 prints a six-cycle index plus a seventh adjacent base for each; guide explicitly says seventh base is excluded from Index Read. CirSeq original names kit but no chosen member. Guide revision postdates paper and cannot establish study-specific member."
-      }
-    },
-    {
-      "id": "acevedo2014_associated_manifest",
-      "role": "predecessor",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4111796.1/PMC4111796.1.xml",
-      "availability": "unread",
-      "relevance": "relevant",
-      "discovered_from": "original",
-      "cached_original": "PMC4111796_PMC4111796.xml",
-      "inspection_scope": "JATS article identifiers only: DOI 10.1038/nature12861, PMC4111796.1, NIHMS539636.",
-      "reason": "Associated manuscript physical availability confirmed through the exact cached original and manifest. Procedural relevance and version-of-record correspondence remain unreviewed."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "second_pass_d_e",
-      "date": "2026-10-16",
-      "locations": "Original JATS protocol and author institutional PDF procedure lines 109–130, 440–445, 1044–1054",
-      "finding": "Author copy resolves procedure; historical vendor kit/index member and linked predecessor chemistry still need audit. The named kit was traced to its vendor guide and the original CirSeq predecessor article; the latter has a supplement and remains inaccessible, so a confirmed missing claim is blocked."
-    },
-    "pass_2": {
-      "reviewer": "audit_a_h",
-      "date": "2026-10-16",
-      "locations": "Independently followed defining Methods citations, checked listed local predecessors/vendor references and MANIFEST-linked supplements",
-      "finding": "The listed local chemistry-relevant links were inspected as recorded in source rows; unavailable original supplements or vendor documents still block any accepted missing-information claim."
-    }
+ "dir": "cirseq__10.1038+nprot.2014.118",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "original",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/nprot.2014.118_PMC4418788.xml.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "second_pass_d_e",
+    "date": "2026-10-16",
+    "locations": "Protocol overview and methods; adapter ligation steps",
+    "finding": "RNA fragments circularized, reverse transcribed to tandem repeats, then ligated into an indexed Illumina library."
+   },
+   "pass_2": {
+    "reviewer": "audit_a_h",
+    "date": "2026-10-16",
+    "locations": "Original PMC4418788 JATS Overview lines 38–50, reagent line 134 and procedure lines 278 onward",
+    "finding": "CirSeq fragments viral RNA, phosphorylates and circularizes it, performs rolling-circle reverse transcription, then constructs an indexed Illumina library; reagent list names TruSeq indexed adapters and PCR primer cocktail FC-121-4001."
+   }
   },
-  "missing_claims": [
-    {
-      "claim": "Exact CirSeq selected TruSeq index member is confirmed unavailable",
-      "disposition": "blocked",
-      "evidence": "Original protocol names FC-121-4001 but does not assign a Set A member. The vendor guide enumerates twelve six-base possibilities. Original 2014 predecessor and supplement are still unavailable, and new sources await independent second check."
-    }
-  ],
-  "conclusion": "Original, author manuscript and Illumina Nano guide now have two reads. The guide identifies FC-121-4001 as LT Set A and its 12 possible six-cycle index tags, but the selected CirSeq member remains blocked because the original predecessor article/supplement is inaccessible.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-17-breadth-first-08",
-      "reviewer": "root",
-      "date": "2026-10-17",
-      "documents": 2,
-      "locations": "PMC4418788 author-manuscript JATS text (nprot.2014.118_PMC4418788.xml.txt) Overview lines28–30, Experimental design line46, Reagents lines60–138, Procedure Steps1–56 lines200–565; eScholarship author PDF qt5tm0q8m0 .pdf.txt spot-checked lines787/923/991/1111/1188 (Step18 PNK, Step25 second-strand mix, Step31 Klenow, Step43 450–600 band, Step47 cycles2–16)",
-      "oligo_scraper": "Bundle scraper run: 0 sequences in both documents; the protocol prints no oligo sequences (TruSeq FC-121-4001 adapters/PCR cocktail by catalogue number only).",
-      "findings": "Step18 PNK and T4 RNA ligase 1 act in one ATP mix (labelled one-pot). Named SuperScript III/random hexamers and added RNase H to RT. Removed unsupported 'random second-strand primer'; second strand is the NEBNext E6111 module with priming mechanism unstated. Named NEBNext end repair, Klenow exo−, NEBNext Quick T4 ligase. Added missing 10% urea-PAGE 450–600-nt ligated-library excision with gel waste, 15-cycle Phusion PCR with the FC-121-4001 primer cocktail (unavailable geometry; P5/P7 split inferred) and 7.5% PAGE purification. Read layout reworded: protocol recommends 300-nt reads (MiSeq v2 300-cycle; HiSeq Rapid SR alternative); single read derived. Open: drawn canonical TruSeq adapters total fewer than the 135 adapter bases stated at Step43.",
-      "deferred": [
-        "Illumina TruSeq FC-121-4001 kit original (adapter and PCR primer-cocktail sequences, 135-base adapter count)",
-        "NEBNext E6111 second-strand module original (priming mechanism)",
-        "Acevedo 2014 Nature predecessor and its Supplementary Information (paywalled)",
-        "Selected Set A index member and acquired index/read cycles for any run"
-      ],
-      "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
-      "verification": "local construction suite passes (workflow build, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory over 12 steps; source guard 0 exact checked, 0 failed, 2 inputs without exact states (FC-121-4001 primer-cocktail members); Markdown built/checked; review schema (audit --check) pass"
-    },
-    {
-      "documents": 2,
-      "locations": "Published PMC4418788 JATS experimental design46, reagent134–138 and ProcedureSteps25–53 (second strand, end repair/A-tail, TruSeq ligation,450–600nt band,135adapterbases,15-cyclePCR); IlluminaTruSeqNano guide15041110-D (2015) end description around896 and index table12 around2200–2248.",
-      "findings": "Removed queued canonicalTruSeq constructor, unused legacy workflow and inferred canonical adapter stem/end choices. Native endpoint preserves source historical adapter/index roles and dA junction with named adapter ligation boundaries. The135combined-adapter-base source/model mismatch no longer receives an unsupported canonical resolution. Later2015 kit information is explicitly comparator scope; six reported index bases plus seventh adapter base do not establish full2014 molecular identity. Removed arbitrary92nt RNA length within85–100window. Random hexamers remain priming reagents, not identifiers. Native source order and physical gel fates remain; PCR geometry uses actual ligated candidate state; selected recommended300nt single read remains without invented index/paired acquisition.",
-      "deferred": [
-        "Complete historicalFC-121-4001 adapter/primer identities and reconstruction of the135combined adapter bases",
-        "Second-strand priming mechanism and species-specific off-products remain model/source-review questions",
-        "Actual selected index member and acquired index cycle recipe"
-      ],
-      "verification": "Native construction suite/page pass;12steps,0established/0conditional/13unresolved/0contradictory; pairing0; source guard0exact/0failed, with historical inputs explicitly unassigned.",
-      "round": "2026-10-18-native-endpoint-ownership-migration",
-      "reviewer": "local_ownership_migration_review",
-      "date": "2026-10-18",
-      "scope": "Capped source-qualified migration, not full validation or an absence audit. Later kit comparators do not establish original historical identity.",
-      "oligo_scraper": "Whole cached bundle scraper run; exact source passages and relevant comparator oligo hits read directly. Empty or nonmatching results do not establish absence."
-    },
-    {
-      "round": "2026-12-10-first-reading-16300",
-      "reviewer": "bibliographic-source-audit",
-      "date": "2026-12-10",
-      "documents": 2,
-      "scope": "Non-operational bibliographic identity, administrative access, readout distinction and static catalogue status.",
-      "locations": "DOI and manuscript metadata checked in PMC4418788.1 (NIHMS683595). The cited precursor DOI 10.1038/nature12861 is identity-matched to cached associated manuscript PMC4111796.1 (NIHMS539636).",
-      "findings": "Recorded the access distinction between a cached associated manuscript and the cited version-of-record access hold. The reported analytical output is consensus from repeated observations of one source molecule.",
-      "deferred": [
-        "Predecessor full procedural review and version-of-record access remain open. No assay reproduction, raw reads or new publication assessment."
-      ],
-      "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
-      "oligo_scraper": "Bibliographic and data availability metadata review only."
-    }
-  ]
+  {
+   "id": "author_pdf",
+   "role": "detailed_protocol",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/qt5tm0q8m0_noSplash_36e73c9d1f9d95ed1131a9aa75c12a23.pdf.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "second_pass_d_e",
+    "date": "2026-10-16",
+    "locations": "Procedure lines 109–130, 440–445 and 1044–1054",
+    "finding": "Author institutional PDF specifies TruSeq indexed adapter/primer kit and ligation order but does not assign a specific index member."
+   },
+   "pass_2": {
+    "reviewer": "audit_a_h",
+    "date": "2026-10-16",
+    "locations": "Original author manuscript PDF lines 109–130, 440–445 and 1044–1054",
+    "finding": "Author-hosted manuscript independently corroborates circle/RCA preparation and TruSeq completion; it does not print a selected commercial adapter oligo member."
+   }
+  },
+  {
+   "id": "acevedo2014_original",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/nature12861.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "shape_cirseq",
+    "date": "2026-10-16",
+    "locations": "Acevedo and Andino 2014 Nature Protocols ref. 7; Nature article lists a Supplementary Information PDF",
+    "finding": "Original CirSeq predecessor and its supplement may disclose adapter choices; search index confirms the supplement exists, but full primary text was inaccessible in this pass."
+   },
+   "pass_2": null,
+   "discovered_from": "original",
+   "original": "https://www.nature.com/articles/nature12861.pdf",
+   "source_version": "Published version of record, Nature 505, 686–690 (2014), retrieved by institutional access 2026-12-21",
+   "inspection_scope": "Methods: library preparation (RNA fragmentation, circularization, rolling-circle RT, NEBNext modules, custom IDT paired-end adapters, PE PCR primers 1.01/2.01, 15 cycles), Sequencing and primary data analysis (323-cycle single-end MiSeq); Methods Summary; Extended Data Fig. 1 legend.",
+   "disposition": "Predecessor used separately ordered Illumina paired-end adapters and PE PCR primers; the defining 2014 Nature Protocols procedure instead names TruSeq indexed adapters and PCR primer cocktail FC-121-4001. The predecessor oligos are not imported into the defining route."
+  },
+  {
+   "id": "illumina_nano_guide",
+   "role": "vendor",
+   "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "shape_cirseq",
+    "date": "2026-10-16",
+    "locations": "Illumina guide 15041110 rev. D, revision history p. 2, kit contents pp. 28–29, Set A index table p. 34; browser PDF lines 817–865 and 1050–1069",
+    "finding": "FC-121-4001 is TruSeq Nano DNA LT Set A, with twelve six-base index members. The available guide is a 2015 revision, after the 2014 article, though its revision history dates the initial guide to May 2013. It does not identify the member used by CirSeq."
+   },
+   "pass_2": {
+    "reviewer": "audit_m3_astar",
+    "date": "2026-10-16",
+    "locations": "Original Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev D PDF p.1 date June 2015; p.3 revision history initial release May 2013; pp.28–29 kit table FC-121-4001 and Set A reagent inventory (web lines 813–865); pp.33–34 indexed adapter sequence notes and Set A Table 12 (lines 1050–1069); full CirSeq source-bundle scraper run before vendor read (0 hits).",
+    "finding": "Independent vendor read: FC-121-4001 is LT Set A with 12 indexed adapter tubes AD002/004/005/006/007/012/013/014/015/016/018/019. Table 12 prints a six-cycle index plus a seventh adjacent base for each; guide explicitly says seventh base is excluded from Index Read. CirSeq original names kit but no chosen member. Guide revision postdates paper and cannot establish study-specific member."
+   }
+  },
+  {
+   "id": "acevedo2014_associated_manifest",
+   "role": "predecessor",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4111796.1/PMC4111796.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "original",
+   "cached_original": "PMC4111796_PMC4111796.xml",
+   "inspection_scope": "Author manuscript PMC4111796 Methods compared with the version of record; same adapter and primer text (scraper hits lines 61).",
+   "reason": "Associated manuscript physical availability confirmed through the exact cached original and manifest. Procedural relevance and version-of-record correspondence remain unreviewed."
+  },
+  {
+   "id": "nprot_vor",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/nprot.2014.118.pdf",
+   "original": "https://www.nature.com/articles/nprot.2014.118.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published version of record, Nat Protoc 9, 1760–1769 (2014), institutional access 2026-12-21",
+   "inspection_scope": "REAGENTS (TruSeq indexed adapters and PCR primer cocktail FC-121-4001, MiSeq v2 300 cycles), Experimental design (300-nt reads), Procedure Steps 25–55 including Step 43 CRITICAL STEP (135 adapter bases)."
+  },
+  {
+   "id": "nature12861_si",
+   "role": "supplement",
+   "discovered_from": "acevedo2014_original",
+   "locator": "/husky/henriksson/NGS101_papers/sources/cirseq__10.1038+nprot.2014.118/nature12861_MOESM10_ESM.pdf",
+   "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fnature12861/MediaObjects/41586_2014_BFnature12861_MOESM10_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Supplementary Information text: discussion of error correction and read length; no additional library oligos or procedures."
+  },
+  {
+   "id": "illumina_adapter_sequences",
+   "role": "vendor",
+   "locator": "lib/illumina.py (Illumina Adapter Sequences #1000000002694, TruSeq single-index adapters and PCR primer cocktail)",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Standard TruSeq universal adapter, indexed adapter and PPC sequences drawn as inferred under the 2026-12-20 standard-chemistry rule."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "second_pass_d_e",
+   "date": "2026-10-16",
+   "locations": "Original JATS protocol and author institutional PDF procedure lines 109–130, 440–445, 1044–1054",
+   "finding": "Author copy resolves procedure; historical vendor kit/index member and linked predecessor chemistry still need audit. The named kit was traced to its vendor guide and the original CirSeq predecessor article; the latter has a supplement and remains inaccessible, so a confirmed missing claim is blocked."
+  },
+  "pass_2": {
+   "reviewer": "audit_a_h",
+   "date": "2026-10-16",
+   "locations": "Independently followed defining Methods citations, checked listed local predecessors/vendor references and MANIFEST-linked supplements",
+   "finding": "The listed local chemistry-relevant links were inspected as recorded in source rows; unavailable original supplements or vendor documents still block any accepted missing-information claim."
+  }
+ },
+ "missing_claims": [
+  {
+   "claim": "Exact CirSeq selected TruSeq index member is confirmed unavailable",
+   "disposition": "blocked",
+   "evidence": "Original protocol names FC-121-4001 but does not assign a Set A member. The vendor guide enumerates twelve six-base possibilities. Original 2014 predecessor and supplement are still unavailable, and new sources await independent second check."
+  }
+ ],
+ "conclusion": "2026-12-21 wave 4: the published Nature Protocols and Nature versions of record and the Nature SI were read. The defining procedure names standard TruSeq indexed adapters and PPC (FC-121-4001); under the 2026-12-20 user rule these are drawn from the vendor adapter table as inferred, with the kit named. Step 43 (135 adapter bases) differs from the vendor oligo total and is declared as a source discrepancy. The study index member and index-read settings are not reported. No missing-information claim is made.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-17-breadth-first-08",
+   "reviewer": "root",
+   "date": "2026-10-17",
+   "documents": 2,
+   "locations": "PMC4418788 author-manuscript JATS text (nprot.2014.118_PMC4418788.xml.txt) Overview lines28–30, Experimental design line46, Reagents lines60–138, Procedure Steps1–56 lines200–565; eScholarship author PDF qt5tm0q8m0 .pdf.txt spot-checked lines787/923/991/1111/1188 (Step18 PNK, Step25 second-strand mix, Step31 Klenow, Step43 450–600 band, Step47 cycles2–16)",
+   "oligo_scraper": "Bundle scraper run: 0 sequences in both documents; the protocol prints no oligo sequences (TruSeq FC-121-4001 adapters/PCR cocktail by catalogue number only).",
+   "findings": "Step18 PNK and T4 RNA ligase 1 act in one ATP mix (labelled one-pot). Named SuperScript III/random hexamers and added RNase H to RT. Removed unsupported 'random second-strand primer'; second strand is the NEBNext E6111 module with priming mechanism unstated. Named NEBNext end repair, Klenow exo−, NEBNext Quick T4 ligase. Added missing 10% urea-PAGE 450–600-nt ligated-library excision with gel waste, 15-cycle Phusion PCR with the FC-121-4001 primer cocktail (unavailable geometry; P5/P7 split inferred) and 7.5% PAGE purification. Read layout reworded: protocol recommends 300-nt reads (MiSeq v2 300-cycle; HiSeq Rapid SR alternative); single read derived. Open: drawn canonical TruSeq adapters total fewer than the 135 adapter bases stated at Step43.",
+   "deferred": [
+    "Illumina TruSeq FC-121-4001 kit original (adapter and PCR primer-cocktail sequences, 135-base adapter count)",
+    "NEBNext E6111 second-strand module original (priming mechanism)",
+    "Acevedo 2014 Nature predecessor and its Supplementary Information (paywalled)",
+    "Selected Set A index member and acquired index/read cycles for any run"
+   ],
+   "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
+   "verification": "local construction suite passes (workflow build, 0 explicit checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory over 12 steps; source guard 0 exact checked, 0 failed, 2 inputs without exact states (FC-121-4001 primer-cocktail members); Markdown built/checked; review schema (audit --check) pass"
+  },
+  {
+   "documents": 2,
+   "locations": "Published PMC4418788 JATS experimental design46, reagent134–138 and ProcedureSteps25–53 (second strand, end repair/A-tail, TruSeq ligation,450–600nt band,135adapterbases,15-cyclePCR); IlluminaTruSeqNano guide15041110-D (2015) end description around896 and index table12 around2200–2248.",
+   "findings": "Removed queued canonicalTruSeq constructor, unused legacy workflow and inferred canonical adapter stem/end choices. Native endpoint preserves source historical adapter/index roles and dA junction with named adapter ligation boundaries. The135combined-adapter-base source/model mismatch no longer receives an unsupported canonical resolution. Later2015 kit information is explicitly comparator scope; six reported index bases plus seventh adapter base do not establish full2014 molecular identity. Removed arbitrary92nt RNA length within85–100window. Random hexamers remain priming reagents, not identifiers. Native source order and physical gel fates remain; PCR geometry uses actual ligated candidate state; selected recommended300nt single read remains without invented index/paired acquisition.",
+   "deferred": [
+    "Complete historicalFC-121-4001 adapter/primer identities and reconstruction of the135combined adapter bases",
+    "Second-strand priming mechanism and species-specific off-products remain model/source-review questions",
+    "Actual selected index member and acquired index cycle recipe"
+   ],
+   "verification": "Native construction suite/page pass;12steps,0established/0conditional/13unresolved/0contradictory; pairing0; source guard0exact/0failed, with historical inputs explicitly unassigned.",
+   "round": "2026-10-18-native-endpoint-ownership-migration",
+   "reviewer": "local_ownership_migration_review",
+   "date": "2026-10-18",
+   "scope": "Capped source-qualified migration, not full validation or an absence audit. Later kit comparators do not establish original historical identity.",
+   "oligo_scraper": "Whole cached bundle scraper run; exact source passages and relevant comparator oligo hits read directly. Empty or nonmatching results do not establish absence."
+  },
+  {
+   "round": "2026-12-10-first-reading-16300",
+   "reviewer": "bibliographic-source-audit",
+   "date": "2026-12-10",
+   "documents": 2,
+   "scope": "Non-operational bibliographic identity, administrative access, readout distinction and static catalogue status.",
+   "locations": "DOI and manuscript metadata checked in PMC4418788.1 (NIHMS683595). The cited precursor DOI 10.1038/nature12861 is identity-matched to cached associated manuscript PMC4111796.1 (NIHMS539636).",
+   "findings": "Recorded the access distinction between a cached associated manuscript and the cited version-of-record access hold. The reported analytical output is consensus from repeated observations of one source molecule.",
+   "deferred": [
+    "Predecessor full procedural review and version-of-record access remain open. No assay reproduction, raw reads or new publication assessment."
+   ],
+   "verification": "Static article-identity, source schema and disabled catalogue status checks. No chemistry or render verification in this scope.",
+   "oligo_scraper": "Bibliographic and data availability metadata review only."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_03",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Unavailable-source recheck and standard-chemistry repair of the publication hold.",
+   "locations": "nprot.2014.118.pdf REAGENTS, Experimental design, Steps 25–55; nature12861.pdf Methods and Methods Summary; nature12861_MOESM10_ESM.pdf whole text.",
+   "findings": "Version-of-record originals obtained by institutional access. TruSeq indexed adapters/PPC drawn from the vendor table as inferred. Step 43 adapter-length conflict declared as SourceDiscrepancy.",
+   "deferred": [
+    "Study-selected TruSeq index member and index-read settings (not reported)."
+   ],
+   "oligo_scraper": "scrape_primers.py on the source bundle: only the predecessor Nature PE adapter/primer hits (PMC4111796 and nature12861 lines 61/737–744); none in the defining protocol."
+  }
+ ]
 }

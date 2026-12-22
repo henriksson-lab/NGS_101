@@ -93,7 +93,7 @@
       "locator": "https://doi.org/10.1007/978-1-62703-514-9_13; PMID 23872978",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The indexed author abstract identifies cDNA 3′ attachment. Publisher and PubMed routes did not expose the full cited chapter needed to confirm delegated implementation and cleanup.",
+      "reason": "The indexed author abstract identifies cDNA 3′ attachment. Publisher and PubMed routes did not expose the full cited chapter needed to confirm delegated implementation and cleanup. Still needed (2026-12-20 triage): Cited Methods Mol Biol chapter delegates cDNA 3' ligation implementation; paywalled.",
       "inspection_scope": "Published abstract identifies the adapter as ligated to the cDNA 3′ end with CircLigase. Supplementary HRF methods remain the direct authority for modeled selected reactions."
     },
     {
@@ -102,15 +102,15 @@
       "locator": "https://doi.org/10.1016/S0076-6879(09)68002-2",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "HRF Methods Hydroxyl radical probing explicitly cites this peroxidative Fenton method (ref. 19). The short HRF recipe is available, but the cited original has not been checked."
+      "reason": "HRF Methods Hydroxyl radical probing explicitly cites this peroxidative Fenton method (ref. 19). The short HRF recipe is available, but the cited original has not been checked. Still needed (2026-12-20 triage): Cited Methods Enzymol 2009 hydroxyl-radical Fenton probing method; paywalled."
     },
     {
       "id": "raw_data_site",
       "role": "linked_material",
       "locator": "http://people.binf.ku.dk/jvinther/data/HRF-Seq/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Defining article Sequencing library preparation links this study data page; linked sample/read-layout metadata has not been inspected.",
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Study data page (sample/read files); data portal, not chemistry source. Earlier: Defining article Sequencing library preparation links this study data page; linked sample/read-layout metadata has not been inspected.",
       "discovered_from": "original"
     }
   ],
@@ -266,6 +266,19 @@
         "The library-preparation predecessor remains subscription-gated at Springer. The inherited cleanup details, full Fenton predecessor and index acquisition remain open. No raw read sampling or RNase P engineering review."
       ],
       "verification": "Native source and graph checks, built publication, visible sequence and pairing. Readout precedes every visible reaction."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "cdna_ligation_predecessor=A; fenton_predecessor=A; raw_data_site=D",
+      "documents": 1,
+      "deferred": [
+        "cdna_ligation_predecessor: paper still needed, not obtainable automatically",
+        "fenton_predecessor: paper still needed, not obtainable automatically"
+      ]
     }
   ],
   "checkpoint_5760_scope": "Marked both technical index acquisitions unassigned and retained the first biological read molecular barcode and second read interpretation.",

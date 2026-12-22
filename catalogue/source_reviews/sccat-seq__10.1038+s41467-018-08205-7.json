@@ -1,7 +1,29 @@
 {
   "dir": "sccat-seq__10.1038+s41467-018-08205-7",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
+    {
+      "id": "cnsa_run_summary_rna",
+      "role": "linked_material",
+      "discovered_from": "cnsa_cnp0000213_file_inventory",
+      "locator": "https://db.genomics.cn/cnsa/ajax/run/public_view/?q=CNR0027800",
+      "cached_file": "cnsa-CNR0027800-run-summary.json",
+      "source_version": "CNSA summary JSON, HTTP 200, 169 bytes, MD5 861331a49a5dc21dd2ab1f3e8bfd8e77.",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact native HCT116 RNA run, summary_data title, release and update date and external accession. The response has no machine or procedural fields. See paired experiment and inventory for sample and library assignment."
+    },
+    {
+      "id": "cnsa_run_summary_atac",
+      "role": "linked_material",
+      "discovered_from": "cnsa_cnp0000213_file_inventory",
+      "locator": "https://db.genomics.cn/cnsa/ajax/run/public_view/?q=CNR0027082",
+      "cached_file": "cnsa-CNR0027082-run-summary.json",
+      "source_version": "CNSA summary JSON, HTTP 200, 170 bytes, MD5 d9a51517aa18822c2e71de3b2c2c5fe8.",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact native HCT116 ATAC run, summary_data title, release and update date and external accession. The response has no machine or procedural fields. See paired experiment and inventory for sample and library assignment."
+    },
     {
       "id": "paper",
       "role": "defining",
@@ -109,7 +131,6 @@
       "locator": "https://academic.oup.com/gigascience/article/6/5/gix024/3098240",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "No exact guide/revision is in the local bundle.",
       "pass_2": {
         "reviewer": "checkpoint 5200 independent native source review",
         "date": "2026-12-06",
@@ -123,6 +144,217 @@
         "locations": "Huang et al. 2017 DOI 10.1093/gigascience/gix024, Sequencing library preparation and Fig. 1.",
         "finding": "The actual cited reference documents a ligation-dependent circle and DNB sequencing. It is not a manufacturer kit manual and does not establish scCAT physical splint order or platform adapter identity."
       }
+    },
+    {
+      "id": "huang_erratum",
+      "role": "other",
+      "locator": "https://doi.org/10.1093/gigascience/giy144; PMC6266704",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "bgiseq",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Published erratum, correction of DNB amplification and references 3–4.",
+        "finding": "The benchmark uses rolling-circle amplification of the closed single strand. The corrected benchmark protocols are named. This supports topology and leaves the scCAT native library arms and sequencing entry sites open."
+      }
+    },
+    {
+      "id": "huang_wgs_corrected_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.17504/protocols.io.ps5dng6; BGISEQ-500 WGS library construction.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "huang_erratum",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Official 15-page PDF dated 11 May 2018, protocol ID 11837, steps 8–11. The official export also lists a 2020 last-modified date.",
+        "finding": "The benchmark denatures pooled PCR material before splint-mediated ligation. Digestion and purification follow in this benchmark. The conditional scCAT graph shows the two denatured strands and a candidate splint input. It leaves exact reagent orders, native strand selection and post-ligation handling unassigned."
+      }
+    },
+    {
+      "id": "huang_sequencing_corrected_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.17504/protocols.io.pq7dmzn; BGISEQ-500 Sequencing.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "huang_erratum",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "Official four-page PDF dated 11 May 2018, protocol ID 11775, steps 1–9. The official export also lists a 2020 last-modified date.",
+        "finding": "The sequencing workflow receives the prepared ssDNA library, makes DNBs by rolling-circle amplification, and loads the patterned chip before sequencing. The illustrated roles leave the exact study sequencing positions and native index acquisition unassigned."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "Printed p. 3 step 1 (purified-circle Qubit and 6 ng input), steps 2–6 (RCA and loading); p. 4 steps 7–9 (run software and FASTQ conversion).",
+          "finding": "The benchmark separately checks purified circles before making DNBs, allocates 6 ng for RCA, and checks the stopped DNB concentration later. It records sequence control 1.1.0.10003, the 1.0.06 sequence process, Zebracall process 0.5.0.13875, and Phred+33 FASTQ export of called bases and quality values. Those settings are benchmark-specific."
+        }
+      ]
+    },
+    {
+      "id": "mgi_bgiseq500rs_pe50_later_catalog",
+      "role": "vendor",
+      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20220704/62c2a075c8091.pdf#page=9",
+      "source_version": "Official MGI Reagent Products Catalog, July 2022 upload directory, §2.1.5 BGISEQ-500 High-throughput Sequencing Set (RUO). No original study-run reagent lot or document revision assigned.",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "A later product reference distinguishes the PE50 set, sequencing reagent and loading kit. It does not disclose a scCAT work order or apply by platform name alone.",
+      "access_note": "Relevant official PDF page readable through its publisher-indexed text. Ordinary direct requests to en.mgi-tech.com and the corresponding en.mgitech.cn path returned HTTP 404 on 2026-12-20. The catalogue calls out the separate reagent-set manual. No independently verified direct URL or sample-matched evidence for that manual was found.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Printed p. 9, first table, PE50 V3.0 rows, Configuration column and last manual-reference note.",
+        "finding": "Set 1000005475 V3.0 comprises PE50 sequencing-reagent component 1000005482 (capacity 110 cycles), DNB make/load reagent 1000005488, flow cell 1000005486 and cover plate 1000005005. These identify one commercial configuration, not the chemistries actually loaded in the selected native studies. No occupied primer sequences or read register is given in the table."
+      }
+    },
+    {
+      "id": "printed_sra_project",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRP167062; PRJNA497970",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The paper prints SRP167062 in Data availability. ENA lists 66 mouse tissue ATAC libraries for this accession, and the original mouse ATAC atlas identifies it as its own deposit. Verified no scCAT HCT116 library occurs here."
+    },
+    {
+      "id": "cnsa_cnp0000213_sample",
+      "role": "linked_material",
+      "locator": "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0000213/metadata_CNP0000213_sample_Human_sample.tsv",
+      "source_version": "Official CNSA public project sample table, 135317 bytes, MD5 473d97559d3d2dec88ad72a00af3da54.",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Sample identity columns for CNS0018941 and CNS0019496, cross-matched to the deposited experiment metadata.",
+        "finding": "CNS0018941 is scCAT_HCT116_Batch2_ATAC_24 (CNX0022468 / CNR0027082). CNS0019496 is scCAT_HCT116_Batch2_RNA_24 (CNX0023185 / CNR0027800). These are separate modality records for the selected HCT116 batch and cell number. The table leaves stock, flow-cell lot and primer identities unassigned."
+      }
+    },
+    {
+      "id": "cnsa_cnp0000213_file_inventory",
+      "role": "linked_material",
+      "locator": "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0000213/data_download_links_CNP0000213_ftp.txt",
+      "source_version": "Official CNSA public project file-name inventory, 306472 bytes, MD5 0b320e128bd8da53cc67cb3774d4df91.",
+      "discovered_from": "cnsa_cnp0000213_sample",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Lines 9 and 1802 for CNR0027082 ATAC, lines 44 and 2125 for CNR0027800 RNA.",
+        "finding": "The posted filenames have distinct _1 and _2 mates for each selected run. The inventory lists no separate index file for these accessions and leaves instrument index acquisition, circle seam and occupied sequencing contacts unassigned. No read files were opened."
+      }
+    },
+    {
+      "id": "matched_hct116_technical_windows",
+      "role": "linked_material",
+      "locator": "https://db.cngb.org/data_resources/project/CNP0000213; CNR0027082 and CNR0027800",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "CNGB experiment metadata CNX0022468 / CNX0023185, HCT116 batch 2 cell 24, and bounded technical read-through in the paired FASTQ prefixes.",
+        "finding": "The two libraries use BGISEQ-500 with 50-base mates. At most the first 2,097,152 compressed bytes of each mate were examined. The RNA R1 request timed out after 1,752,361 bytes, still giving 37,629 matching RNA pairs. ATAC gave 40,024. Among distinct exact opposite insert-prefix overlaps of 12–42 bases followed by both ME reverse-complement prefixes, ATAC gave 290 and RNA gave 1,061. For eligible overlaps that reached both full ME intervals, ATAC had 30/31 and RNA 130/138. When the full distal s-arm fit the read, both libraries gave 2/2 Read 1 ME-RC/s7-RC and 3/3 Read 2 ME-RC/s5-RC. The shorter continuation is insufficient to identify full native outer arms, circle seam, primer order or index acquisition."
+      }
+    },
+    {
+      "id": "mgi_h9_priority_application",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/f1/dd/06/76c605d598c141/US20190338279A1.pdf",
+      "source_version": "US20190338279A1 published 2019, 2016 application; WO2018103025A1 priority family published June 2018",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Cover and inventors; [0064] worked-example identity; §§3.4–3.8, p. 6 and SEQ ID NOs. 1–7; cDNA differences §4.3.",
+        "finding": "The co-author MGI H9 example has the exact previously reported two ATAC preamplification sequences and both later BGISEQ-compatible universal/indexed orders, with a specific example barcode. Its sample, fragmentation and RNA PCR differ from selected HCT116, so the complete orders remain reference-only."
+      }
+    },
+    {
+      "id": "bgi_platelet_splint_application",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/67/54/75/0905857fdba330/CN109930206A.pdf",
+      "source_version": "CN109930206A published 2019, December 2017 priority application",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "mgi_h9_priority_application",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Original Fig. and reagent disclosure ¶¶0127–0149, independent sequence listing SEQ ID NOs. 4–9.",
+        "finding": "The platelet disclosure gives the same outer fixed tails and a 24-nt splint. Each half pairs with a different end of the H9 reference strand. This comparative geometry does not identify the native HCT116 closure stock or PE50 primer contacts."
+      }
+    },
+    {
+      "id": "mgi_ad153_primer_sheet",
+      "role": "linked_material",
+      "locator": "https://web.archive.org/web/20251111140944id_/https://en.mgi-tech.com/Uploads/Temp/file/20210122/600a95a858ddd.pdf",
+      "source_version": "MGI Tech Co Ltd Tech Support Centre, Oligos and primers for BGISEQ/DNBSEQ/MGISEQ library preparation, PDF creation 22 January 2021, MD5 f359dc667642c3ad4eb468e280275534",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "bgi_platelet_splint_application",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Archived original in the dnbseq-library-circularization external bundle; p. 5 rendered table and text, cyclization splint and sequencing primers.",
+        "finding": "The Ad153 cyclization splint agrees with the platelet disclosure. Its Read 1 order matches the H9 comparator repeat across the seam in the candidate circle strand and can pair to the complementary repeat. The printed Read 2 order has no complete match in either orientation of that comparator. The later Ad153 family supplies no exact native HCT116 order or occupied register."
+      }
+    },
+    {
+      "id": "cnsa_cnp0000213_experiment_manifest",
+      "role": "linked_material",
+      "locator": "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0000213/metadata_CNP0000213_experiment.tsv",
+      "source_version": "Original CNGB/CNSA experiment TSV from the CNP0000213 public index, 1,253 rows including header; MD5 76b845e5291bb2d8e34d3b4d92aa7c50.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cnsa_cnp0000213_sample",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Rows for HCT116 Batch 2 cell 24 CNX0022468/CNR0027082 and CNX0023185/CNR0027800, library_name, layout, instrument and both submitted FASTQ filename/MD5 fields.",
+        "finding": "Library_00303 is genomic ATAC and Library_00690 is transcriptomic poly(A) RNA. Both use paired BGISEQ-500 and have two submitted FASTQ names and checksums; file3 fields are blank. No trimming strategy, native stock or extra platform read is assigned. No reads were opened."
+      }
+    },
+    {
+      "id": "cnsa_exact_cnx0022468",
+      "role": "linked_material",
+      "locator": "https://db.genomics.cn/cnsa/ajax/experiment/public_view/?q=CNX0022468",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cnsa_cnp0000213_experiment_manifest",
+      "source_version": "Public official CNSA experiment JSON for CNX0022468, HTTP 200 validated, MD5 f722560db199c4969682b8d1a3637f00",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Public summary_data accession_id, lib_name, design_desc, strategy, source, selection, layout and platform",
+        "finding": "Confirms the previously matched HCT116 experiment Library_00303, genomic ATAC-seq using Tn5, and paired BGISEQ-500. No exact post-PCR stock, native DNB geometry or trim protocol is assigned by the experiment record."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "cnsa_exact_cnx0023185",
+      "role": "linked_material",
+      "locator": "https://db.genomics.cn/cnsa/ajax/experiment/public_view/?q=CNX0023185",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cnsa_cnp0000213_experiment_manifest",
+      "source_version": "Public official CNSA experiment JSON for CNX0023185, HTTP 200 validated, MD5 3ed28566ee354f78f7172e4b067d94f4",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Public summary_data accession_id, lib_name, design_desc, strategy, source, selection, layout and platform",
+        "finding": "Confirms the previously matched HCT116 experiment Library_00690, poly(A) RNA-derived cDNA treated with Tn5, and paired BGISEQ-500. No exact post-PCR stock, native DNB geometry or trim protocol is assigned by the experiment record."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -147,8 +379,22 @@
       "evidence": "The defining Methods and two linked BGISEQ original readings establish the circle/DNB handoff but leave scCAT-specific conversion oligos and occupied endpoint primer contacts unassigned."
     }
   ],
-  "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
+  "conclusion": "The selected HCT116 libraries preserve short observed outer-arm windows through PCR and the modeled repeat. Both visible routes carry the recovered circle through the benchmark’s purified-circle QC and RCA allocation, then carry stopped nanoballs into patterned-array loading. The paper distinguishes ATAC trimming and RNA filtering during analysis. The benchmark’s calling and FASTQ conversion settings and the later PE50 catalogue do not establish native reagent versions or clipping. Exact submitted trim history, complete native seams and occupied sequencing contacts remain open. The original experiment records independently match the two library designs and paired BGISEQ-500 platform. The endogenous RNA route carries the stated 2-ng subset after bead recovery into tagmentation.",
   "bounded_checks": [
+    {
+      "round": "b108-sccat-circle-allocation-and-pe50-run-scope",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native HCT116 batch 2 cell 24 ATAC and RNA, with only the cited benchmark and later exact commercial catalogue as comparators.",
+      "locations": "Original Liu et al. published library-preparation Methods; Huang corrected protocols.io 11775 printed pp. 3–4, steps 1–9; MGI Reagent Products Catalog p. 9 section 2.1.5.",
+      "oligo_scraper": "Reran original-bundle scraper and checked the relevant cited benchmark steps. No study-specific orders assigned.",
+      "findings": "Shows the benchmark's separate purified-circle ssDNA Qubit measurement and 6-ng RCA aliquot in both routes. The benchmark run software and quality format and the later vendor PE50 component IDs give concrete comparator scope. Neither assigns the native sequenced circle seam, priming register, instrument kit or index cycles. No raw read contents sampled.",
+      "deferred": [
+        "Exact occupied native BGISEQ sequencing contacts, circle and splint orders, deployed stock/acquisition settings, and submission trim history. No new required access-blocked original URL verified."
+      ],
+      "verification": "35 native checks, three source oligo checks, two assigned PCR steps and two scoped exceptions, source schema and scratch pairing/readout order. Both connected visible routes retain the circle allocation before RCA, with no placeholder-only visible outputs. Both native repeat boundaries retain their expected holds."
+    },
     {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "root",
@@ -180,7 +426,130 @@
         "Exact scCAT conversion oligos and endpoint primer contacts, and remaining independent verification of the Smart-seq2 branch."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-curation",
+      "documents": 3,
+      "scope": "Endogenous cytoplasmic RNA and nuclear accessibility selected libraries.",
+      "locations": "Liu et al. published Methods extracted 217–229; Huang et al. Fig. 1 / Sequencing library preparation; 2018 erratum rolling-circle correction and references 3–4.",
+      "findings": "Both tracked libraries feed single-stranded circles and repeated DNBs. The loaded repeats supplant pre-PCR linear cores in the open readout. The inferred RNA and ATAC tagmentation classes keep both recessed intervals through their respective stop steps.",
+      "deferred": [
+        "Exact benchmark protocol revisions and applicability to the two scCAT native libraries, followed by matched study-specific evidence as needed."
+      ],
+      "verification": "Native checks, render, reaction output sequence and pairing passed. Both readout fragments remain explicitly held on the native positions within the biological repeat.",
+      "date": "2026-12-19"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-linked",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-19",
+      "documents": 2,
+      "scope": "Follow the corrected benchmark protocols one level from the published erratum.",
+      "locations": "Official BGISEQ-500 WGS library construction pp. 12–15, protocol ID 11837; official BGISEQ-500 Sequencing pp. 3–4, protocol ID 11775.",
+      "findings": "The benchmark explicitly separates the two linear strands ahead of splint closure and generates the loaded repeat by rolling-circle amplification. This supplies a conditional strand-separation route. The scCAT paper gives a different pooled amount and retains its local RNA and ATAC chemistry. No matching public reads sampled.",
+      "deferred": [
+        "Identify a matching cell and modality within SRP167062/CNP0000213. Look for an adapter-bearing observation or a study-specific oligo order that could resolve the native BGISEQ-500 sites."
+      ],
+      "verification": "Both candidate repeats appear after the supporting production flows. Native checks, pairing and reaction output sequence checks passed. Both readout fragments remain held on native internal positions."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-follow-up",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous HCT116 matched ATAC and RNA aliquots, separate historical H9 and platelet comparator orders.",
+      "locations": "Defining Methods 219–229; US20190338279A1 H9 §3.6; CN109930206A ¶¶0127–0149 and SEQ ID NO. 9. Previously recorded CNGB CNR0027082/CNR0027800 mate-prefix windows.",
+      "findings": "Both 12-base splint arms pair on the H9-reference product. Among exact paired-overlap reads that reached the complete distal arm, ATAC Read 2 gave two AAG continuations consistent with the H9 forward-arm candidate and Read 1 gave two GTC. RNA Read 2 gave one A and one AA; RNA Read 1 one G. The diagram carries the strongest short shared observations while leaving full native boundaries open.",
+      "read_evidence": {
+        "accession": "CNR0027082, CNR0027800",
+        "sample": "HCT116 batch 2 cell 24; ATAC and RNA",
+        "method": "Reran prior window.py on previously captured, matched FASTQ prefixes. Exact opposite insert-prefix overlaps of 12–42 bases followed by both ME-RC prefixes. Distinct overlap sequences deduplicated; report up to three post-arm bases at Phred quality at least 20.",
+        "subsets": [
+          "40,024 paired ATAC spots; two AAG in R2, two GTC in R1",
+          "37,629 paired RNA spots; A and AA in R2, G in R1"
+        ]
+      },
+      "oligo_scraper": "Reran defining and comparator bundle scraper. Checked original patent pages and sequence listings.",
+      "deferred": [
+        "Exact HCT116 amplification orders, barcode, circularization splint, both native joining-arm reaches and PE50 sequencing contacts."
+      ],
+      "verification": "Native molecular checks, graph render, paired-base audit and intentionally remaining native sequencing-end holds."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-hct116-custody",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "The two endogenous HCT116 batch 2 cell 24 scCAT-seq libraries and their deposited paired reads.",
+      "locations": "CNGB CNP0000213 official sample, experiment and file-name tables. ATAC CNS0018941 / CNX0022468 / CNR0027082 and RNA CNS0019496 / CNX0023185 / CNR0027800.",
+      "findings": "Exact archive links now accompany their respective displayed loaded repeats and two-mate layouts. Branch-local marks identify the retained regional evidence for ATAC Read 1 and Read 2 and for RNA Read 2. A single RNA Read 1 continuation remains separately stated. Marks do not assign a physical read entry or the closure. The original filenames list no separate index file for these selected runs, with instrument index acquisition still unresolved. No sequence files were opened.",
+      "deferred": [
+        "Exact circle seam, native splint and occupied PE50 contacts, plus direct evidence of instrument index acquisition."
+      ],
+      "verification": "17 native checks, three source oligo checks, PCR/source schema checks, zero pairing, split flows or placeholder-only outputs. Both native repeat boundaries are still flagged and no computed read contact is assigned."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-circle-recovery",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous HCT116 ATAC and RNA through pooled BGISEQ-500 conversion and a bounded family comparison. No raw read sampling.",
+      "locations": "Huang corrected BGISEQ-500 library construction steps 9–11; H9 completed reference strand US20190338279A1 §3.6; MGI January 2021 Ad153 printed page 5 sequencing and cyclization tables. Existing platelet splint transcription reused.",
+      "findings": "The ATAC visible trajectory now follows one complete route through size selection, pooling and loading. Both trajectories carry a retained circle through benchmark digestion and bead cleanup before DNB synthesis. Ad153 shares the platelet splint and supports a comparator-only Read 1 seam register. Ad153 Read 2 does not fit the complete H9 reference repeat.",
+      "deferred": [
+        "Exact HCT116 indexing and circularization oligo orders, selected circle strand and positioned PE50 contacts. No original exact stock sheet identified."
+      ],
+      "verification": "21 native checks, scratch rendered pairing and readout order, two continuous production routes, zero split flows or placeholder-only outputs, expected two retained publication holds on repeat boundaries."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-dnb-finish-and-trimming",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous HCT116 Batch 2 cell 24 ATAC and RNA, with no sequencing files sampled.",
+      "locations": "Defining published PMC6349937 PDF text lines 1665–1694, library and data processing Methods; corrected Huang BGISEQ-500 Sequencing protocol 11775 p. 3 steps 2–6; official CNGB CNP0000213 experiment TSV, selected native rows.",
+      "findings": "The benchmark separately stops RCA and supplies a loading buffer. The visible workflows now carry the stopped DNB state into patterned-array loading with this scope. The published ATAC processing specifies trimming before alignment while the transcriptome workflow first filters rRNA matches. The source does not identify those analysis steps with pre-deposition adapter treatment. Both matched CNGB library records provide paired FASTQ names and checksums without assigning exactly trimmed parts, historical stock or read contacts.",
+      "deferred": [
+        "Native HCT116 circles and exact joins, deployed R1/2 occupied registers and physical index acquisition, and original submitted FASTQ preprocessing. No exact new access-blocked source identified."
+      ],
+      "verification": "23 native checks, three source-of-oligo checks, focused source and PCR audits, paired scratch render, two continuous production routes, two expected unresolved repeat-end findings."
+    },
+    {
+      "round": "2026-12-20-sccat-experiment-and-rna-aliquot",
+      "reviewer": "curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native endogenous HCT116 batch 2 cell 24 ATAC and RNA. No raw read sampling.",
+      "locations": "Published Liu et al. PDF, Single-cell CAT-seq and library preparation Methods; linked original CNX0022468 and CNX0023185 experiment JSON.",
+      "findings": "Shows the RNA-containing supernatant with its reported ERCC spike-in at RT and traces the source-defined 2-ng cDNA aliquot from cleaned stock into tagmentation. The exact matched archive records independently confirm the modality-specific Tn5 designs and paired BGISEQ-500 but provide no additional contact or cycle coordinates on the repeat.",
+      "oligo_scraper": "Reran on defining originals and checked the printed SMART and Tn5 primer orders against the published RNA and ATAC Methods.",
+      "deferred": [
+        "Exact native circle joining arms, sequencing primer footprints, physical index acquisition and pre-deposit trim recipe. No new gated original locator was verified."
+      ],
+      "verification": "Native checks, source review schema, focused source oligo and PCR tests, scratch pairing/readout order and both expected unresolved repeat-end findings."
+    },
+    {
+      "round": "2026-12-20-sccat-rca-primer-and-post-rca-qc",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous HCT116 batch 2 cell 24 ATAC and RNA through patterned-array loading. No sequencing files sampled.",
+      "locations": "Published Liu et al. library preparation Methods; Huang et al. benchmark gix024, BGISEQ-500 sequencing section; official BGISEQ-500 Sequencing PDF protocol ID 11775 p. 3, labelled RCA drawing and steps 2–6.",
+      "findings": "The p. 3 drawing labels a primer on the circle at the start of RCA, without its sequence or paired coordinates. Steps 3–6 show stopping, Qubit ssDNA concentration measurement of stopped nanoballs and loading of the retained material. Both modeled branches now trace these conditional platform steps. The native paper's earlier linear-library Qubit check is separately shown and the benchmark RCA primer supplies no sequencing-primer register.",
+      "oligo_scraper": "Reran on the cached originals and inspected the original benchmark p. 3 figure visually for the primer role and absence of an illustrated base-level register.",
+      "deferred": [
+        "Exact native circular seam, native RCA-primer and Read 1/Read 2 contacts, study-run chemistry, and pre-deposit trim recipe. No new exact access-blocked original identified."
+      ],
+      "verification": "29 native checks, focused source, primer, pairing and readout checks. Both unresolved native repeat-boundary holds retained."
     }
   ],
-  "checkpoint_4960_scope": "Recorded the direct originals and retained source-local Qubit observations in both branches. Cited conditional Nextera geometry does not establish actual local adapter or primer stocks."
+  "checkpoint_4960_scope": "Recorded the direct originals and retained source-local Qubit observations in both branches. Cited conditional Nextera geometry does not establish actual local adapter or primer stocks.",
+  "bounded_circle_recovery_b99": {
+    "reviewer": "curation-root",
+    "date": "2026-12-20",
+    "locations": "Corrected Huang BGISEQ-500 WGS library construction pp. 14–16, steps 10–11. Corrected BGISEQ-500 sequencing pp. 3–4, steps 2–7. CNSA run summary JSON CNR0027082 (ATAC) and CNR0027800 (RNA).",
+    "finding": "The benchmark transfers the full quenched nuclease mixture into AMPure cleanup, then takes the cleared TE eluate for RCA. Both retained paths now show those molecular transfers. Its post-RCA Qubit check requires concentration above 10 ng/µL before loading; the graph adds the benchmark criterion without asserting native measurement. The exact HCT116 public run JSON releases on 2018-11-12 (ATAC) and 2018-11-13 (RNA) and contains no procedural payload; both native junctions and occupied contacts remain unresolved.",
+    "verification": "33 native checks including the circle custody and array-loading condition; two exact original summary records archived. No read contents sampled."
+  }
 }

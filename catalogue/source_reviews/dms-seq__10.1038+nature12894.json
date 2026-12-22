@@ -65,6 +65,31 @@
         "date": "2026-10-15",
         "locations": "Original 2012 Nature Protocols PMC3535016 JATS lines 194-208",
         "finding": "Linked ribosome-profiling protocol prints forward PCR and indexed reverse-primer families. DMS-seq paper calls its implementation modified; those primer sequences cannot automatically be asserted as the selected DMS primer set."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "Reagents, indexed reverse library PCR primers; Table 2, Indexed library PCR primers.",
+          "finding": "The original specifies that the variable segment of its reverse PCR order is complementary to the reported forward index. Neither the six-base DMS-seq archive filename prefix TGACCA nor its reverse complement TGGTCA occurs in the printed forward index examples. The table therefore provides no native ordered stock assignment from the name."
+        }
+      ]
+    },
+    {
+      "id": "ingolia_2011_linker_side_comparator",
+      "role": "linked_material",
+      "locator": "https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia2011.pdf",
+      "cached_file": "Ingolia2011.pdf",
+      "source_version": "Ingolia, Lareau and Weissman 2011 Cell 147:789–802, doi:10.1016/j.cell.2011.10.002. Publisher-format 23-page PDF with Supplementary Experimental Procedures, MD5 19072ee5c49bfe6027d3d07f9dd17022.",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ingolia",
+      "reason": "Upstream historical assembly design cited by the 2012 protocol. Comparison is limited to the exact Linker-1 and immediate adjacent library arm; the selected yeast oligo orders remain unassigned.",
+      "pass_1": {
+        "reviewer": "char_seq",
+        "date": "2026-12-20",
+        "locations": "Supplementary Experimental Procedures p. S2, Library Generation and Oligonucleotide Sequences entries oNTI225-Link1 and oNTI231; p. S3, Footprint Sequence Alignment. Exact PDF pages 16–17.",
+        "finding": "The reverse complement of the printed oNTI225-Link1 terminal block gives the exact 17-base linker followed by TCGTATGCCGTCTTCTGCTTG. The 21-base oNTI231 reverse PCR primer supplies the same complementary interval. The printed alignment reference includes the same 38 bases and two further A bases which the previously recorded yeast observation did not establish. Both primer roles are historically compatible with the observed interval. The selected yeast technical source, complete platform arms, stop-side occupied sequencing primer, index cycles and outer boundaries remain open. No reads were resampled."
       }
     },
     {
@@ -97,6 +122,21 @@
       },
       "pass_2": null,
       "discovered_from": "rouskin_final_reprint_2014"
+    },
+    {
+      "id": "sra_srr815613_second_yeast_original_file",
+      "role": "linked_material",
+      "discovered_from": "rouskin_final_reprint_2014",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=365926&retmode=xml",
+      "source_version": "NCBI SRA experiment package SRX261046, cached ncbi-SRR815613-experiment-package.xml, HTTP 200 XML, 8,636 bytes, MD5 a32b46e85042f95006f6f26cc9e98587.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "GSM1115750 Vivo rep2 experiment identity and SRR815613 RUN/SRAFiles original file and stored read statistics, compared with GSM1115749 rep1.",
+        "finding": "The second independently deposited budding-yeast replicate's original FASTQ is TGACCA1une12Yea.txt.gz and its normalized object is SRR815613. It stores 58412618 spots at 50 bases per spot. The shared TGACCA prefix corroborates use of the filename label across the two submissions, without assigning a physical index, index acquisition or adapter/primer order. No read contents were acquired."
+      }
     },
     {
       "id": "rouskin_native_vivo_run",
@@ -144,7 +184,111 @@
         "locations": "GSM1115749 Vivo rep1 title, PLATFORM and SRR815612 Statistics/Read",
         "finding": "HiSeq 2000, one stored read with mean 50 bases and SD 0. No READ_SPEC declaration or instrument schedule."
       },
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "curation",
+          "date": "2026-12-20",
+          "locations": "Exact SRX261045/SRR815612 experiment-package XML, RUN/SRAFiles entries and Statistics/Read",
+          "finding": "The original FASTQ file is named TGACCA2July12Fu.txt.gz, distinct from the normalized read archive. The six-base prefix is a source file label. Neither its physical origin nor acquisition, index orientation, primer stock, or instrument program is specified. The read statistics describe one fixed stored 50-base read. No FASTQ was retrieved."
+        }
+      ]
+    },
+    {
+      "id": "idt_3ddc_modification",
+      "role": "vendor",
+      "locator": "https://www.idtdna.com/site/Catalog/Modifications/Product/1175",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Public IDT 3′ Dideoxy-C modification description for /3ddC/",
+      "discovered_from": "rouskin_final_reprint_2014",
+      "reason": "Supplier documentation for the exact terminal modification named in the final Methods.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "3′ Dideoxy-C heading, description and Mod Code",
+        "finding": "IDT identifies /3ddC/ as terminal dideoxycytidine, which physically contributes a blocked C nucleotide. The reported ligation stock thus has 18 nucleotides including ddC, distinct from the 17-base interval shown immediately upstream of the observed TCGTATGC continuation."
+      },
       "pass_2": null
+    },
+    {
+      "id": "rouskin_dissertation_yeast_chapter",
+      "role": "other",
+      "locator": "https://escholarship.org/content/qt2f6600pg/qt2f6600pg.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The first author's dissertation reproduces the associated manuscript for the original yeast dataset in Chapter 1.",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Chapter 1 Library Generation and Sequencing and sequence alignment, printed pp. 28–29.",
+        "finding": "Repeats the stated linker order and associated manuscript gel intervals of 60–80 nt and 25–50 nt, then describes circularization and Illumina PCR. It adds no selected yeast ordered PCR or run primers. The final Nature reprint has precedence for the gel intervals."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "rouskin_GSM1115749_exact_soft",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "rouskin_final_reprint_2014",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1115749&targ=self&form=text&view=full",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-dms-seq",
+        "date": "2026-12-20",
+        "locations": "GSM1115749 sample SOFT lines 14–18, 19–32 and 45–47; matched SRX261045/SAMN01999522 and SRA SRR815612 experiment package.",
+        "finding": "Author deposited protocol records native yeast fragmentation, PNK, linker, RT, closure and 8–10 PCR cycles. Processing starts with CASAVA 1.7 and the first 25 stored bases; genome alignments unique and mismatch-free, stops at A/C. It lists no exact PCR or instrument primers. GEO quench proportions and R61 assembly label differ from the final Methods; use final published chemistry and preserve the deposit description for read processing."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "hybrid_bag",
+          "date": "2026-12-20",
+          "locations": "GSM1115749 SOFT Sample_data_processing and Supplementary_files_format_and_content.",
+          "finding": "Align the first 25 stored bases to rRNA first and align remaining reads to the genome. The processed tracks directly report the one-based modified coordinate. This explains the output of the analysis rather than any additional acquired cycles or an occupied primer contact."
+        }
+      ]
+    },
+    {
+      "id": "beaudoin_downstream_published",
+      "role": "other",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Later comparison using a specifically modified workflow, different stock oligos and independently barcoded samples. No historical assignment to the selected yeast library.",
+      "locator": "https://compbio.mit.edu/publications/Beaudoin_NatureStructural%26MolecularBiology_18.pdf",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-dms-seq",
+        "date": "2026-12-20",
+        "locations": "Publisher-format Beaudoin 2018 PDF, Methods DMS-seq library preparation on PDF p. 11, bounded to endogenous zebrafish RNA.",
+        "finding": "Cites Rouskin as a modified workflow and retains the 25–45-base cDNA selection. Introduces inline sample barcodes, RNase H treatment and a range of nine to eleven PCR cycles with own oligo orders. This is a separate downstream variant."
+      }
+    },
+    {
+      "id": "beaudoin_downstream_published_table_1",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Exact linked supplement for the downstream comparison only.",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41594-018-0091-z/MediaObjects/41594_2018_91_MOESM3_ESM.xlsx",
+      "pass_1": {
+        "reviewer": "round-sequencing-library-ends-dms-seq",
+        "date": "2026-12-20",
+        "locations": "Exact published Supplementary Table 1, Feuil1 rows 4–8, DMS-seq only.",
+        "finding": "Prints inline barcoded linker stocks, a four-variable-base 5′ RT primer and indexed reverse PCR primer. The ordered RT has the same 17-base linker-complementary contact, with an immediate continuation distinct from the original yeast read-through if the published RT block were retained. No inferred order transfer."
+      }
+    },
+    {
+      "id": "rouskin_ucsf_dissertation_2014",
+      "role": "other",
+      "locator": "https://escholarship.org/content/qt2f6600pg/qt2f6600pg.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Silvia Rouskin, Investigating RNA structure and function, transcriptome-wide, UCSF dissertation 2014, repository item 2f6600pg.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Repository PDF cover and author Contributions, printed p. v; chapter 2 Method Summary pp. 15–16 and Library Generation and Sequencing pp. 28–30.",
+        "finding": "The institutional PDF viewer identifies the Nature 2014 chapter and GEO GSE45803. The chapter reproduces the manuscript-era substrate windows and states CircLigase closure, adapter PCR, and HiSeq 2000 acquisition. It leaves the native yeast RT, PCR, and sequencing primer orders unassigned. Direct PDF retrieval returned an empty payload, so no local file is recorded."
+      }
     }
   ],
   "linked_information": {
@@ -169,8 +313,20 @@
       "evidence": "Defining paper prints linker but delegates modified workflow to Ingolia 2012, whose primer family is published. Which modifications DMS used and run primer remain unresolved."
     }
   ],
-  "conclusion": "Final methods and matched run identity are now verified for the shown native yeast branch. The modified predecessor does not establish all selected oligos or read-cycle settings.",
+  "conclusion": "The final publication and linked predecessor support the linker contact, selected first-strand circle and reported stop-derived sequencing orientation for yeast. The author GEO record describes alignment of the first 25 stored bases. Previously recorded native reads support the exact TCGTATGC post-linker interval in all 37 eight-base overlaps with exactly 25 bases preceding the linker. The five 21-base matches have at most 12 bases upstream and remain a separate observation. The upstream 2011 published RT and PCR orders and alignment string all support the same 21-base continuation after the linker as a historical comparator. Both physical library ends, native primer roles and occupied sites remain open. The original SRR815612 file is named TGACCA2July12Fu.txt.gz. That label does not establish a physical index or its acquisition. The 18-nucleotide ligation stock includes terminal ddC; the 17 sequenced matching bases precede the observed continuation.",
   "bounded_checks": [
+    {
+      "round": "b96-dms-seq-yeast-archive-custody-and-repair-handoff",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected in-vivo budding yeast GSM1115749 and separate GSM1115750 original submission metadata.",
+      "locations": "Rouskin final Nature reprint Library Generation, and exact NCBI SRA rep1 SRR815612 and rep2 SRR815613 experiment-package metadata.",
+      "findings": "Documented the shared original FASTQ filename prefix across two independent biological replicates without assigning a physical index. The final library methods show RNase inhibitor present during PNK repair and direct ligation of the repaired substrate. This handoff is now explicit. No exact native stock or genuinely gated original surfaced.",
+      "deferred": [
+        "Exact yeast RT/PCR stock, both full physical ends, occupied stop-side primer and index acquisition. No new read or signal contents were acquired or analyzed."
+      ]
+    },
     {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
@@ -303,6 +459,112 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. Previous raw-read evidence remains in its bounded record.",
       "verification": "6 native tests, direct build, 8 open reactions after structured readout, visible sequence, zero pairing or scoped chemistry contradictions. Assembled standard publication HTML and toggled each disclosure in a DOM check. A local Chrome launch was blocked by the sandbox."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native in-vivo yeast branch and its previously reviewed SRR815612 read-through result.",
+      "locations": "Final Nature reprint Figure 1a and Library Generation and Sequencing, text lines 1726–1757. Ingolia 2012 Reagents and selected library closure and PCR. Rouskin dissertation Chapter 1, printed pp. 28–29.",
+      "oligo_scraper": "Bundle scraper returned 35 candidates in four source texts. The printed linker and Ingolia RT tail were checked against the originals.",
+      "findings": "The fixed linker is 17 bases. The five stored 50-base reads that run through all 17 and a further 21 matching the P7 reverse complement leave at most 12 bases ahead of the linker. The native gel band is 25–45 bases above the RT primer. The displayed partial library retains the linker but leaves both physical terminal arms open. The 21-base post-linker interval of the preserved Ingolia RT block differs from the deposited motif. The observed read-through remains separate evidence.",
+      "deferred": [
+        "Exact yeast RT/PCR primer orders, distal P7 motif origin, outer arms, index acquisition and sequencing-primer entry.",
+        "Relationship of the short read-through class to the source gel-selected product. No additional read sample in this pass."
+      ],
+      "verification": "Native suite 13/13. The open sequencing-end gate continues to flag just the unresolved yeast library, with no invented primer contacts. Pairing, source oligo guard and review schema pass."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-dms-seq-overlap",
+      "date": "2026-12-20",
+      "reviewer": "round-sequencing-library-ends-dms-seq",
+      "documents": 3,
+      "scope": "Selected endogenous in-vivo S. cerevisiae replicate 1. Two existing native spot windows rechecked after the applicable Ingolia 2012 preparation and Ingolia 2009 computational methods were previously reviewed. 2018 endogenous DMS-seq comparator only.",
+      "locations": "GSM1115749 SOFT author protocol and processing; Beaudoin VOR Methods and Table 1 as documented above; already-cached Rouskin final PDF pp. 3, 6 (Fig. 3a and methods); existing official SRR815612 XML Statistics and SRAFiles; selected native archive spot windows.",
+      "oligo_scraper": "Ran across the original source bundle including the exact downstream Table 1. Checked the modified RNA linker and the RPL33A position 3–12 transcription directly on the original final PDF Figure 3a image. The RPL33A 10-base interval labels an internal example through RNA dephosphorylation and ligation, without assigning a retained read to that motif.",
+      "findings": "Repeated native technical sequence check on exactly 4,096 spots with no additional trimming. Exact full linker with at least 25 bases preceding it appears 763 times in spots 1–2,048 and 805 in 2,049–4,096. Of those with room for an eight-base continuation, all 20 and 17 respectively show TCGTATGC; exact six-base support 155/155 and 143/144. The full 21-base P7-like match remains in the <25 pre-linker subset. The deposited 50-base reads cannot bridge a ≥25-base pre-linker sequence, the 17-base linker and more than eight trailing bases. The partial library and open output display now carry the observed eight-base interval without assigning its physical source.",
+      "read_evidence": {
+        "accession": "SRR815612",
+        "sample": "GSM1115749 Vivo rep1, SRX261045",
+        "method": "SRA Toolkit 3.1.1 fastq-dump -N 1 -X 4096 --split-spot --stdout SRR815612. Count exact complete linker at zero-based offset 25 or later and test fixed post-linker prefix up to eight bases without trimming; tally disjoint windows.",
+        "subsets": [
+          {
+            "spots": "1–2048",
+            "fifty_base_reads": 2048,
+            "linker_at_offset_at_least_25": 763,
+            "suffix8_eligible": 20,
+            "suffix8_exact": 20
+          },
+          {
+            "spots": "2049–4096",
+            "fifty_base_reads": 2048,
+            "linker_at_offset_at_least_25": 805,
+            "suffix8_eligible": 17,
+            "suffix8_exact": 17
+          }
+        ]
+      },
+      "deferred": [
+        "Exact yeast-specific RT/PCR and instrument primer orders; the linker-side physical end and the stop-side occupied sequencing site. Matching 50-base single-end reads cannot reveal unsequenced sequence or recover the whole compatible linker-adjacent arm."
+      ],
+      "verification": "Native 15/15, every open reaction output contains sequence, no split retained lineage, pairing and source guard pass. The original source revalidation recognizes all three new sources and the restored native SRA experiment metadata after correcting its non-JATS classification. The native ends gate remains open."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected benign BY4741 in-vivo yeast library, loading handoff and read processing.",
+      "locations": "Final Nature Methods Library Generation and Sequencing; Rouskin UCSF dissertation 2014 chapter 2 pp. 15–16 and 28–30; GEO GSM1115749 SOFT data-processing fields.",
+      "findings": "The open workflow carries the genuine retained library to HiSeq 2000. GEO uses the first 25 stored bases for alignment and reports processed positions at the modified A or C. The dissertation reproduces the 2014 dataset with manuscript-era size windows and does not supply exact stock orders. No new read sampling was conducted.",
+      "deferred": [
+        "Find a contemporaneous sample-specific stock list or run documentation assigning the native stop-side primer contact and both physical terminal arms. No public exact locator surfaced."
+      ],
+      "verification": "15 native checks passed, including expected physical-end hold and concrete sequence in the open outputs.",
+      "oligo_scraper": "Ran the defining source bundle scraper again. Printed linker and comparator precursor oligos remain separate."
+    },
+    {
+      "round": "2026-12-20-dms-seq-stop-side-follow-up",
+      "date": "2026-12-20",
+      "reviewer": "curation",
+      "documents": 3,
+      "scope": "Native endogenous BY4741 in-vivo yeast replicate 1 and its technical readout.",
+      "locations": "Rouskin final Nature reprint Fig. 1a and Library Generation and Sequencing; exact SRX261045/SRR815612 official SRA XML, SRAFiles and Statistics; IDT /3ddC/ scientific details and modification code.",
+      "findings": "Shows the stop-derived read direction in molecular coordinates, clarifies the physical 18-nucleotide linker versus the 17 matching sequenced bases, and records the original file label and stated PCR cycle range. The existing published and read-through evidence leaves the exact native stock and occupied primer contact unassigned.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and checked the exact modified linker order against final Methods.",
+      "deferred": [
+        "Both physical termini, exact native RT/PCR and occupied stop-side primer orders, and physical index and instrument acquisition. No new actionable access-blocked original and no read sampling."
+      ],
+      "verification": "Native molecular and rendered-schematic checks, source review schema, scoped pairing, PCR primer exception and sequencing-end/contact audits."
+    },
+    {
+      "round": "2026-12-20-dms-seq-b92-native-stock",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Native in-vivo BY4741 replicate GSM1115749 and its matched SRR815612 sequencing readout.",
+      "locations": "Final Nature reprint Fig. 1a, Methods Sequencing and sequence alignment, and sequencing acknowledgements; Ingolia 2012 Reagents and Table 2; matched GEO GSM1115749 SOFT processing and track format.",
+      "oligo_scraper": "Reran on defining source bundle. Compared the exact filename prefix and its reverse complement to the forward indices printed in the linked original rather than treating a short lexical match in an unrelated vendor family as assignment.",
+      "findings": "Ingolia Table 2 has no exact index member corresponding to the selected run filename prefix. The author deposit specifies the rRNA-first alignment order and the actual modified coordinate in the processed tracks, now shown alongside the first 25 stored bases. The final paper acknowledges sequencing assistance but identifies no stock, facility work order or instrument sheet for the selected run.",
+      "deferred": [
+        "Exact yeast RT/PCR stock, both full physical ends, occupied stop-side primer and index acquisition. No new exact inaccessible original URL was identified and no reads were sampled."
+      ],
+      "verification": "Native and scratch readout checks, paired diagram, exact-source linker check, expected retained end hold and source review schema."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "primer_placeholder_pass",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "RT-primer-derived region of the drawn yeast in-vivo cDNA and circle.",
+      "locations": "Rouskin final Methods Library Generation (no RT primer printed); Ingolia 2012 Reagents RT primer (PMC3535016 JATS); Ingolia 2011 Supplementary Experimental Procedures p. S2 oNTI225-Link1 (Ingolia2011.pdf.txt lines 2123-2128).",
+      "oligo_scraper": "Reused the bundle scrape; verified the oNTI225-Link1 and Ingolia 2012 RT primer strings in the source text.",
+      "findings": "The placeholder 'Remaining RT-primer-derived region, sequence unassigned' is replaced by an inferred reconstruction: Ingolia 2012 RT primer bases 1-49 (reverse complement = the already inferred stop-side Read 1/P5 end), the Sp18-CACTCA-Sp18 spacer order printed identically in both predecessors, and the oNTI225-Link1 21-base P7 block whose reverse complement is observed after the linker in SRR815612 reads. The Rouskin RT order itself is not printed; the hybrid is the minimal design consistent with both the cited method and the deposit.",
+      "deferred": [
+        "Exact Rouskin RT and PCR stock orders and index; the PCR stays an explicit primer exception."
+      ],
+      "verification": "selftest 23/23, page build, lint_pairing 0 problems, audit_pcr_primers explicit_exception, ends gate passes, source-oligo guard 0 failed."
     }
   ]
 }

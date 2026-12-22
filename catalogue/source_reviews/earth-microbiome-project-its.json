@@ -108,22 +108,22 @@
       "id": "smith_peay_fig_s1",
       "role": "supplement",
       "locator": "Smith & Peay 2014 original Figure S1 cited in Molecular methods, PDF p. 3, line 166",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original text points to Figure S1 for linker/primer design; the author PDF does not include the supplemental figure and original image was not read.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC3938664: /husky/henriksson/NGS101_papers/sources/earth-microbiome-project-its/pone.0090234.s001.tif (image; inspect visually). Earlier: Original text points to Figure S1 for linker/primer design; the author PDF does not include the supplemental figure and original image was not read.",
       "discovered_from": "smith_peay"
     },
     {
       "id": "walters_2016_table_s1",
       "role": "linked_material",
       "locator": "Walters et al 2016 mSystems doi:10.1128/mSystems.00009-15, Supplementary Table S1 of ITS PCR and sequencing constructs",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Official EMP ITS page cites Walters 2016 and that original explicitly states its Table S1 contains the Smith–Peay modified ITS primer constructs; table not yet read for version comparison.",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 from BioStudies S-EPMC5069754: /husky/henriksson/NGS101_papers/sources/earth-microbiome-project-its/sys001160029st1.xlsx (+ .txt). Earlier: Official EMP ITS page cites Walters 2016 and that original explicitly states its Table S1 contains the Smith–Peay modified ITS primer constructs; table not yet read for version comparison.",
       "discovered_from": "emp_site"
     }
   ],
@@ -167,6 +167,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite passes (1 construction check); page builds; pairing 0 problems; chemistry 0 established/0 conditional/4 unresolved/0 contradictory; source guard 1 exact checked (forward fusion primer), 0 failed, 1 input without exact state (Golay reverse family); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "smith_peay_fig_s1=C; walters_2016_table_s1=C",
+      "documents": 1,
+      "deferred": [
+        "smith_peay_fig_s1: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC3938664: /husky/henriksson/NGS101_papers/sources/earth-microbiome-project-its/pone.0090234.s001.tif)",
+        "walters_2016_table_s1: available, still to read (Fetched 2026-12-20 from BioStudies S-EPMC5069754: /husky/henriksson/NGS101_papers/sources/earth-microbiome-project-its/sys001160029st1.xlsx )"
+      ]
     }
   ]
 }

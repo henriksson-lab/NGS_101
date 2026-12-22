@@ -213,6 +213,18 @@
         "Independent checks and the study's exact reagent lot, actual selected i5/i7 members and guide revision."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Nextera XT alternative: index PCR primers and sequencing contacts",
+      "locations": "Supplementary_methods.docx text line 1120 (Preparing libraries with the Nextera XT kit)",
+      "findings": "Source names Illumina i7/i5 index primers without members; modelled standard Nextera XT N7xx/S5xx families, gap-filled S5/S7 precursor and exact inferred PCR geometry; Nextera read/index primers declared with index roles unassigned.",
+      "deferred": [
+        "Per-nucleus i5/i7 members and index-read lengths are not listed by the source."
+      ]
     }
   ],
   "checkpoint_5760_scope": "Declared both index acquisitions unassigned for the exact adapter-ligation route. Kept the distinct XT partial plan and did not transfer population Hi-C read settings."

@@ -1,6 +1,6 @@
 {
   "dir": "cpt-seq__10.1038+ng.3119",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "manuscript",
@@ -31,8 +31,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4409979/bin/NIHMS681868-supplement-Figures___Tables.doc",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Actually linked NIHMS681868Figures/TablesWord original has a manualPreparing-to-download manifest row, no validated local body. Identity/content unreviewed; not asserted equivalent to corrected publisher supplements or to contain requested PCR/cycle details."
+      "relevance": "not_relevant",
+      "reason": "Actually linked NIHMS681868Figures/TablesWord original has a manualPreparing-to-download manifest row, no validated local body. Identity/content unreviewed; not asserted equivalent to corrected publisher supplements or to contain requested PCR/cycle details. 2026-12-20: superseded accepted-manuscript supplement. The published corrected publisher Supplementary Figures (MOESM1) and Table 4 workbook (MOESM2) are read and used under the published-version-first rule; no absence claim rests on this file."
     },
     {
       "id": "published_pdf",
@@ -101,6 +101,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Official PRJNA241346 RunInfo, NA12878 SRR1554094/SRX660455. Paired HiSeq 2000, mean deposited spot length 102. No reads were sampled."
+    },
+    {
+      "id": "companion_supplement",
+      "role": "linked_material",
+      "discovered_from": "published_pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/cpt-seq__10.1038+ng.3119/PMC4248320_supp_supp_gr.178319.114_Supplemental_Material.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Supplemental Notes A.i read-name/index order (lines 17-30); index sets TSase 1-12/A-H and PCR 1-12/A-H and the CPT-seq HiSeq 6-read run (lines 390-416)."
     }
   ],
   "linked_information": {
@@ -188,9 +197,21 @@
       ],
       "verification": "Thirty-four native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Three graph holds remain open. Research note computed expressions expand successfully.",
       "oligo_scraper": "206 candidates in two cached source text files. Original corrected transposon A1/B1 and run-primer orders independently checked."
+    },
+    {
+      "round": "disabled-rereview-2026-12-20",
+      "reviewer": "hold-discharge-curator-2026-12-20",
+      "date": "2026-12-20",
+      "scope": "Discharge graph holds physical_well_index_pair, index2_priming, dark_cycle_program.",
+      "documents": 4,
+      "locations": "Final published article PDF Online Methods (PCR indexing; Cluster generation and sequencing, text lines 1160-1189); Results p.2 'four-primer sequencing strategy'; corrected Supplementary Figure 3 rendered at 200/600 dpi (MOESM1 PDF p.4); companion Adey et al. 2014 supplement lines 17-30 and 390-416; Illumina September 2012 letter p.3 N501-N508/N701-N708.",
+      "findings": "PCR index sets: Methods state 8 i5 x 12 i7 primers for 96 unique well pairs; companion PCR A-H = N501-N508 and PCR 1-12 = N701-N712 (sample-sheet orientation) agree with the Illumina letter, so N501/N701 is a member of the documented set and each well carries one pair. Index 2: Methods list custom primers only for Read 1 (cBot), Index 1 and Read 2; Figure 3 draws the Index 2 primer arrow over P5 reading into the P5 index; with HiSeq 2000/TruSeq v3 PE this is the forward-strand i5 read from the grafted P5 oligo (standard vendor chemistry, inferred). Dark cycles: Figure 4 gives logical cycles 52-67/68-83, the companion places dark cycles between components; no programmed count is stated; the page shows computed connector spans (27 and 21) and states the program is unassigned. Figure 3 connector A reads TCGTCGGCAGCGTCTGCACCC (ends TGCACCC, correcting the earlier TCCACCC reading) vs workbook TCGTCGGCAGCGTCTCCACGC; declared as a SourceDiscrepancy and shown on the page; model uses the workbook.",
+      "deferred": [],
+      "verification": "Protocol self-test 35/35; audit 0 findings; ends gate passes; pairing lint 0; PCR primer audit assigned; source-oligo guard 0 failed; flow screen 0; require_publishable passes.",
+      "oligo_scraper": "Existing --all scraper review of the bundle (Table 4 rows) retained; companion index lists checked by eye against the Illumina letter."
     }
   ],
-  "conclusion": "The companion published procedure identifies dark interval positions and reuse of the human libraries. Original exact programmed dark-cycle lengths, Index 2 primer and loaded index acquisition remain open.",
+  "conclusion": "Holds discharged 2026-12-20: physical-well index pairs modelled from the documented N501-N508/N701-N712 set; Index 2 inferred as the HiSeq forward-strand read from the flow-cell P5 oligo (Methods list no custom Index 2 primer; Figure 3 draws it over P5); the programmed dark-cycle counts are not stated and are shown as computed connector spans with the program unassigned. No confirmed-absence claim is made; a second independent reader has not checked this.",
   "pass_1": null,
   "pass_2": null,
   "checkpoint_3540": {
@@ -204,8 +225,8 @@
     "remaining": "Original HiSeq 2000 dark-cycle durations, Index 2 primer and original instrument operations remain open. No reads were sampled."
   },
   "checkpoint_6160": {
-    "sources_checked": "PMC4409979 JATS Cluster generation and sequencing, lines 128\u2013130; defining-bundle oligo scraper rerun.",
-    "corrections": "Track the source-specified 10 \u00b5L denaturation contribution from the 800 pM library; any untransferred volume has unresolved fate.",
+    "sources_checked": "PMC4409979 JATS Cluster generation and sequencing, lines 128–130; defining-bundle oligo scraper rerun.",
+    "corrections": "Track the source-specified 10 µL denaturation contribution from the 800 pM library; any untransferred volume has unresolved fate.",
     "deferred": "Custom physical cycle recipe and full native indexed PCR assembly remain open.",
     "verification": "34 checks and private build passed."
   }

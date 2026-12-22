@@ -46,10 +46,10 @@
       "role": "linked_material",
       "locator": "Historical TruSeq DNA Library Prep indexing guide referred to by vendor",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Guide states TruSeq adapter indexing compatibility; exact kit/index selection not verified.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): TruSeq adapter indexes Earlier: Guide states TruSeq adapter indexing compatibility; exact kit/index selection not verified.",
       "discovered_from": "vendor_guide"
     }
   ],
@@ -123,6 +123,16 @@
       ],
       "oligo_scraper": "Ran on the native source bundle. Verified the vendor original Table 1 and the named TruSeq vendor reference. No raw read data analyzed.",
       "verification": "Five native checks including the source junction, closure continuity and both mate starts. Zero scoped chemistry contradictions. Graph and pairing verification."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "truseq_index=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "checkpoint_6260": {

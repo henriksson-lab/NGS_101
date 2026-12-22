@@ -241,6 +241,21 @@
       ],
       "verification": "Ten native checks and the private build pass. Structured readout precedes nine visible reactions. Visible sequence passes, notes expand and pairing lint reports zero. The audit drops from seven graph findings to one genuine source hold.",
       "oligo_scraper": "No candidates in the cached defining text. There is no new assay or vendor oligo assignment."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_09",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Re-check availability of Supplemental Protocol 1 (Methyl-seq library protocol).",
+      "locations": "PMC2694474 article page on disk (supplement section); PMC Cloud listing for PMC2694474; Europe PMC supplementaryFiles endpoint; Europe PMC search.",
+      "findings": "The PMC page carries no supplementary files; the PMC open-access bucket has no PMC2694474 entry; Europe PMC supplementaryFiles returned HTTP 503. The main Methods delegate the Methyl-seq library procedure to Supplemental Protocol 1, which therefore remains a needed unread procedural source. The protocol stays held. Listed in w4_needs_w4_09.txt.",
+      "deferred": [
+        "Genome Res supplement https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1 is needed (interactive browser retrieval)."
+      ],
+      "oligo_scraper": "Not re-run for chemistry; no new source text on disk.",
+      "verification": "No model change; protocol remains disabled.",
+      "cap": "Availability check only."
     }
   ],
   "checkpoint_6020_publication_check": {

@@ -1,0 +1,13 @@
+protocol	status	new_sources	next_check
+etam-seq__10.1038+s41587-022-01587-6	documented	published article + Supplementary Information + Supplementary Tables (MOESM1/3/4)	RT primer published vs AAM discrepancy declared.
+rend-seq__10.1016+j.cell.2018.03.007	held	Li et al. 2014 Cell article (mmc6) for cited Extended Experimental Procedures	P5-side indexing primer for ocj485 not printed in any reviewed source.
+click-code-seq__10.1021+jacs.8b03715	documented	JACS article + SI	SI oligos verified.
+hypr-seq__10.1073+pnas.2010738117	verified	PNAS published PDF + SI appendix + Datasets S3/S5/S6/S7	Published PDF matches; Dataset S1 optional.
+pt-seq-platinum__10.1126+sciadv.adx6809	documented	Neuromethods 105 book (Karpova MeDIP chapter)	Karpova MeDIP chapter read.
+epigbs__10.1038+nmeth.3763	documented	Nature Methods article + Supplementary Information	Online Methods read.
+slic-cage__10.1101+gr.235937.118	held	Genome Research Supplemental Material + code; SLIC-CAGE MiMB 2025 chapter (two copies)	Murata 2014 chapter https://doi.org/10.1007/978-1-4939-0805-9_7 still needed; supplied nihms file was TERA-Seq (refiled).
+hiclip__10.1038+nature14280	documented	Nature published article + supplement MOESM48	Published Methods match AAM.
+os-seq__10.1038+nbt.1996	documented	Nat Biotechnol published article + supplements MOESM13-16	Published Methods match AAM.
+mod-seq__10.1261+rna.042218.113	documented	RNA published article + Tables S1, S2, S3 (replacement)	Corrected reverse arm discrepancy declared.
+paired-damage-seq__10.1038+s41592-025-02632-3	documented	Nature Methods published article + MOESM3 table	Final libraries assembled; Read 2 window discrepancy declared; extra FokI sites noted.
+single-cell-tcr-phenotype-sequencing-han__10.1038+nbt.2938	held	Nat Biotechnol published article + supplement MOESM24	Han et al. PNAS 2013 https://doi.org/10.1073/pnas.1311861110 needed.

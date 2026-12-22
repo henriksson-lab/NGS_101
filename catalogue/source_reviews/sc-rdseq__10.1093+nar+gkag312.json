@@ -58,6 +58,36 @@
       "discovered_from": "main",
       "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX26741467&rettype=full&retmode=xml",
       "inspection_scope": "GSM8635331 native PC9 sc-rDSeq, SRR31367870. NextSeq 2000 and two populated fixed stored fields 50 and 70 bases, with no deposited index cycles established. GSE282074 distinguishes original control from inDrops comparator."
+    },
+    {
+      "id": "cloneseq_star_protocols",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8488600.1/PMC8488600.1.xml",
+      "original": "https://doi.org/10.1016/j.xpro.2021.100794",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Sun et al. 2021 STAR Protocols 2:100794, PMC8488600 (ref. 17)",
+      "inspection_scope": "JATS text: 'Prepare hydrogel barcoding beads' (line 147) delegates polyacrylamide bead production and barcoding to Zilionis et al. 2017 with a 7-10 nt barcode 1; device fabrication follows Mazutis et al. 2013 (line 129); bead filtering and loading lines 669-695; encapsulation flow settings line 765. Table S1 lists the CloneSeq barcode oligos (not the sc-rDSeq primers)."
+    },
+    {
+      "id": "cloneseq_dev_cell",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.devcel.2021.04.026",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Bavli et al. 2021 Dev Cell 56:1804-1817 (ref. 16), PII S1534580721003956",
+      "reason": "Cited with ref. 17 for device operation and hydrogel bead production. No PMC/Europe PMC copy; doi route found no open full text; Elsevier full-text API HTTP 429 and cell.com PDF HTTP 403 on 2026-12-20.",
+      "inspection_scope": "Not read: access failure. Blocks closing the inherited bead-factory and device step."
+    },
+    {
+      "id": "zilionis_2017",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/indrop-v2__10.1038+nprot.2016.154/nprot.2016.154.pdf.txt",
+      "original": "https://doi.org/10.1038/nprot.2016.154",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zilionis et al. 2017 Nat Protoc 12:44-73 (ref. 18)",
+      "inspection_scope": "Procedure steps 17-19 (PFO release of polymerized beads) and 127-142 (UV release, post-RT oil removal, PFO droplet breaking, column recovery, ExoI + FastDigest HinfI digestion, 1.2x AMPure, NEBNext second-strand synthesis, HiScribe T7 IVT); reagent list lines 694-767. Matches the graph's inherited post-RT operations. Bead polymerization chemistry not re-modelled."
     }
   ],
   "bounded_checks": [
@@ -148,6 +178,20 @@
       ],
       "verification": "27 native checks passed, readout before 2 open steps, private build, audit with 2 graph finding(s) and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-disabled-holds",
+      "reviewer": "disabled-hold-review",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Discharge the volume_trace and inheritance holds.",
+      "locations": "PMC13076218 JATS lines 98-108, 112-118, 136; PMC8488600 lines 52, 129, 147, 669-765; Zilionis 2017 steps 17-19 and 127-142; Bavli 2021 Dev Cell (unavailable).",
+      "findings": "volume_trace: 10 µl fragment eluate versus 12 µl RNA in the 20 µl second RT is an internal published inconsistency; declared as a SourceDiscrepancy at second_rt_input (also NovaSeq 6000 in Methods versus NextSeq 2000 in the selected archive, at submit_library) and covered as modelled. inheritance: STAR Protocols delegates bead production to Zilionis 2017, whose post-RT steps match the graph, but the co-cited Dev Cell paper (ref. 16) could not be retrieved, so the hold stays.",
+      "deferred": [
+        "Bavli et al. 2021 Dev Cell 10.1016/j.devcel.2021.04.026: unavailable (no PMC copy; publisher 403/429). Needs interactive institutional download."
+      ],
+      "oligo_scraper": "Not re-run on the bundle beyond the new STAR Protocols files; no sc-rDSeq oligo values changed.",
+      "verification": "27 native checks pass; require_publishable fails only on 'inheritance'; discrepancy register regenerated."
     }
   ],
   "linked_information": {
@@ -165,12 +209,18 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositive privatepartialsc-rDSeqfactory/capture/finishingpreparation. Completebeadmolecules/inheritedpreIVTchemistry/volumeorigin/primerlandingunassembled; no fullreaction/sourceaudit oracceptedabsenceclaim.",
+  "conclusion": "Volume hold discharged as a declared published discrepancy. Inheritance hold stays: ref. 16 (Bavli 2021 Dev Cell) is unavailable, although STAR Protocols ref. 17 and Zilionis 2017 were read and match the modelled inherited steps.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round38",
     "date": "2026-10-30",
     "scope": "Same selected three originals; main Methods94–145/bibliography416–420, actual SI TableS1p20 render, local selected nested-workbook fixture and model inventory. Narrow critical implementation review, not absence pass2.",
     "findings": "Verified modifiedanchor, starRCfootnote, sourceBC1variablewidth/BC2/indexmacro widths and source RT/index orderings. Corrected oneactual1ulprimermix to producedcopresentPE1/PE2 components and explicit2–3wellphysicalpool contributions. Preserved actual9+9+2aRNA and20/20cDNA stocks, QC allocations, distinct150ulfeed/20ulRT and unreconciled10-to12ulsourceinput. Exactref18supports component-scoped inDropv2 lineage, no constructor or whole recipe inheritance.25localchecks pass; whole factory/featurecycle/occupiedproducts remainunassembled.",
     "absence_pass_2": false
-  }
+  },
+  "pending_sources": [
+    {
+      "url": "https://doi.org/10.1016/j.devcel.2021.04.026",
+      "why": "Ref. 16 co-cited for device operation and hydrogel bead production; unavailable 2026-12-20."
+    }
+  ]
 }

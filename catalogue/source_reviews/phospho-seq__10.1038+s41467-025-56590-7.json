@@ -115,7 +115,8 @@
         "locations": "10x CG000209 Rev G cover, PN-1000175 contents pp. 6–7, cleanup steps 3.1o and 3.2d pp. 36–37, sequencing p. 14 and appendix Step 2.5 PN-2000210",
         "finding": "Same-kit manual verifies the baseline elution and first-SPRI locations and prints the gel-bead oligo architecture. Actual historical study revision and occupied Phospho-seq-specific tag junction are not established."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "CG000209 Rev G Appendix A1 page 52, source text lines 3730–3826, and steps 2.5/3/4. The named PN-1000175 kit source prints Read 1N/Read 2N transfer arms, PN-2000210 bead oligo and its extension product, PN-2000128 P5 primer, PN-3000427 indexed P7 family and final physical duplex. Step 4.2 performs post-index double-sided size selection. Exact study stock/edition remains unassigned. Canonical registry URL archived with MD5 1ef6483b2eec39386c18fa65fe766af2."
     },
     {
       "id": "asap_seq",
@@ -143,9 +144,9 @@
       "role": "linked_material",
       "locator": "https://citeseq.files.wordpress.com/2019/03/citeseq_hyper_conjugation_190321.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Preprint Methods lines 18–21 directly delegate antibody conjugation to this protocol; source has not yet been read.",
-      "discovered_from": "preprint_methods"
+      "relevance": "not_relevant",
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): upstream antibody-oligo conjugation before the drawn route boundary; URL 404 and no Wayback capture (checked 2026-12-20) Earlier: The published article JATS line 213 directs antibody conjugation before purification to this protocol. The cited live URL redirects to https://citeseq.wordpress.com/wp-content/uploads/2019/03/citeseq_hyper_conjugation_190321.pdf and returns HTTP 404. This upstream procedure concerns preformed conjugates at the selected molecular route boundary. No surviving exact public copy was identified.",
+      "discovered_from": "published"
     },
     {
       "id": "s41467_025_56590_7_supp_41467_2025_56590_moesm1_esm_pdf_txt",
@@ -311,8 +312,8 @@
       "id": "author_atac_protocol",
       "role": "linked_material",
       "discovered_from": "published",
-      "locator": "https://phospho-seq.com/post/protocol_2/PhosphoSeq_Protocol.pdf",
-      "availability": "unavailable",
+      "locator": "https://phospho-seq.com/post/protocol_3/PhosphoSeq_Protocol.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
@@ -321,7 +322,8 @@
         "finding": "Published authors directly link this step-by-step procedure. The article provides summary steps, but the linked full guide must be read before asserting missing details."
       },
       "pass_2": null,
-      "reason": "Web rendering fails (author host timeout/404), and local source fetch is pending; no verified PDF text."
+      "reason": "The published former URL https://phospho-seq.com/post/protocol_2/PhosphoSeq_Protocol.pdf now returns 404 live. Its indexed PDF and the official current ATAC landing page resolve the same printed November 3, 2023 six-page version. Verified external manifest at the live relocated URL (106399 bytes, MD5 b156a6873013f3449a6b58c313747438).",
+      "inspection_scope": "Author PDF pp. 4–6, Adjustments to 10X scATAC v1.1 protocol and Sequencing. Confirms printed 22-base generic P5, sequence-identical RPxx and D7xx families, 12–16 cycles, supernatant recovery and separate PCR, and 34/8/16/34 NextSeq example."
     },
     {
       "id": "author_multiome_protocol",
@@ -364,10 +366,10 @@
     {
       "claim": "The complete kit-derived cell-barcode end and all Phospho-seq branch geometry are confirmed absent",
       "disposition": "blocked",
-      "evidence": "10x v1.1 vendor details, several published supplements, and the two author-linked step-by-step PDFs remain unavailable; exact sample/member choice also varies."
+      "evidence": "Named-kit guide, exact ATAC companion, published tag PCR and cited BOA/BOB sequences support the displayed compatible terminal classes. Native hash i7/Read 2 oligos, historical reagent revision/lot and selected i7 words remain open. No absence is established."
     }
   ],
-  "conclusion": "Multiple exact tag and inherited BOA/BOB oligo families are printed. Kit-derived cell-barcode geometry and source-version comparison remain blocked by relevant unavailable guides, supplements and author protocols.",
+  "conclusion": "The three selected scATAC v1.1 library classes have both molecular termini supported by the published study together with its original companion, directly inherited bridge orders and named-kit vendor architecture. Exact hash i7 and Read 2 sequencing oligos, specimen-specific index stock, historical documentation revision and upstream conjugation evidence remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-15",
@@ -442,6 +444,32 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "date": "2026-12-20",
+      "scope": "Endogenous mammalian hashed Phospho-seq using 10x scATAC v1.1. ATAC DNA, TotalSeq-B antibody tags and TotalSeq-A sample hash tags. DNA-tagged antibodies enter as prepared reagents.",
+      "locations": "Published JATS lines 213–217, 241–245, 255. Official November 3, 2023 ATAC companion pp. 4–6. 10x CG000209 Rev G pp. 36–37, sequencing p. 45 and Appendix A1 p. 52. Prior independently checked ASAP-seq inherited BOA/BOB orders remain as scoped in source checklist.",
+      "findings": "CG000209 prints the 29-base bead P5, N16 and partial Read 1N along with Index N and the completed ATAC product. BOA and BOB provide compatible bridge-derived tag precursors. The original methods and companion give the same RPxx and D7xx families but 20 vs 22 base P5 order and 14–18 vs 12–16 tag PCR cycles. Both P5 primers match prefixes of the full bead P5. The graph follows the published order and depicts the P7-first copy and reciprocal P5 extension for all three classes. The ATAC arm includes the source double-sided cleanup.",
+      "deferred": [
+        "Native HTO i7 and Read 2 sequencing oligos and exact i7 pool members.",
+        "Historical 10x reagent lot/guide used and native tag-bridge occupancy.",
+        "Original WordPress conjugation PDF, retired path returning HTTP 404."
+      ],
+      "oligo_scraper": "Ran external protocol bundle with published attached files and checked exact P5/P7, tag and bridge passages in originals. Independently compared the retrieved protocol and vendor appendix orders with the supported product.",
+      "verification": "Native source and graph self-test checks three physical boundary pairs, both PCR source variants and depicted candidates. Focused open-readout, pairing, productive ends, PCR and source checks run after landing.",
+      "reviewer": "bounded-curator-2026-12-20",
+      "documents": 3
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "cite_seq_conjugation=D. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
     }
   ]
 }

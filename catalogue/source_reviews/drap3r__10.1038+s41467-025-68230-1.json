@@ -35,10 +35,12 @@
     {
       "id": "rna004_available_guide",
       "role": "vendor",
-      "locator": "https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004",
+      "locator": "https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Available SQK-RNA004 guide Section 3 describes the vendor RLA reaction. The page has a 2026 kit image. No assumption of exact study-era revision or study reagent formulation."
+      "reason": "Available SQK-RNA004 guide Section 3 describes the vendor RLA reaction. The page has a 2026 kit image. No assumption of exact study-era revision or study reagent formulation.",
+      "source_version": "ONT DRS_9195_v4_revL_29June2026 (cached in $CHEM_DATA/sources/oxford-nanopore-direct-rna-sequencing-rna004)",
+      "inspection_scope": "RT adapter ligation reagents (NEBNext Quick Ligation Reaction Buffer, RCS or water, murine RNase inhibitor, RTA, T4 DNA ligase), RT and bead cleanup, RLA ligation reagents (buffer, RLA, T4 DNA ligase) and post-RLA bead cleanup. Standard vendor chemistry; exact study-era revision not required (user rule 2026-12-20)."
     },
     {
       "id": "zenodo_fig1_native_register",
@@ -55,9 +57,81 @@
         "finding": "The source register separately names two untreated ARPE-19 DRAP3R replicates and the conventional poly(A) comparator. The before/after trimming files are derived results, independent of sequencing-adapter stock identity."
       },
       "pass_2": null
+    },
+    {
+      "id": "dynabeads_mrna_guide",
+      "role": "vendor",
+      "locator": "https://assets.fishersci.com/TFS-Assets/LSG/manuals/MAN0015808_Dynabeads_mRNA_Purification_UG.pdf",
+      "source_version": "Dynabeads mRNA Purification Kit (cat. 61006) protocol MAN0015808 Rev. A.0, 18 March 2016; study names no revision",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Product description, Isolate mRNA steps 1-6 and Description of Materials: oligo(dT)25 beads capture poly(A) RNA; RNA lacking a poly(A) tail stays in the supernatant removed at step 2. Supports retaining the first supernatant as the non-poly(A) fraction (DRAP3R Methods).",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "ribominus_human_mouse_guide",
+      "role": "vendor",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/ribominus_human_mouse_man.pdf",
+      "source_version": "RiboMinus Human/Mouse Transcriptome Isolation Kit user guide MAN0000473 (25-0752), revision date 20 July 2011; study names no revision",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "System overview, RiboMinus RNA, RiboMinus Human/Mouse Probe and rRNA removal steps: 10 ug total RNA hybridized with biotin-LNA probes to 18S and 28S rRNA, complexes removed with streptavidin beads, supernatant retained; ethanol-precipitation option. Retained fraction keeps non-polyadenylated RNA, tRNA and 5S/5.8S rRNA.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "ont_rna004_sequence_specific_guide",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004",
+      "source_version": "ONT DSS_9197_v4_revK_29June2026 (cached in $CHEM_DATA/sources/_ont_adapters)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Custom RTA oligo table and design instructions: Oligo A /5PHOS/GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC and Oligo B GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCC(T10), T10 replaced by the target-specific end, annealed at 1.4 uM in 10 mM Tris-HCl/50 mM NaCl. DRAP3R Oligo A and B-TN are this design with AAAANN in place of T10.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "biorxiv_preprint",
+      "role": "other",
+      "locator": "https://www.biorxiv.org/content/10.1101/2025.03.07.641986v1.full.pdf",
+      "source_version": "bioRxiv 10.1101/2025.03.07.641986 v1 and media-1/media-2",
+      "availability": "available",
+      "relevance": "not_relevant",
+      "reason": "Superseded preprint of the published Nat Commun article (published version first); fetched automatically, chemistry not used."
     }
   ],
   "bounded_checks": [
+    {
+      "round": "drap3r-restoration-2026-12-21",
+      "reviewer": "drap3r_restoration_reader",
+      "date": "2026-12-21",
+      "documents": 4,
+      "scope": "Discharge historical_rna004_and_depletion; direct-RNA ends exception; publishable schematic",
+      "locations": "Published DRAP3R Methods (PMC12775064 XML DRAP3R section); Dynabeads MAN0015808 Rev. A.0 Isolate mRNA; RiboMinus MAN0000473 system overview and probe; ONT DRS_9195 revL RTA/RT/RLA steps; ONT DSS_9197 revK custom RTA table",
+      "findings": "Delegated procedures read in authoritative vendor versions. Kit internals only reject material: oligo(dT)25-bound poly(A) RNA and probe-bound 18S/28S rRNA; the retained supernatants match the modelled production route. RLA ligation follows DRS_9195 (RLA, T4 DNA ligase, Quick Ligation buffer); the study overrides bead type with 2x AMPure XP. DRAP3R Oligo A and B-TN are the ONT sequence-specific custom RTA with T10 replaced by AAAANN. Source item replaced by three modelled coverage items (polya_subtract, ribominus, rla_ligation). Final library uses the native-5prime / undisclosed-adapter terminus exception. Two published wording errors registered as SourceDiscrepancy (poly(T) RNAs vs poly(U); kit printed RNA-SQK004).",
+      "oligo_scraper": "Bundle scraper run on the source directory; Oligo A and B-TN verified in Supplementary Table 4.",
+      "deferred": [
+        "RLA strand sequences and motor: not published by ONT (declared undisclosed adapter terminus).",
+        "Exact study-era RNA004 and kit revisions (not required for standard vendor chemistry)."
+      ],
+      "verification": "protocol.py test 14/14, audit 0 graph findings, lint_pairing 0, sequencing_end_problems []"
+    },
+    {
+      "round": "wave3-disabled-2026-12-21",
+      "reviewer": "w3_16_source_reader",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Hold historical_rna004_and_depletion and the sequencing ends gate",
+      "locations": "Published DRAP3R Methods (PMC12775064 XML lines 204-212): Dynabeads poly(A) depletion, RiboMinus rRNA depletion, RNA004 library with custom adapter, RLA ligation 'according to the ONT protocol'",
+      "findings": "Dynabeads, RiboMinus and RNA004 are vendor kits; the current RNA004 guide is read. The page cannot pass the ends gate without inventing sequence: the sequenced strand is native RNA with an unknown 5' end, and ONT does not publish the RLA strands. The documented canonical RNA004 page has the same ends-gate finding. No model change made; the protocol stays disabled pending a gate decision for direct-RNA libraries.",
+      "deferred": [
+        "Shared decision: how the ends gate treats native-RNA nanopore libraries whose motor adapter (RLA) is unpublished.",
+        "Dynabeads mRNA Purification Kit and RiboMinus Transcriptome Isolation Kit manuals (vendor, any revision) if the hold is to be discharged."
+      ]
+    },
     {
       "round": "post-7000",
       "reviewer": "checkpoint_7000_source_reader",
@@ -163,7 +237,7 @@
     "notes": "Sourceversions/actualnamedlinkedmaterialretained; roleunresolvednotirrelevant, noinventeddisclosuredocumentorconfirmedmissinginformation."
   },
   "missing_claims": [],
-  "conclusion": "Positivequalifiedboundedpreparation; notcompletechemistry/sourceoracceptedabsenceaudit.",
+  "conclusion": "Source-qualified bounded preparation with delegated vendor procedures read; not an accepted absence audit (no two-pass missing-information claims).",
   "independent_implementation_recheck": {
     "reviewer": "independent_RNA_round37_peer",
     "date": "2026-10-30",

@@ -40,6 +40,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Selected probe-extension explanation around extractedline297; remaining figures not audited"
+    },
+    {
+      "id": "vor_article",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41551-022-00855-9 (Nat. Biomed. Eng. 2022 version of record, doi:10.1038/s41551-022-00855-9)",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Fetched 2026-12-21 as s41551-022-00855-9.html: nature.com served the paywalled view (abstract, data availability, references; 'Access through your institution'), no Methods. The PMC9089460 author manuscript cannot substitute for the paywalled version of record.",
+      "inspection_scope": "Data availability (DUOS-000135 controlled access) and reference list only."
     }
   ],
   "bounded_checks": [
@@ -100,6 +109,20 @@
       ],
       "verification": "Twelve native checks and the private build pass. Structured readout precedes five open reactions, the fixed-sequence gate passes and pairing lint reports zero. One authoritative source item and six postcapture stocks remain open.",
       "oligo_scraper": "208 candidate intervals across cached representations. Verified the first HapMap panel row and diagnostic oligo roles independently in the originals."
+    },
+    {
+      "reviewer": "disabled-reenable-wave3",
+      "date": "2026-12-21",
+      "round": "wave3-disabled-2026-12-21",
+      "documents": 1,
+      "scope": "Attempted discharge of the 'pending' hold.",
+      "locations": "Publisher article page fetched via catalogue/extra_sources.tsv row.",
+      "findings": "Published Methods not served; hold stays.",
+      "deferred": [
+        "Version-of-record Methods of doi:10.1038/s41551-022-00855-9 (library construction with KAPA HyperPrep and custom IDT duplex-UMI adapters, capture, sequencing)"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "linked_information": {
@@ -108,9 +131,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Full final main comparison where only associated main read",
-    "Full historical kit/adapter/probe/end/read geometry and sample assignments",
-    "Other originals/sections explicitly outside this capped pass"
+    "Version-of-record Methods, Nat. Biomed. Eng. doi:10.1038/s41551-022-00855-9 (https://www.nature.com/articles/s41551-022-00855-9): paywalled view only; needs interactive institutional download"
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round21",

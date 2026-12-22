@@ -99,9 +99,9 @@
       "id": "kaya_okur",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41467-019-09982-5",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Article Methods cite pA–Tn5 preparation; original source has not been reviewed here.",
+      "reason": "On disk (2026-12-20 triage): /husky/henriksson/NGS101_papers/sources/cut-tag__10.1038+s41467-019-09982-5/s41467-019-09982-5_PMC6488672.pdf. Kaya-Okur 2019 PMC article and supplements on disk in cut-tag directory; needs reading. Earlier: Article Methods cite pA–Tn5 preparation; original source has not been reviewed here.",
       "discovered_from": "article"
     },
     {
@@ -212,6 +212,18 @@
       "findings": "Verified the context of the cited chromatin accessibility assay and distinguished its barcode-design attribution from the selected TIP-seq downstream library.",
       "deferred": [
         "No predecessor stock or native TIP-seq adapter contacts are inferred. Engineering and assembly details were outside this check."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "kaya_okur=C. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 1,
+      "deferred": [
+        "kaya_okur: read /husky/henriksson/NGS101_papers/sources/cut-tag__10.1038+s41467-019-09982-5/s41467-019-09982-5_PMC6488672.pdf"
       ]
     }
   ]

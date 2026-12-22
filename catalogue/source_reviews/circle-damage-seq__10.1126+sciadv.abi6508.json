@@ -1,6 +1,6 @@
 {
   "dir": "circle-damage-seq__10.1126+sciadv.abi6508",
-  "status": "in_progress",
+  "status": "blocked",
   "source_checklist": [
     {
       "id": "published_main",
@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published Science Advances2021 PMC8324051 main Methods139–185; original PDF p11 adapters inspected. Deaminated branch documented in note, not silently merged.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Published PDF p. 11 and JATS Methods Adapter ligation; Library amplification and sequencing; Figure 1C.",
+        "finding": "The main paper prints both T- and C-ended hairpins and the shorter right arm. This review models the successful doubly T-adapted HDF_CPD genomic product, preserves the shorter native primer-contact precursor, and excludes the separate DpnI and deaminated protocols."
+      },
       "pass_2": null
     },
     {
@@ -28,6 +33,83 @@
         "finding": "The article delegates a post-library KAPA quantification. The guide identifies P5/P7 qPCR primer contacts on compatible finished libraries. The source selection remains distinct from production Q5 PCR and does not resolve the PCR indexes or order codes."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_supplement",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circle-damage-seq__10.1126+sciadv.abi6508/sciadv.abi6508_sm.pdf",
+      "discovered_from": "published_main",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://advances.sciencemag.org/cgi/content/full/7/31/eabi6508/DC1",
+      "original_url": "https://www.science.org/doi/suppl/10.1126/sciadv.abi6508/suppl_file/sciadv.abi6508_sm.pdf",
+      "source_version": "Jin et al., Sci. Adv. 7, eabi6508 (published 30 July 2021), Supplementary Materials PDF, 9 pp; title page lists Figs. S1 to S8 only; institutional browser download 2026-12-20",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "All 9 pages: title page/contents (txt 1-11); Fig. S1 page and legend (E. coli DpnI pilot, rendered page 2 inspected); Fig. S2 page and legend (fibroblast CPD read stacks, rendered page 3 inspected); legends of Figs. S3-S8 (txt 457-963). scrape_primers: 4 hits, all axis labels of di/tri/tetranucleotide context plots (false positives).",
+        "finding": "The supplement contains figures S1-S8 and legends only: no supplementary methods, oligo table, adapter orders, PCR primer members, index sequences or acquisition settings. It therefore does not cover the two printed adapter variants (*T and *C) or the final NEBNext i5/i7 indexing; the main article Methods remain the only study source for these. Relevant to the endogenous fibroblast readout, Fig. S2A legend states divergent reads with single-nucleotide gaps indicate UVB-induced CPDs and that the gap base is the 5′ base of the CPD, with opposite-strand CPDs marked; Figs. S2B-E show fibroblast gene examples. Fig. S1B outlines the separate E. coli pilot (circularization, DpnI DSB at G6mATC, adaptor ligation and sequencing, divergent reads without a gap). This agrees with the modelled readout; no chemistry change."
+      },
+      "reason": "Recovered 2026-12-20 (download request 202). Earlier blocker: The supplemental link printed in the article returned HTTP 403 on 2026-12-19. The Europe PMC supplementary archive holds main-article graphics. Download request 202 records the printed URL. Official PMC Cloud listing and EMBL-EBI BioStudies S-EPMC8324051 metadata yielded no supplementary original, and the Wayback API had no capture for the printed URL in this pass."
+    },
+    {
+      "id": "hdf_cpd_archive_sample",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5191848; SRX10398711, GSE159807",
+      "discovered_from": "published_main",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-19",
+        "locations": "GEO sample GSM5191848, Sample_title, Extract protocol, Data processing, instrument and archive relations.",
+        "finding": "The sample is HDF_CPD, human dermal fibroblast genomic DNA on HiSeq 2500. The sample metadata again name NEBNext i5/i7 and distinguish computational 80-base hard clipping. No adapter stock or index orders are assigned here. No reads were sampled while the source checklist remains open."
+      }
+    },
+    {
+      "id": "neb_e7645_e7103_v6_1",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6",
+      "source_version": "E7645/E7103 v6.1 May 2020",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Period original inventory and PCR enrichment sections; prior check of Figure 1 linked in the research note.",
+        "finding": "Separate dual i5/i7 PCR originally appears as E7600. The original shows USER converts the hairpin cap to open arms. The reference does not choose the study primer members or override the shorter printed study hairpin."
+      }
+    },
+    {
+      "id": "neb_e7600_dual_index",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf",
+      "source_version": "E7600 dual index manual, v6.0 June 2024",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "neb_e7645_e7103_v6_1",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Contents and the complete printed i5 and i7 order tables.",
+        "finding": "The manufacturer specifies separate 10 µM primers, with the same P5/P7 outer ends, fixed priming arms and 8-base index width across both compared sets. Exact Circle-damage-seq kit revision, primer member and index bases are unassigned."
+      }
+    },
+    {
+      "id": "neb_e7780_dual_index",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf",
+      "source_version": "E7780 dual index manual, v3.0 June 2024",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "neb_e7645_e7103_v6_1",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends-curation",
+        "date": "2026-12-20",
+        "locations": "Contents and the complete printed i5 and i7 order tables.",
+        "finding": "The manufacturer specifies separate 10 µM primers, with the same P5/P7 outer ends, fixed priming arms and 8-base index width across both compared sets. Exact Circle-damage-seq kit revision, primer member and index bases are unassigned."
+      }
     }
   ],
   "linked_information": {
@@ -36,7 +118,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Positive published native CPD preparation with selected graphical scope. The delegated library quantification guide now has a reference row. Historical assignments, full linked-source scope and missing-information claims remain open.",
+  "conclusion": "The selected endogenous human HDF_CPD library now shows source-supported inferred common fixed P5/P7 termini and a visible adapter opening and PCR path. The original supplement remains blocked. No public raw reads analyzed and no absence claim made.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-23",
@@ -77,6 +159,20 @@
       "deferred": [
         "Native individual coordinates, break termini and complete product distribution remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing-library-ends-curation",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected endogenous human HDF_CPD library and common fixed primer arms. The period Ultra II manual supplements the prior recorded reading.",
+      "locations": "Published PMC8324051 PDF p. 11/JATS Library amplification; NEB E7600 v6.0 and E7780 v3.0 separate 10 µM primer tables.",
+      "findings": "Two copied primer contacts account for both fixed physical library ends on the inferred doubly T-adapted class. The i7 contact crosses the dA junction. The subsequent i5 3′ suffix lands beyond the shortened native right-arm C run and the canonical primer restores its full sequence in the PCR product.",
+      "deferred": [
+        "Exact AAAS supplement and any delegated preparative sources. Exact study index choices, index-read acquisition and C-ended product geometry."
+      ],
+      "oligo_scraper": "Ran the original bundle scraper after adding both vendor guides. Compared against the original printed PDF and vendor order tables.",
+      "verification": "Native molecule checks, wrapper-free graph and site output, sequence readout/end audits, PCR-primer audit and duplex pairing."
     }
   ],
   "independent_implementation_review": {

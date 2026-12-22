@@ -50,7 +50,7 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "PMC retrieval gate; must compare with publisher table before declaring it redundant."
+      "reason": "PMC retrieval gate; must compare with publisher table before declaring it redundant. 2026-12-20 triage: Publisher Springer MOESM1 (Supplementary Information) and MOESM2 PDFs on disk; check Table S3 primers against them."
     },
     {
       "id": "other_supplements",
@@ -61,7 +61,7 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Some available workbooks appear to hold PET analysis data, but all chemistry relevance has not been independently classified."
+      "reason": "Some available workbooks appear to hold PET analysis data, but all chemistry relevance has not been independently classified. 2026-12-20 triage: Springer MOESM2-7 on disk; JATS assigns Table S1 to PET statistics and Table S2 to oligonucleotides; classify by reading."
     }
   ],
   "linked_information": {
@@ -118,6 +118,19 @@
         "Parallel MluCI branch outside selected trace"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 29 collapsed hits in the relevant original. Exact published linker and PCR primer strings verified in Supplementary Table 2."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pmc_table_s3=C; other_supplements=C",
+      "documents": 0,
+      "deferred": [
+        "pmc_table_s3: available, unread",
+        "other_supplements: available, unread"
+      ]
     }
   ]
 }

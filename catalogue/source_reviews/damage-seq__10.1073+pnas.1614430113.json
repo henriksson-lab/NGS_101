@@ -36,7 +36,7 @@
       "pass_1": {
         "reviewer": "checkpoint_1320_source_reader",
         "date": "2026-12-04",
-        "locations": "JATS Oligonucleotides and adaptors 158\u2013164, XR-seq assay 178\u2013184, Sequencing and genome alignment 186\u2013188",
+        "locations": "JATS Oligonucleotides and adaptors 158–164, XR-seq assay 178–184, Sequencing and genome alignment 186–188",
         "finding": "Cited for the separate Pt-XR assay. XR-seq adapter contacts are on excised oligos and do not establish end chemistry for the Damage-seq genomic route."
       }
     },
@@ -83,6 +83,17 @@
   "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
   "bounded_checks": [
     {
+      "round": "disabled-wave3",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Discharge of graph hold native_indexed_library",
+      "locations": "SI Appendix Damage-seq preparation (QC and indexed PCR paragraph) and Sequencing and genome alignments / Damage-seq sequence analysis sections",
+      "findings": "Production PCR uses NEBNext Multiplex Oligos for Illumina; QC uses E7350S Universal/Index 1. Standard vendor primers modelled as inferred per the 2026-12-20 rule; Universal primer anneals to the Ad2 donor, the index primer matches Bio3. i7 cycles unreported (unassigned role).",
+      "deferred": [],
+      "verification": "protocol.py test 7/7, build, require_publishable passes, ends gate passes, flow audit 0 rows, lint 0, PCR primer audit 3 assigned, source oligo guard 3/0, protocol audit 0 findings."
+    },
+    {
       "round": "post-7280",
       "reviewer": "checkpoint_7280_source_reader",
       "date": "2026-12-06",
@@ -102,7 +113,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Native human damage library acquisition after QC",
-      "locations": "Published PMC5068337 Figure 1 and Results lines 1138\u20131146; author GSM2186611/SRR3623538 RunInfo. Publisher and PMC exact SI Appendix attachment attempts.",
+      "locations": "Published PMC5068337 Figure 1 and Results lines 1138–1146; author GSM2186611/SRR3623538 RunInfo. Publisher and PMC exact SI Appendix attachment attempts.",
       "findings": "Carry the retained pooled library classes after the existing QC allocation into the exact named sequencer. Before-alignment filtering remains computational.",
       "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
       "deferred": [
@@ -116,7 +127,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded positive-evidence search for the original human Damage-seq preparation.",
-      "locations": "Defining published Methods; later human HS\u2013Damage-seq library Methods; later mouse cisplatin library Methods.",
+      "locations": "Defining published Methods; later human HS–Damage-seq library Methods; later mouse cisplatin library Methods.",
       "findings": "The original Methods delegate the Damage-seq branch to its supplement and the cited UV-XR-seq method to the separate Pt-XR-seq branch. Later primer assignments apply to their own preparations.",
       "deferred": [
         "Defining supplement and source-qualified original primer identity."
@@ -134,7 +145,7 @@
       "deferred": [
         "SIAppendixoriginal andallitslinkedchemistry-relevantdocuments; independentreader.",
         "Exactadapter/biotinprimer/indexpolymers,ligationendgeometry,template-separationconditions andPCRprogram;nodetailclaimedabsent.",
-        "Precisedrug/assay/runassignmentfromcompressed200\u00b5M/1.5/3hmainMethods; lesion-endstrandvalidation andreadmask."
+        "Precisedrug/assay/runassignmentfromcompressed200µM/1.5/3hmainMethods; lesion-endstrandvalidation andreadmask."
       ],
       "oligo_scraper": "Mandatoryfull-bundlescraperoutputread;hitsvalidatedagainstsourcecontext. HydEnTable1rendered. Damagezero-hitsnotabsenceevidence;relevantSIunavailable.",
       "verification": "Graph/render/build/pairingpass;5sourceoligoinputsunrepresented;0exactoligoclaims;relevantSIunavailable;noabsenceacceptance."
@@ -146,7 +157,7 @@
       "documents": 1,
       "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
       "locations": "Defining Hu et al. PMC5068337, Figure 1 and library readout description, HTML extraction line 1146; reuse the previously checked GSM2186611 historical library handoff.",
-      "findings": "Match repaired and dA-tailed views using one schematic paired interval. Preserve source-supported end shape while leaving both 5\u2032 groups unassigned. The typed ligation continues to consume the retained A-tailed duplex.",
+      "findings": "Match repaired and dA-tailed views using one schematic paired interval. Preserve source-supported end shape while leaving both 5′ groups unassigned. The typed ligation continues to consume the retained A-tailed duplex.",
       "deferred": [
         "Defining SI Appendix, exact intermediate end chemistry and later PCR contacts remain open."
       ],

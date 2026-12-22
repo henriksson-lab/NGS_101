@@ -64,20 +64,20 @@
       "role": "supplement",
       "locator": "PMC6557128 NIHMS1030123-supplement-1.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC download gated; Springer MOESM3 likely parallel but not proven."
+      "reason": "Not needed for drawn chemistry (2026-12-20 triage): Published-version-first: the published Springer supplements s41592-019-0392-0 MOESM1-3 are on disk; the PMC author-manuscript supplement copy is not needed. Earlier: PMC download gated; Springer MOESM3 likely parallel but not proven."
     },
     {
       "id": "chromium_guide",
       "role": "linked_material",
       "locator": "10x Chromium 5-prime gene expression/TCR guide for inherited chemistry",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Underlying commercial 10x 5-prime kit revision not established in this pass.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): standard 10x Chromium 5-prime gene expression chemistry; exact kit revision not required. Earlier: Underlying commercial 10x 5-prime kit revision not established in this pass.",
       "discovered_from": "paper"
     },
     {
@@ -201,23 +201,23 @@
       "id": "cell_hashing_supplements",
       "role": "supplement",
       "locator": "Original Cell Hashing Genome Biology additional files 1–2 and linked historical point-by-point protocol",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "cell_hashing_predecessor",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Additional files 1–2 and exact historical protocol still await applicable checks. The original published Additional file 3 is tracked separately."
+      "reason": "Available, unread (2026-12-20 triage): Genome Biology Cell Hashing additional files 1-3 on disk in sources/eccite-seq__10.1038+s41592-019-0392-0/ (s13059-018-1603-1_supp_*MOESM1-3*); historical point-by-point protocol still to locate. Earlier: Additional files 1–2 and exact historical protocol still await applicable checks. The original published Additional file 3 is tracked separately."
     },
     {
       "id": "van_buggenum_iedda",
       "role": "predecessor",
       "locator": "van Buggenum et al., Scientific Reports 2016, DOI 10.1038/srep22675, linked by Cell Hashing for iEDDA conjugation",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "cell_hashing_predecessor",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Linked iEDDA method was identified but has not had independent original-source review."
+      "reason": "Available, unread (2026-12-20 triage): On disk in sources/id-seq__10.1038+s41467-018-04761-0/ (PMC4780193_PMC4780193.pdf/.xml, PMC4780193_supp_srep22675-s1.pdf). Earlier: Linked iEDDA method was identified but has not had independent original-source review."
     },
     {
       "id": "cg000086_rev_k",
@@ -393,6 +393,32 @@
       "oligo_scraper": "Ran the source bundle scraper as part of the role check against the author's procedure.",
       "verification": "Native self-test includes one duplex with read directions per library. Schematic rebuild and duplex lint passed.",
       "deferred": []
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "unresolved-primer placeholder pass",
+      "date": "2026-12-20",
+      "documents": 1,
+      "locations": "CG000086 Rev K Appendix (local CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf.txt lines 6840-7240): Steps 1.5, 3.1, 6.3 and 6.5.",
+      "findings": "Replaced the GEX adaptor-mix placeholder with the printed PN-220026 duplex (inferred), declared a cohesive dT/dA ligation geometry, drew the ligated product as printed, and recorded SI-PCR and i7 contacts on the ligated cDNA strands. Added the Rev K gel-bead TSO and cDNA Primer Mix PN-220106 sequences as inferred inputs.",
+      "deferred": [
+        "Study guide revision and i7 member",
+        "gd_add_v4 sequence (named in MOESM3 step 7, not printed in the oligo list read)"
+      ],
+      "scope": "Bounded placeholder-replacement pass under the 2026-12-20 standard-chemistry rule; not a complete source audit or a missing-information acceptance."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "pmc_supp=D; chromium_guide=B; cell_hashing_supplements=C; van_buggenum_iedda=C",
+      "documents": 1,
+      "deferred": [
+        "cell_hashing_supplements: available, still to read (Genome Biology Cell Hashing additional files 1-3 on disk in sources/eccite-seq__10.1038+s41592-019-0392-0/ (s13059-018-1603-1_supp_*MOESM1-3)",
+        "van_buggenum_iedda: available, still to read (On disk in sources/id-seq__10.1038+s41467-018-04761-0/ (PMC4780193_PMC4780193.pdf/.xml, PMC4780193_supp_srep22675-s1.pdf))"
+      ]
     }
   ]
 }

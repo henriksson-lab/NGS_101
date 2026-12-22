@@ -1,6 +1,6 @@
 {
   "dir": "dip-c__10.1126+science.aat5641",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
@@ -24,18 +24,16 @@
     {
       "id": "supp_methods",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6360088/bin/NIHMS1005600-supplement-All.pdf",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original detailed Supplementary Materials PDF is manual due PMC download gate; key read-end oligo evidence may be there."
-    },
-    {
-      "id": "supp_tables",
-      "role": "supplement",
-      "locator": "Original NIHMS1005600 Supplementary S1/S2 XLSX at PMC6360088",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Author supplement workbooks are manual in MANIFEST and their content is uninspected."
+      "reason": "Official BioStudies S-EPMC6360088 identity and size verified.",
+      "pass_1": {
+        "reviewer": "dip-c-end-curation",
+        "date": "2026-12-19",
+        "locations": "Published supplementary methods pp. 19–22, including printed source, META pool and sequencing.",
+        "finding": "Specifies the selected MboI and cell-sort route, twenty DNA tags, phosphorylated short mosaic complement, both tag-dependent PCR mixes, ExoI steps, named NEB indexed/universal finishing primers and paired 250-base HiSeq runs."
+      }
     },
     {
       "id": "meta_wo2018217912a1",
@@ -51,10 +49,62 @@
         "finding": "The separate-strand example describes two single-cycle primer-family additions before final PCR. Example XI identifies META-C applied to chromatin-contact DNA, with no established assignment of Example X's exact assembly to the original Science experiment. The original paper supplement remains required."
       },
       "pass_2": null
+    },
+    {
+      "id": "publisher_version",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://static1.squarespace.com/static/626b812ba804175896891df7/t/6272f030a4f93254d94da8f1/1651699763508/tan_science_2018.pdf",
+      "inspection_scope": "Author-lab mirror of the Science version of record 361(6405):924–928. Figure 1A and legend confirm the representative linear contact and alternate circle. Page 928 names and links the compiled Supplementary Materials and the associated original software and deposits."
+    },
+    {
+      "id": "historical_trim_patch",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/tanlongzhi/dip-c/418051ab7206cc790afacdb8d3fdff099014be67/patch/trim.c",
+      "inspection_scope": "Original study preprocessing revision dated March 13, 2018. Lines 13–16 and 310–324 apply the forward 19-base motif before the genomic interval of each mate, remove the reverse complement for distal read-through, and apply separate generic Illumina adapter matchers. A trimming target does not establish an ordered or occupied oligo."
+    },
+    {
+      "id": "supp_table_s1",
+      "role": "supplement",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-S1.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Official BioStudies S-EPMC6360088 identity and size verified.",
+      "pass_1": {
+        "reviewer": "dip-c-end-curation",
+        "date": "2026-12-19",
+        "locations": "Worksheet with cell identifiers, replicate, haplotype and structural-analysis columns.",
+        "finding": "Analysis metadata identifies the GM12878 cells/replicates. It does not specify native oligo orders or index settings."
+      }
+    },
+    {
+      "id": "supp_table_s2",
+      "role": "supplement",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-S2.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Official BioStudies S-EPMC6360088 identity and size verified.",
+      "pass_1": {
+        "reviewer": "dip-c-end-curation",
+        "date": "2026-12-19",
+        "locations": "Worksheet sample, cell, bead ratio and Read length columns, GM12878 and PBMC rows.",
+        "finding": "Verifies reported 2 × 250 acquisition and variable size-selection bead ratios for matched cell libraries. No index columns."
+      }
+    },
+    {
+      "id": "stevens_2017_selected_branch",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nature23001",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Available, unread (2026-12-20 triage): Fetched 2026-12-20 via pmccloud:PMC5567812: /husky/henriksson/NGS101_papers/sources/dip-c__10.1126+science.aat5641/PMC5567812_PMC5567812.pdf (Stevens 2017 Nature, with PMC Cloud supplements). Earlier: Original supplement p. 19 names reference 10 as the precursor for the selected GM12878 replicate 1 permeabilization/MboI variant. Figure scope can be confirmed in a follow-up; all depicted finishing oligos are in the Dip-C original."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-15",
@@ -66,16 +116,17 @@
       "date": "2026-10-15",
       "locations": "JATS Supplementary Material line 81 and MANIFEST NIHMS1005600 supplement rows",
       "finding": "Original All PDF and S1/S2 XLSX remain gated/manual; no source-backed absence conclusion."
-    }
+    },
+    "recovered_2026_12_19": "Exact PDF and both workbooks recovered from the official BioStudies record. Original linked precedent scope remains open."
   },
   "missing_claims": [
     {
-      "claim": "39-base transposon-derived read-start sequence and full outer adapter",
-      "disposition": "blocked",
-      "evidence": "Accessible article describes META at role level; original Supplementary Methods and tables remain inaccessible."
+      "claim": "The 2018 META adaptor and primer sequences remain unassigned.",
+      "disposition": "resolved",
+      "evidence": "Exact 2018 supplement names and prints donor strands and META primer families and gives the 6-base NEB indexed finishing family. The model selects two authentic example tags. The actual sample index remains open."
     }
   ],
-  "conclusion": "Bounded original main-source curation confirms META/no biotin and linear/circular possibilities; corrects unsupported physical off-product fate and absence/run assertions. Original detailed source obligations remain; no absence accepted.",
+  "conclusion": "The visible selected Dip-C route now follows original source META adapter and primer sequences to an inferred full-ended product, with original paired acquisition. Actual index members and index-cycle settings, the selected branch historical precedent and independent source closure remain open. No absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -103,6 +154,46 @@
       ],
       "verification": "102 local checks, schematic build and pairing; source oligo guard reports no exact input orders",
       "oligo_scraper": "Zero extracted oligos in the cached defining bundle"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "char_seq",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original endogenous mammalian chromatin branch and native META read-facing intervals.",
+      "locations": "Version of record Fig. 1A and p. 928. Cited Dip-C March 13 2018 patch/trim.c immutable 418051ab lines 13–16 and 310–324. Related META patent Examples VII, X–XI and Figures 3 and 8. Prior review of Tan et al. 2019 and 2021 supplies the historical round and prefix context.",
+      "oligo_scraper": "The source-bundle scraper points to the BJ-cell twenty-member tag example in the related patent. The original software-defined 19-base motif was checked directly against the immutable source file.",
+      "findings": "Restored explicit digest ends and an inferred staggered Tn5 transfer model with the supported mosaic end. The main view includes all three amplification rounds and the two intervening primer removal steps. The final library and earlier copied intervals share both mosaic ends and the retained contact. The two mate entries each show the source-qualified 20-base tag plus 19-base mosaic interval. The published original main article was recovered. The compiled supplement remains gated.",
+      "deferred": [
+        "Recover Supplementary Materials #173 to assign actual native transposon stocks, primer orders and occupied contacts, and check Figures S1–S20 and Tables S1–S2 for any relevant molecular evidence.",
+        "Sample identity and deposited read evidence within SRP149125 following applicable procedural-source review."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "dip-c-end-curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "Original supplementary PDF pp. 19–22 and Supplementary Tables S1/S2.",
+      "scope": "Selected endogenous GM12878 MboI route and productive illustrative pair of published META tags.",
+      "findings": "Corrected the sorted material to individual ligated cells. Physical route includes two staggered META transfers, stop, first copy completion, three source-named PCRs, ExoI between them and column and bead recovery before the paired readout. A tested indexed amplicon carries both terminal regions.",
+      "deferred": [
+        "Reference 10 historical applicability for GM12878 replicate 1, exact sample indexes and acquired index cycles. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Reran on refreshed source bundle and inspected source methods directly.",
+      "verification": "Native tests, primer and source checks, pairing lint and both readouts and ends checks."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unread/unavailable checklist sources: need-paper (A), standard/undisclosed vendor (B), available-unread (C), not needed (D)",
+      "locations": "MANIFEST.tsv of this and related source dirs; Europe PMC search; BioStudies S-EPMC file listings; article supplementary captions where cited in notes",
+      "findings": "stevens_2017_selected_branch=C",
+      "documents": 1,
+      "deferred": [
+        "stevens_2017_selected_branch: available, still to read (Fetched 2026-12-20 via pmccloud:PMC5567812: /husky/henriksson/NGS101_papers/sources/dip-c__10.1126+science.aat5641/PMC5567812_PMC5567812.pdf)"
+      ]
     }
   ]
 }

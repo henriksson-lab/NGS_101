@@ -296,6 +296,18 @@
    ],
    "scope": "Capped defining-source pass only; no full chemistry validation and no accepted missing-information claim.",
    "verification": "local suite 206 checks pass; page builds; pairing 0 problems; chemistry 6 steps, 0 established/0 conditional/9 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 6 inputs without exact states; Markdown built/checked; review schema (audit --check) pass"
+  },
+  {
+   "round": "2026-12-20-missing-source-triage",
+   "reviewer": "missing-source-triage",
+   "date": "2026-12-20",
+   "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+   "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+   "findings": "addgene_196709_full_map=A. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+   "documents": 0,
+   "deferred": [
+    "addgene_196709_full_map: download needed (Addgene #196709 full sequence (login-gated); needed for exact plasmid comparison)"
+   ]
   }
  ]
 }

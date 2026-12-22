@@ -23,6 +23,36 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI/Table1 originalp6 wholemodifiedorderings; Table text checked against rendering"
+    },
+    {
+      "id": "illumina_xt_v07",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf",
+      "source_version": "Illumina 15031942 v07 April 2023",
+      "discovered_from": "source1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "primary-curator",
+        "date": "2026-12-19",
+        "locations": "Tagment Genomic DNA, Amplify Libraries and the adapter-sequence pointer",
+        "finding": "Named Nextera XT procedure supports the tagmentation-to-PCR handoff and distinguishes the XT index option from IDT UD indexes. Published PHOTON uses its own SPRI selections."
+      }
+    },
+    {
+      "id": "illumina_adapters_v22",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "source_version": "Illumina 1000000002694 v22 September 2025",
+      "discovered_from": "illumina_xt_v07",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "primary-curator",
+        "date": "2026-12-19",
+        "locations": "Page 3, Nextera Transposase Adapters and PCR Primers; Nextera XT N7xx and S5xx categories",
+        "finding": "The original prints the S5/ME and S7/ME transfer arms and the P5/i5/S5 and P7/i7/S7 PCR primer families. The illustrated libraries use these reference ends with example variable XT index windows."
+      }
     }
   ],
   "bounded_checks": [
@@ -123,6 +153,20 @@
     "locator": "Published PMC12078482 JATS Methods lines 222 and 254, post-DASH library QC/sequencing and Sequencing data analysis",
     "finding": "Post-DASH libraries enter NextSeq 2000 or NovaSeq X Plus acquisition. Explicit paired read roles are separate from post-acquisition adapter and Q25 trimming and the 35-base retention filter.",
     "remaining": "Instrument assignment for a given sample, actual cycles, full sequencing-primer geometry and index occupancy remain open."
+  },
+  "sequencing_boundary_review_2026_12_19": {
+    "round": "2026-12-19-sequencing-library-ends",
+    "reviewer": "primary-curator",
+    "date": "2026-12-19",
+    "documents": 3,
+    "scope": "Selected HeLa stress-granule case, with published Table 1 transcription and WTA scope retained from earlier review.",
+    "locations": "Published PMC12078482 Methods 214–222 and 254; Illumina 15031942 v07 tagmentation and indexing sections and adapter sequence pointer; Illumina 1000000002694 v22 p. 3 Nextera Transposase Adapters/PCR Primers and XT index families.",
+    "findings": "The explicitly delegated FC-131-1024 family supports a representative heterotypic tagmented fragment and P5/P7 after indexing PCR. Curated two paired-insert contacts and kept the intact library class through DASH, PK, SPRI, QC allocation and loading. The diagram uses eight-base XT examples without assigning an actual pair, index kit, instrument or run mask. The source distinguishes 35-base post-acquisition filtering from read length.",
+    "deferred": [
+      "Actual index families and members, native occupied tagmentation and fill-in geometry, guide identities and the sample-specific run recipe remain open."
+    ],
+    "oligo_scraper": "Reran defining PHOTON bundle and read vendor orders against the verified vendor originals.",
+    "verification": "16 native checks, end/contact/PCR audits, local page build and pairing lint."
   },
   "checkpoint_4940_scope": "Source record only. Reviewed endogenous localization evidence and did not broaden the graph into a separate chromatin or additional preparation workflow."
 }

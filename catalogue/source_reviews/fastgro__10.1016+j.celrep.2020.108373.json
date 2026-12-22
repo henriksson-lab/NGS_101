@@ -83,9 +83,9 @@
       "role": "vendor",
       "locator": "Historical E7760S NEBNext Ultra II Directional RNA instructions for the named 2020 library preparation",
       "availability": "unread",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "discovered_from": "published",
-      "reason": "Exact study issue not assigned; current v7.0 was released later.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): NEBNext Ultra II Directional RNA (E7760) kit; any authoritative revision suffices. Earlier: Exact study issue not assigned; current v7.0 was released later.",
       "note": "The current E7760/E7765 v7.0_4/25 manufacturer history printed p. 61 lists v3.0 (October 2019) and v3.1 (May 2020). Bounded exact-version searches retrieved later manuals only. The history does not assign the actual lot or prove edition equivalence. UTHealth hosts an original April 2021 v4.0 at https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf. Its revision history (printed p. 49) explicitly records a protocol update after v3.1, so it cannot substitute for either 2020-era candidate. The history attributes the 3.0 change to PCR setup entries and the 3.1 change to licensing. The study guide and lot remain unidentified."
     }
   ],
@@ -272,6 +272,16 @@
       ],
       "oligo_scraper": "Ran the locator on the cached fastGRO source bundle and checked the kit listing in the published source.",
       "verification": "Scoped source-review schema and existing protocol self-test."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "neb_directional_historical=B",
+      "documents": 0,
+      "deferred": []
     }
   ],
   "linked_information": {

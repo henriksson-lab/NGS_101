@@ -103,10 +103,10 @@
       "role": "linked_material",
       "locator": "ONT SQK-LSK109 and EXP-NBD104/114 historical guides",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Historical kit-specific motor/barcode oligo details not cached.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT SQK-LSK109/EXP-NBD104/114 adapters (motor-protein adapter proprietary) Earlier: Historical kit-specific motor/barcode oligo details not cached.",
       "discovered_from": "paper"
     },
     {
@@ -114,10 +114,10 @@
       "role": "linked_material",
       "locator": "ONT SQK-LSK110 historical guide",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Historical unbarcoded branch kit-specific adapter guide not cached.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): ONT SQK-LSK110 adapter (proprietary) Earlier: Historical unbarcoded branch kit-specific adapter guide not cached.",
       "discovered_from": "paper"
     },
     {
@@ -125,10 +125,10 @@
       "role": "linked_material",
       "locator": "PacBio library kit used only in platform-comparison branch",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Platform-comparison kit guide not checked; branch differs from main ONT library.",
+      "reason": "standard vendor chemistry (2026-12-20 rule): PacBio SMRTbell kit on platform-comparison branch Earlier: Platform-comparison kit guide not checked; branch differs from main ONT library.",
       "discovered_from": "paper"
     },
     {
@@ -356,6 +356,27 @@
         "Exact Adapter Mix F termini, selected polymer junction and motor linkage remain open."
       ],
       "verification": "Focused cached and empty-source checks, production page build, pairing lint and chemistry passed."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant checklist entries marked unavailable/unread: need-download vs vendor-standard vs on-disk vs not-needed.",
+      "locations": "Source MANIFEST.tsv files across $CHEM_DATA/sources, JATS supplementary captions, publisher supplement copies, Elsevier mmc fetches where applicable",
+      "findings": "ont_lsk109=B; ont_lsk110=B; pacbio=B. A=still needs download, B=standard vendor chemistry, C=on disk/fetched but unread, D=not needed for drawn chemistry.",
+      "documents": 0,
+      "deferred": []
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The SQK-LSK110 AMX-F adapter is drawn with the CCTGT start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. The earlier internal read-supported interval lies inside the new top strand. Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
     }
   ]
 }

@@ -38,9 +38,9 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2848820/bin/NIHMS185279-supplement-Supplementary_Information.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "Actualstandardfetchmanual row:PMCPreparing-to-downloadgate. PublisherSI available;exactdocument equivalence not established;not automatically an additional chemistry download requirement.",
-      "reason": "PMC links the NIHMS attachment and reports its size, but direct access still failed. Publisher SI is already reviewed for the selected route. Document equivalence remains unverified."
+      "reason": "Superseded: PMC NIHMS185279 copy of the Supplementary Information. The published version-of-record SI (Springer MOESM439) is on disk and was read in full for Protocols 1-3 and Table 4; under the published-version-first rule the author-manuscript SI is not needed. Retrieval still returns the PMC download gate."
     },
     {
       "id": "sra010316_selected_meta",
@@ -141,6 +141,20 @@
         "Native fragment sequences, occupied run-primer sites, opposing adapter seal and allocation of Ad1 versus Ad2 within the selected archive remain open. Historical delegated source scope remains open. No raw reads sampled."
       ],
       "verification": "17 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_14",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Discharge of the unassembled_source hold and assembly of the final Ad1, Ad2 and tag-pairing libraries from the published SI.",
+      "locations": "Published MOESM439 SI index (Supplementary Figures 1-6 are length/coverage/assembly results; Notes 1-4 analysis), Supplementary Table 4 (all 15 orders, printed p.11), Supplementary Protocol 2 Steps 8a-8d, 9-16 (printed pp.24-32); published SRA010316 package for SRR032417/SRR032416.",
+      "findings": "Illum_amp_f_Ad1/Ad2 = P5 + Ad*_seq and Illum_amp_r = P7 + Illum_seq_r, so each final library is P5-Ad*_seq-native tag-insert-dA/Illum_rev_rc-P7 with Ad*_seq reading the tag (20 nt) and Illum_seq_r reading from the breakpoint (76 nt). Step 8d Illum_amp_f_Ad1 + Illum_amp_r_Ad2 gives the P5-Ad1_seq...Ad2_seq-P7 tag-pairing library read 36/36. Kits named in Protocol 2 (End-It, Quick Ligation, Phusion, iProof, Qubit) are standard reagents without sequence content; no historical manual is needed. NIHMS SI superseded by the published SI.",
+      "deferred": [
+        "Native insert lengths, neighbouring concatemer ends and Ad1/Ad2 allocation within SRR032417 remain unassigned (placeholders on the page). No raw reads sampled."
+      ],
+      "oligo_scraper": "Table 4 orders re-verified by the native selftest and selftest_source_oligos (18 checked, 0 failed).",
+      "verification": "protocol.py test 16/16, protocol.py audit 0 graph/0 pairing findings, lint_pairing 0, audit_pcr_primers assigned 21, ends gate passes, presentation flow screen no match, publication marker present."
     }
   ],
   "linked_information": {
@@ -149,11 +163,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Publishedfinal mainarticle/Methods and exactacceptedMSscope comparison",
-    "Exactidentity/equivalence of gatedmanuscriptSI versus publishedSI",
-    "Uninspected publishedSIfigures/results and linked historicalkit documentation",
-    "FullnativeDNA/concatemer/product/end/primer/read geometry and physicalmodifiedstrand propagation",
-    "Independent source review"
+    "Independent source review (second pass) if a missing-information claim is ever made"
   ],
-  "conclusion": "Keep notes status. Final methods corroborate generic preparation and the private model now follows the replicate and material workup scope of Protocol 2. Full molecular/read geometry and remaining procedural sources are open."
+  "conclusion": "Published article and published SI read. Final Ad1/Ad2 subassembly and tag-pairing libraries are assembled from Supplementary Table 4 and Protocol 2; graph publishable. Native intervals and concatemer neighbours remain placeholders."
 }

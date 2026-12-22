@@ -163,6 +163,14 @@
         "finding": "HAC_2, single populated variable-length NextSeq 500 mate. Mean 30.33 bases."
       },
       "pass_2": null
+    },
+    {
+      "id": "gtrnadb_hg19_trnas",
+      "role": "other",
+      "locator": "http://gtrnadb.ucsc.edu/genomes/eukaryota/Hsapi19/hg19-tRNAs.fa",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Record Homo_sapiens_tRNA-Arg-CCT-4-1 (tRNAscan-SE ID chr7.trna5), chr7:139025446-139025518 (+), 73 bp; reference sequence for the representative tRNA named in Table S1."
     }
   ],
   "bounded_checks": [
@@ -332,6 +340,18 @@
       ],
       "verification": "Seventeen native checks and the private build pass. Structured readout precedes ten visible reactions, visible sequence passes and pairing lint reports zero. The native kit and selection hold remains.",
       "oligo_scraper": "29 candidates in three defining-bundle text files. TRAC analysis scope establishes no new HAC stock or oligo assignment."
+    },
+    {
+      "round": "w3_17",
+      "reviewer": "w3_17_disabled_repair",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Discharge the NEBNext small-RNA kit hold under the standard vendor chemistry rule; replace placeholder-only RNA in the open route with a representative tRNA",
+      "locations": "Published PMC7969016 Methods lines 77 (demethylation conditions) and 85 (HAC-seq library, NEBNext Small RNA Library Prep Set, 60 C RT, NextSeq 500); Supplementary Table S1 row tRA-ArgCCT1:32 / chr7.tRNA5-ArgCCT; GtRNAdb hg19-tRNAs.fa record Homo_sapiens_tRNA-Arg-CCT-4-1 (tRNAscan-SE ID chr7.trna5), cached 2026-12-21; NEB E7300 v5.0 (May 2018) pp. 5-18 as previously reviewed.",
+      "findings": "Table S1 assigns site 32 of chr7.tRNA5-ArgCCT; GtRNAdb hg19 identifies chr7.trna5 as tRNA-Arg-CCT-4-1 (73 nt gene body), whose C32 sits in a GGNCU motif. The open route now follows this representative tRNA from hydrazine treatment through cleavage (3' fragment 33-73 with 5' P/3' OH; 5' fragment 1-31 with a damaged 3' end), post-HAC AlkB, adapter ligation, RT and PCR, giving read starts at i+1 = 33. The Methods use the NEBNext Small RNA kit per manufacturer with only the RT temperature changed, so adapters, RT primer, SR/index primers and cleanup/size-selection options are standard vendor chemistry drawn from E7300 v5.0 as inferred; the index member stays a placeholder. Demethylation, fragmentation and RT settings moved to condition inputs.",
+      "deferred": [
+        "Study index member, size-selection choice and NextSeq cycle mask remain open; 3' CCA and other tRNA modifications not drawn. No raw reads sampled."
+      ]
     }
   ],
   "linked_information": {

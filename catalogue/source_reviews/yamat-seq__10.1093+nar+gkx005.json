@@ -71,6 +71,16 @@
         "locations": "Pang DOI 10.1093/nar/gku945, Discussion around indexed lines 199–209; YAMAT JATS Introduction and reference 28.",
         "finding": "Recovered the two previously unavailable sources for their distinct scopes. Pang's assay uses a separate 3′ attachment, RT and cDNA-side attachment for tRNA sequencing. The defining YAMAT paper prints its own nick-ligated Y-adapter and delegates downstream amplification to TruSeq Small RNA. Illumina prints RTP/RP1/RPI family and distinguishes oligo index order from sample-sheet orientation."
       }
+    },
+    {
+      "id": "illumina_truseq_small_rna_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v00, October 2015",
+      "discovered_from": "article",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original p. 18 TruSeq Small RNA RTP, RP1 and RPI family. The reference predates the study and matches the adapter bodies and the primer tracts printed in ligation controls. No exact native index member assigned."
     }
   ],
   "linked_information": {
@@ -95,8 +105,23 @@
       "evidence": "Defining paper prints all Y-adapter variants; exact sample index and sequencing primer site remain unresolved."
     }
   ],
-  "conclusion": "The original cited Pang article and current vendor TruSeq Small RNA oligo register are now read for separate comparison and kit-family scopes. The independent checks, historical material identity and exact sample acquisition remain open.",
+  "conclusion": "The displayed native YAMAT-seq library has source-backed inferred TruSeq outer ends and a Read 1 footprint consistent with the published 13-base Y5 read prefix. The exact sample index, acquired index and full loaded primer remain open. No missing-information claim accepted.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "yamat-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Original nick-ligated mature-tRNA library and the named TruSeq Small RNA finishing reference.",
+      "locations": "Published PMC5605243 Methods, Y-adapter design, cDNA amplification, native ligation-efficiency controls and bioinformatic read-prefix paragraph. Published supplement Fig. S1–S3 captions for control scope. Original Illumina #1000000002694 v00 October 2015, p. 18.",
+      "oligo_scraper": "Ran cached source bundle scraper. Checked original adapter orders/chemistry and the two control primer sequences in the article. The historical vendor table gives compatible complete RP1 and RPI oligos.",
+      "findings": "The historical TruSeq family pairs to the published Y5/Y3 orders. RTP extension through the native G-discriminator class supplies the RP1 footprint. RP1 adds P5, and RPI on its daughter adds P7 and an i7 window while excluding the copied terminal C. Both arms proceed through native PAGE and loading. Candidate Read 1 starts at the 13-base Y5 extension, matching the paper, and enters the tRNA at cycle 14. The synthetic acceptor-stem example is separate from the variable native library insert.",
+      "deferred": [
+        "Actual index member, full loaded primer, readout on other discriminator classes and exact gel-extraction chemistry. Existing /3ddC/ versus Results 3′-OH discrepancy remains visible.",
+        "No verified required original access blocker. No raw read sampling, since the defining source reports the sequenced 13-base prefix and the residual stock/index questions lie outside that read."
+      ],
+      "verification": "13 native checks, local build, concrete output and read order checks, sequencing end and contact audits, PCR assignment, pairing lint and source ledger validation."
+    },
     {
       "round": "post-7760",
       "reviewer": "checkpoint_7760_source_reader",

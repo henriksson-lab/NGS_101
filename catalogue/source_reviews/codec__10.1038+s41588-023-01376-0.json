@@ -351,6 +351,31 @@
         "Core CODECsuite GitHub/Zenodo identity, KAPA and separately named xGen source checks, and Supplementary Table 1 independent review."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "bounded-visible-native-CODEC-endpoint",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Selected unmodified healthy-donor SPM sperm genomic DNA with commercial ER/AT. No engineering, alternative repair or capture procedure assigned.",
+      "locations": "Published PMC10181940 original PDF figures 1b and Extended Data 1c (PDF pages 2 and 14), Methods exception (6); MOESM1 PDF p. 8, color-matched Supplementary Table 5; MOESM4 workbook Supplementary Table 1 CODEC WGS commercial ER/AT SPM row.",
+      "findings": "The original matched figure and order-table colors establish left P5 with the original SID5/T ligation arm and right P7rc after the complementary SID7 outer arm, while the nearer R1/R2 read positions remain as assayed. This corrects the former endpoint polarity and omitted external SID copies. The 260-base donor NovaSeq SP readout comes from the specific 20 ng SPM commercial ER/AT WGS row. Use the same retained molecular drawing across PCR, two cleanup eluates and loading. Open workflow starts from the depicted repaired dA duplex and now carries productive known flow-cell regions to the final readout.",
+      "deferred": [
+        "Complete native internal bridge, assigned SPM adapter quartet, ordered xGen 1077677 primer strands and historical amplification manual remain scoped open. No source-specific access blocker newly verified, and no raw reads sampled."
+      ],
+      "verification": "Native source transcription, carried-state and marker tests pass. Scratch render shows supported 5′/3′ ends, paired outward primer placement, ordered readout and concrete outputs in all open production reactions."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-round-b02-B",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Prose row: xGen amplification primers and internal bridge wording.",
+      "locations": "Published CODEC Methods exception (5) (IDT xGen Library Amplification Primer Mix 1077677); Supplementary Table 5 set-1 bridge oligos LD4-brid5-1 and LD4-brid7-1.",
+      "findings": "Methods name the IDT mix without strands; the standard Illumina P5 (AATGATACGGCGACCACCGA) and P7 (CAAGCAGAAGACGGCATACGA) amplification primers are drawn as inferred vendor chemistry (2026-12-20 rule) and the P7 contact is checked on the linked strand, replacing the PCR_PRIMER_EXCEPTIONS entry. The central bridge of the linked library is computed from the printed bridge oligos (bridge7 Read 2 complement + spacer7 + core7, continued by the copy of bridge5: reverse complement of spacer5, then Read 1) and marked inferred; the constructor raises if the span departs from that.",
+      "deferred": [
+        "Which Table 5 quartet the SPM library used is not stated in Supplementary Table 1."
+      ]
     }
   ]
 }

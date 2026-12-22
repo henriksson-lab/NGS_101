@@ -39,8 +39,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3646335/bin/NIHMS465877-supplement-SI.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC supplementary file; reCAPTCHA challenge page; the publisher's ESM files were fetched, so probably redundant Original alias not inspected/equated to available publisher supplement.",
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS465877) copy of the supplementary information; under the published-version-first rule the published Nature Methods supplement MOESM18 (read_2, on disk and read) is the authority. Still behind the PMC download gate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -67,6 +67,15 @@
       "relevance": "relevant",
       "source_version": "Travers et al. Nucleic Acids Research 2010, DOI 10.1093/nar/gkq543.",
       "inspection_scope": "Figure 2A right-side random-fragment branch and following text. Polished, phosphorylated ends, single A addition and compatible hairpins close the genomic backbone. Other branches provide no native hairpin or post-ligation workup authority."
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/nmeth.1779",
+      "original": "https://link.springer.com/content/pdf/10.1038/nmeth.1779.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Nature Methods 2012 version of record not on disk. 2026-12-21: https://www.nature.com/articles/nmeth.1779.pdf returned an HTML page and link.springer.com served a client challenge. The PMC3646335 author manuscript (read_1) cannot substitute for it (user decision 2026-12-20). Listed for user download."
     }
   ],
   "linked_information": {
@@ -153,6 +162,18 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence and pairing pass. Three graph findings remain, reduced from fourteen.",
       "oligo_scraper": "Defining cache scan gave 13 candidates. Synthetic and validation oligos remain outside the selected genomic pathway."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_00",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Wave-4 triage of unavailable rows.",
+      "locations": "MANIFEST.tsv; publisher PDF routes via catalogue/extra_sources.tsv.",
+      "findings": "NIHMS SI is superseded by the published supplement. The published article itself is missing; the defining text on disk is the author manuscript. Protocol stays disabled until the version of record is read.",
+      "deferred": [
+        "Read the published Nature Methods article https://doi.org/10.1038/nmeth.1779 once the user supplies it."
+      ]
     }
   ]
 }

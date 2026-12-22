@@ -104,23 +104,44 @@
     {
       "id": "sequel_diffusion_qrc",
       "role": "linked_material",
-      "discovered_from": "pacbio_training_2019",
-      "locator": "PacBio training PN 101-742-500 v01 PDF pp. 23 onward names “Diffusion Loading and Pre-Extension Recommendations for the Sequel System Quick Reference Card”; historical original URL not located",
+      "discovered_from": "pacbio_2019",
+      "locator": "https://www.pacb.com/wp-content/uploads/Quick-Reference-Card-Loading-and-Pre-Extension-Recommendations-for-the-Sequel-System.pdf",
       "availability": "unavailable",
       "relevance": "not_relevant",
-      "reason": "The cited quick reference concerns flow-cell loading and pre-extension after a SMRTbell library and polymerase complex have been prepared; it cannot establish the Overhang Adapter v3 end or primer sequence.",
+      "reason": "Exact URL from the January 2019 procedure PDF p. 19 annotation. Publisher returns HTTP 404 and the official regional mirror returns HTTP 500. The February 2019 training p. 23 reproduces the applicable part of Version 05 draft. The closest Internet Archive capture prints Version 11 November 2020. The readable contemporaneous table supplies the depicted loading recommendation, and the complete historical card is not required for this selected view.",
       "pass_1": {
         "reviewer": "independent_vendor_audit",
         "date": "2026-10-16",
         "locations": "Original PacBio training PN 101-742-500 v01 PDF p. 23; procedure 101-693-800 v01 text lines 1342–1354",
         "finding": "Both sources route downstream diffusion loading to the quick reference card. No unique historical QRC URL recovered; no claim about unprinted adapter bases rests on this guide."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "express 2.0 boundary follow-up",
+          "date": "2026-12-19",
+          "locations": "2019 original large-insert training, rendered p. 23; exact procedure p. 19 PDF URL annotation; Wayback availability index for exact URL.",
+          "finding": "The table for non-size-selected Express 2.0 libraries gives 2–8 pM on plate with Sequel diffusion loading. The slide quotes 10-hour movies. The inset footer reads 101-461-600 Version 05 DRAFT. The oldest resolved replay at the cited URL is a different November 2020 revision."
+        }
+      ]
+    },
+    {
+      "id": "polymerase_complex_cleanup_101_348_800",
+      "role": "linked_material",
+      "discovered_from": "pacbio_training_2019",
+      "locator": "https://www.pacb.com/wp-content/uploads/Procedure-Checklist-AMPure-PB-Bead-Purification-of-Polymerase-Bound-SMRTbell-Complexes.pdf",
+      "availability": "unavailable",
+      "relevance": "not_relevant",
+      "reason": "Exact original named as PacBio Procedure & Checklist – AMPure PB Bead Purification of Polymerase Bound SMRTbell Complexes, PN 101-348-800. This delegate applies to the optional Sample Setup complex-cleanup branch. The representative procedure follows the option without complex cleanup; library bead purification immediately after ligation is documented separately in the defining guide.",
+      "source_version": "PN 101-348-800, contemporaneous original linked on the February 2019 training slide 31; printed revision unverified.",
+      "access_check": "2026-12-20 b91: the exact live PacBio upload linked on slide 31 returned HTTP 404 HTML. Wayback availability returned no exact capture for canonical HTTPS/HTTP, bare pacb.com and the .com.cn filename variant. Previous CDX search found no HTTP 200 capture. Existing request #222 stays open for this optional branch outside the selected workflow.",
+      "pass_1": null,
+      "pass_2": null
     },
     {
       "id": "multiplexed_microbial_training",
       "role": "linked_material",
       "discovered_from": "pacbio_2019",
-      "locator": "https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
+      "locator": "https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -128,6 +149,96 @@
         "date": "2026-12-03",
         "locations": "Vendor original slides 12 and 14, PacBio Barcoded Adapter Kits and Comparison of Barcoded Adapter Structures in BOA Kit 8A/8B vs. SMRTbell Barcoded Adapter Plate 3.0.",
         "finding": "Slide 12 names Sequencing Primer v4 as supplied with BOA kits 8A/8B. Slide 14 displays the oligo used on the 8A/8B hairpin as 5′ AACGGAGGAGGAGGA 3′. The inference transfers only to the same named primer in the unbarcoded January 2019 route. Neither barcoded hairpin body is imported."
+      },
+      "pass_2": null,
+      "reason": "Original 101-742-600 Version 04 November 2021 PDF, archived April 2024, verified MD5 103fb25bb9c771ca2ce36db059521457.",
+      "additional_passes": [
+        {
+          "reviewer": "express 2.0 boundary follow-up",
+          "date": "2026-12-19",
+          "locations": "Original PDF cover and rendered slides 12 and 14.",
+          "finding": "Slide 12 names Sequencing Primer v4 in the 8A/8B kit. Slide 14 prints AACGGAGGAGGAGGA and shows the loop window. This supports a candidate local complement for the same named primer in the unbarcoded kit, without transferring a barcoded adapter sequence or relative junction coordinate."
+        }
+      ]
+    },
+    {
+      "id": "express_2_stock_sds",
+      "role": "vendor",
+      "discovered_from": "pacbio_2019",
+      "locator": "https://www.pacb.com/wp-content/uploads/SDS-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Original SDS 101-692-200 Rev01 October 2018 for kit 100-938-900, MD5 887f9e785419be89955c133237f9ee50.",
+      "pass_1": {
+        "reviewer": "express 2.0 boundary follow-up",
+        "date": "2026-12-19",
+        "locations": "SDS p. 1, Product and Company Identification, subcomponent table.",
+        "finding": "Overhang Adapter v3 is stock 101-654-000, Sequencing Primer v4 is 101-654-600, and Ligation Mix, Additive and Enhancer are separate stocks 101-654-100, 101-654-200 and 101-654-300."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "sequel_diffusion_qrc_2020",
+      "role": "vendor",
+      "discovered_from": "sequel_diffusion_qrc",
+      "locator": "https://web.archive.org/web/20201124055453id_/https://www.pacb.com/wp-content/uploads/Quick-Reference-Card-Loading-and-Pre-Extension-Recommendations-for-the-Sequel-System.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Archival locator with verified PDF MD5 a49b12d2ef437511339e0035771df7f9. The recovered edition is later than the selected Sequel training.",
+      "pass_1": {
+        "reviewer": "express 2.0 boundary follow-up",
+        "date": "2026-12-19",
+        "locations": "Original PDF first page title and footer.",
+        "finding": "101-461-600 Version 11 November 2020. It is the same document series at the cited URL, with a different printed revision from the 2019 training inset."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "leung_wgs_sequel",
+      "role": "other",
+      "locator": "https://doi.org/10.1093/g3journal/jkad191",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "A distinct endogenous Drosophila WGS comparison. Its Sequel instrument and Express 2.0 kit match the era; no documented applicability to the specific 2019 no-further-size-selection route, stock-level primer register, or closed boundary.",
+      "pass_1": {
+        "reviewer": "express-2.0-archival-sequel-follow-up",
+        "date": "2026-12-20",
+        "locations": "Published Materials and methods, PacBio long-read sequencing, and Data availability.",
+        "finding": "The study names Express 2.0 kit and Sequel Binding and Sequencing Kits 3.0, with 10-hour CLR acquisition. Methods mention subreads and scraps BAM. The cited PRJNA948012 deposit exposes Sequel records in ENA; no BAM returned by the NCBI SDL inventory for SRR23949366."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "express2_kit_insert_rev01",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20210507135641id_/https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pacbio_training_2019",
+      "source_version": "PacBio SMRTbell Express Template Prep Kit 2.0, printed kit insert PN 101-685-400 Rev. 01. Copyright 2010–2018; PDF metadata creation 20 February 2019. MD5 a5ae2a9285aada979577f69c38c59714.",
+      "reason": "Exact period manufacturer PDF linked from the February 2019 customer training and the archived 2019 official consumables index. The verified archive replay supplies the complete one-page original. The same canonical live path supplied Rev. 05 during the b91 follow-up.",
+      "pass_1": {
+        "reviewer": "express-2.0-period-manufacturer-archive",
+        "date": "2026-12-20",
+        "locations": "Original one-page insert, Description, kit component inventory and Part Number.",
+        "finding": "The insert names 100-938-900 and diffusion loading only. Its inventory includes Overhang Adapter v3 101-654-000 and Sequencing Primer v4 101-654-600. The insert has no cap or occupied-primer register diagram."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "express2_kit_insert_rev05",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "express2_kit_insert_rev01",
+      "source_version": "PacBio kit insert PN 101-685-400 Rev. 05, copyright 2024. One page, 58,087 bytes, MD5 775f9aa171283e75fe4bf4f4db7e5605.",
+      "reason": "Later official inventory revision fetched directly as PDF with HTTP 200 and verified separately from the archived Rev. 01. Relevant to continuity of named commercial part numbers.",
+      "pass_1": {
+        "reviewer": "express-2.0-b91-checklist-and-loading",
+        "date": "2026-12-20",
+        "locations": "Description, numbered component rows 9 and 17, and printed footer.",
+        "finding": "The inventory retains unbarcoded Overhang Adapter v3 101-654-000 and Sequencing Primer v4 101-654-600 and restricts loading to diffusion. It supplies neither ordered sequence nor an occupied register."
       },
       "pass_2": null
     }
@@ -148,7 +259,15 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The unbarcoded kit’s 3′ T overhang and A/T ligation are established by the contemporary large-insert training. PacBio’s Express 2.0 multiplexed training supports the Sequencing Primer v4 sequence and a conditional local binding view. The complete unbarcoded hairpin and exact landing coordinates remain open.",
+  "conclusion": "The unbarcoded 2019 Express 2.0 branch identifies Overhang Adapter v3 101-654-000 and Sequencing Primer v4 101-654-600. The current Rev. 05 kit insert separately corroborates these part numbers. Both source-supported A/T pairs persist into the selected closed library; their neighboring stem bases and complete unbarcoded loop remain open. The manufacturer comparator establishes the v4 sequence and a compatible local contact, with the occupied register and first copied base unresolved. The selected branch now tracks independent input QC and shows diffusion loading of the bound SMRTbell at the end of the visible route. No missing-information claim has been accepted.",
+  "checkpoint_b108_barcoded_loop_and_sample_setup": {
+    "scope": "Native unbarcoded Express 2.0 large-insert and standard Sequel diffusion route. Barcoded training examples supply a comparator only.",
+    "documents": 3,
+    "locations": "PacBio 101-742-600 Version 04 original slide 14, visually inspected in the archived PDF; PacBio 101-742-500 Version 01 slides 7, 9 and 22; SMRT Link v6.0.0 Sample Setup printed pp. 8–9.",
+    "findings": "Slide 14 prints the same 27-base loop in both Barcoded Overhang Adapter Kits 8A/8B and SMRTbell Barcoded Adapter Plate 3.0, with its Primer v4 footprint. The two adjacent barcode/stem designs differ. The closed comparator restores the full printed loop without assigning it to the native unbarcoded 101-654-000 stock. Sample Setup takes measured concentration and the explicit library/kit choices to generate conditions that feed both native annealing and polymerase binding. The guide offers a separate optional internal control; no sample-specific control or loading choice beyond diffusion is inferred.",
+    "oligo_scraper": "Reran on the complete native bundle; the 27-base loop was transcribed from the rendered original slide.",
+    "outstanding": "Exact native cap seams, entire unbarcoded loop, occupied register and first copied base. Request #222 remains for the optional complex cleanup only. No raw reads were sampled or new verified access-blocked original found."
+  },
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
@@ -193,6 +312,85 @@
       "deferred": [
         "Hairpin body, exact native phosphorylation and primer site remain bounded."
       ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends-express-2-followup",
+      "reviewer": "express 2.0 boundary follow-up",
+      "date": "2026-12-19",
+      "documents": 3,
+      "locations": "2018 Express 2.0 SDS 101-692-200 Rev01 p. 1; contemporary training 101-742-500 Version 01 p. 23 rendered; archived primer comparator 101-742-600 Version 04 cover and slides 12 and 14. Checked the existing reviewed defining 101-693-800 v01 pp. 11–19 for applicability and verified the later card’s printed revision separately.",
+      "findings": "Named the actual stock roles and restored the source-specified cleanup and Qubit handoffs. The true two A/T pairs persist through the circuit without assigning any neighboring product-specific cap bases. The contemporary inset documents the Sequel loading range; the public replay of the exact old card URL prints a later edition. Available HPRC HG002 Express 2.0 metadata include differently size-selected and Sequel II libraries. No matched untrimmed Sequel run or adapter file for the selected no-further-size-selection route was established; no sequence records sampled.",
+      "scope": "Original unbarcoded kit 100-938-900, endogenous human DNA, no additional size selection and historical Sequel diffusion loading.",
+      "verification": "Native 9/9 with both exact stock identities and the archived primer comparison. Page rendering, pairing, source review, Markdown and whitespace checks passed. The sole sequencing-end finding remains the physically unresolved hairpin junction; exact contact is not computed.",
+      "deferred": [
+        "Exact unbarcoded hairpin stem and loop order, occupied primer register and first copied base."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "express-2.0-archival-sequel-follow-up",
+      "date": "2026-12-20",
+      "documents": 3,
+      "locations": "PacBio defining 101-693-800 Version 01, pp. 14–16 and 19; matching training PN 101-742-500 Version 01, slides 7, 9 and 23; Leung et al. published G3 10.1093/g3journal/jkad191, PacBio long-read sequencing and Data availability. ENA filereport and NCBI SDL file metadata for the matching native D. kikkawai Sequel run.",
+      "oligo_scraper": "Source bundle scraper was rerun. The known Primer v4 string remains sourced to the previously reviewed later barcoded comparison. The older research constructs have no authority over the native v3 adapter.",
+      "scope": "Original unbarcoded human gDNA example with no additional size selection. Endogenous fly Sequel runs only as a cross-study archive comparison.",
+      "findings": "The contemporaneous vendor slide explicitly applies A/T ligation to both Express 2.0 branches. The selected no-additional-size-selection route requires transfer of the AMPure PB eluate before primer annealing, now visible on the open molecular path. Hairpin widths are schematic. The independent experimental article confirms a same-generation Sequel setup and recorded scraps, but the project lists no submitted-file links in ENA and NCBI SDL lists no BAM for the D. kikkawai run. No raw reads were sampled.",
+      "deferred": [
+        "Exact neighboring v3 cap bases, complete unbarcoded hairpin and occupied v4 register remain open.",
+        "A native accessory disclosure or a suitable adapter-bearing archive with matched procedural lineage."
+      ],
+      "verification": "Native test, page and notes builds, source and paired audit, and the expected retained boundary hold."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "express-2.0-period-manufacturer-archive",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Period manufacturer sources for the unbarcoded 100-938-900 large-insert and diffusion-loading workflow. No external read sequences analyzed.",
+      "locations": "Archived official August 2019 template preparation consumables index https://web.archive.org/web/20190825021852id_/https://www.pacb.com/products-and-services/consumables/template-preparation-multiplexing-kits/; linked fully recovered 101-685-400 Rev. 01 kit insert p. 1; contemporaneous product note PN103-021919 workflow and kit image https://web.archive.org/web/20221027140958id_/https://www.pacb.com/wp-content/uploads/Product-Note-Express-2.0-Large-Insert-Libraries.pdf.",
+      "findings": "The verified insert independently matches both actual stock part numbers and the diffusion scope. The vendor index lists a separate Sequencing Primer v3 under kit 1.0, distinct from the kit 2.0 primer v4. The contemporaneous product note shows addition-only steps, A-tailing and cleanup as workflow labels without base-level geometry.",
+      "deferred": [
+        "Same-stock unbarcoded v3 cap body, adjacent bases, occupied Primer v4 register and first copied base. No verified exact additional cap-specific document locator."
+      ],
+      "verification": "Validated and revalidated the complete original PDF in the external protocol bundle, with exact official replay URL and checksum. Source schema, native test and existing end gate reproduced without changing the diagram."
+    },
+    {
+      "round": "2026-12-20-express-2-ligation-and-loading-scope",
+      "reviewer": "char_seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Original unbarcoded kit 100-938-900, endogenous human gDNA, no further size selection, no optional bound-complex cleanup, Sequel diffusion loading.",
+      "locations": "Defining PacBio 101-693-800 Version 01, pp. 14–16 and 19; PacBio training PN 101-742-500 Version 01, slides 7, 9, 22–23 and exact link annotation on slide 31; PacBio SMRT Link v6.0.0 Sample Setup, printed pp. 7–9, steps 10–18.",
+      "oligo_scraper": "Reran on the protocol bundle. The stock-era part number and oligo searches found product inventory and comparisons without establishing the exact unbarcoded stock body at either seam.",
+      "findings": "The defining ligation table puts Overhang Adapter v3 into Reaction Mix 3 before ligase. The graph now explicitly checks its 3-prime dT against both opposed insert dA ends and carries the tested contacts to acquisition. Readout clarifies the difference between primer entry and the first recorded base because Sample Setup allows synthesis to begin before the movie. Slide 23 shows the applicable non-size-selected 2–8 pM row apart from the highlighted >15 kb size-selected row. SMRT Link v6 step 13 supplies the no-complex-cleanup branch selection.",
+      "deferred": [
+        "Exact unbarcoded Overhang Adapter v3 body and both surrounding junction sequences, occupied Primer v4 register, and first copied base. No exact cap disclosure URL could be assigned. The additionally identified 101-348-800 original is unavailable and concerns the optional cleanup branch only."
+      ]
+    },
+    {
+      "round": "2026-12-20-express-2-b91-checklist-and-loading",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Representative unbarcoded human gDNA, no further size selection, Sequel diffusion loading without optional polymerase-bound complex cleanup.",
+      "locations": "PacBio 101-693-800 Version 01, printed p. 12 steps 12–16 and pp. 13, 15–16 and 19; archived PacBio 101-742-600 Version 04 slide 14, separately labelled barcoded-v3 primer comparison; official one-page PN 101-685-400 Rev. 05 kit insert and exact #222 access checks.",
+      "oligo_scraper": "Ran the bundle scraper and compared the reported v4 order to the original slide. The distinct comparator order is attributable to the named primer, with no new evidence for occupied coordinates of the unbarcoded loop.",
+      "findings": "The guide keeps 45 µL of concentrated input for the preparative reaction. The independent 1 µL QC draw is diluted 1:10 for Qubit and possible PFGE. The route shows actual bound library handoff into diffusion loading. Official Rev. 05 inventory corroborates the exact v3/v4 stock numbers separately from Rev. 01.",
+      "deferred": [
+        "Exact unbarcoded v3 stem/cap sequence on both flanks, occupied v4 register and first copied base.",
+        "Exact optional PacBio checklist 101-348-800 remains request #222. The current linked manufacturer URL returns HTTP 404 and no exact public archival PDF was recovered."
+      ],
+      "verification": "Native checks and scratch render covering graph handoff, pairing, readout order and the expected retained closed-junction hold. No public raw reads sampled."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-review-b01C",
+      "date": "2026-12-20",
+      "scope": "Readout prose and local primer window (unresolved-primers prose row)",
+      "locations": "lib/pacbio.py standard SMRTbell hairpin (Travers et al. 2010; PacBio guides); PacBio Express 2.0 multiplexed microbial training pp. 12-14 (Sequencing Primer v4, 27-base loop); procedure 101-693-800 v01.",
+      "findings": "Read path derived from the inferred standard hairpin: primer v4 pairs within the loop, extension runs through stem and adapter dT into the insert, passes alternate strands. Replaced the generic unresolved read-content table with a structured read table; local primer window now shows inferred hairpin bases. Overhang Adapter v3 body remains unprinted by PacBio (hence inferred).",
+      "documents": 2,
+      "deferred": []
     }
   ]
 }

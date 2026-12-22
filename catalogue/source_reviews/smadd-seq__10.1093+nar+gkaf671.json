@@ -58,6 +58,17 @@
       "discovered_from": "source_0",
       "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX28217673&rettype=full&retmode=xml",
       "inspection_scope": "Exact SRR32943364 aligned BAM, sphe chrom DNA, MinION, one variable populated field mean 11177.65 and SD 18479.00. The archive description refers to recovery from two wells; selected published methods describes three. No reads sampled."
+    },
+    {
+      "id": "ref30_brahma_henikoff_2022",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1007/978-1-0716-2257-5_9",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Brahma & Henikoff 2022, Methods Mol Biol 2477:129-147 (PMID 35524116), cited as ref. 30 for yeast spheroplast preparation and nuclei isolation. Not in PMC/Europe PMC (checked 2026-12-21); automated request for https://link.springer.com/content/pdf/10.1007/978-1-0716-2257-5_9.pdf returned an HTML page, not the PDF. Needs interactive institutional download.",
+      "inspection_scope": "Not inspected; would cover spheroplast and nuclei preparation upstream of angelicin treatment.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -166,6 +177,30 @@
       ],
       "verification": "13 native checks passed, readout before 3 open steps, private build, audit with one graph finding and visible sequence remains unverified, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-20-ont-adapters",
+      "reviewer": "ont-adapter-disclosure-pass",
+      "date": "2026-12-20",
+      "scope": "Apply the per-kit ONT adapter evidence classes (a printed, b Dorado, c patent, d inferred, e unpublished) to the drawn sequencing-adapter strands.",
+      "locations": "ref/concepts/ont_adapter_disclosure.md; $CHEM_DATA/sources/_ont_adapters/ (CHTD_500_v1_revAV_24July2026 sections 14-15, Dorado v0.7.0 AdapterDetector.cpp and master 651980f adapter_primer_kits.cpp/barcode_kits.cpp, Porechop adapters.py, DSS_9197_v4_revK_29June2026, US9834811B2, WO2018060740A1)",
+      "findings": "The SQK-LSK110 AMX-F adapter is drawn with the CCTGT start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. Applied to the adapter stock state (disabled page). Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence.",
+      "documents": 4,
+      "deferred": [],
+      "verification": "Protocol self-test, page build, lint_pairing, audit_sequencing_readouts --ends and selftest_source_oligos run after the change."
+    },
+    {
+      "round": "2026-12-21-disabled-wave3",
+      "reviewer": "disabled_reenable_w3_14",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Publication hold 'unassembled': delegated upstream preparation and library ends",
+      "locations": "Published PMC12276009 Methods lines 84-98 re-read; ref. 30 identity (lines 433-437); Europe PMC lookup for PMID 35524116",
+      "findings": "The Methods delegate yeast spheroplast preparation and nuclei isolation to ref. 30 (Brahma & Henikoff 2022, DOI 10.1007/978-1-0716-2257-5_9). It has no PMC copy and the automated Springer request did not return the PDF, so the delegated preparation is unread and the hold stays. The angelicin arithmetic (declared 500 uM vs 50 uL x 10 mM / 1040 uL = 480.8 uM) is already preserved; it should become a SourceDiscrepancy when the hold is discharged. The page's final view still lacks the AMX-F strands (dimelo-seq pattern adapted_library/amx_f_scene would fix the ends gate).",
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+      "deferred": [
+        "ref. 30 Brahma & Henikoff 2022 Methods Mol Biol chapter: interactive institutional download required"
+      ]
     }
   ],
   "independent_implementation_recheck": {

@@ -114,7 +114,7 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "PMC downloads gated, including Tables 5/6; Springer MOESM workbooks available but copy equivalence not fully checked."
+      "reason": "PMC downloads gated, including Tables 5/6; Springer MOESM workbooks available but copy equivalence not fully checked. 2026-12-20 triage: Springer MOESM3-11 workbooks on disk (MOESM4 = oligonucleotide sequences, identical to bioRxiv Table 2 per manifest); NIHMS copies redundant once read."
     },
     {
       "id": "cusanovich_2015_sciatac",
@@ -189,6 +189,18 @@
       "deferred": [],
       "scope": "Label correction only; no source-content reading pass.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-paper (A), standard vendor (B), available unread (C), not needed (D).",
+      "locations": "Source MANIFEST.tsv rows across source directories; JATS supplementary-material captions; Europe PMC search; publisher/PMC Cloud retrieval where noted.",
+      "findings": "pmc_oligo_copies=C",
+      "documents": 0,
+      "deferred": [
+        "pmc_oligo_copies: available, unread"
+      ]
     }
   ]
 }

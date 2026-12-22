@@ -287,6 +287,18 @@
       "findings": "The four junction positions retain their marks, with one explanation in the reaction caption. The open route preserves the inferred dT/dA interface and the orderable adapter strands remain below it. No chemistry source or inference changed.",
       "verification": "Native self-test, schematic rebuild, duplex lint.",
       "deferred": []
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Index PCR primer inputs and i7 index placeholder",
+      "locations": "Lai 2018 MOESM1 Supplementary Methods lines 27-46 (indexed primers, 23-cycle PCR); Illumina Adapter Sequences 1000000002694 v22 pp.100-101 Multiplexing Sample Prep Oligo-Only Kit (truseq-dna-pcr-free bundle txt lines 22680-22720)",
+      "findings": "Replaced unassigned PCR primer roles with inferred kit 1005709 Multiplexing PCR Primer 1.0, PCR Primer 2.0 and PCR Primer Index 1 (representative); exact PCR geometry on the ligated adapter arms; N6 index replaced by representative Index 1 CGTGAT.",
+      "deferred": [
+        "Lai et al. print no adapter/primer orders, per-cell index allocation or run cycle counts; Barski 2007 adapter method remains deferred as before."
+      ]
     }
   ]
 }

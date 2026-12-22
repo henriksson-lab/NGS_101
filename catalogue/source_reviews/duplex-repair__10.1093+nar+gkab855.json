@@ -92,15 +92,6 @@
       }
     },
     {
-      "id": "idt",
-      "role": "vendor",
-      "locator": "IDT custom dual-index duplex-UMI adapter order named in article",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Custom supplier composition not included in source bundle.",
-      "pass_2": null
-    },
-    {
       "id": "dbgap_phs001977_v1_p1",
       "role": "other",
       "locator": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1",
@@ -137,7 +128,7 @@
     {
       "claim": "Custom library duplex-UMI adapter bases and junction",
       "disposition": "blocked",
-      "evidence": "IDT custom adapter named but no source-backed base sequence located; supplier order unavailable."
+      "evidence": "Open study-specific component, not a missing document: the published Methods name custom dual-index duplex-UMI adapters ordered from IDT without sequences; the published supplement, the superseded preprint supplement and Parsons et al. 2020 print none. Supplementary ddPCR primers place TruSeq Read 1 (CACTCTTTCCCTACACGACG) and Read 2 (AGTTCAGACGTGTGCTCTTC) arm sequences on the CE/ddPCR assay adapters, and Figures S9–S10 give 3–4 nt UMIs and 37–40 nt additions, which do not fit a full-length dual-index adapter. Read evidence (dbGaP phs001977, controlled access) is not public."
     }
   ],
   "conclusion": "QC oligos are present; library adapter remains unresolved. Independent pass 2 pending; no missing claim accepted.",
@@ -287,6 +278,20 @@
       ],
       "verification": "6 native checks, private build, structured readout ahead of 7 open steps, 1 graph finding and 0 pairing findings. Visible sequence gate remains negative.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Re-examine the 'unavailable' IDT adapter row for wave-4 re-enabling.",
+      "locations": "Published Methods 'Duplex-Repair' and 'Clinical specimens' (PMC8755016 JATS lines 83, 103); published supplement ddPCR assay design and Figures S7–S10 legends; superseded preprint media-1.docx (identity check only); scraper rerun on the bundle.",
+      "findings": "The IDT row named a custom order rather than an original document, so it was moved to the open-component claim per the checklist rule. No source prints the clinical adapter strands, UMI placement or index arrangement; the CE assay adapter lengths conflict with a full-length dual-index design. The page still has placeholder-only adapter and PCR outputs and fails the ends gate.",
+      "deferred": [
+        "Clinical custom duplex-UMI adapter strands, UMI placement and index arrangement (open study-specific component)."
+      ],
+      "oligo_scraper": "Hits limited to the Table S1 synthetic QC substrates and the two ddPCR assay primers.",
+      "verification": "No model change; protocol remains disabled."
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

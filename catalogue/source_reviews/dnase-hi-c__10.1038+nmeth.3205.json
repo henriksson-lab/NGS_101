@@ -271,6 +271,20 @@
       ],
       "verification": "12 native checks passed, direct private build, structured readout ahead of 4 open reactions, 1 graph finding, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran. Only existing source-printed Table 23 bridge components were used; no study index member inferred."
+    },
+    {
+      "round": "2026-12-20-disabled-hold-review",
+      "reviewer": "disabled_hold_reviewer",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Discharge of the native bridge/index geometry hold for publication. No missing-information conclusion.",
+      "locations": "Version-of-record PDF (author laboratory mirror) Online Methods text lines 1590–1750: cell culture, bridge/blocker ligation, phosphorylation and in-gel ligation, end repair/dA-tailing, sequencing-adaptor ligation, biotin pulldown and whole-genome library amplification; Supplementary Table 23 workbook text.",
+      "findings": "Library PCR uses the standard Illumina paired-end indexed primer pairs printed in Table 23, so outer and read-primer contacts are standard vendor chemistry (2026-12-20 rule). The only \"previously described\" citation in the library-relevant Methods concerns H1 culture, outside the K562 route. No further procedural original is delegated. Hold covered as modelled at sequencing_library. Occupied strands, index member and index cycles remain open questions.",
+      "deferred": [
+        "Occupied bridge/insert strands in the recovered population, the study index member and the index cycles remain open questions, not unreviewed sources."
+      ],
+      "oligo_scraper": "Scraper rerun on the source directory; Table 23 bridge, blocker, adaptor and PCR orders rechecked by the source guard (4 checked, 0 failed).",
+      "verification": "selftest 12 PASS, require_publishable passes, page marker present, ends gate passes, protocol audit 0 findings, pairing 0, PCR primer audit 2 assigned, presentation flow screen 0 rows."
     }
   ],
   "integration_verification": {

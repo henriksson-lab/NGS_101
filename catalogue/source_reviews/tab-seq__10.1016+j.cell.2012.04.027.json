@@ -1,6 +1,6 @@
 {
   "dir": "tab-seq__10.1016+j.cell.2012.04.027",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "h1_paired_end_deposit_gsm882246",
@@ -40,16 +40,16 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3589129/bin/NIHMS375032-supplement-01.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplement 01 is gated by PMC and not checked."
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS375032) copy of the Supplemental Information. The published Cell version (mmc1: article plus Extended Experimental Procedures and Figures S1–S7, the complete published SI per its Supplemental Information statement) was read; published-version-first rule, so the AAM supplement is not used."
     },
     {
       "id": "original_supp2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3589129/bin/NIHMS375032-supplement-02.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplement 02 is gated by PMC and not checked."
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript (NIHMS375032) copy of the Supplemental Information. The published Cell version (mmc1: article plus Extended Experimental Procedures and Figures S1–S7, the complete published SI per its Supplemental Information statement) was read; published-version-first rule, so the AAM supplement is not used."
     },
     {
       "id": "detailed_protocol",
@@ -98,8 +98,8 @@
       "role": "linked_material",
       "locator": "https://shell.cgrb.oregonstate.edu/sites/default/files/Files/Docs/Illumina/prep/WGBS_for_Methylation_Analysis_Guide_15021861_A.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Companion Step 25B(i) specifies this Rev A URL. The current Illumina listing supplies only Rev B. Equivalence of the revisions has not been established.",
+      "relevance": "not_relevant",
+      "reason": "Standard Illumina methylated TruSeq genomic library chemistry. Under the 2026-12-20 standard-vendor-chemistry rule no exact historical revision is needed; the adapter strands are drawn as inferred from Illumina Adapter Sequences #1000000002694 and the Rev B guide on disk.",
       "discovered_from": "detailed_protocol"
     },
     {
@@ -170,7 +170,7 @@
       "discovered_from": [
         "original"
       ],
-      "inspection_scope": "Original 27-page Cell PDF Fig. 2A and Extended Experimental Procedures pp. S2–S3."
+      "inspection_scope": "Published 27-page Cell PDF (article as published plus Extended Experimental Procedures and Figures S1–S7): Fig. 2A; Supplemental Information statement; Extended Experimental Procedures pp. S1–S3 including Semiconductor Sequencing, spike-in control generation, Library Generation and TAB-Seq Library Sequencing."
     },
     {
       "id": "pou5f1_h1_native_reference_window",
@@ -201,12 +201,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact TAB-seq spike-in and library oligos are absent",
-      "disposition": "blocked",
-      "evidence": "Later protocol prints spike-in/control primers, while original supplements remain inaccessible."
+      "claim": "Exact TAB-seq whole-genome adapter and PCR primer orders are not printed",
+      "disposition": "resolved",
+      "evidence": "The published Library Generation names methylated Illumina TruSeq Genomic DNA adapters and standard Illumina protocols; the page draws the vendor-printed TruSeq strands as inferred and makes no absence claim."
     }
   ],
-  "conclusion": "Later protocol prints spike-in/control primers, while original supplements remain inaccessible.",
+  "conclusion": "Published Cell article and Extended Experimental Procedures read. The H1 library uses standard methylated TruSeq genomic adapters, drawn as inferred vendor chemistry; the H1 index member and index acquisition remain open. Publishable under the 2026-12-20 standard-vendor rule.",
   "bounded_checks": [
     {
       "round": "13760",
@@ -361,6 +361,21 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tab-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "13 native checks, private build, structured readout ahead of 5 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_15",
+      "date": "2026-12-21",
+      "documents": 3,
+      "scope": "Unavailable-source triage and H1 whole-genome library adapter/PCR geometry.",
+      "locations": "Published Cell mmc1 pp. 1–17 and S1–S3 (Supplemental Information statement, Library Generation, TAB-Seq Library Sequencing); Illumina Adapter Sequences #1000000002694 TruSeq single-index strands (lib/illumina.py); Illumina WGBS guide 15021861 Rev B on disk.",
+      "findings": "mmc1 is the published article with its complete SI, so the NIHMS supplement copies are superseded. Library Generation ligates methylated Illumina TruSeq Genomic DNA adapters by standard Illumina protocols before bisulfite, then PfuTurbo Cx PCR with qPCR-chosen cycles. The model now draws the vendor TruSeq universal and indexed strands (5mC, retained through conversion), a known cohesive dA/dT ligation, outer P5/P7 PCR contacts and TruSeq Read 1/Read 2 sequencing primers, all inferred.",
+      "deferred": [
+        "H1 index member and index-read acquisition are not reported.",
+        "Relation of the published 2 x 101 setting to the 50/50 deposited H1 reads remains open."
+      ],
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle; mmc1 hits are locus-specific, Ion Torrent fusion and spike-in assay primers, not genome-wide library oligos.",
+      "verification": "Selftest 17/17, page build, ends gate pass, lint_pairing 0, audit_pcr_primers assigned, source oligo guard 0 failed, flow audit 0 rows."
     }
   ],
   "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."

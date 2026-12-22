@@ -72,28 +72,236 @@
     {
       "id": "adapter_official",
       "role": "other",
-      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20240530/66583952cae5b.pdf",
-      "availability": "unavailable",
+      "locator": "https://web.archive.org/web/20250908051456id_/https://en.mgi-tech.com/Uploads/Temp/file/20240530/66583952cae5b.pdf",
+      "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Manufacturer origin URL returned HTTP 503; identical original manufacturer PDF read through mirror."
+      "reason": "Live dated asset returns HTTP 404. Exact September 2025 archive capture verifies title, version, 13 pages and visually rendered PCR-product figure.",
+      "pass_1": {
+        "reviewer": "dnbseq-end-curation",
+        "date": "2026-12-19",
+        "locations": "MGI v3.0 printed p. 3 (PDF p. 4), actual PCR product graphic, and p. 6 UDB-57 table.",
+        "finding": "The 5-prime-phosphorylated strand has an explicit 20-base 5-prime flank and 18-base 3-prime flank. The depicted internal constant regions give the precise order relative to both ten-position barcode windows and the insert. Barcode file orientations and the native loaded anchors are not assigned by this graphic."
+      }
     },
     {
       "id": "primer_ref",
       "role": "linked_material",
-      "locator": "DNBSEQ Platform Sequencing Primer Reference Guide, named by adapter guide p. 4",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Named manufacturer sequencing-primer guide not yet obtained or matched to kit version.",
-      "discovered_from": "adapter_guide"
+      "locator": "DNBSEQ Platform Sequencing Primer Reference Guide, named by B02-222 v3.0 adapter guide pp. 4–5",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): MGI DNBSEQ standard platform sequencing primers; the January 2021 MGI oligos-and-primers sheet on disk is an authoritative vendor document. Earlier: The named Platform Sequencing Primer Reference Guide is referenced by the exact v3.0 adapter guide. Neither the January 2021 primer sheet nor the G400RS March 2024 Quick Start Guide has that printed identity. Exact-title, vendor and translated-title searches yielded no verified original URL or access failure for the named guide.",
+      "discovered_from": "adapter_guide",
+      "availability_attempts": [
+        {
+          "date": "2026-12-20",
+          "route": "Official MGI Manual Library and publisher media index, English and Chinese citation searches, and PDF annotations on the citing guide https://en.mgi-tech.com/Download/download_file_new/id/515.",
+          "result": "The original B02-222 v3.0 prints the exact title on pp. 4–5 without an asset link, revision or document number. The official Manual Library has no exact-title entry. The publisher media query timed out, so it leaves availability open. Bibliographic and distributor routes identified the citing guide and differently titled manuals. No verified direct download asset surfaced."
+        }
+      ]
     },
     {
       "id": "fast_fs",
       "role": "linked_material",
       "locator": "MGIEasy Fast FS Library Prep Set User Manual 2.0, named by current protocol page",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original upstream library-prep source not in DNB bundle and kit applicability needs checking.",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Fast FS is outside the illustrated 16-reaction MGIEasy UDB Universal Library Prep Set. It does not establish the selected UDB stock or splint.",
       "discovered_from": "circle_guide"
+    },
+    {
+      "id": "udb_prep_4_native",
+      "role": "vendor",
+      "discovered_from": "circle_guide",
+      "locator": "https://en.mgi-tech.com/Download/download_file_new/id/513",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MGIEasy UDB Universal Library Prep Set, kit V1.0, manual 4.0, March 2022",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Cover, components Table 1, §§3.1–3.5 and Appendix D",
+        "finding": "The 16-reaction 1000022803 preparation includes adapter module 1000022800 with primer mixes 57–64 and 89–96, and the Dual Barcode Circularization Module. The named ligation and PCR steps precede denaturation and closure."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "udb_adapter_kit_5_native",
+      "role": "vendor",
+      "discovered_from": "udb_prep_4_native",
+      "locator": "https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B02-210-5.0-MGIEasy-UDB-Primers-Adapter-Kit-User-Manual-2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MGIEasy UDB Primers Adapter Kit, SOP-013-B02-210, manual 5.0",
+      "pass_1": {
+        "reviewer": "sequencing library ends round",
+        "date": "2026-12-19",
+        "locations": "Tables 1 and 5, §2.1, Figures 1–3",
+        "finding": "The corresponding native 1000022800 module supplies one shared duplex adapter and two UDB PCR primers per mix. Figure 2 places the PCR-supplied Barcode 2 and Barcode 1 on opposite sides of the insert. It links the output to the 1000020570 circularization kit. The drawings leave individual orders and primer footprints open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "idt_2023_g400_compatibility",
+      "role": "other",
+      "locator": "https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/preparing-ngs-libraries-using-the-xgen-dna-library-prep-kit-ez-and-mgieasy-udb-primers-adapter-kit-for-sequencing-with-the-dnbseq-g400-system.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "dnbseq-end-curation",
+        "date": "2026-12-19",
+        "locations": "Original IDT RUO23-1816 v1 (08/23), Human WGS description, named UDB plates and circle kit pp. 1–3, Table 1 p. 14.",
+        "finding": "Names UDB plates 1000022801/02 and the same Dual Barcode Circularization Kit 1000020570. Table 1 is a separate IDT-synthesized adapter benchmark with aggregate cycles. It does not assign physical UDB57 index orientation, anchor orders, or a read schedule to the selected 16-reaction upstream kit."
+      }
+    },
+    {
+      "id": "mgi_2021_printed_platform_oligos",
+      "role": "vendor",
+      "discovered_from": "adapter_guide",
+      "locator": "https://web.archive.org/web/20251111140944id_/https://en.mgi-tech.com/Uploads/Temp/file/20210122/600a95a858ddd.pdf (external bundle 600a95a858ddd.pdf, MGI original 11-page copy)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "MGI Oligos and primers for BGISEQ/DNBSEQ/MGISEQ library; p. 5, sequencing primer orders and included-kit note.",
+        "finding": "The full printed R1/R2 32-base sequences fit opposite native insert boundaries from the PCR-product figure. The sheet also gives older SE and PE barcode primer sequences. The previously named separate platform reference guide and its native run register remain open."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "dnbseq-g400rs-pe100-followup",
+          "date": "2026-12-20",
+          "locations": "Archived January 2021 MGI Oligos and primers PDF p. 5, Ad153 circularization and PE/SE primer table",
+          "finding": "Rechecked the 32-base insert priming orders and historical SE/PE barcode names. The listed Ad153 splint belongs to the pictured older construct; the later kit buffer, occupied polymerase register and AD153 Barcode Primer 3 order are not assigned by this sheet."
+        }
+      ]
+    },
+    {
+      "id": "mgi_t7_ifu_dual_cpas",
+      "role": "vendor",
+      "discovered_from": "primer_ref",
+      "locator": "https://global-mgitech.com/wp-content/uploads/2025/02/DNBSEQ-T7-user-manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "MGI DNBSEQ-T7 instrument guide, printed pp. 20 and 57–60, Tables 11–14 and cartridge sections.",
+        "finding": "Dual-barcode PE uses the named AD153 Barcode Primer 3 reagent kit. SE has separately named Barcode Primer 4. App-A/App-D primer sets are distinct. These paragraphs do not assign the January 2021 sequence sheet’s older barcode labels to the individual catalogued stocks."
+      }
+    },
+    {
+      "id": "mgi_fast_fs_exome_h940001195_v1",
+      "role": "vendor",
+      "discovered_from": "fast_fs",
+      "locator": "https://en.mgi-tech.com/Uploads/detail/2024-09-04/66d8068be4931.pdf (official indexed PDF copy)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "date": "2026-12-20",
+        "reviewer": "smart_seq3",
+        "locations": "H-940-001195-00-03 v1.0, pp. 10 (Table 11) and 42–45 (Appendix 5.1).",
+        "finding": "Fast FS exome kits use a shared duplex adapter within that family and dual-index PCR primer mixes. Appendix gives barcode layout IDs and points to technical support for detailed sequences. The bundled kit is separate from the selected 16-reaction UDB Universal Set; the indexed source provides enough evidence to exclude it from the depicted preparation. Its live asset and alternate vendor routes returned 404."
+      },
+      "reason": "This is a distinct Fast FS Exome version and kit. Its barcode layout and workflow do not assign the selected UDB Universal product or stock."
+    },
+    {
+      "id": "mgi_udb_universal_1000022803_compat",
+      "role": "vendor",
+      "locator": "https://global-mgitech.com/library-preparation-kits/mgieasy-udb-universal-library-prep-set/",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "udb_prep_4_native",
+      "pass_1": {
+        "reviewer": "dnbseq-g400rs-pe100-followup",
+        "date": "2026-12-20",
+        "locations": "Official Product Specification, Part number and Compatible sequencing platforms / Read length",
+        "finding": "Names the selected 16-reaction 1000022803 and G400 with PE100/PE150. Establishes a compatible configuration for illustrative native UDB circles; no observed run assignment."
+      }
+    },
+    {
+      "id": "mgi_g400rs_quick_start_2024",
+      "role": "vendor",
+      "locator": "https://global-mgitech.com/wp-content/uploads/2025/04/DNBSEQ-G400RS-System-Quick-Start-Guide-1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "udb_prep_4_native",
+      "reason": "Official G400RS Quick Start Guide H-020-000860-00 v1.0 March 2024, 20 pages, 1169817 bytes, MD5 a9193040d18ffc5aea0d59f247a06ae5.",
+      "pass_1": {
+        "reviewer": "dnbseq-g400rs-pe100-followup",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 1–8, 14 and 19: catalogue, DNB preparation, loading setup, cartridge and PE100 worked program",
+        "finding": "Identifies G400RS PE100 set 1000016950 and cPAS AD153 Barcode Primer 3 kit 1000020834 in the dual-PE role. Guide example is 100+100 insert cycles, 10+10 barcode cycles and two correction cycles. Separates primer hybridization, RCA enzyme addition, Stop DNB Reaction Buffer and loading mixture. Neither physical primer occupancy nor full acquired sequence is established by cycle counts."
+      }
+    },
+    {
+      "id": "mgi_g400rs_sequencing_set_sop_082_7",
+      "role": "vendor",
+      "locator": "https://web.archive.org/web/20240716094751id_/https://en.mgi-tech.com//Uploads/Temp/file/20220616/62aacd2432d7b.pdf",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/dnbseq-library-circularization/mgi-g400rs-sop-013-b01-082-v7.0-2022-03.pdf",
+      "source_version": "DNBSEQ-G400RS High-throughput (Rapid) Sequencing Set SOP-013-B01-082 v7.0, March 2022, 85 PDF pages, 7458604 bytes, MD5 f44ed21e5efdddca8dc0a21d2757607e",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The original June 2022 vendor upload currently returns 404. The July 2024 Wayback capture restores the full manufacturer PDF. The separate February 2024 capture contains only the first 1048576 bytes and is incomplete.",
+      "pass_1": {
+        "reviewer": "hybrid_bag",
+        "date": "2026-12-20",
+        "locations": "Cover and revision history; printed p. 7 Table 7, p. 14 Table 15, p. 49 section 7.4 and p. 53 Figures 30–31.",
+        "finding": "The 2022 configuration FCL PE100 set 1000016950 V3.1 contains flow cell 1000016985 and sequencing kit 1000016949. In the dual-barcode PE workflow, AD153 Barcode Primer 3 from 1000020834 V2.0 is a separate cartridge well 4 input. Dual-barcode SE uses Primer 4. The illustrated 100+100 and 10+10 settings agree with the separate 2024 quick-start example. These sections identify the stocks and their roles in the 2022 configuration. The actual primer orders, physical register and linkage to the historical January 2021 candidate orders remain open."
+      }
+    },
+    {
+      "id": "mgi_g400rs_coolmps_a0_primer_inventory",
+      "role": "vendor",
+      "locator": "https://hpst.cz/sites/default/files/download/2020/11/dnbseq-g400rs-coolmps-high-throughput-sequencing-set-user-manual-a0.pdf",
+      "source_version": "DNBSEQ-G400RS CoolMPS High-throughput Sequencing Set User Manual A0",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Comparator for stock inventory, outside the selected standard FCL setup. The original cover and stock inventory are available in the indexed PDF. Direct transfer of the full PDF returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "sequencing-library-ends",
+        "date": "2026-12-20",
+        "locations": "PDF cover and page 11, Table 2-5.",
+        "finding": "CoolMPS PE100 set 1000016935 V1.0 uses kit 1000020834 V2.0, whose stock inventory names 1 µM AD153 Barcode Primer 3 as component 1000020833. This stock listing supplies neither its ordered sequence nor the occupied registers of the selected standard FCL PE100 setup."
+      }
+    },
+    {
+      "id": "mgi_g400_software_6",
+      "role": "vendor",
+      "locator": "https://global-mgitech.com/wp-content/uploads/Documents/H-020-000148-00-DNBSEQ-G400-Series-Genetic-Sequencer-Software-Guide_English_RUOIVD_WHSZ-1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Document H-020-000148-00 revision 6.0, July 11, 2025, MD5 c09f22926c43753961ff524d00226064",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-20",
+        "locations": "Printed pp. 13–15, especially original graphics in Figure 12 on p. 14.",
+        "finding": "Combined CSV examples concatenate the documented Barcode 1 and Barcode 2 file strings in that order. The examples identify a software encoding, without assigning physical orientation or the AD153 primer footprint."
+      }
+    },
+    {
+      "id": "mgi_ad153_barcode_primer_3_sds_5",
+      "role": "vendor",
+      "locator": "https://global-mgitech.com/msds-download/53993/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official EU safety data sheet v5.0, revision 2026-01-01, 18 pages, MD5 ca5e7d60109470679ccb39f919eabf88.",
+      "inspection_scope": "Sections 1.1 and 3.2, product and mixture identities.",
+      "reason": "Corroborates product numbers 1000020833 and 1000020834 assigned to AD153 Barcode Primer 3 in original inventory documents. No oligo order or loading register is printed."
+    },
+    {
+      "id": "mgi_g400rs_sequencing_set_sop_082_10",
+      "role": "vendor",
+      "locator": "https://mgi-tech.com/uploads/files/20250512/11f3ee17a1c898c6b66a4c0921ca1958.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_file": "mgi-g400rs-sop-013-b01-082-v10.0-2024-05.pdf",
+      "source_version": "Official SOP-013-B01-082 v10.0 May 2024, 83 pages, 10978272 bytes, MD5 11f3ee17a1c898c6b66a4c0921ca1958.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-20",
+        "locations": "Cover and revision history, Tables 11 and 19, §§4.4, 6.2 and 7.4 for normal FCL PE100.",
+        "finding": "Confirms exact set 1000016950, flow cell 1000016985, sequencing kit 1000016949 and CPAS Barcode Primer 3 kit 1000020834. Confirms separate qualification aliquot, Load Buffer I for conditional stock dilution and Load Buffer II with Enzyme Mix II (LC) for the later loading mixture. The v9 history records changing the separate cartridge MDA Enzyme Mix to MDA Enzyme Mix II for this configuration. No assigned primer order or RCA register was recovered."
+      }
     }
   ],
   "linked_information": {
@@ -118,7 +326,7 @@
       "evidence": "Blanket adapter absence is false for MGIEasy UDB/UMI family: manufacturer guide prints trimming arms and index table. Complete splint/primer species and kit-specific input still unresolved."
     }
   ],
-  "conclusion": "Manufacturer adapter/index subsets recovered; exact circle splint and sequencing primer guide remain blocked.",
+  "conclusion": "The inferred UDB closure and corresponding complementary DNB repeat carry the full printed flanks to the patterned array. The vendor-supported compatible G400RS dual-barcode PE100 program specifies 100+100 insert cycles, 10+10 barcode cycles and two correction cycles. Four complete January 2021 primer orders define candidate entries for the two insert and two barcode windows. The separate CoolMPS inventory gives the component number of Primer 3 in that set. Native physical barcode polarity, splint and RCA registers, actual primer occupancy and acquired repeat intervals remain open. The specifically cited Platform Sequencing Primer Reference Guide is unlocated.",
   "bounded_checks": [
     {
       "round": "2026-12-08-first-reading-14540",
@@ -163,8 +371,164 @@
       ],
       "scope": "Capped vendor-manual pass on the applicable revision 7.0 only; no confirmed-absence claim is made for the undisclosed splint, enzyme or primer sequences.",
       "verification": "local suite 98 shared checks pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/5 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Confirm the topology and scope of the selected UDB-family circle and tandem repeat.",
+      "locations": "MGIEasy Dual Barcode Circularization Kit User Manual 7.0; UDB Universal Library Prep Set 4.0 official PDF id/513, cover and components; official Dual Barcode Adapter & Barcode Sequences id/515, pp. 3–4.",
+      "oligo_scraper": "Cached circularization kit bundle scraped. Inspected both published filter sequences directly in the manufacturer adapter guide.",
+      "findings": "The adapter guide gives trimming motifs and barcode positions relative to a phosphorylated strand. The instructions specify the dual-barcode stock and the output ssCir. The UDB library prep kit lists the same named circularization module. These documents support the topology and repetitive features, leaving the sequence at the actual ligation seam and loaded sequencing primer contacts unassigned.",
+      "deferred": [
+        "Identify the exact manufacturer Platform Sequencing Primer Reference Guide. Its title is known but no download asset or verified firewall failure was found. The Fast FS manual remains a separate input-compatibility check."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "sequencing library ends round",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Native MGIEasy UDB PCR-product input, conditional circle topology and complementary DNB repeat.",
+      "locations": "Native UDB Universal Library Prep Set 4.0 cover, Table 1, §§3.1–3.5, Appendix D. Native UDB Adapter Kit 5.0 Tables 1 and 5, §2.1 and Figs. 1–3. MGI Dual Barcode Adapter & Barcode Sequences v3.0, pp. 3–6, UDB-57 row of Table 1.",
+      "oligo_scraper": "Ran against the local bundle. The circle-kit manual yielded no candidate oligos. The exact barcode file pair and the trimming sequences were read in the vendor adapter guide.",
+      "findings": "The native 16-reaction kit adds the two ten-base barcodes with distinct PCR primers. The two labeled regions follow the vendor's order relative to the phosphorylated PCR strand. The UDB-57 barcode.csv pair is recorded separately from physical strand orientation. The regional repeat carries the same complementary intervals and leaves outer lengths, the exact seam, RCA primer register and primer-defined DNB read boundaries open.",
+      "deferred": [
+        "Exact named DNBSEQ Platform Sequencing Primer Reference Guide and applicability.",
+        "Native UDB ordered primer/adapter arms, selected circle strand and actual 5′/3′ closure register.",
+        "Run-specific RCA and cPAS read entry sites. No qualifying sequencing deposit was selected."
+      ],
+      "verification": "Native suite 103/103. No pairing or graph publication findings. The open readout continues to flag the repeat’s unsupported internal read boundaries."
+    },
+    {
+      "round": "2026-12-19-dnbseq-native-circle-seam",
+      "reviewer": "dnbseq-end-curation",
+      "date": "2026-12-19",
+      "documents": 2,
+      "locations": "Exact archived MGI 3.0 p. 3 PCR product depicted strand and p. 6 UDB-57; IDT RUO23-1816 p. 1–3 and Table 1 p. 14.",
+      "scope": "Selected endogenous genomic DNA using the named 1000022803 preparation and the same manufacturer circularization kit.",
+      "findings": "Use the explicitly phosphorylated 5-prime strand as the representative ligation-competent form, with both boundary flanks and the exact positions of the constant insert flanks. Keep both ten-base barcode windows as physical widths. Follow the inferred closure and corresponding complementary repeat into patterned array loading.",
+      "deferred": [
+        "Exact physical orientation of the barcode-file strings, native splint pairing, actual cPAS and RCA occupied registers and the sequenced read ranges.",
+        "Obtain the exact named DNBSEQ Platform Sequencing Primer Reference Guide. No verified direct locator found."
+      ],
+      "oligo_scraper": "Reran on refreshed source bundle. PCR-product figure is image-based and was transcribed from the rendered original.",
+      "verification": "106 native/common checks, paired lint and expected internal-repeat hold."
+    },
+    {
+      "date": "2026-12-20",
+      "reviewer": "smart_seq3",
+      "round": "2026-12-19-sequencing-library-ends",
+      "documents": 3,
+      "scope": "Candidate insert-read contacts on the existing representative endogenous UDB PCR class.",
+      "locations": "Archived exact MGI primer list p. 5 (new); T7 instrument guide pp. 20 and 57–60; Fast FS exome vendor indexed guide v1.0 pp. 10 and 42–45.",
+      "findings": "Full 32-base R1 matches once on the selected complementary RCA repeat and 3′ extends into the insert. Full 32-base R2 matches once on the opposite template and 3′ extends at the other insert boundary. Older barcode primers match constant sequences next to barcode windows, with no UDB-57 run-specific barcode recipe or stock assignment.",
+      "oligo_scraper": "Bundle scrape and exact print check through verified archived original.",
+      "deferred": [
+        "Exact named Platform Sequencing Primer Reference Guide, occupied barcode/insert primers, RCA register and sequenced interval ends. No native run sampled."
+      ],
+      "verification": "109 native/common checks, zero pairing issues, expected internal-repeat hold."
+    },
+    {
+      "round": "2026-12-20-dnbseq-g400rs-pe100-followup",
+      "reviewer": "dnbseq-g400rs-pe100-followup",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "One representative endogenous DNA UDB 1000022803 input and compatible G400RS dual-barcode PE100 recipe. No sample-specific run or raw reads.",
+      "locations": "Archived January 2021 MGI primer sheet PDF p. 5; official UDB 1000022803 Product Specifications; official G400RS guide H-020-000860-00 v1.0 pp. 1–8, 14 and 19.",
+      "findings": "Selected a source-backed worked configuration. Separated the recovered ssCir primer hybridization from RCA and followed the stopped repeat into the loading mixture. MGI source gives the recipe and AD153 Barcode Primer 3 stock name. It does not assign the historical oligo sheet’s candidates, exact RCA annealing register or the native acquired spans.",
+      "deferred": [
+        "Exact Platform Sequencing Primer Reference Guide with genuine locator, occupied primer footprints, barcode-file orientation on the physical strand and supported internal repeat boundaries."
+      ],
+      "verification": "112 native/common checks, graph, page and source schema, readout/PCR and paired lint. Expected sequencing-repeat hold maintained."
+    },
+    {
+      "round": "2026-12-20-mgi-g400-combined-barcode-file",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Generic analytical G400 dual-barcode library readout and file interpretation.",
+      "locations": "Original G400 software guide revision 6.0 pp. 13–15 and original Dual Barcode Adapter & Barcode Sequences v3.0 printed Table 1.",
+      "findings": "Verified Figure 12 against the published barcode table. The diagram and notes distinguish the 1→2 combined entry from the 2→1 order of physical features on the phosphorylated reference strand. This identifies the documented encoding format for the UDB-57 example without assigning physical polarity or acquisition register.",
+      "deferred": [
+        "Exact Platform Sequencing Primer Reference Guide and AD153 primer orders/contact. No verified exact guide URL surfaced in the English or Chinese manufacturer indexes."
+      ]
+    },
+    {
+      "round": "2026-12-20-mgi-g400-sequencing-kit-stock",
+      "reviewer": "hybrid_bag",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Manufacturer stock identity for historical FCL PE100 paired-end acquisition on standard endogenous-format UDB DNA.",
+      "locations": "Original MGI SOP-013-B01-082 v7.0 March 2022, printed pp. 7, 14, 49 and 53; January 2021 MGI platform oligo sheet p. 5.",
+      "findings": "Verified the archived 2022 set-to-cartridge mapping and AD153 Primer 3 V2.0 role. The historical oligo sheet labels R1, R2 and older barcode orders without the corresponding revised stock identity. The shared catalogue numbers in the separate 2024 quick-start guide corroborate the worked configuration but do not assign either run's native primer bases or footprints. Exact English and Chinese title searches returned the linked adapter guides, which cite the separate Platform Sequencing Primer Reference Guide; no original locator for that guide was verified.",
+      "oligo_scraper": "Reran the source-bundle scraper and checked the recovered set manual. Read the original stock tables and the historical separate oligo list.",
+      "deferred": [
+        "The named Platform Sequencing Primer Reference Guide, FCL PE100 insert primer orders, AD153 Barcode Primer 3 component orders, and physical sequencing and RCA registers."
+      ],
+      "verification": "Validated the complete July 2024 archive replay as the exact 85-page historical manufacturer original. No raw reads examined."
+    },
+    {
+      "round": "2026-12-20-mgi-older-barcode-contacts",
+      "reviewer": "sequencing-library-ends",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Older barcode oligo geometry and later stock naming for the generic UDB analytical library.",
+      "locations": "January 2021 MGI oligo sheet p. 5, standard G400RS sequencing set manual v7.0 Table 15 and CoolMPS A0 Table 2-5.",
+      "findings": "Exact full Barcode SE and Barcode PE orders support candidate contacts immediately adjacent to Barcode 1 on the local complementary repeat and Barcode 2 on the original UDB strand. The A0 stock inventory gives the component number of Primer 3 in CoolMPS. The selected standard G400RS recipe and stock names leave the acquired repeat intervals open.",
+      "oligo_scraper": "Reran the source-bundle scraper and checked candidate orders against the January 2021 sheet.",
+      "deferred": [
+        "Named Platform Sequencing Primer Reference Guide; verified native stocks, RCA register and sequenced repeat limits."
+      ],
+      "verification": "Coordinates are computed and independently checked against the barcode-window boundaries. No new raw reads examined."
+    },
+    {
+      "round": "2026-12-20-mgi-dnb-qc-handoff",
+      "reviewer": "char-seq",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Generic UDB DNBSEQ-G400RS FCL PE100 DNB qualification and physical read boundaries.",
+      "locations": "March 2024 G400RS System Quick Start Guide v1.0 printed pp. 4–8; January 2021 original MGI platform oligo sheet p. 5; AD153 Barcode Primer 3 original 1 January 2026 safety data sheet v5.0 sections 1.1 and 3.2 at https://global-mgitech.com/msds-download/53993/.",
+      "findings": "The March 2024 guide separates 2 µL of stopped DNB stock for Qubit ssDNA concentration measurement ahead of the loading route. Its 8 ng/µL qualification differs from the earlier kit's 80 fmol ssCir yield check. For above 40 ng/µL the guide gives optional FCL PE100 dilution to 20 ng/µL with Load Buffer I. The AD153 safety data sheet identifies both 1000020833 and 1000020834 and lists water and unspecified other components. It supplies no primer order or occupied register. The older insert and barcode contacts still constitute candidate geometry.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and checked historical insert and barcode hits against the printed January 2021 sheet.",
+      "deferred": [
+        "Named DNBSEQ Platform Sequencing Primer Reference Guide (no verified original locator), exact assigned AD153 and RCA orders, occupied primer registers and native repeat-read boundaries."
+      ],
+      "verification": "Separate graph aliquot and retained stock use the same sourced DNB repeat. No raw reads examined."
+    },
+    {
+      "round": "2026-12-20-mgi-pe100-cartridge-handoff",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Representative original G400RS FCL PE100 dual-barcode preparation on the generic UDB DNA repeat.",
+      "locations": "MGI G400RS sequencing set SOP-013-B01-082 v7.0 (March 2022), printed pp. 45 and 49 (§§7.3–7.4), and run setup §8; March 2024 G400RS Quick Start Guide v1.0, printed p. 14, Preparing reagent cartridge.",
+      "findings": "Both guide revisions place AD153 Barcode Primer 3 in well 4 and mixed MDA reagent in well 15. The model now follows the separately prepared cartridge and the retained nanoball array into the same PE100 run. The cartridge setup provides no physical occupied primer register or repeat boundary.",
+      "deferred": [
+        "Exact Platform Sequencing Primer Reference Guide (no verified original locator), occupied insert and barcode contacts, RCA register and sequenced repeat limits."
+      ],
+      "verification": "The acquisition step retains the same nanoball state. No raw reads examined."
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "primer_ref=B",
+      "documents": 1,
+      "deferred": []
     }
   ],
+  "checkpoint_b105_mgi_fcl_qualification": {
+    "scope": "Generic UDB FCL PE100 vendor DNA nanoball qualification and loading only.",
+    "documents": 3,
+    "locations": "Published B02-222 v3.0 named-guide citation and PCR product figure, MGI Quick Start Guide H-020-000860-00 v1.0 March 2024 printed pp. 3–8, and newly archived SOP-013-B01-082 v10.0 May 2024 cover, revision history, Tables 11 and 19 and §§4.4, 6.2 and 7.4.",
+    "findings": "A separate aliquot supplies the measured concentration as a condition for retained stock qualification. The production diagram carries stopped DNA nanoballs through qualification and separate loading mixture assembly before patterned-array loading. The newly verified revision uses the same component identifiers as the historical compatible FCL PE100. It supplies no physical primer footprints or source-supported read entry and exit within the repeat.",
+    "oligo_scraper": "Reran on the complete native bundle after original archival. No new oligo assignment.",
+    "outstanding": "The named Platform Sequencing Primer Reference Guide was not located through exact-title English/Chinese and AD153 product searches. No verified access-blocked direct locator was found. The inferred circle seam is unchanged, and the native read-boundary hold remains. No reads were sampled."
+  },
   "checkpoint_6340_renderer_check": {
     "source_scope": "MGIEasy Dual Barcode Circularization Kit User Manual 7.0 SOP-013-B02-185 sections 1.1–1.3 and 3.4, native analytical input scope.",
     "assessment": "The Qubit ssDNA yield check is now an explicit assay consuming a separate aliquot at the kit endpoint. The retained circles feed the qualified platform continuation.",

@@ -202,6 +202,20 @@
       ],
       "scope": "Independent implementation review only; documents0; existing source-absence status unchanged.",
       "verification": "Author focused checks passed; parent final focused verification recorded in migration ledger."
+    },
+    {
+      "round": "2026-12-20-mixed-library-readout",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "Downstream library and readout of the 2020 detailed example for endogenous RNA- and DNA-derived material. No new oligo assignment or raw read analysis.",
+      "locations": "2020 detailed protocol PMC7779467, extracted text 908–978, PCR indexing, Library purification, Library quantification and sequencing, and processing step 159 around lines 1098–1108; 2019 defining article PMC6609448, extracted text 111–117, Raw data preprocessing and Sequence alignments.",
+      "findings": "The later detailed procedure uses one RP1/RPi PCR and twice recovers the library by AMPure XP purification, then quantifies, dilutes and pools separate indexed library contributions for 75-base paired-end NextSeq 500 sequencing. The two assay classes coexist in the recovered library. The visible workflow now connects both model indexing trajectories to that retained mixture, and the two readout drawings follow it. The original article and the later processing instructions support transcript identifiers on Read 1 and transcript sequence on Read 2. The published overview discrepancy remains visible. Exact sequencing-primer geometry, index acquisition and 2019 sample-to-example assignments remain open.",
+      "deferred": [
+        "Exact sequencing-primer contacts, instrument index acquisition and experiment-to-oligo assignments for the 2019 runs."
+      ],
+      "oligo_scraper": "Searched the source bundle for the shared indexing primer prefix. Native primer sequences already checked against the 2020 Reagents section.",
+      "verification": "Native graph check traces each represented construct through both purifications into the same final mixture and checks the rendered sequencing-end gate. No generated checkout edits."
     }
   ]
 }

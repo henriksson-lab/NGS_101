@@ -85,6 +85,21 @@
         "locations": "Kit Requirements, lines 1071–1078",
         "finding": "Manufacturer register identifies the named SKU and cartridge provision. Does not assign the actual run-specific sequence-primer oligo."
       }
+    },
+    {
+      "id": "quail_supp11_springer_esm",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fnmeth.1270/MediaObjects/41592_2008_BFnmeth1270_MOESM193_ESM.pdf",
+      "discovered_from": "quail_original",
+      "reason": "Publisher copy of the Quail supplement now saved in the source bundle; supplies the qPCR oligo bases.",
+      "pass_1": {
+        "reviewer": "prose-b05",
+        "date": "2026-12-20",
+        "locations": "Supplementary Protocol 11",
+        "finding": "Prints c_qPCR_v2.1 AATGATACGGCGACCACCGAGATC, PE_qPCR_v2.2 CAAGCAGAAGACGGCATACGAGATC, DLP [6FAM]CCCTACACGACGCTCTTCCGATCT[TAMRA]."
+      }
     }
   ],
   "bounded_checks": [
@@ -183,6 +198,19 @@
       ],
       "scope": "Bounded native analytical route and local fallback review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b05",
+      "date": "2026-12-20",
+      "documents": 2,
+      "scope": "qPCR primer/probe orders and P7 i7 index representative",
+      "locations": "Quail 2008 Supplementary Protocol 11 (41592_2008_BFnmeth1270_MOESM193_ESM.pdf.txt lines ~214-224); Supplemental File 2 p.10 single-indexing PCR primers (File_2.pdf.txt lines 483-520)",
+      "findings": "Retrieved the Quail supplement from the Springer ESM URL into the source bundle. Model now declares c_qPCR_v2.1, PE_qPCR_v2.2 and the 6FAM/TAMRA DLP as inferred inherited oligos with exact PCR geometry on the representative library, and draws printed index 1 (CGTGAT) instead of an N6 placeholder.",
+      "deferred": [
+        "Per-library index choice and actual qPCR stocks are not printed by Foley et al.",
+        "Mangled reaction labels with embedded conditions (pcr, pool, spike, PhiX) should be cleaned in a presentation round."
+      ]
     }
   ],
   "linked_information": {

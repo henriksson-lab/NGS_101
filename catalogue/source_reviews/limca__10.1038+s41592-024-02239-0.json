@@ -1,11 +1,11 @@
 {
   "dir": "limca__10.1038+s41592-024-02239-0",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41592-024-02239-0/s41592-024-02239-0_PMC11166570.xml.txt",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11166570/",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -52,34 +52,48 @@
     {
       "id": "smartseq2",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1038/nprot.2014.006",
-      "availability": "unavailable",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nprot.2014.006.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article explicitly inherits cytoplasmic Smart-seq2; original/protocol-specific oligos have not been compared.",
-      "discovered_from": "article"
+      "reason": "Reviewed in the verified Smart-seq2 original bundle; local LiMCA orders and downstream revisions remain authoritative.",
+      "discovered_from": "article",
+      "source_version": "Picelli et al. 2014 companion Smart-seq2 protocol, publisher PDF nprot.2014.006.pdf in smart-seq2 source bundle, MD5 2a95ef9903e5188f9738566f3f4dee46.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "smart-seq2__10.1038+nmeth.2639, Published 2014 protocol printed pp. 174–177, Reagent Setup and steps 7–28, cached nprot.2014.006.pdf.txt.",
+        "finding": "This reference prints the same oligo-dT30VN, rGrG+G TSO and ISPCR orders as LiMCA’s workbook, including the two DNA bases before the modified tail. Its Nextera XT chemistry is not the LiMCA Vazyme TD502 branch."
+      }
     },
     {
       "id": "meta",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1126/science.aat5641",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article ref. 26 cites Tan et al. 2018 for META amplification and 20 tag identities; original tag table requires verification.",
-      "discovered_from": "article"
+      "reason": "Direct original identified as defining ref. 26 and author-protocol ref. 17. The source supports the shared transposome design comparator.",
+      "discovered_from": "article",
+      "source_version": "Tan et al. Science 2018 10.1126/science.aat5641, exact original supplementary methods. Cached Dip-C original from BioStudies under request #173, MD5 ee62c64144e5021f2c5999b0a730101c.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Tan et al. Science 2018 Supplementary Materials, META Reagents pp. 19–21 and Library preparation pp. 22–23, verified BioStudies PDF under the Dip-C source record.",
+        "finding": "The 20-member PCR primer mix contains the first 13 mosaic-end bases. The distinct loaded transfer strand contains all 19, and the companion is printed 5′ phosphorylated. The NEBNext finish differs from the native LiMCA DM PCR."
+      }
     },
     {
       "id": "nextera_vendor",
       "role": "vendor",
       "locator": "https://www.vazyme.com/",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article names Vazyme TD502 for cDNA library tagmentation; versioned oligo ends not checked.",
+      "relevance": "not_relevant",
+      "reason": "The generic landing page does not itself specify TD502 chemistry. The exact manufacturer guide is the separately reviewed trueprep_td502_v62 row.",
       "discovered_from": "article"
     },
     {
       "id": "trueprep_td502_v62",
       "role": "vendor",
-      "locator": "https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "locator": "https://www.cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
       "relevance": "relevant",
       "reason": "Distributor mirror of printed v6.2 manufacturer original, also cached under HiRES.",
       "pass_1": {
@@ -88,7 +102,226 @@
         "locations": "Vazyme TruePrep DNA Library Prep Kit V2 v6.2, pp. 1–3, TD502/TD503 workflow",
         "finding": "TD502 product inventory supports families for the tagmentation supply. The study’s Q5 and UDP reagents are local substitutions, so bundled PCR reagents or vendor indexes are not inherited."
       },
-      "availability": "read"
+      "availability": "read",
+      "source_version": "Manufacturer-authored TruePrep DNA Library Prep Kit V2 TD501/TD502/TD503 version 6.2, local verified original also in HiRES, MD5 03d533146ceea9f8f199bf97887ce808.",
+      "inspection_scope": "Workflow p. 2; Library Structure p. 3 prints both retained s5/ME and s7/ME intervals. Compare the separately published ten-base UDP and Q5 local substitutions. The library structure supports a compatible inferred TD502 arm transfer and extension geometry, beyond the exact UDP primer contacts."
+    },
+    {
+      "id": "li_mca_oligo_workbook",
+      "role": "supplement",
+      "locator": "https://assets-eu.researchsquare.com/files/pex-2423/v1/3b3ac9309196696067b340eb.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_protocol",
+      "source_version": "Original attachment to cited LiMCA Protocol Exchange v1, 3b3ac9309196696067b340eb.xlsx, MD5 31b5de54798ff75a5f17f0c022b4bd86.",
+      "inspection_scope": "META20, META40 and ME rows; Nextera Unique Dual Index sheet rows 67 onward. UDP0001 orders give both complete Illumina tails, ten-base index regions, and complementary contact sequences for the locally prescribed Q5 index PCR."
+    },
+    {
+      "id": "picelli_2013_cited_smartseq2",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/content/pdf/10.1038/nmeth.2639.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Picelli et al. Nature Methods 2013 Smart-seq2 article, defining LiMCA ref. 24. Verified cached version of record nmeth.2639.pdf under the Smart-seq2 source bundle.",
+      "reason": "Reviewed in the verified Smart-seq2 original bundle; local LiMCA orders and downstream revisions remain authoritative.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "smart-seq2__10.1038+nmeth.2639, Published Online Methods, Reverse transcription and PCR preamplification, cached nmeth.2639.pdf.txt lines 623–672.",
+        "finding": "The cited predecessor uses oligo-dT, SuperScript II and TSO before unpurified-cDNA KAPA preamplification. LiMCA sets its own preheat, incubation and PCR cycle count."
+      }
+    },
+    {
+      "id": "tan_2019_sensory_neuron_dip_c",
+      "role": "predecessor",
+      "locator": "https://sunneyxielab.org/data/publications/2019/2019_Tan_NSMB.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Tan et al. Nat Struct Mol Biol 2019 26:297–307, DOI 10.1038/s41594-019-0205-2, LiMCA ref. 18. Public author-lab reprint locator matches the printed DOI.",
+      "reason": "Direct procedural reference 18. The lab mirror contains the published Methods after the main article.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Printed Methods, Dip-C, PDF p. 12, including the scope of Supplementary Notes 1–3.",
+        "finding": "The original distinguishes the alternate one-PCR Nextera route from the native META route. Note 3 documents the latter; the alternate makes no assignment to LiMCA DM."
+      }
+    },
+    {
+      "id": "metatac_2022",
+      "role": "predecessor",
+      "locator": "https://sunneyxielab.org/data/publications/2022/wuhonggui2022.pdf (external cached Wu_METATAC_PNAS_e2206450119.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_protocol",
+      "reason": "Procedurally cited for transposome assembly in Part 2, step 1.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Published version DOI 10.1073/pnas.2206450119, Methods pp. 9–10, META transposome, single-cell amplification, and Sequencing.",
+        "finding": "METATAC uses 16 tags and 6-base cell barcodes incorporated with its distinct META16-ADP1 and META16-ADP2 primers. LiMCA prints its own 20-tag transposome, META40 tails and separate DM PCR. The distinct METATAC finish cannot assign the native LiMCA ends."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "curation-root",
+          "date": "2026-12-20",
+          "locations": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9546615.1/PMC9546615.1.xml, SI Appendix Table S1 ext-link elements and supplementary-material attachments; official PMC Cloud object inventory for PMC9546615.",
+          "finding": "All Table S1 label links point to the same publisher supplement landing page. Only the previously inspected figures PDF is included in the Cloud archive."
+        }
+      ]
+    },
+    {
+      "id": "metatac_2022_supporting_figures",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC9546615/pnas.2206450119.sapp.pdf (external cached pnas.2206450119.sapp.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "metatac_2022",
+      "reason": "Official published attachment matches title and authors, but contains supporting figures and references.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Title page and contents, Fig. S7c on PDF p. 8 (rendered), and final SI References page.",
+        "finding": "This PDF does not include the separate Table S1 explicitly referred to by the published methods. Fig. S7c places the companion coassay ATAC cell barcodes inside the read-primer regions and separate from the external i5/i7 indexes. This layout does not assign LiMCA oligos."
+      }
+    },
+    {
+      "id": "vazyme_n321_v22_1",
+      "role": "vendor",
+      "locator": "https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/N321-00.pdf?timestamp=20260128 (external cached Vazyme_N321_22.1.pdf)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "author_protocol",
+      "reason": "Compatible manufacturer naming for the DM5xx and DM7xx stock classes used by the cited procedure.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Original pp. 1–2, rendered Index Sequence tables and components.",
+        "finding": "DM5xx members are i5 PCR primers and DM7xx are i7 PCR primers in this documented family. Both index lists have eight bases. The guide gives separate i5 orientations for NovaSeq v1.0 and v1.5. Its generic adapter diagram does not print complete primer orders. LiMCA does not explicitly identify N321 or the members, so the family is scoped as compatible."
+      }
+    },
+    {
+      "id": "tan_2019_sensory_neuron_dip_c_note3",
+      "role": "supplement",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41594-019-0205-2/MediaObjects/41594_2019_205_MOESM1_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "tan_2019_sensory_neuron_dip_c",
+      "reason": "The parent Methods identify Note 3 as the original detailed META preparation.",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "Supplementary Note 3, Primer Sequences pp. 7–9 and Lib Prep pp. 12–14.",
+        "finding": "All 20 full transfer orders extend the corresponding 33-base LiMCA entries by the same six bases. The separate META20 PCR primer orders in Dip-C equal the shorter LiMCA strings. In Dip-C, the library finish uses named NEBNext primers after META40; the LiMCA DM substitution is explicitly separate."
+      }
+    },
+    {
+      "id": "picelli_2013_tso_table",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2639/MediaObjects/41592_2013_BFnmeth2639_MOESM301_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "picelli_2013_cited_smartseq2",
+      "pass_1": {
+        "reviewer": "curation-root",
+        "date": "2026-12-20",
+        "locations": "smart-seq2__10.1038+nmeth.2639, MOESM301_ESM worksheet Sheet1, printed Supplementary Table 2, row rGrG+G.",
+        "finding": "This older tested TSO has the same modification shorthand but two fewer bases in the DNA segment than in the LiMCA workbook. The later exact protocol supplies the full matching order."
+      }
+    },
+    {
+      "id": "metatac_2022_table_s1",
+      "role": "linked_material",
+      "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.2206450119/-/DCSupplemental (Wu et al. 2022, METATAC Table S1 cited in printed Methods pp. 9–10)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "metatac_2022",
+      "reason": "Download request 216. The publisher supplemental landing route could not be opened. The official BioStudies record lists just the separate figures PDF, which was inspected. Official PMC Cloud JATS links all Table S1 references to the same PNAS landing page and attaches only the same figures PDF. The exact landing URL has no archived snapshot in the Wayback availability response checked 2026-12-20. The Tan Lab publication listing links the article PDF and publisher DOI. The pinned author code supplies motif and processing files without an original workbook. Request #216 remains open. Recovered 2026-12-20 by interactive browser download (#216). The Methods cite 'SI Appendix, Table S1' for all primer sequences; Dataset S1 is the supplement file carrying those METATAC and MALBAC-DT oligo sheets (identity by content; the published SI figures PDF has no table).",
+      "source_version": "PNAS supplement files pnas.2206450119.sd01.xlsx (Dataset S1, MD5 7e41da1cc178e068a4e921d2d0fbb62f), sd02.xlsx (MD5 f1bd0599d535da558d6d53f0f35edccb) and sd03.xlsx (MD5 8084e681e13b7afbbed2bfdec8ed5b49), user browser downloads 2026-12-20 from https://www.pnas.org/doi/suppl/10.1073/pnas.2206450119/suppl_file/ (institutional access).",
+      "pass_1": {
+        "reviewer": "recovered_sources_20261220",
+        "date": "2026-12-20",
+        "locations": "sd01 sheet 'METATAC Oligos' rows 1-49 (META16-1..16, META transposon, 19bp-ME, first PCR primers, META16-ADP1/ADP2 forms and cell barcodes 1-1..1-12, 2-1..2-8); sd01 sheet 'MALBAC-DT Oligos' header and RT3 rows (scope check only); sd02 sheets Consumables, Liquid transfer information, labor_cost; sd03 sheets METATAC and simultaneous (QC statistics). Cross-read with METATAC Methods (PMC9546615 JATS lines 212, 218, 244) and LiMCA pex2423v1 Part 2 step 1. scrape_primers.py run on all three text twins.",
+        "finding": "Dataset S1 prints the METATAC transposon as 5'-[META sequence]-AGATGTGTATAAGAGACAG-3' with 19bp-ME 5'-/phos/-CTGTCTCTTATACACATCT-3', and first PCR primers 5'-[META sequence]-AGATGTGTATAAG-3'. The 19bp-ME equals LiMCA's ME19 and is the reverse complement of the full transfer-strand ME; the LiMCA workbook's 33-mer 'transposon' entries end at the 13-base PCR-primer form. So the cited assembly convention loads a full 19-bp mosaic end, which conflicts with the printed length of the LiMCA workbook entries; the native LiMCA loaded register remains open. METATAC's 16 tags (11-13 nt as printed), 4-7-nt cell barcodes and META16-ADP1/ADP2 arms (CTTTCCCTACACGACGCTCTTCCGATCT, GAGTTCAGACGTGTGCTCTTCCGATCT) are METATAC-specific and are not used by LiMCA, which uses META20, META40 and DM primers. sd02/sd03 contain consumables, liquid-handling and QC data with no LiMCA chemistry."
+      }
+    },
+    {
+      "id": "limca_author_analysis_diploid",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/zhang-jiankun/LiMCA/9633ae518ab250dccadda286ffe5c9ec99a116be/LiMCA_for_diploid.sh",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Pinned LiMCA author tree 9633ae518ab250dccadda286ffe5c9ec99a116be; LiMCA_for_diploid.sh lines 80–94",
+        "finding": "The analytical diploid workflow interleaves R1 and R2, passes the reads to pre-meta, then aligns the output. This shows the processing step and leaves archive preprocessing and the exact installed dependency revision open."
+      }
+    },
+    {
+      "id": "pre_meta_read_processing",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/lh3/pre-pe/1c54605ff078e7ed11708a271827a14b0ce2b3ff/pre-meta.c",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "limca_author_analysis_diploid",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Public pre-pe revision 1c54605ff078e7ed11708a271827a14b0ce2b3ff, pre-meta.c lines 13–16, 269–294 and 318–332",
+        "finding": "The generic META trimmer checks distinct Illumina read-through adapters and both mosaic orientations, storing removed initial prefixes. Its configured motifs do not prove physical LiMCA DM orders, loaded mosaic length or original deposit trimming."
+      }
+    },
+    {
+      "id": "metatac_author_processing_tree",
+      "role": "linked_material",
+      "locator": "https://github.com/sunneyxielab/METATAC_pipeline/tree/38da0bbd510f6b1ecab3a01f373fc5b3e154cde4",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "metatac_2022",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "Pinned repository 38da0bbd510f6b1ecab3a01f373fc5b3e154cde4; META16_Sequence.sh, do_cleanFq.sh, pyscripts/cleanFq.py lines 72–85 and 126–154",
+        "finding": "Provides 16 demultiplexing motifs and uses a cell-index then META search at the beginning of each read. The tree does not recover the cited Table S1 or complete native METATAC primer orders. It does not supply LiMCA indexing chemistry."
+      }
+    },
+    {
+      "id": "metatac_wo2018217912a1",
+      "role": "linked_material",
+      "locator": "https://patentimages.storage.googleapis.com/69/22/d0/7e0f47c26911f5/WO2018217912A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "metatac_2022",
+      "reason": "Exact WIPO publication facsimile from the Google Patents PDF link, archived externally. The official dossier URL https://patentscope.wipo.int/search/en/WO2018217912 returned HTTP 403. Printed page 1 identifies an independent 4,971-byte electronic sequence listing 010498_01103_WO_SL.txt. The facsimile itself prints the 20 sequences needed for this comparison.",
+      "pass_1": {
+        "reviewer": "smart_seq3",
+        "date": "2026-12-20",
+        "locations": "WIPO A1 facsimile publication number on cover; PDF pp. 2, 50, 55, 57–58 and 76 (printed p. 49, Examples VII, X and XII, and Fig. 8); compared with LiMCA workbook META20-1 through -20.",
+        "finding": "Example VII SEQ ID NOs. 1–20 exactly match the twenty 20-base META20 workbook prefixes in order. Example XII gives an early GM12878 chromatin profiling account. Figure 8 in Example X depicts a separate analytical Watson/Crick workflow with sequential Adp1/2 priming. These establish tag-set continuity and scope the comparator. The 2022 METATAC Table S1, native LiMCA transfer register and DM finishing orders remain open."
+      }
+    },
+    {
+      "id": "vazyme_dm_named_product_inventory",
+      "role": "vendor",
+      "locator": "https://bio.vazyme.com/product/173.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Vazyme manufacturer product page, external archived HTML MD5 ce1980bcff08a5195a298e1aa8040d01.",
+      "inspection_scope": "Product description, N321 and N322 kit contents and V22.1 manuals listed.",
+      "finding": "Identifies DM501–DM516 as the two sets of i5 primer members and DM701–DM724 as the two sets of i7 primer members. The stock naming matches the cited protocol."
+    },
+    {
+      "id": "topgen_dm_primer_family_orders",
+      "role": "vendor",
+      "locator": "https://www.topgen.com.tw/product_d.php?id=1629&lang=tw&tb=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Topgen product record external archived HTML MD5 c6e15c6ed15f5d173ebfa4936d13210c.",
+      "inspection_scope": "Sequence information sections for N321 and N322. Both print the same fixed i5 and i7 primer arms, bracketed index slots and terminal phosphorothioate bond.",
+      "finding": "The last 33 and 32 bases match the two workbook META40 arms exactly. The documented primer families support inferred P5 and P7 ends without assigning specific stock members. No adapter identity was assigned from the distributor’s sample-sheet index table."
     }
   ],
   "linked_information": {
@@ -108,12 +341,12 @@
   },
   "missing_claims": [
     {
-      "claim": "LiMCA TSO, META-tag and library primer bases are unpublished",
+      "claim": "Exact native nuclear META transfer geometry, DM finishing primers and sequenced library boundaries",
       "disposition": "blocked",
-      "evidence": "A relevant detailed protocol is unavailable; inherited chemistry must be checked before accepting absence."
+      "evidence": "The v1 protocol names DM5xx/DM7xx and the recovered workbook resolves the preceding META20/40 oligos. The directly linked Dip-C sources remain to be scoped for any actual stock inheritance. The two cytoplasmic physical ends are resolved separately."
     }
   ],
-  "conclusion": "A relevant detailed protocol is unavailable; inherited chemistry must be checked before accepting absence.",
+  "conclusion": "The staged cytoplasmic and nuclear libraries now both have supported fixed outer ends. The named DM families give two checked contacts on the printed META40 arms, inferred P5 and P7 termini, and two eight-base index slots on the same retained product. Individual indexes, occupied sequencing primers, native mosaic junctions and the METATAC Table S1 remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -175,7 +408,105 @@
       ],
       "oligo_scraper": "Cached bundle scan and direct check of original attached workbook.",
       "verification": "Protocol suite, standard build, direct graph checks, pairing, note build, source audit and diff."
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends",
+      "date": "2026-12-20",
+      "reviewer": "bounded-limca-td502-ends",
+      "documents": 3,
+      "scope": "Endogenous cytoplasmic transcript library and the locally documented paired nuclear META workflow only. No raw reads.",
+      "locations": "Cited LiMCA Protocol Exchange v1 Part 1 steps 3–4 and Part 2 steps 1–5; its original workbook sheets META20/40, ME and Nextera Unique Dual Index; Vazyme TD502 v6.2 workflow and printed paired library geometry pp. 2–3. Existing published PE150 and size-selection review retained.",
+      "oligo_scraper": "Reran the source-bundle oligo scraper and verified the selected UDP, META20 and META40 oligos in the original workbook and the adapter arms in the vendor original.",
+      "findings": "Draw both 5′ transferred ends on staggered cDNA, then full opposite complement arms after the 72 °C gap fill. The source UDP0001 primers model both physical RNA library ends without assuming site-specific index assignments. Technical META sequence remains visible in the nuclear path, and both META40 roles come from one published primer mix.",
+      "deferred": [
+        "Exact original Picelli 2013 article and linked 2014 detailed protocol, plus Tan 2018 and 2019 direct nuclear META delegates, are identified for subsequent review.",
+        "The nuclear library’s DM5xx/DM7xx primer orders, native loaded topology, physical adapter ends and occupied sites remain open."
+      ],
+      "verification": "Native source and topology checks, local diagram build, sequencing ends hold isolated to the nuclear readout, PCR assignment, pairing lint and source schema."
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous LiMCA nuclear META assembly delegation and terminal PCR stock class.",
+      "locations": "METATAC published Methods pp. 9–10 and supporting PDF contents; N321 guide version 22.1 pp. 1–2 rendered index and component tables.",
+      "findings": "The METATAC end design is distinct from LiMCA. The native procedure names DM5xx/DM7xx and the compatible Vazyme family identifies i5/i7 roles without confirming a deployed lot or exact member. Source-bundle scraper run and outlined guide visually checked.",
+      "deferred": [
+        "METATAC separate Table S1 cited on p. 9, for transposome scope only.",
+        "Exact Picelli and Tan originals listed in the checklist, and native nuclear DM full orders and loaded contacts. No study reads sampled."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "LiMCA nuclear META evidence from the exact 2018 and 2019 Dip-C procedural originals.",
+      "locations": "Tan 2018 supplementary META Reagents and Library preparation; Tan 2019 published Methods Dip-C and Supplementary Note 3 pp. 7–9 and 12–14. LiMCA workbook previously verified.",
+      "findings": "Compared all 20 exact local prefixes with the 20 full Dip-C lines. Added a distinct full-duplex comparison without changing the shortened workbook sequences. Corrected the indexed product so it retains the upstream META40 arm and the shared 13-base mosaic interval. The stipulated DM vendor order and opposite nuclear junction remain open.",
+      "deferred": [
+        "Recorded Picelli defining and companion originals for the cytoplasmic delegation, and separate METATAC Table S1. Exact native DM primers, read entry and nuclear terminal stock. No sequence files sampled."
+      ]
+    },
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "curation-root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Cytoplasmic precursor route and source-order inheritance.",
+      "locations": "Picelli 2013 original Online Methods, published Supplementary Table 2 and Picelli 2014 printed Reagent Setup and steps 7–28.",
+      "findings": "The 2014 source matches all three locally ordered oligos. The 2013 TSO table differs by two DNA bases, and the original downstream Nextera XT branch is distinct. Local verified diagram remains source-qualified.",
+      "deferred": [
+        "METATAC Table S1 for inherited assembly scope, and exact LiMCA nuclear DM termini. No study sequence files sampled."
+      ]
+    },
+    {
+      "round": "2026-12-20-sequencing-library-ends-limca-analysis",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Endogenous LiMCA nuclear contact and cytoplasmic library workflow. Investigated publisher Table S1 locator and author software originals without read sampling.",
+      "locations": "Three pinned author software sources above. Spot-checked the previously reviewed Protocol Exchange Part 2 steps 3–7 and local attached workbook META40-1/4 orders.",
+      "oligo_scraper": "Ran the original source bundle scraper. Verified representative META40 orders in the native LiMCA workbook.",
+      "findings": "Candidate 33- and 32-base TruSeq contacts on the two local META40 arms enter opposing technical tags and carry the shared 13-base intervals. The terminal DM orders and actual occupied primers remain open. Separate fresh Q5 mixes supply the two late nuclear PCRs. Both open reaction routes reach the retained materials. The selected native code invokes a META trimmer that searches both read starts. The predecessor analysis motifs remain a comparator, separate from the missing original METATAC Table S1.",
+      "deferred": [
+        "Exact METATAC Table S1 (#216), native DM orders and members, native mosaic-to-insert junctions and acquired index cycles.",
+        "Read archive preprocessing or technical read analysis remains open. No reads were sampled."
+      ],
+      "verification": "Native assertions, source oligo guard and schema, PCR audit, scratch paired rendering, route continuity, readout order and ends gate checked."
+    },
+    {
+      "round": "2026-12-20-limca-metatac-patent-comparator",
+      "reviewer": "smart_seq3",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "Analytical historical META tag comparator only. No raw read sampling or molecular model revisions.",
+      "locations": "WIPO A1 facsimile publication number on cover; PDF pp. 2, 50, 55, 57–58 and 76 (printed p. 49, Examples VII, X and XII, and Fig. 8); compared with LiMCA workbook META20-1 through -20.",
+      "findings": "Example VII SEQ ID NOs. 1–20 exactly match the twenty 20-base META20 workbook prefixes in order. Example XII gives an early GM12878 chromatin profiling account. Figure 8 in Example X depicts a separate analytical Watson/Crick workflow with sequential Adp1/2 priming. These establish tag-set continuity and scope the comparator. The 2022 METATAC Table S1, native LiMCA transfer register and DM finishing orders remain open.",
+      "oligo_scraper": "Original source bundle scraper rerun. Compared all 20 manually reviewed facsimile sequences against the native workbook by exact equality.",
+      "deferred": [
+        "METATAC Table S1 (#216). Native LiMCA transfer register, DM ends and occupied primer identities remain open."
+      ],
+      "verification": "External manifest revalidated and source schema checked."
+    },
+    {
+      "round": "2026-12-20-limca-dm-family-termini",
+      "reviewer": "root",
+      "date": "2026-12-20",
+      "documents": 3,
+      "scope": "Nuclear contact library final PCR and sequencing boundary. Applicable source evidence from the original cited protocol and two stock records, with the original workbook arms already transcribed.",
+      "locations": "LiMCA Protocol Exchange v1 Part 2 steps 4–7, Vazyme N321/N322 product inventory, Topgen kit-specific sequence information.",
+      "findings": "Both 33- and 32-base DM contacts and the two final eight-base index positions are computed. The modeled nuclear product preserves the supplied technical tags and assigns fixed P5 and P7 ends. Both library diagrams pass the sequencing-end gate. Individual index assignments and actual acquisition stay open.",
+      "deferred": [
+        "METATAC Table S1 request 216 for transposome assembly; native mosaic junctions, exact kit/member assignments and occupied read primers. No public raw reads sampled."
+      ]
     }
   ],
-  "checkpoint_5520_scope": "Native cytoplasmic cDNA library only. Modeled separate analytical concentration sample and transferred its measurement to physical selection of the tagmentation input."
+  "checkpoint_5520_scope": "Native cytoplasmic cDNA library only. Modeled separate analytical concentration sample and transferred its measurement to physical selection of the tagmentation input.",
+  "checkpoint_recovered_metatac_datasets_20261220": {
+    "scope": "METATAC Datasets S1-S3 recovered 2026-12-20; transposome assembly scope for LiMCA.",
+    "model_change": "Added a closed METATAC transposon reference duplex beside the Dip-C duplex (chem.metatac_meta_adapter) and transcription checks against sd01. The production transposome keeps the LiMCA workbook's printed 13-base overlap; nuclear indexing and ends unchanged.",
+    "outstanding": "LiMCA's own Supplementary Table 1 'META 20 Adaptors' vs workbook printed length, native loaded register and insertion junctions, selected DM5xx/DM7xx members and index acquisition remain open. Single pass only; no second-pass claim."
+  }
 }

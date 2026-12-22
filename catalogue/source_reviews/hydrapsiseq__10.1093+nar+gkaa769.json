@@ -70,11 +70,25 @@
       "locator": "Remaining supplement panels, directly cited chemistry originals and scoring code not followed in first cap."
     },
     {
-      "locator": "Complete adapter/RT/PCR/read-plan model; quantitative cleavage/background/protection scoring."
+      "locator": "Exact historical kit member, loaded read-primer order, separate index acquisition, and quantitative cleavage/background/protection scoring."
     }
   ],
-  "conclusion": "Eligible for source-qualified public preparation: actual source-positive DNA-library finishing and analyticalQC/multiplexing/loadingfates are represented, with wholekitproducts/geometry unassembled. No sequence-exact final molecule, performance or acceptedmissing-information claim.",
+  "conclusion": "The displayed HydraPsiSeq library has inferred source-backed P5/P7 termini and a Read 1 contact immediately before the copied N+1 end. The selected E7300 family reference explains the traced production path. Actual kit revision, oligo stock orders and separate index acquisition remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-19-sequencing-library-ends",
+      "reviewer": "hydrapsiseq-sequencing-ends-reader",
+      "date": "2026-12-19",
+      "documents": 3,
+      "scope": "Selected published yeast 18S U98 cleavage site, N+1 library production and reported single-end read.",
+      "locations": "Published PMC7641733 JATS Methods lines 87–107 and Figure 1; directly-linked NEB family 14 April 2020 procedure export; NEB E7300 v5.0 May 2018 original guide, pp. 6–9 and 18–20. Existing Supplement Figure S1 review supplies the ATP-free PNK end-state evidence.",
+      "oligo_scraper": "Ran cached source bundle scraper. Historical NEB reference orders checked at the original manufacturer table, including adaptor modifications and the indexed amplicon primer family.",
+      "findings": "The named kit-family references establish the order of 3′ adapter ligation, protection of excess 3′ adapter by SR RT-primer annealing, 5′ ligation, reverse transcription and indexing PCR. The inferred downstream class now carries both arms, and the full compatible Read 1 contact enters immediately at the known C99 insert base after U98 scission. The upstream 5′ end remains open. The graph preserves the source 50-base read and separates its physical i7 window from any acquired index read.",
+      "deferred": [
+        "Actual kit SKU or revision, specific i7 interval member, full loaded primer stock and instrument index acquisition. No raw reads were sampled."
+      ],
+      "verification": "15 native checks, local build and graph audit, concrete-output and read-order checks, sequencing end and contact audits, PCR assignment, pairing lint and source ledger validation."
+    },
     {
       "round": "2026-12-06-molecular-transition-post-5300",
       "reviewer": "central_curation",

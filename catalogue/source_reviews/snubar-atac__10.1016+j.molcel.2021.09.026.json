@@ -69,8 +69,8 @@
       "role": "vendor",
       "locator": "10x CG000365 Rev A cited original JATS line 197",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Alternate ATAC+RNA co-assay shell not yet checked."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x CG000365 standard Multiome kit guide. Earlier: Alternate ATAC+RNA co-assay shell not yet checked."
     },
     {
       "id": "author_code",
@@ -92,8 +92,8 @@
       "role": "vendor",
       "locator": "10x CG000209 Rev D cited original JATS line 191",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Alternative historical Next GEM v1.1 shell guide not yet checked."
+      "relevance": "not_relevant",
+      "reason": "standard vendor chemistry (2026-12-20 rule): 10x CG000209 standard Next GEM ATAC kit guide. Earlier: Alternative historical Next GEM v1.1 shell guide not yet checked."
     },
     {
       "id": "published_vor",
@@ -269,6 +269,28 @@
         "No raw sequencing reads sampled."
       ],
       "verification": "9 native checks, direct build, visible sequence and pairing lint passed."
+    },
+    {
+      "round": "2026-12-20-unresolved-primers",
+      "reviewer": "prose-b04",
+      "date": "2026-12-20",
+      "documents": 1,
+      "scope": "SBO library Index 1 and Read 2 contacts in the mixed NextSeq run",
+      "locations": "PMC8611914 STAR Methods line 193 (spiked primers); Methods S1 step 10; 10x CG000477 Rev E p. 72 (Small RNA Read 2 on NextSeq 500/550, cached under 10x-fixed-rna-profiling-flex)",
+      "findings": "The printed RPIX arm plus SBO handle equals the TruSeq Small RNA PCR arm; drew Small RNA index and Read 2 sites as inferred standard-primer contacts. The study names no SBO Index 1 or Read 2 primer.",
+      "deferred": [
+        "Whether the authors used the SBO Index 1 and Read 2 reads is not stated; CG000209 Rev D remains open."
+      ]
+    },
+    {
+      "round": "2026-12-20-missing-source-triage",
+      "reviewer": "missing-source-triage",
+      "date": "2026-12-20",
+      "scope": "Triage of relevant unavailable/unread checklist items: need-download, standard vendor, available-unread or not needed",
+      "locations": "source MANIFEST.tsv files, article supplementary-material captions, other protocol source directories, PMC Cloud/Europe PMC availability",
+      "findings": "tenx_multiome=B; tenx_atac_nextgem=B",
+      "documents": 2,
+      "deferred": []
     }
   ],
   "checkpoint_5020_scope": "Disentangled the two cited 10x documents for ARC from the ATAC-only kit guide requirements. Keep original CG000209 Rev D and CG000365 Rev A pending."
