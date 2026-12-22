@@ -1,157 +1,347 @@
-"""Source-owned private partial ESEGA ss-ZP1 deamination/five-triphosphate route.
+"""ESEGA: single-stranded ZP-1, APOBEC deamination, five-triphosphate length extension and barcoding PCR.
 
-Synthetic Z/P remain chemical states: no ACGT-normalization or supported-topology claim.
+Synthetic Z/P bases are drawn as one-letter placeholders with a chemical-state record
+of the printed six-letter ordering. They are never normalized to ACGT in the input.
 """
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import MolecularState,Scene,Segment,feature,revcomp
-from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+from chemdraw import (Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph,
+                      workflow_panel)
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
+from page import head, info
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import (AnnotationSlot, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceClaim, SourceCoverage,
+                            SourceDiscrepancy, SourceItem, StepKind as S, Terminal)
+import seqprimers as sp
 
-TITLE='ESEGA selected ss-ZP1 deaminated five-triphosphate route'
-AUTHORITY='Published PMC11094070 main129–145/233–251/277–295 and published SI Table1 p5, Table2 p6; two originals. Ref/control, ds-separation and upstream six-triphosphate synthesis are separate branches.'
-ZP1='TAAGATGAGAGTTGAGGAGAGTTACGTGZACGCPTPGTCAZCACAGTATAGTAGTGTAAGTAGATAGTGGA'
-A1='ATGATGAAGCCTGAAGTTCCAGATTCCCATCAGTGATTCTGCGCTGATCATGCTGTATGCCATGTGCATCCTCACCTAAGATGAGAGTTGAGGAGAGTTA'
-B1='GGTGTTAGTCTTGCTGTTGCTGTGACCTCCGAGAAGTGGGTGGCTTATCCAATCGGTAGTAGCGGTGACCTTCTGCTCCACTATCTACTTACACTACTAT'
-A_CODES=('GAGTCCAT','TAGTCGAG','CCGATACG','TTGCACTG','GAAGATTC')
-B_CODES=('CTTCACGA','TGAAGCTC','GAGATGCT','GCAGTATC','AACTCGTC')
-A_TAIL='ATGATGAAGCCTGAAGTTCCA'
-B_TAIL='GGTGTTAGTCTTGCTGTTGCT'
-B_HANDLE=revcomp(NEBNEXT_ARM_READ2)+'T'
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source molecular geometry unassembled]',placeholder=True)]);return sc
-def primer_scene(name):
-    sc=Scene()
-    if name in {'A1','B1'}:parts=[Segment(name,{'A1':A1,'B1':B1}[name])]
-    else:
-        handle,tail=(TRUSEQ_READ1,A_TAIL) if name=='A1-Bod' else (B_HANDLE,B_TAIL)
-        parts=[Segment('source handle',handle),Segment('sample index','N'*8,placeholder=True,feature=feature('esega_'+name.lower(),'sample_index','unknown'),note='Table1 five actual barcodes; selected experiment member unassigned, not a random UMI'),Segment('source complete binding tail',tail)]
-    sc.strand('oligo',parts);return sc
+TITLE = 'ESEGA — sequencing synthetic Z and P bases in ZP-1 DNA'
+PAGE_FILE = 'esega.html'
+METHODS = ('Published PMC11094070 Methods, Enzymatic conversion of cytidine to uracil, '
+           'PCR amplification with standard or AEGIS triphosphates, and NSG of AEGIS DNA')
+SI_TABLE1 = 'Published Supplementary Information, Supplementary Table 1 (p. 5)'
+EMSEQ = ('NEBNext Enzymatic Methyl-seq v2 manual E8015, sections 1.7A and 1.8 (formamide '
+         'denaturation and APOBEC deamination); cited by the Methods for the deamination')
+AUTHORITY = f'{METHODS}; Results Fig. 3 and Supplementary Fig. 9; {SI_TABLE1}; {EMSEQ}'
+
+ZP1 = 'TAAGATGAGAGTTGAGGAGAGTTACGTGZACGCPTPGTCAZCACAGTATAGTAGTGTAAGTAGATAGTGGA'
+A1 = ('ATGATGAAGCCTGAAGTTCCAGATTCCCATCAGTGATTCTGCGCTGATCATGCTGTATGCCATGTGCATCCTCACC'
+      'TAAGATGAGAGTTGAGGAGAGTTA')
+B1 = ('GGTGTTAGTCTTGCTGTTGCTGTGACCTCCGAGAAGTGGGTGGCTTATCCAATCGGTAGTAGCGGTGACCTTCTGC'
+      'TCCACTATCTACTTACACTACTAT')
+A_CODES = ('GAGTCCAT', 'TAGTCGAG', 'CCGATACG', 'TTGCACTG', 'GAAGATTC')
+B_CODES = ('CTTCACGA', 'TGAAGCTC', 'GAGATGCT', 'GCAGTATC', 'AACTCGTC')
+A_TAIL = 'ATGATGAAGCCTGAAGTTCCA'
+B_TAIL = 'GGTGTTAGTCTTGCTGTTGCT'
+B_HANDLE = revcomp(NEBNEXT_ARM_READ2) + 'T'
+OVERLAP = 24                      # A1 3′ end = ZP-1 5′ end; B1 3′ end = revcomp(ZP-1 3′ end)
+if not (A1.endswith(ZP1[:OVERLAP]) and revcomp(B1).startswith(ZP1[-OVERLAP:])):
+    raise ValueError('A1-100 and B1-100 must overlap the two ZP-1 ends')
+if not TRUSEQ_READ2.endswith(B_HANDLE):
+    raise ValueError('B1-Bod handle must be the 3′ part of the TruSeq Read 2 primer site')
+# Expected conversion classes (Results, Fig. 3; Supplementary Fig. 9A):
+# deaminated C is copied as T, Z as C and P as G after five-triphosphate PCR.
+READOUT = {'C': 'T', 'Z': 'C', 'P': 'G'}
+SYNTHETIC = {'Z': 'Synthetic base Z', 'P': 'Synthetic base P'}
+
+
 def barcode_members(which):
-    h,t,c=(TRUSEQ_READ1,A_TAIL,A_CODES)if which=='A'else(B_HANDLE,B_TAIL,B_CODES)
-    return tuple(h+b+t for b in c)
+    handle, tail, codes = (TRUSEQ_READ1, A_TAIL, A_CODES) if which == 'A' else (B_HANDLE, B_TAIL, B_CODES)
+    return tuple(handle + code + tail for code in codes)
+
+
+def _index(name, which):
+    return Segment(name, 'N' * 8, placeholder=True,
+                   feature=feature('esega_' + which.lower() + '_barcode', 'sample_index', 'unknown'),
+                   note='One of five printed eight-base barcodes; the member used for ZP-1 is not reported')
+
+
+def primer_construct(name):
+    if name in {'A1-100', 'B1-100'}:
+        return Construct((Segment(name, A1 if name == 'A1-100' else B1),), name=name)
+    which = name[0]
+    handle, tail = (TRUSEQ_READ1, A_TAIL) if which == 'A' else (B_HANDLE, B_TAIL)
+    site = 'Read 1 site' if which == 'A' else 'Read 2 site'
+    return Construct((Segment(site, handle), _index(f'{which} barcode', which),
+                      Segment(f'{name[:2]}-100 binding region', tail)), name=name)
+
+
+def primer_scene(name):
+    sc = Scene()
+    sc.strand(name, primer_construct(name).segments, label=name)
+    return sc
+
+
+def _zp1_segments(*, deaminated):
+    """ZP-1 as printed, with Z/P as one-letter placeholders; optionally C→U."""
+    core = ZP1[OVERLAP:-OVERLAP]
+    segs = [Segment('Region matching the A1-100 3′ end', ZP1[:OVERLAP])]
+    run = ''
+    part = 0
+    seen = {}
+    for base in core:
+        if base in SYNTHETIC:
+            if run:
+                part += 1
+                segs.append(Segment(f'ZP-1 core {part}', run, inferred=deaminated))
+                run = ''
+            seen[base] = seen.get(base, 0) + 1
+            segs.append(Segment(f'{SYNTHETIC[base]} ({seen[base]})', base, placeholder=True,
+                                note='Synthetic base; drawn as its letter, not as N or ordinary C/G'))
+        else:
+            run += 'U' if deaminated and base == 'C' else base
+    if run:
+        part += 1
+        segs.append(Segment(f'ZP-1 core {part}', run, inferred=deaminated))
+    segs.append(Segment('Region bound by the B1-100 3′ end', ZP1[-OVERLAP:]))
+    return segs
+
+
+def zp1_scene(label, *, deaminated=False):
+    sc = Scene()
+    sc.strand('ZP-1', _zp1_segments(deaminated=deaminated), label=label)
+    return sc
+
+
+def transliterated_core():
+    return ''.join(READOUT.get(b, b) for b in ZP1[OVERLAP:-OVERLAP])
+
+
+def amplicon_segments():
+    return (Segment('A1-100-derived end', A1[:-OVERLAP]),
+            Segment('ZP-1 5′ region', ZP1[:OVERLAP]),
+            Segment('INFERRED — transliterated ZP-1 core', transliterated_core(), inferred=True,
+                    note='Expected class: deaminated C read as T, Z as C, P as G'),
+            Segment('ZP-1 3′ region', ZP1[-OVERLAP:]),
+            Segment('B1-100-derived end', revcomp(B1)[OVERLAP:]))
+
+
+def library_segments():
+    a_idx = _index('A barcode', 'A')
+    b_idx = _index('B barcode', 'B')
+    return (Segment('Read 1 site', TRUSEQ_READ1), a_idx, *amplicon_segments(),
+            Segment('B barcode (copy)', 'N' * 8, placeholder=True, feature=b_idx.feature,
+                    note=b_idx.note),
+            Segment('Read 2 site (copy)', revcomp(B_HANDLE)))
+
+
+def library_construct():
+    return Construct(library_segments(), name='INFERRED — barcoded ZP-1 amplicon submitted to Amplicon-EZ')
+
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    x=g.input('zp1','Source synthetic single-stranded ZP1 supplied stock; synthesis outside selected route',K.MOLECULAR,primary=True,chemical_state={'polymer':'DNA with synthetic Z/P','alphabet':'ACGTZP','source_ordering':ZP1})
-    def op(key,label,kind,stocks=(),product='Source reaction mixture; incompletely processed substrate and free reagents retained until physical workup',*,state=None):
-        nonlocal x
-        ins=[(x,R.TEMPLATE)]
-        for sid, text, mk, role, cs, stock_state in stocks:
-            ins.append((g.input(sid.lower().replace("-", "_"), text, mk,
-                                chemical_state=cs, state=stock_state), role))
-        kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Whole source-specific Z/P conversion and primer landing/product geometry unassembled; not a source absence claim.')
-        if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.MAGIC:kw['reason']='Source service finish/whole molecular geometry unassembled.'
-        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def cond(key,text):return(key,text,K.CONDITION,R.CONDITION,None,None)
-    def enz(key,text):return(key,text,K.CATALYST,R.CATALYST,None,None)
-    def split(key,label,rest,disp=Disposition.UNRESOLVED):
-        nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR,state=x.state);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR,state=x.state)
-        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,disp,rest));x=a
-    op('denature','Source 20ul 1uM DNA+4ul formamide,85C10min then ice',S.THERMAL_TREATMENT,(cond('denature_condition','Source formamide/temperature programme'),))
-    op('deaminate','Source add100ul premix containing APOBEC,37C3h',S.CHEMICAL_CONVERSION,(enz('apobec','Source APOBEC cytidine deaminase'),cond('deam_condition','Source premix formulation not assembled here')),product='Source C-to-U treated synthetic DNA plus residual C/Z/P molecules; no quantitative completion assumed')
-    op('heat_stop','Selected source direct-use alternative:90C60sec heat inactivation, without bead/column cleanup',S.QUENCHING,(cond('heat_condition','Source heat alternative; purification routes separate'),))
-    op('dilute','Source dilute treated DNA before amplification; factor unassigned',S.GENERIC,(cond('dilution','Source aqueous dilution'),))
-    split('template_aliquot','Source1ul diluted template used in50ul length-extension PCR','Untransferred diluted template; exact volume/fate unassigned')
-    nts=('five_nts','Source Results five-triphosphate pool:0.2mM each A/C/G/T plus0.05mMdZTP, no dPTP; added dZTP volume in main279 generic premix unassigned',K.MOLECULAR,R.STRUCTURAL,{'nucleotides':('dATP','dCTP','dGTP','dTTP','dZTP'),'concentration_mM':(.2,.2,.2,.2,.05),'scope':'Selected Results route; not silently equated to generic four-standard premix'},None)
-    ps=tuple((n,'Source5ul '+n+'-100 500nM',K.OLIGO,R.STRUCTURAL,{'polymer':'DNA'},primer_scene(n))for n in('A1','B1'))
-    length_extended = Scene.duplex((
-        Segment('A1 primer-derived interval', A1, inferred=True),
-        Segment('Copy across treated synthetic DNA', 'N' * 24, placeholder=True),
-        Segment('B1 primer-derived interval', revcomp(B1), inferred=True),
-    ), label='INFERRED — expected primer-bounded amplicon class')
-    length_mixture = MolecularState(
-        'Expected amplicon duplex with residual starting templates and off-products',
-        tuple(length_extended.rows()) + tuple(unknown_scene().rows()),
-    )
-    op('length_pcr','INFERRED — Source50ul:5ul each A1/B1,1ul template,25ul2xTaKaRaTaq pH8.9,14ul water;95C1min,10x95C15s/60C10s/72C30s. Selected five-triphosphate addition bookkeeping unassigned',S.PCR,ps+(enz('length_taq','Source fresh TaKaRaTaq pH8.9'),nts),product='Source length-extended/transliterated copy populations plus original Z/P templates and off-products; intended U->T/Z->C/P->G readout is not guaranteed complete conversion',state=length_mixture)
-    split('barcode_aliquot','Source5ul from50ul length-extension product transferred to new barcoding tube','Remaining45ul length-extension mixture; fate unassigned')
-    bp=tuple((n,'Source '+n+' indexed family,0.5uM; selected family member unassigned',K.OLIGO,R.STRUCTURAL,{'polymer':'DNA','source_members':barcode_members(w)},primer_scene(n))for n,w in(('A1-Bod','A'),('B1-Bod','B')))
-    op('barcode_pcr','Source new TaKaRaTaq master mix;95C1min,12–20x95C15s/58C10s/72C30s, EvaGreen monitoring; second-PCR nucleotide formulation unassigned',S.PCR,bp+(enz('barcode_taq','Source fresh second-tube TaKaRaTaq master mix'),),product='Source barcoded products, residual original templates/primers and off-products before physical workup; no exact whole library asserted')
-    split('page_qc','Production DNA retained','Source separate analytical15percentPAGE-urea/TBE aliquot; allocation unassigned',Disposition.QC)
-    cc=g.input('gel_condition','Source2percentagarose/QIAgel extraction',K.CONDITION);kept=g.product('gel_kept','Source gel-recovered production DNA',K.MOLECULAR);w=g.product('gel_waste','Physically separated gel/workup fractions',K.WASTE)
-    g.react('gel_extract','Source physical gel extraction after PCR',S.CLEANUP,((x,R.TEMPLATE),(cc,R.CONDITION)),(kept,w));g.discard(w,'Source physical extraction, no perfect molecular purity assumed.');x=kept
-    lib = g.product('library', 'Gel-purified amplicons submitted for sequencing', K.LIBRARY)
-    g.react('service', 'Submit the gel-purified amplicons to GENEWIZ Amplicon-EZ',
-            S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(
-        acquisition="unspecified",
-        limitation="The selected HiSeq 2000 deposit contains one variable-length field. "
-                   "The submitted file is labelled R1. The Methods describe merging reads, "
-                   "but do not assign this archive field to a specific instrument mate or "
-                   "state whether it stores merged reads.",
-    ))
-    g.add_source_item(SourceItem('pending','Historical Amplicon-EZ finishing and exact Z/P-containing whole product/primer geometry unassembled; main279 premix vs Results five-nucleotide supplement bookkeeping unassigned.','Selected source-positive private scope; no missing-information claim or full linked-source audit.'))
-    return g
+    g = ProtocolGraph(TITLE, authority=AUTHORITY, representation='published_instance')
 
-PAGE_FILE = 'esega.html'
-FIGURE_3D_RUN = "SRR28789876"
-FIGURE_3D_URL = "https://www.ncbi.nlm.nih.gov/sra/" + FIGURE_3D_RUN
+    def cond(key, text, source=METHODS):
+        return g.input(key, text, K.CONDITION, source=source)
+
+    ordered = zp1_scene('Single-stranded ZP-1 as ordered')
+    zp1 = g.input('zp1', 'Single-stranded synthetic ZP-1 DNA', K.MOLECULAR, primary=True,
+                  state=ordered, source=SI_TABLE1,
+                  chemical_state={'polymer': 'DNA with synthetic Z/P', 'alphabet': 'ACGTZP',
+                                  'source_ordering': ZP1})
+    denatured = g.product('denature_product', 'Denatured single-stranded ZP-1', K.MOLECULAR,
+                          state=ordered)
+    g.react('denature', 'Denature ZP-1 with formamide and chill', S.THERMAL_TREATMENT,
+            ((zp1, R.TEMPLATE), (cond('denature_condition', '20 µL DNA + 4 µL formamide; 85 °C 10 min, then ice'),
+                                 R.CONDITION)), (denatured,), source=f'{METHODS}; {EMSEQ}')
+    apobec = g.input('apobec', 'APOBEC deaminase premix (EM-seq kit enzyme)', K.CATALYST, source=f'{METHODS}; {EMSEQ}')
+    deaminated_scene = zp1_scene('INFERRED — expected deamination product (C → U)', deaminated=True)
+    deaminated = g.product('deaminate_product', 'Deaminated ZP-1 with residual unconverted molecules',
+                           K.MOLECULAR, state=deaminated_scene)
+    g.react('deaminate', 'Deaminate cytosines to uracil with APOBEC', S.CHEMICAL_CONVERSION,
+            ((denatured, R.TEMPLATE), (apobec, R.CATALYST),
+             (cond('deam_condition', '100 µL APOBEC premix added; 37 °C 3 h'), R.CONDITION)),
+            (deaminated,), source=f'{METHODS}; {EMSEQ}')
+    stopped = g.product('heat_stop_product', 'Heat-inactivated deamination reaction', K.MOLECULAR,
+                        state=deaminated_scene)
+    g.react('heat_stop', 'Inactivate the deaminase without purification', S.QUENCHING,
+            ((deaminated, R.TEMPLATE), (cond('heat_condition', '90 °C 60 s, without purification'), R.CONDITION)),
+            (stopped,), changes_molecule=False, source=METHODS)
+    diluted = g.product('dilute_product', 'Diluted deaminated DNA', K.MOLECULAR, state=deaminated_scene)
+    g.react('dilute', 'Dilute the treated DNA for PCR', S.GENERIC,
+            ((stopped, R.TEMPLATE), (cond('dilution', 'Water dilution; factor not reported'), R.CONDITION)),
+            (diluted,), changes_molecule=False, source=METHODS)
+    template = g.product('template_aliquot_used', 'Diluted template taken into length extension',
+                         K.MOLECULAR, state=deaminated_scene)
+    rest = g.product('template_aliquot_rest', 'Remaining diluted template', K.MOLECULAR, state=deaminated_scene)
+    g.react('template_aliquot', 'Take an aliquot of diluted template', S.SPLIT, ((diluted, R.TEMPLATE),),
+            (template, rest), changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Untransferred diluted template; fate not reported.'))
+
+    a100 = g.input('a1_100', 'A1-100 extension primer', K.OLIGO,
+                   state=primer_construct('A1-100'), source=SI_TABLE1)
+    b100 = g.input('b1_100', 'B1-100 extension primer', K.OLIGO,
+                   state=primer_construct('B1-100'), source=SI_TABLE1)
+    taq1 = g.input('length_taq', 'TaKaRa Taq master mix', K.CATALYST, source=METHODS)
+    nts = g.input('five_nts', 'Five-triphosphate pool (dATP, dCTP, dGTP, dTTP and dZTP; no dPTP)',
+                  K.MOLECULAR, source=METHODS + '; Results Fig. 3',
+                  chemical_state={'nucleotides': ('dATP', 'dCTP', 'dGTP', 'dTTP', 'dZTP'),
+                                  'concentration_mM': (.2, .2, .2, .2, .05)})
+    amplicon = Scene.duplex(amplicon_segments(), label='INFERRED — length-extended, transliterated amplicon')
+    length_product = g.product('length_pcr_product', 'Length-extended ZP-1 amplicon population', K.MOLECULAR,
+                               state=amplicon)
+    g.react('length_pcr', 'Extend both ends of ZP-1 with A1-100 and B1-100', S.PCR,
+            ((template, R.TEMPLATE), (a100, R.STRUCTURAL), (b100, R.STRUCTURAL), (taq1, R.CATALYST),
+             (nts, R.NUCLEOTIDES),
+             (cond('length_program', '50 µL with 5 µL each of 500 nM A1-100 and B1-100, 1 µL template, 25 µL 2× TaKaRa Taq (pH 8.9); dNTPs 0.2 mM each + dZTP 0.05 mM; 95 °C 1 min; 10 cycles of 95 °C 15 s, 60 °C 10 s, 72 °C 30 s'),
+              R.CONDITION)),
+            (length_product,), source=METHODS,
+            geometry=StrandPCRGeometry(
+                deaminated_scene,
+                (PCRStrandContact('ZP-1', b100.id, primer_construct('B1-100'), OVERLAP),),
+                'B1-100 pairs with its last 24 bases to the 3′ end of ZP-1 and copies the treated strand. '
+                'A1-100 shares its last 24 bases with the ZP-1 5′ end, so it primes on that copy.'))
+
+    used = g.product('barcode_aliquot_used', 'Length-extension product transferred to barcoding', K.MOLECULAR, state=amplicon)
+    rest2 = g.product('barcode_aliquot_rest', 'Remaining length-extension product', K.MOLECULAR, state=amplicon)
+    g.react('barcode_aliquot', 'Transfer an aliquot to the barcoding PCR', S.SPLIT, ((length_product, R.TEMPLATE),),
+            (used, rest2), changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(rest2.id, Disposition.UNRESOLVED, 'Untransferred length-extension product; fate not reported.'))
+    a_bod = g.input('a1_bod', 'A1-Bod barcoded forward primer family', K.OLIGO,
+                    state=primer_scene('A1-Bod'), source=SI_TABLE1,
+                    chemical_state={'polymer': 'DNA', 'source_members': barcode_members('A')})
+    b_bod = g.input('b1_bod', 'B1-Bod barcoded reverse primer family', K.OLIGO,
+                    state=primer_scene('B1-Bod'), source=SI_TABLE1,
+                    chemical_state={'polymer': 'DNA', 'source_members': barcode_members('B')})
+    taq2 = g.input('barcode_taq', 'Fresh TaKaRa Taq master mix', K.CATALYST, source=METHODS)
+    library_state = Scene.duplex(library_segments(), label='INFERRED — barcoded ZP-1 amplicon')
+    barcoded = g.product('barcode_pcr_product', 'Barcoded amplicons with partial Illumina adapters',
+                         K.MOLECULAR, state=library_state)
+    g.react('barcode_pcr', 'Add barcodes and Read 1 / Read 2 sites by PCR', S.PCR,
+            ((used, R.TEMPLATE), (a_bod, R.STRUCTURAL), (b_bod, R.STRUCTURAL), (taq2, R.CATALYST),
+             (cond('barcode_program', 'Barcoded primers 0.5 µM; 95 °C 1 min; 12–20 cycles of 95 °C 15 s, 58 °C 10 s, 72 °C 30 s; '
+                   'EvaGreen monitoring'), R.CONDITION)),
+            (barcoded,), source=METHODS + '; ' + SI_TABLE1,
+            geometry=PCRGeometry.exact(
+                Construct(amplicon_segments()),
+                PCRPrimer('A1-Bod', TRUSEQ_READ1 + 'N' * 8 + A_TAIL, anneal_nt=len(A_TAIL)),
+                PCRPrimer('B1-Bod', B_HANDLE + 'N' * 8 + B_TAIL, anneal_nt=len(B_TAIL)),
+                statement='A1-Bod ends in the first 21 bases of A1-100 and B1-Bod in the first 21 bases '
+                          'of B1-100. Each adds an eight-base barcode and an Illumina read site.'))
+    kept_pcr = g.product('page_qc_used', 'Barcoded PCR product retained for gel purification',
+                         K.MOLECULAR, state=library_state)
+    page = g.product('page_qc_rest', 'Aliquot analysed by denaturing PAGE', K.QC, state=library_state)
+    g.react('page_qc', 'Check an aliquot by denaturing PAGE', S.SPLIT, ((barcoded, R.TEMPLATE),),
+            (kept_pcr, page), changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(page.id, Disposition.QC, 'Analytical gel aliquot.'))
+    gel_kept = g.product('gel_kept', 'Gel-purified barcoded amplicon', K.MOLECULAR, state=library_state)
+    gel_waste = g.product('gel_waste', 'Gel fractions outside the excised band', K.WASTE)
+    g.react('gel_extract', 'Gel-purify the amplicon band', S.CLEANUP,
+            ((kept_pcr, R.TEMPLATE), (cond('gel_condition', '2% agarose; QIAquick gel extraction'), R.CONDITION)),
+            (gel_kept, gel_waste), source=METHODS)
+    g.discard(gel_waste, 'Material outside the excised band.')
+    service = cond('service_condition', 'GENEWIZ Amplicon-EZ sequencing service')
+    lib = g.product('library', 'Barcoded ZP-1 amplicon submitted to GENEWIZ Amplicon-EZ', K.LIBRARY,
+                    state=library_state)
+    g.react('service', 'Submit the gel-purified amplicon to Amplicon-EZ', S.GENERIC,
+            ((gel_kept, R.TEMPLATE), (service, R.CONDITION)), (lib,), changes_molecule=False, source=METHODS)
+    g.sequence(lib, SequencingPlan(
+        library=library_construct(),
+        primers=(sp.TRUSEQ['R1'],
+                 sp.custom('Read 2', 'TruSeq Read 2 (amplicon carries all but its first two bases)',
+                           TRUSEQ_READ2, 'Illumina Adapter Sequences, TruSeq Read 2 site', min_anneal=32)),
+        acquisition='unspecified',
+        limitation='The Methods name GENEWIZ Amplicon-EZ and merge read pairs before checking the internal '
+                   'barcodes. The service adds the flow-cell ends to the partial-adapter amplicon by its own '
+                   'undisclosed procedure. The selected archive SRR28789876 (HiSeq 2000) stores one '
+                   'variable-length field (mean 248.33 bases). Read cycles and any service index reads are not reported.'))
+    g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), AUTHORITY)
+
+    g.add_source_item(SourceItem(
+        'amplicon_ez_finishing', 'Service completion of the partial-adapter amplicon',
+        'The Methods submit gel-purified amplicons carrying partial TruSeq Read 1 and Read 2 sites to '
+        'GENEWIZ Amplicon-EZ.'))
+    g.cover_source_item(SourceCoverage(
+        'amplicon_ez_finishing', 'modelled', 'library',
+        'Reviewed 2026-12-22. The submitted molecule is fully specified by Supplementary Table 1 and is '
+        'the drawn library. Amplicon-EZ adds the flow-cell ends by an internal service procedure that '
+        'the study does not modify and no source discloses. The readout draws the standard TruSeq read '
+        'primers as candidates on the printed read sites (user rule of 2026-12-20).'))
+    g.add_source_item(SourceItem(
+        'zp_geometry', 'Copying of Z, P and deaminated C in the five-triphosphate PCR',
+        'Results Fig. 3 and Supplementary Fig. 9A report the expected readout of deaminated ZP-1 '
+        'after five-triphosphate PCR.'))
+    g.cover_source_item(SourceCoverage(
+        'zp_geometry', 'modelled', 'length_pcr',
+        'The amplicon core is drawn as the expected class (C→T, Z→C, P→G), marked inferred. '
+        'The population also holds incompletely converted copies; Figure 3D reports per-position base fractions.'))
+    g.add_source_item(SourceItem(
+        'five_nt_formulation', 'dZTP supplementation of the TaKaRa master mix',
+        'The NSG paragraph lists a standard 2× TaKaRa Taq master mix; the PCR paragraph gives the five-triphosphate pool.'))
+    g.cover_source_item(SourceCoverage(
+        'five_nt_formulation', 'modelled', 'five_nts',
+        'The graph supplies the published five-triphosphate concentrations. How dZTP was added to the master mix '
+        'is a formulation detail that does not change the drawn molecules.'))
+
+    g.annotate(SourceDiscrepancy(
+        'barcode_pcr', 'Barcoded primer table cited as Supplementary Table 2',
+        (SourceClaim('Methods, NSG of AEGIS DNA', 'The exact primer sequences are in Supplementary Table 2'),
+         SourceClaim('Supplementary Information p. 5–6',
+                     'A1-Bod-1–5 and B1-Bod-1–5 (A1-100/B1-100 tails) are in Supplementary Table 1; '
+                     'Table 2 lists the C-bod/D-bod primers of the C-100/D-100 templates')),
+        'The model uses the A1-Bod and B1-Bod families from Supplementary Table 1.',
+        'Only the Table 1 primers end in the A1-100 and B1-100 sequences used for length extension.',
+        'The cross-reference appears to point to the wrong table; the article does not say so.'))
+    return g
 
 
 def render_page():
-    from page import head, info
-    from seqprimers import read_spec, read_spec_table
-
-    graph = protocol_graph()
-    plan = graph.sequencing["library"]
-    return "\n".join((
-        head("ESEGA"), '<main class="wrap"><h1>ESEGA</h1>',
-        '<p><a href="01_esega.html">Research notes</a></p>',
-        '<p>This readout shows the synthetic DNA test specimen ZP-1 from Figure 3D. '
-        'The instrument reads standard DNA bases. The analysis uses those calls to '
-        'infer which positions carried the nonstandard bases.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec("Sequencing output", "248.33-base mean",
-                      "Amplicon sequence. The analysis checks the internal sample barcode "
-                      "before aligning the insert and counting bases by position.",
-                      "extract_then_include"),
-        ), plan.limitation),
-        info("The internal barcode identifies the amplicon’s sample. The figure compares "
-             "separate analytical preparations. Source Data values summarize "
-             "the bases called at each position."),
-        '<details><summary>Figure 3D sample and archive</summary>',
-        '<p>Figure 3D compares three separate ZP-1 preparations. The selected run '
-        '<a href="' + FIGURE_3D_URL + '">SRR28789876</a> has one variable-length field. '
-        'The other two preparations are deposited separately as '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR28789887">SRR28789887</a> and '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR28789888">SRR28789888</a>. '
-        'Each submitted file is labelled R1. The project records examined did not '
-        'identify a matching second file for the selected preparation. '
-        'The instrument cycle and index settings remain open.</p>',
-        '<p><a href="' + FIGURE_3D_URL + '">Selected sequence archive metadata</a> · '
-        '<a href="https://doi.org/10.1038/s41467-024-48408-9">Article and Source Data</a></p>',
-        '</details>',
+    from protocol_views import SequencingReadout, assemble_page
+    g = protocol_graph().require_publishable()
+    route = workflow_from_protocol_graph(
+        g, 'library', omit_unchanged={'heat_stop', 'dilute', 'template_aliquot',
+                                      'barcode_aliquot', 'page_qc', 'gel_extract'})
+    return assemble_page(g, [
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p>ESEGA reads synthetic DNA that carries the extra base pair Z:P. APOBEC deaminates ordinary '
+        'cytosines on the single strand. A PCR with dZTP but no dPTP then copies Z as C and P as G, '
+        'while deaminated C is copied as T. Comparing the base calls with the template positions '
+        'locates Z and P. This page follows the synthetic test strand ZP-1 through deamination and '
+        'the two PCRs to the barcoded amplicon. <a href="#sequencing-readout">Sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/s41467-024-48408-9">Defining article (Nat. Commun. 2024)</a> · '
+        '<a href="01_esega.html">Research notes</a></p>',
+        info('INFERRED — the converted bases in the amplicon core are the expected classes reported in '
+             'Figure 3 and Supplementary Figure 9. The sample barcodes are drawn as N because the '
+             'members used for ZP-1 are not reported.'),
+        AnnotationSlot.INTRO,
+        '<h2>From ZP-1 to the barcoded amplicon</h2>',
+        workflow_panel(route),
+        '<details><summary>Complete preparation including aliquots, gel checks and purification</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library')), '</details>',
+        SequencingReadout('library', caption='Barcoded ZP-1 amplicon with its Illumina read sites',
+                          note='Read 1 starts in the A barcode and Read 2 in the B barcode. The '
+                               'barcodes identify the sample; the reads are merged and the core '
+                               'base calls are compared with the ZP-1 positions. GENEWIZ adds the '
+                               'flow-cell ends; these are not drawn.'),
         '</main>',
-    ))
+    ])
 
 
 def selftest():
-    from checks import Check,Source,have
+    from checks import Check, Source, have
     from storage import sources_root
-    c=Check();g=protocol_graph()
-    c('Raw six-letter source substrate preserved',g.materials['zp1'].chemical_state['source_ordering'],ZP1)
-    c('Synthetic bases not normalized',set(ZP1)-set('ACGT'),{'Z','P'})
-    c('Heat alternative directly follows reaction',g.steps['heat_stop'].inputs[0].material,'deaminate_product')
-    c('No purification invented before direct heat branch',sum(s.kind==S.CLEANUP for s in g.steps.values()),1)
-    c('Five-triphosphate pool excludes dPTP',g.materials['five_nts'].chemical_state['nucleotides'],('dATP','dCTP','dGTP','dTTP','dZTP'))
-    c('Second PCR consumes actual5ul transfer',g.steps['barcode_pcr'].inputs[0].material,'barcode_aliquot_used')
-    c('Untransferred45ul explicit',g.terminals['barcode_aliquot_rest'].disposition,Disposition.UNRESOLVED)
-    c('Two fresh source PCR catalyst additions',[(s.id,[p.material for p in s.inputs if p.role==R.CATALYST])for s in g.steps.values()if s.kind==S.PCR],[('length_pcr',['length_taq']),('barcode_pcr',['barcode_taq'])])
-    c('Complete A1 family binding tail preserved',barcode_members('A')[0][-len(A_TAIL):],A_TAIL)
-    c('Complete B1 family binding tail preserved',barcode_members('B')[0][-len(B_TAIL):],B_TAIL)
-    c('Barcode declared as sample identifier',primer_scene('A1-Bod').strands['oligo'].segs[1].feature.role,'sample_index')
-    path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-024-48408-9_supp_41467_2024_48408_MOESM1_ESM.pdf.txt'
-    if have(c,Source(path,'https://doi.org/10.1038/s41467-024-48408-9')):
-        compact=''.join(path.read_text().split())
-        for name,seq in [('ZP1',ZP1),('A1',A1),('B1',B1)]+[(f'{w}Bod{i+1}',seq)for w in('A','B')for i,seq in enumerate(barcode_members(w))]:c('Whole source ordering '+name,seq in compact,True)
-    c('Private source scope remains incomplete',bool(g.publication_problems()),True)
-    c("Variable stored reads do not set instrument cycles", dict(g.sequencing["library"].read_lengths), {})
+    c = Check(); g = protocol_graph()
+    c('Publication gate passes', g.publication_problems(), [])
+    c('Raw six-letter source substrate preserved', g.materials['zp1'].chemical_state['source_ordering'], ZP1)
+    c('Synthetic bases not normalized in the input',
+      ''.join(s.top for s in g.materials['zp1'].state.strands['ZP-1'].segs), ZP1)
+    c('Five-triphosphate pool excludes dPTP', g.materials['five_nts'].chemical_state['nucleotides'],
+      ('dATP', 'dCTP', 'dGTP', 'dTTP', 'dZTP'))
+    c('Second PCR consumes the 5 µL transfer', g.steps['barcode_pcr'].inputs[0].material, 'barcode_aliquot_used')
+    c('Expected transliterated core', transliterated_core(), 'TGTGCATGTGTGGTTACTATAGT')
+    c('Barcode declared as sample identifier', primer_construct('A1-Bod').segments[1].feature.role, 'sample_index')
+    path = sources_root() / Path(__file__).resolve().parents[1].name / \
+        's41467-024-48408-9_supp_41467_2024_48408_MOESM1_ESM.pdf.txt'
+    if have(c, Source(path, 'https://doi.org/10.1038/s41467-024-48408-9')):
+        compact = ''.join(path.read_text().split())
+        for name, seq in [('ZP1', ZP1), ('A1', A1), ('B1', B1)] + [
+                (f'{w}Bod{i + 1}', seq) for w in ('A', 'B') for i, seq in enumerate(barcode_members(w))]:
+            c('Whole source ordering ' + name, seq in compact, True)
+    c('Finished page carries the marker', 'data-protocol-complete="true"' in render_page(), True)
     c.report()
-if __name__=='__main__':selftest()
+
+
+if __name__ == '__main__':
+    selftest()

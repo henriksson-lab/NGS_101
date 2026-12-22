@@ -4,7 +4,7 @@
 
 ## Source review
 
-🟢 Read the Results accompanying Figures 1 and 3 in the publisher-typeset article and the original Supporting Information, “Ucaps-seq library preparation” (pp. S9–S11), “Data processing” (p. S14), and the rendered Table S1 (pp. S27–S28). The ACS Figshare record links the exact 3,490,251-byte PDF to the article DOI. Its checksum matches the archived PDF. Ran the mandatory oligo scraper and checked the relevant orders in the rendered table.
+🟢 Read the final published JACS article (user-supplied publisher PDF, 2026-12-22, J. Am. Chem. Soc. 2022, 144, 1323−1331): Results with Figure 1d, Discussion and Associated Content. It contains no separate Methods; all procedures are deferred to the Supporting Information, and its Figure 1d route agrees with the early-release text used before. Read also the Results accompanying Figures 1 and 3 in the publisher-typeset article and the original Supporting Information, “Ucaps-seq library preparation” (pp. S9–S11), “Data processing” (p. S14), and the rendered Table S1 (pp. S27–S28). The ACS Figshare record links the exact 3,490,251-byte PDF to the article DOI. Its checksum matches the archived PDF. Ran the mandatory oligo scraper and checked the relevant orders in the rendered table.
 
 ## Endogenous DNA workflow
 
@@ -28,10 +28,16 @@ exact revision and solvent remain open. [DNAzol guide](https://assets.thermofish
 The NEBNext Ultra II DNA guide identifies the end-prep enzyme and reaction
 buffer and the separate ligation mix. The source specifies a custom Ad1
 and overnight ligation, so only the relevant kit-family components apply.
-The historical NEBNext Multiplex Oligos edition, study primer members,
-occupied PCR contacts and index layout remain open and still hold
-publication. Public reads have not been sampled pending closure of the
-procedural source review.
+🟡 Supporting Information p. 11 names "NEBNext Multiplex Oligos for
+Illumina" with NEBNext Ultra II Q5 Master Mix for the production PCR.
+Under the 2026-12-20 standard-chemistry rule these are drawn as inferred
+standard NEBNext single-index primers: the universal primer (P5 + TruSeq
+Read 1 arm) anneals to Ad2-F, and the index primer (P7, i7 window, TruSeq
+Read 2 arm) repeats O3p and primes on its complement. The per-sample i7
+member and the index-read length are not reported. A dual-index NEBNext
+set would add an i5 window between P5 and Read 1 without changing either
+read-primer site. No public reads were sampled: the read-relevant sites
+are fixed by Table S1 (Ad2-F, O3p) and the index member is sample-specific.
 
 ### Conditional indexed duplex
 
@@ -60,10 +66,18 @@ Published Supporting Information p. 11 specifies the Qubit dsDNA HS kit for meas
 
 Supporting Information, Data analysis, Ucaps-seq pre-analysis, aligns both reads to the human reference, requires proper unique pairs, and uses the Read 1 genomic boundary to place the dU call. The position is one nucleotide upstream of the alignment start on the positive strand or downstream of the alignment end on the negative strand. PRJNA728500 is the study deposit. The metadata endpoints did not establish the exact modeled run or its index cycles in this pass. [Published Supporting Information](https://pubs.acs.org/doi/suppl/10.1021/jacs.1c11269/suppl_file/ja1c11269_si_001.pdf)
 
-## Conditional universal PCR primer contact
+## Library PCR primer contacts (inferred)
 
-Table S1 gives the order of Ad2-F. The NEB single-index oligo manual,
-p. 5, gives the universal primer order and marks the terminal
-phosphorothioate bond. The reference shows this primer pairing to
-Ad2-F on the retained production strand. The study stock and the
-opposite contact remain unassigned.
+Table S1 gives the orders of Ad2-F and O3p. The NEB single-index oligo
+manual, p. 5, gives the universal and index primer orders with their
+terminal phosphorothioate bonds. The schematic models both contacts on
+the retained Ad2-ligated copy as an exact PCR geometry (inferred). The
+separate 2% analytical PCR names no primers in the source and is
+recorded as a step-specific primer exception.
+
+## Published article read (2026-12-22)
+
+The user supplied the published JACS article PDF and the SI (the SI is
+byte-identical to the Figshare copy already read). The article confirms the
+route; no published-versus-early-release chemistry difference and no
+published error were found.

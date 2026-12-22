@@ -88,6 +88,17 @@
       },
       "pass_2": null,
       "discovered_from": "final_nbt1533"
+    },
+    {
+      "id": "patent_us20100273164",
+      "role": "linked_material",
+      "discovered_from": "read_0",
+      "locator": "/husky/henriksson/NGS101_papers/sources/mscc__10.1038+nbt.1533/en.html.txt",
+      "original": "https://patents.google.com/patent/US20100273164A1/en",
+      "source_version": "US 2010/0273164 A1 (Google Patents full text)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Example \"Methyl Sensitive Cut Counting (MSCC) Library Creation\" (text lines ~7040–7312): IDT orders AdA, AdA_RC, AdB, AdB_RC; adapter drawings; unphosphorylated-adapter nick repair with Bst; MmeI, adapter B ligation, PAGE; SLXPCR-AdA/AdB PCR; MspI and inverse libraries; Solexa genomic DNA sequencing primer label in Adapter B."
     }
   ],
   "linked_information": {
@@ -167,6 +178,20 @@
         "Adapter A/B strand sequences and PCR primers (not published; SRA SRR014404/5/6 reads could show a partial adapter)"
       ],
       "verification": "No model change; holds remain."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_03 drawing pass",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "HpaII library construction, adapter/primer orders and Read 1 contact",
+      "locations": "Published PMC3566772 Methods lines 151–167; patent US20100273164A1 MSCC Library Creation example; SRA008183 experiment XML.",
+      "findings": "The authors' patent repeats the published PGP1 HpaII reaction and prints all four adapter strands, both SLXPCR primers, the sequencing primer site and the nick-repair rationale for Bst. The full library and Read 1 contact are computed from those orders and the page is publishable. Discrepancies declared: patent prose calls the Adapter B overhang 5′ (printed order and article: 3′); Bst inactivation 85 °C 20 min (article) versus 25 min (patent). Wave-3 claim that the orders are unpublished corrected.",
+      "deferred": [
+        "Instrument cycle count for the 36-base archived reads (not reported)."
+      ],
+      "oligo_scraper": "Ran scrape_primers on the source directory including the patent text; adapter and primer strings verified verbatim by the selftest.",
+      "verification": "13 native checks pass; protocol audit 0 graph findings; pairing 0; PCR primer audit assigned; ends gate passes; flow screen clean."
     }
   ],
   "independent_implementation_review": {

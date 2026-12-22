@@ -4,13 +4,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
+import seqprimers as sp
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
                             Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan, DepositedReadLayout,
                             AnnotationSlot, SourceClaim, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 
 def mixture(*species):
@@ -28,57 +30,60 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     g = protocol_graph()
-    plan = g.sequencing['submitted_library']
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>',
-             '<h2>Sequencing readout</h2>',
-             read_spec_table(
-                 (read_spec(role, plan.read_lengths[role], 'Complement-derived mouse genomic insert',
-                            plan.read_uses[role]) for role in plan.acquired_roles),
-                 'The study reports paired 125-base acquisition and the matched run has two '
-                 'fixed 125-base mates. Regional coverage is compared with the matched input.'),
-             panel(g.materials['submitted_library'].state.rows(),
-                   caption='INFERRED — representative complementary-strand library with an observed telomere repeat. '
-                           'Exact adapter ends, primer contacts and index cycles remain open.'),
-             '<p>The Swift guide puts the Adaptase tail at the start of Read 2. A checked '
-             'subset of the deposit instead shows low complexity at the start of mate 1. '
-             'The physical orientation of the tail in this study remains unresolved.</p>']
-    parts.extend((
+    g.require_publishable()
+    return assemble_page(g, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        '<p>OG-seq oxidizes 8-oxoguanine (OG) in sheared genomic DNA and traps the product with an '
+        'amine-terminated biotin. Streptavidin beads capture the tagged strands, and alkali releases '
+        'their unmodified complementary strands, which are made into a single-stranded-DNA library and '
+        'sequenced against an untagged input. <a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('Source: <a href="https://doi.org/10.1021/jacs.6b12604">Ding, Fleming and Burrows, '
+             '<i>J. Am. Chem. Soc.</i> 139, 2569–2572 (2017)</a> and its Supporting Information. '
+             'INFERRED — the core facility built the library with the Swift Accel-NGS 1S Plus kit. Its '
+             'truncated adapters, extension primer and indexing primers are drawn as the TruSeq-compatible '
+             'read sites and primers the kit uses; Swift does not print their orders, and the study does '
+             'not name its indexing stock.'),
+        AnnotationSlot.INTRO,
         '<h2>From released complementary DNA to the indexed library</h2>',
         workflow_panel(workflow_from_protocol_graph(g, 'submitted_library',
                                                     stop_steps={'transfer_to_core'},
                                                     omit_unchanged={'extension_cleanup_step',
                                                                     'ligation_cleanup_step'})),
-        '<details><summary>Mate lengths and Adaptase tail orientation</summary>',
-        deposited_read_layouts(plan),
-        info(plan.limitation),
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
-        '<details><summary>Full OG enrichment and complementary-strand route</summary>',
+        '<details><summary>Full OG tagging, capture and complementary-strand release</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'submitted_library')),
-        info(SOURCE), info(CAVEAT),
-        '</details>',
+        info(CAVEAT), '</details>',
+        SequencingReadout(
+            'submitted_library',
+            caption='INFERRED — Swift 1S Plus single-index library with Read 1, Read 2 and i7 primer contacts',
+            note='Each read pair maps the complementary strand released from an OG-tagged fragment '
+                 '(WT-MEF OG-enriched run SRR5140161). Swift places the Adaptase tail next to the Read 2 '
+                 'site, but the deposit shows the low-complexity tract at the start of mate 1 (see the '
+                 'discrepancy above).',
+            reads=(SourceRead('Read 1', 125, 'One end of the released complementary-strand insert', 'include'),
+                   SourceRead('Read 2', 125, 'Other end of the insert; Swift reference: Adaptase tail first',
+                              'include'))),
+        '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p></main>',
     ))
-    parts.append('</main>')
-    return '\n'.join(parts)
 
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
+    c('Reviewed route is publishable', g.publication_problems(), [])
+    lib = g.sequencing['submitted_library'].library
+    c('The Adaptase tail sits between the insert and the Read 2 site',
+      [x.name for x in lib][-4:-2], ['variable Adaptase tail window', FIRST_STUB.name])
+    c('Indexing PCR primers carry inferred sequence',
+      all(g.materials[m].state is not None for m in ('index_forward_added', 'index_reverse_added')), True)
     c.report()
 
 PAGE_FILE='og-seq.html'
 TITLE='OG-seq — oxidative biotin tagging and complementary-strand readout'
 NOTES='01_og-seq.html'
-SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
-CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. The extension panel depicts an inferred regional primer contact with symbolic bases and lengths. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
+SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>, published JACS article pp. 2569–2570 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
+CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A Swift 1S Plus manual supplies the library reaction order. Adapter, extension-primer and indexing-primer sequences are inferred TruSeq-compatible read sites; the study’s indexing stock and index member are unassigned.'
 RUNINFO = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR5140161'
 SRA_RUN = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5140161&rettype=full&retmode=xml'
 READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. '
@@ -95,10 +100,20 @@ TELOMERE_REPEAT = 'TTAGGG'
 INSERT = Segment('Conditional complementary telomere repeat', revcomp(TELOMERE_REPEAT),
                  inferred=True, note='One repeat within unspecified mouse genomic flanks')
 TAIL = role('variable Adaptase tail')
-FIRST_STUB = role('3′ truncated adapter')
-SECOND_STUB = role('5′ truncated adapter')
-EXTENSION_CONTACT = Segment("3′ truncated adapter contact window", "XXXXXXXX", placeholder=True)
+# Swift 1S Plus uses Illumina-compatible (TruSeq) adapter sequences; the truncation points are not
+# printed. Each truncated adapter is drawn as the full read-primer site it must carry (inferred).
+FIRST_STUB = Segment('3′ truncated adapter (Read 2 site)', revcomp(TRUSEQ_READ2), inferred=True)
+SECOND_STUB = Segment('5′ truncated adapter (Read 1 site)', TRUSEQ_READ1, inferred=True)
+EXTENSION_CONTACT = FIRST_STUB
 EXTENSION_PRIMER = complement_segments((EXTENSION_CONTACT,))[0]
+I7_FEATURE = feature('ogseq.i7', 'sample_index', 'unknown')
+P5_INDEXING_PRIMER = Construct([Segment('P5 indexing primer (P5 + Read 1 site)', TRUSEQ_P5_FULL, inferred=True)],
+                               name='INFERRED — TruSeq-type P5 indexing primer')
+P7_INDEXING_PRIMER = Construct([
+    Segment('P7 arm', P7, inferred=True),
+    Segment('i7 index (Reagent R1 member unassigned)', 'N' * 6, placeholder=True, inferred=True,
+            feature=I7_FEATURE),
+    Segment('Read 2 site', TRUSEQ_READ2, inferred=True)], name='INFERRED — TruSeq-type indexed P7 primer')
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix',
     'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
@@ -150,13 +165,13 @@ def swift_library(g, template):
                   S.TAILING, ready, 'adaptase_mix', 'Proprietary Adaptase enzymes and reagents', K.CATALYST,
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
     adapted_strand, = ready.state.strands.values()
-    retained_insert, retained_tail, _ = adapted_strand.segs
+    retained_insert, retained_tail, _ = adapted_strand.segs  # _ is FIRST_STUB
     extension_template = Scene()
     extension_template.strand('recovered genomic strand', (
         role(retained_insert.name + '; 5′ boundary and sequence unassigned'),
         retained_insert,
         Segment(retained_tail.name + ' window', 'XXXX', placeholder=True),
-        EXTENSION_CONTACT,
+        _,
     ))
     extended_state = _extension_duplex(incoming=extension_template)
     extension = g.input('extension_mix', 'Swift Extension Enzyme W4', K.CATALYST)
@@ -206,15 +221,18 @@ def swift_library(g, template):
     index_reagents = g.input('index_reagents',
         'Swift indexing reagents; allocation between single-index R1 and dual-index D50X/D7XX unassigned',
         K.MOLECULAR, source=KIT_SOURCE)
-    forward = g.product('index_forward', 'Forward primer function of the selected indexing reagents', K.OLIGO)
-    reverse = g.product('index_reverse', 'Reverse primer function of the selected indexing reagents', K.OLIGO)
+    forward = g.product('index_forward', 'INFERRED — P5 indexing primer in the selected reagent', K.OLIGO,
+                        state=P5_INDEXING_PRIMER, inferred=True)
+    reverse = g.product('index_reverse', 'INFERRED — indexed P7 primer in the selected reagent', K.OLIGO,
+                        state=P7_INDEXING_PRIMER, inferred=True)
     g.react('index_components', 'Identify the two indexing PCR primer functions',
             S.GENERIC, ((index_reagents, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=KIT_SOURCE)
     loaded_for_pcr = g.product('indexed_eluate_mix', 'Cleaned eluate with sample-specific indexing reagents',
                                K.MOLECULAR, state=ready.state)
     indexed_primers = tuple(
-        g.product(primer.id + '_added', primer.label + ' carried in the same tube', K.OLIGO)
+        g.product(primer.id + '_added', primer.label + ' carried in the same tube', K.OLIGO,
+                  state=primer.state, inferred=True)
         for primer in (forward, reverse))
     g.react('add_index_reagents', 'INFERRED — add the chosen indexing reagents to the purified eluate',
             S.GENERIC, ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)),
@@ -240,8 +258,11 @@ def swift_library(g, template):
                               revcomp(retained_repeat.top), inferred=True)
     retained_tail = genomic_original.segs[-2]
     product_parts = (
-        role('full 5′ kit end'), role('insert context'), sequenced_motif,
-        role('insert context beyond motif'), retained_tail, role('full 3′ kit end'),
+        Segment('P5 arm', P5[:-4], inferred=True), SECOND_STUB,
+        role('insert context'), sequenced_motif,
+        role('insert context beyond motif'), retained_tail, FIRST_STUB,
+        Segment('i7 index (unassigned)', 'N' * 6, placeholder=True, inferred=True, feature=I7_FEATURE),
+        Segment('P7 arm', P7_RC, inferred=True),
     )
     unpaired_roles = tuple(part.name + "'" for part in product_parts if part.is_role_token())
     indexed_state = Scene.duplex(
@@ -266,10 +287,15 @@ def swift_library(g, template):
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
             ((loaded_for_pcr, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in indexed_primers),
              (pcr_enzyme, R.CATALYST), (pcr_w2, R.CONDITION), (pcr_buffer, R.CONDITION)),
-            (indexed,), geometry=PCRGeometry.unavailable(
-                loaded_for_pcr.state, reason='The manual specifies PCR on DNA carrying both truncated adapters. '
-                'Its appendix lists index motifs; the primer annealing tracts and their contacts on the '
-                'cleaned precursor are unresolved, as is the study’s selection of indexing reagents.'),
+            (indexed,), geometry=PCRGeometry.exact(
+                Construct((SECOND_STUB, role('recovered genomic strand interior'), retained_tail, FIRST_STUB),
+                          name='Ligated recovered strand (adapter view)'),
+                PCRPrimer('P5 indexing primer', TRUSEQ_P5_FULL, anneal_nt=len(TRUSEQ_READ1), inferred=True),
+                PCRPrimer('Indexed P7 primer', ''.join(x.top for x in P7_INDEXING_PRIMER),
+                          anneal_nt=len(TRUSEQ_READ2), inferred=True),
+                statement='INFERRED — TruSeq-type indexing primers anneal over the two read sites carried by '
+                          'the truncated adapters. Swift does not print the primer or adapter orders; the '
+                          'single-index Reagent R1 form is drawn and its index member is unassigned.'),
             source=KIT_SOURCE)
     retained_state = Scene.duplex(
         indexed.state.strands["top"].segs,
@@ -296,7 +322,7 @@ class OGState:
         return sc.rows()
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority='Associated PMC5440228 main chemical/genomic route24–36 and ACS SI pp. S2–S3')
+    g=ProtocolGraph(TITLE,authority='Published JACS article (Ding et al. 2017) pp. 2569–2570 and ACS SI pp. S2–S3')
     cells = g.input('cells', 'Cultured wild-type mouse embryonic fibroblasts',
                     K.BIOLOGICAL, primary=True)
     spin = g.input('harvest_centrifugation', 'Centrifugation to pellet cultured cells', K.CONDITION)
@@ -422,7 +448,11 @@ def protocol_graph():
         'The deposit has a reproducible-position composition bias within this bounded sample, '
         'consistent with a terminal low-complexity tract.',
         'The physical read-primer assignment, exact tail length and study trimming remain unverified.'))
-    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(submitted, SequencingPlan(library=Construct(library.state.strands['top'].segs,
+                                                           name='INFERRED — Swift 1S Plus single-index library'),
+                                     primers=tuple(sp.TRUSEQ[k] for k in ('R1', 'I1', 'R2')),
+                                     unassigned_roles=('Index 1 (i7)',),
+                                     acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125},
                                      read_uses={'Read 1': 'include', 'Read 2': 'include'},
                                      deposited_reads=(DepositedReadLayout(
@@ -448,4 +478,18 @@ def protocol_graph():
         'The ACS Supporting Information establishes paired 125-base acquisition and '
         'the selected DNA library route. Neither original supplies both occupied '
         'native amplification sites and the complete read-primer placement.'))
+    g.cover_source_item(SourceCoverage(
+        'study_swift_indexing_format', 'modelled', 'index_pcr_product',
+        reason='Reviewed 2026-12-22 (published JACS article and SI read): the core used Swift Accel-NGS 1S Plus '
+               '"following the manufacturer\'s protocol" without naming the indexing stock. Both Swift formats '
+               '(single-index Reagent R1, TruSeq LT 6-nt i7; dual D50X/D7XX) give the same TruSeq-compatible '
+               'route and read interpretation; neither index read is analysed. The single-index form is drawn '
+               'as the representative; the dual form only adds an i5 window between P5 and Read 1.'))
+    g.cover_source_item(SourceCoverage(
+        'study_primer_occupancy', 'modelled', 'submitted_library',
+        reason='Reviewed 2026-12-22 under the 2026-12-20 standard-vendor-chemistry rule: Swift 1S Plus uses '
+               'Illumina-compatible TruSeq adapter sequences (manual p. 3 and oligo copyright notice). The '
+               'Read 1/Read 2 sites on the truncated adapters, TruSeq-type indexing primers and P5/P7 ends are '
+               'drawn as inferred with the kit named. Swift does not print the truncation points or the '
+               'Reagent Y1 extension primer; those stay marked inferred.'))
     return g

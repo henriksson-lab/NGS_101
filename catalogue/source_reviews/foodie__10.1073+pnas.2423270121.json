@@ -40,6 +40,17 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "PNAS commentary, p. 3 limitations and Figure 1. Discusses ambiguity among similar DNA-binding motifs and independent evidence for protein identity. Does not delegate or revise library preparation."
+    },
+    {
+      "id": "trueprep_v2_manual",
+      "role": "vendor",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "source_version": "Vazyme TruePrep DNA Library Prep Kit V2, manual v6.2",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Library Structure and §2.2 N5/N7 index primers: reference for the Nextera-compatible S5/S7 arms drawn as inferred on the bulk route (2026-12-20 standard-chemistry rule).",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -115,6 +126,20 @@
         "Declare source inventory for the bulk nuclei, tagmentation and deamination targets"
       ],
       "oligo_scraper": "Bundle scraped in earlier rounds; Table S2 orders verified by the module selftest."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_06_drawing",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Connected bulk and high-throughput single-cell FOODIE workflows, readouts and source inventory.",
+      "locations": "Published PMC11670102 JATS lines 290–300 (bulk nuclei, tagmentation, deamination, library amplification; FOODIE for Single Cells, high-throughput route); SI Appendix Table S2 printed pp. 38–46 (Tn5 adapters, P5-PCR, P7-PCR, custom Read1/Read2/Index1/Index2); TruePrep V2 manual Library Structure and §2.2.",
+      "findings": "High-throughput single-cell route modelled from Table S2 with all printed oligos, gap fill, well-indexed PCR and the four custom sequencing primers (read cycles not reported). Bulk route drawn with inferred standard Nextera S5/S7 arms and N5/N7 index primers: the Methods name Nextera PCR primers, whose 3' tips require those arms; the S5/S7 tails are single-stranded 5' overhangs during dsDNA deamination. Adapter bases are drawn as ordered; deamination within the mosaic-end duplex is not assigned. Printed 10 mM single-cell lysis primer concentration declared as a SourceDiscrepancy against the 1.25 uM bulk primer concentration. The branches hold is covered by the modelled single-cell route; the low-throughput single-cell variant follows bulk chemistry with unprinted barcoded primers and is noted, not drawn. Vazyme S111 product manual not located by a web search; the inferred bulk loading rests on the named Nextera primers.",
+      "deferred": [
+        "Vazyme S111 product manual (adapter loading recommendation) would confirm the inferred bulk S5/S7 adapters",
+        "Read cycle numbers of the high-throughput single-cell NovaSeq run"
+      ],
+      "oligo_scraper": "Table S2 orders (adapters, first P5-PCR and P7-PCR rows, four custom sequencing primers) verified against the SI text by the module selftest."
     }
   ],
   "linked_information": {

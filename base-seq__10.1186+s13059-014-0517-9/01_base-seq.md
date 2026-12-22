@@ -79,3 +79,39 @@ model still has no molecular states for the HBV route (barcode assignment,
 SbfI/ExoIII nested deletion, S1 blunting, circularization, tagmentation and
 the custom-primer final library), so it fails the ends, read-content and
 visible-sequence gates.
+
+## Molecular model and readout (2026-12-22)
+
+This section supersedes the "Remaining work" list above. The page now follows one representative
+molecule from the full-length HBV genome to the sequenced library, using only the Additional
+file 2 oligo table (p3) and Steps 1–9.
+
+- 🟢 Barcode assignment: the HBV 3′ arms of A-SbfI-ID20-HBV_For and B-HBV_Rev pair to the
+  genome ends. The product carries Uni-A (with the SbfI site), the 20-base barcode, the HBV
+  forward site, the genome, the HBV reverse site and Uni-B.
+- 🟢 Uni-A-SbfI-Bio puts its internal biotin-dT 3′ of the SbfI cut (`CCTGCA^GG`), so the
+  biotin stays on the barcode side.
+- 🟡 SbfI leaves `{{= base_seq.SBFI_REMNANT }}` on the barcode-side top strand and a 3′
+  `{{= base_seq.SBFI_OVERHANG }}` overhang on the bottom strand, which the source says protects
+  that end from Exonuclease III. Exonuclease III shortens the top strand from the distal 3′
+  end, and S1 trims the exposed single strand. The drawing keeps the proximal overhang through
+  S1 because the source gives no S1 effect there. T4 DNA polymerase then removes it (Step 6,
+  "blunt-ended and 5′-phosphorylated").
+- 🟢 Dilute T4 DNA ligase closure joins the blunt deletion end to the Uni-A remnant, so HBV
+  sequence from the deletion end sits next to the barcode.
+- 🟡 The Nextera XT transposome adapters (S5/S7 + mosaic end), the 9-base gaps and the 72 °C
+  gap fill are standard kit chemistry. They are drawn as inferred from `lib/nextera.py` with the
+  kit named (user rule 2026-12-20). Step 8 replaces the kit index primers with NexteraXT-PE1
+  (P5 + `TAGATCGC` + S5) and Illumina-PE2_HBV-For.RevComp (P7 + custom tail + reverse
+  complement of the HBV forward site). PCR therefore enriches fragments that run from an S5 end
+  through the circle junction and barcode to the HBV forward site.
+- 🟢 Readout: MiSeq 2 × 150 (Step 9; Methods). The printed custom Read 2 primer
+  (Illumina_PE2 SVS.SeqPrimer) anneals to the HBV forward site, so Read 2 starts with the
+  barcode, continues through the Uni-A remnant, crosses the circle junction and enters HBV
+  sequence at the deletion end. 🟡 Read 1 uses the standard Nextera Read 1 site and reads HBV
+  from the Tn5 insertion. No index read is reported. The `TAGATCGC` bases come from the printed
+  forward primer and are not read as an index.
+
+The page shows a representative molecule. Deletion length, Tn5 position and HBV sequence are
+placeholders. Fragments that lack the HBV forward site stay in the PCR as an unresolved
+terminal and are not amplified exponentially.

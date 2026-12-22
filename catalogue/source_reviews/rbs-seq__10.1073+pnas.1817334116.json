@@ -343,16 +343,12 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "Historical Illumina v1.5/SSII supplier/library documents and exact primer/read geometry",
-      "scope": "Directly cited/unreviewed original or exact historical edition; follow-up bounded review required"
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Historical transcriptome-wide adapter, primer and run geometry, and exact preparation of the separately named kit fractions, remain open."
+    "Exact barcoded RT primer and sample-index sequences named in the SI are not printed; the drawn RTP/RPI are inferred TruSeq Small RNA reagents.",
+    "Exact preparation of the ribosomal-depleted and small-RNA fractions is outside the selected poly(A) route."
   ],
-  "conclusion": "Keep the private model disabled. The correction changes funding only. Historical transcriptome-wide library geometry and the remaining linked preparation sources are open.",
+  "conclusion": "Library geometry modelled 2026-12-22 as inferred TruSeq Small RNA chemistry with the v1.5 naming declared as a source discrepancy. The correction changes funding only.",
   "bounded_checks": [
     {
       "round": "post-6160",
@@ -524,6 +520,18 @@
       ],
       "verification": "15 native checks, private build, structured readout ahead of 5 open reactions, 1 graph finding, visible sequence, zero pairing.",
       "oligo_scraper": "Mandatory source-bundle scan rerun for the recovered Illumina manual and oligo table. The guide identifies the component by part number; the separate original table supplies the exact modified order."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_00-drawing",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Library adapter, primer and read geometry for the bisulfite-treated poly(A) route (hold unreviewed_library_geometry). No raw reads sampled.",
+      "locations": "Published SI Appendix (pnas.1817334116.sapp.pdf) p. 5-6 Sequencing-library preparation and High-throughput sequencing (txt lines 232-274), p. 8 Alignment parameters (txt lines 355-364); Illumina Small RNA v1.5 Sample Prep Guide 15002615 Rev. E pp. 1-2 (txt lines 60-80); Illumina v1/v1.5 and TruSeq Small RNA oligo tables (lib/illumina.py TruSeq Small RNA constants); SRR5058078 full XML (two fixed 101-base reads).",
+      "findings": "The v1.5 guide states that its libraries should be loaded only on single-read flow cells; the v1.5 3' adapter is the P7-arm sequence and provides no Read 2 site. The SI reports paired 101-cycle sequencing, the deposit has two 101-base mates, and the first SI trimming string is exactly TruSeq Small RNA RA3 followed by the RPI arm (AACTCCAGTCAC); the second is the reverse complement of RA5. The library is therefore drawn as inferred TruSeq Small RNA chemistry (RA5, adenylated RA3, RTP, RP1, indexed RPI; RA5- and RPI-arm read primers) under the 2026-12-20 standard-chemistry rule, and the v1.5 naming is declared as a SourceDiscrepancy on the page and in the register. The SI's 'barcoded RT primers' are not printed; whether the index entered at RT or at PCR, the final library is the same. Hold covered as modelled.",
+      "deferred": [
+        "Optional bounded read check of SRR5058078 Read 1 3' ends (RA3+RPI arm) to confirm the inferred 3' adapter; not run in this round (no read downloads)."
+      ]
     }
   ],
   "unlinked_page_adjudication": {
@@ -556,5 +564,11 @@
     "disposition": "STILL HELD",
     "reason": "SI Appendix pp. 5-6 (text lines 245-262) name the v1.5 sRNA 3' adapter and 'barcoded RT primers (Illumina)', while the SI bioinformatics trimming string (line 364) is TruSeq Small RNA RA3 followed by the RPI arm (TGGAATTCTCGGGTGCCAAGG+AACTCCAGTCAC). Both candidates are vendor chemistry, but which was used is study-specific and the sources conflict; the barcoded RT primer is not printed. The standard-vendor-chemistry rule does not choose between them.",
     "next_check": "Bounded read sample of SRR5058078 (GSM2418443) Read 1 3' ends: RA3+RPI arm versus the v1.5 adapter, and the barcode position."
+  },
+  "publication_review_2026_12_22": {
+    "hold": "unreviewed_library_geometry",
+    "disposition": "COVERED (modelled, inferred vendor chemistry)",
+    "reason": "Supersedes the 2026-12-20 STILL HELD judgment: the v1.5 guide restricts v1.5 libraries to single-read flow cells, so the published PE101 run and the RA3+RPI trimming string select the TruSeq Small RNA layout. The conflict with the SI's v1.5 naming is declared as a published discrepancy.",
+    "next_check": "User sign-off on choosing RA3 over the SI-named v1.5 adapter without read sampling."
   }
 }

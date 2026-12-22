@@ -1,213 +1,264 @@
 {
-  "dir": "excision-seq__10.1101+gr.174052.114",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "bryan_thesis_archival_candidate",
-      "role": "other",
-      "locator": "https://digitalcollections.cuanschutz.edu/downloads/qspj9-4z387/Bryan_ucdenveramc_1639D_10243.pdf",
-      "source_version": "Debra Suzi Bryan, CU Anschutz 2015 doctoral dissertation, archive qspj9-4z387",
-      "availability": "read",
-      "reason": "Institutional PDF retrieved and validated by get_sources.py. Chapter 2 covers the yeast library preparations and identifies the ordered oligos. The dissertation is a separate source from the required publisher supplement.",
-      "relevance": "relevant",
-      "inspection_scope": "Chapter 2 Materials and Methods, Pre-digestion libraries and Post-digestion libraries, printed pp. 36–40, and Table 2.2, p. 41; extracted text lines 1839–1923.",
-      "pass_1": {
-        "reviewer": "checkpoint-11720",
-        "date": "2026-12-07",
-        "locations": "Chapter 2, printed pp. 36–41; methods and original Table 2.2 orders",
-        "finding": "Names separate pre- and post-digestion yeast adapter and PCR pairs. The rendered comparison checks the computed annealed windows and 3′ T overhangs from the transcribed orders. Evidence does not establish exact correspondence to the paper’s deposited libraries."
-      },
-      "pass_2": null
-    },
-    {
-      "id": "article",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/excision-seq__10.1101+gr.174052.114/gr.174052.114_PMC4158761.xml.txt",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "expansion_dna_round06",
-        "date": "2026-10-29",
-        "locations": "Results50–62,70,78–88; Methods110–122",
-        "finding": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods."
-      }
-    },
-    {
-      "id": "supplemental_methods",
-      "role": "supplement",
-      "locator": "https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Publisher printed this exact supplemental landing page in final PDF p. 10. Legacy landing route and alternate route did not yield a readable methods body in this pass. The table/attachment itself remains unidentified.",
-      "inspection_scope": "The published Methods sections Strains and oligonucleotides and Excision-seq library methods explicitly delegate to Supplemental Methods. The MANIFEST links the defining article to published PMC4158761.1 and maps the separate cache archive to the Europe PMC supplementaryFiles endpoint for PMC4158761. The retrieved archive contains eight assets, JPG and GIF renditions of article Figures 1–4. The exact publisher DC1 landing page was rechecked and remains inaccessible. The archive does not supply the delegated methods attachment."
-    },
-    {
-      "id": "yeast_run_report",
-      "role": "other",
-      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "ENA archive report for SRP031833",
-      "pass_1": {
-        "reviewer": "bounded-source-model-review",
-        "date": "2026-12-05",
-        "locations": "Rows SRR1015389/GSM1243342 and SRR1015390/GSM1243343, linked to defining GSE51361",
-        "finding": "Both runs are single-end. Archive lists Genome Analyzer II for the selected predigestion sample and MiSeq for the selected post-digestion sample. No read sequences retrieved."
-      },
-      "pass_2": null
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "expansion_dna_round06",
-      "date": "2026-10-29",
-      "locations": "Original sources and specific sections listed above; no recursive source chase.",
-      "finding": "Direct relevant source targets remain deferred; no confirmed absence or full two-reader review."
-    }
+ "dir": "excision-seq__10.1101+gr.174052.114",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "bryan_thesis_archival_candidate",
+   "role": "other",
+   "locator": "https://digitalcollections.cuanschutz.edu/downloads/qspj9-4z387/Bryan_ucdenveramc_1639D_10243.pdf",
+   "source_version": "Debra Suzi Bryan, CU Anschutz 2015 doctoral dissertation, archive qspj9-4z387",
+   "availability": "read",
+   "reason": "Institutional PDF retrieved and validated by get_sources.py. Chapter 2 covers the yeast library preparations and identifies the ordered oligos. The dissertation is a separate source from the required publisher supplement.",
+   "relevance": "relevant",
+   "inspection_scope": "Chapter 2 Materials and Methods, Pre-digestion libraries and Post-digestion libraries, printed pp. 36–40, and Table 2.2, p. 41; extracted text lines 1839–1923.",
+   "pass_1": {
+    "reviewer": "checkpoint-11720",
+    "date": "2026-12-07",
+    "locations": "Chapter 2, printed pp. 36–41; methods and original Table 2.2 orders",
+    "finding": "Names separate pre- and post-digestion yeast adapter and PCR pairs. The rendered comparison checks the computed annealed windows and 3′ T overhangs from the transcribed orders. Evidence does not establish exact correspondence to the paper’s deposited libraries."
+   },
+   "pass_2": null
   },
-  "missing_claims": [],
-  "conclusion": "The verified dissertation supports a bounded yeast library comparison with distinct adapter and PCR oligos. The publisher supplemental methods URL returned HTTP 403. The article-specific correspondence, exact occupied junctions and finishing geometry remain open.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-06",
-      "reviewer": "expansion_dna_round06",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Published-first bounded source pass; accepted-manuscript status preserved where applicable.",
-      "locations": "Results50–62,70,78–88; Methods110–122",
-      "findings": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods.",
-      "deferred": [
-        "Identify/read actual published Supplemental Methods and oligo table before assigning library polymers or reaction conditions.",
-        "Source-printed “T4 endonuclease IV” identity and exact uracil/AP/gap end chemistry.",
-        "UVDE/photolyase branches, original direct links and independent review."
-      ],
-      "oligo_scraper": "Whole bundle scraper0hits; this is not evidence of unpublished oligos. Figure ZIP inventory contains figure files only.",
-      "verification": "Two local construction/rendering and incomplete/no-marker checks pass; build and pairing lint pass. Chemistry:8unresolved,zero contradictory. No exact oligo candidates or source-absence claim. Actual Supplemental Methods remains a required unreviewed source; graph has separate pre/post branches and preserves broken DNA physically."
-    },
-    {
-      "round": "2026-10-30-unlinked-pages-sourcehold-10",
-      "reviewer": "primary-curator",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "Bounded read-only preflight then documentation-only adjudication; no code/gate alteration or absence audit",
-      "locations": "Publishedmain gr.174052.114_PMC4158761.xml.txt actualidentity/manifestCCBYnonmanuscript, Results50-62/Fig1caption and actualFig1JPG, Methods110-122. ActualnamedSupplementalMethods and oligos explicitly delegated; no supplementarymethodbody or vendor/predecessor original opened. ActualexternalMANIFEST/mainJATSdirectlinkattributes and EuropePMCZIP membernames inspected. This particularZIP has eight figureJPG/GIF representations only. Figure1JPG extracted and viewed as samearticleoriginal, not independent supplementation. No exactSupplementalMethods attachmentURI exported; accessibilityelsewhere nottested.",
-      "findings": "Required supplemental_methods remains unreviewed with unresolved attachmentidentity. Main explicitly assigns strains,oligos and detailedpre/postlibraryconstruction to SupplementalMethods. Main/actualFigure1show sourcepositiveDNAlibraries, but thisparticularEuropePMCZIP containsarticlefigures only; no methodsoriginal is identified/read. This is an unresolved originaldocumentidentity/access task, not a failedknownURL or proofmethodsarenotpublished. EmbeddedU is deoxyuridine in DNA, not RNA. UDG excises freeuracil nucleobase and leavesAP-DNA; nuclease/chewback/fillin chemistry is distinct from U-to-Tconversion. Predigestionreadstart isdownstreamofexcisedsite: referenceT immediatelyupstream representsformeruracil, not a retainedUreadbase. Postdigestioncoverage is relativesurvival/amplification, not exactsite/absoluteUstoichiometry; brokenstrands remain physicalmaterial. Main repeatedlyprintsT4endonucleaseIV; actualFig1labelsUDG/EndoIV. Preserve literalT4name andunresolvedenzymeidentity; do notsilently substituteE.coliEndoIV,T4EndoV or claimconfirmedpublicationerror without SupplementalMethods.",
-      "oligo_scraper": "/tmp/unlinked-excision9-scraper.log;0hitsnotabsenceevidence; relevantoriginalcontextchecked.",
-      "deferred": [
-        "Keepactualpre/postdigestionbranches/species/sample contexts separate; do notinventonephysicalsampleallocation where sourceexperimentidentity unresolved.",
-        "ActualFig1predigestion includeschewback/fillin beforeendpolishing/adaptorligation; fullenzymes/endstates/workups requireSupplementalMethods. PreserveAP/gap/freebase/productclasses without importingfamilydefault.",
-        "Postdigestion starts fromsheared/adaptedDNA beforeexcision/PCR; intactoriginalstrands canamplify whilebrokenDNA remains intube. No catalyticstep maydeletebrokenmaterial asphysicalpurification.",
-        "Main namesMiSeq/HiSeq2000butnotexact acquiredmasks ininspectedsections. SourceactualNGSlibraryfinishing andselectedloading canonlybeextended afterrequiredoriginalscoopcovered; no sequencingtag onearlycomponent or excludedcoverage."
-      ],
-      "verification": "2preflight sourceboundary/no-marker checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'supplemental_methods' is not accounted for\"]; codeunchanged, no repeatedtests/builds/sourceacquisition."
-    },
-    {
-      "round": "publication-readiness-followup",
-      "reviewer": "protocol_owner",
-      "date": "2026-12-03",
-      "documents": 1,
-      "scope": "Published uracil mapping in non-pathogenic budding yeast. E. coli experiments and other base-excision routes are outside the selected instance.",
-      "locations": "Final article, Results Application of Excision-seq to study uracil in DNA; actual Figure 1A/B; Methods Excision-seq library methods; publisher PDF p. 10 Supplemental Material link.",
-      "findings": "Exact publisher supplement landing locator established; supplement body remains unread. The Figure 1B illustrative post-digestion duplex is source-positive and locally annealed. The two preparations now use separate DNA inputs and both have limited sequencing terminals.",
-      "deferred": [
-        "Exact attachment body, enzyme identity, source-specific library polymers, workups and read layouts remain open. No reads were analyzed."
-      ],
-      "oligo_scraper": "Ran on available bundle; Figure 1B sequence checked directly in the original article figure.",
-      "verification": "Two gate checks, preview build, visible sequence check, pairing lint and source-review checker."
-    },
-    {
-      "round": "post-5800",
-      "reviewer": "bounded-source-review-5800",
-      "date": "2026-12-06",
-      "documents": 2,
-      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
-      "locations": "Published Excision-seq Figure 1 and Methods pp. 1535, 1543; exact publisher Supplemental Methods landing",
-      "findings": "Confirmed the two native yeast substrate orders and preserved separate fallbacks. The methods landing still does not deliver the attachment; a complementary end is conditional and no library stock is assigned.",
-      "deferred": [
-        "Exact published Supplemental Methods, physical adapter termini and occupied primers."
-      ],
-      "verification": "Protocol test, private build and pairing.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
-    },
-    {
-      "round": "6160",
-      "reviewer": "checkpoint_6160_source_reader",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Final gr.174052.114 PDF, Methods Excision-seq library methods; attempted exact publisher supplemental landing.",
-      "findings": "The paper delegates material and oligo specifics to Supplemental Methods. The linked publisher supplemental endpoint did not return a readable body on recheck. Keep the existing source-positive library boundaries and avoid inferring historical adapter and primer assignments from the diagram.",
-      "deferred": [
-        "Exact publisher Supplemental Methods and oligos for the selected yeast assays."
-      ],
-      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
-      "verification": "2 focused checks; private build and pairing lint; visible sequence passes; supplemental_methods graph gate open"
-    },
-    {
-      "round": "7280",
-      "reviewer": "audit_7280_publication",
-      "date": "2026-12-06",
-      "scope": "Native analytical route publication gate and exact original applicability",
-      "documents": 1,
-      "locations": "Published PMC4158761 Methods Strains and oligonucleotides; Genome Research identifying PDF p. 10 and gr.174052.114.DC1",
-      "findings": "Confirmed the exact published supplement route assigned for the native yeast library details. The publisher HTML and plausible direct attachment path did not expose a resolvable methods body. The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item.",
-      "deferred": [
-        "The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item."
-      ]
-    },
-    {
-      "round": "7900",
-      "reviewer": "audit_7900_visible_native_sequence",
-      "date": "2026-12-06",
-      "scope": "Native disabled analytical previews and producer-path visibility",
-      "documents": 1,
-      "locations": "Published Bryan et al. 2014 PMC4158761 Fig. 1A–B, and existing isolated DNA pre/post-digestion previews",
-      "findings": "Verified both selected library routes already render. The three-base check passes on an illustrated local DNA interval. The Fig. 1 sequence does not establish a native library adapter.",
-      "deferred": [
-        "The inaccessible Supplemental Methods still block historical end/oligo specification."
-      ]
-    },
-    {
-      "round": "15320",
-      "reviewer": "checkpoint_15320_dna_source_review",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Budding yeast predigestion start versus post-digestion coverage",
-      "locations": "Published PMC4158761 Figure 1A–B and Library Methods JATS line 118; Bryan dissertation Chapter 2 Table 2.2 and predigestion/post-digestion sample descriptions; matched NCBI archive SRR1015389/90 experiment and run metadata.",
-      "findings": "Expose independent sequencing readout and paths. The predigestion sample has 31 deposited bases on Genome Analyzer II and post-digestion has 51 on MiSeq. Carry the two adapter-bearing broken pieces and internal bases separately while the intact post-digestion strand can seed amplification.",
-      "deferred": [
-        "Exact published Supplemental Methods, enzyme identity confirmation, native adapter and occupied PCR contacts, instrument cycles and workup remain open. Thesis oligos apply only to the comparative views. No reads sampled."
-      ],
-      "verification": "4 native checks, private build, structured readout first, visible sequence and pairing pass. One published Supplemental Methods source hold.",
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
-    },
-    {
-      "round": "16380",
-      "reviewer": "checkpoint_16380_dna",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected yeast uracil predigestion and post-digestion published library readouts and supplement-access disposition.",
-      "locations": "Published PMC4158761 Development of Excision-seq, Results lines 50–66, Figures 1A–B and 2A–B and Analysis of Excision-seq data; cached exact SRR1015389 and SRR1015390 archive records. The dated publisher .DC1 locator was verified in the final PDF publication; the supplement did not open.",
-      "findings": "Shows separate structured acquisition tables before the native routes. The predigestion 5′ alignment start points one base upstream in read orientation to the reference T. Post-digestion coverage measures amplifiable surviving strands, whose read starts follow the preceding fragmentation.",
-      "deferred": [
-        "The source-delegated Supplemental Methods and oligonucleotide orders remain unread after the dated PDF publisher link failed. The published recipes and enzyme identity, native ligation/PCR contacts and instrument cycles remain open. No reads were sampled."
-      ],
-      "verification": "Four native checks and the private build pass. Structured readout precedes eight visible reactions. Native visible-sequence gate passes and pairing lint reports zero. One unresolved supplement source hold precludes restoration.",
-      "oligo_scraper": "Seven candidates in one cached source text. No published oligo assignment from the unavailable supplement."
-    }
-  ],
-  "integration_verification": {
+  {
+   "id": "article",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/excision-seq__10.1101+gr.174052.114/gr.174052.114_PMC4158761.xml.txt",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "expansion_dna_round06",
     "date": "2026-10-29",
-    "source_collected": true,
-    "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
-    "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+    "locations": "Results50–62,70,78–88; Methods110–122",
+    "finding": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods."
+   }
   },
-  "pass_1": null,
-  "pass_2": null,
-  "checkpoint_12520_publication_check": {
-    "source_scope": "Bryan et al. published PMC4158761 Fig. 1B and Methods around line 118. Legacy publisher DC1 and DOI-based lookup paths retried.",
-    "assessment": "Carry the actual modeled adapter intervals and surviving Figure 1B internal bases through abasic conversion. Exact Supplemental Methods still inaccessible; the institutional thesis remains an independent comparator.",
-    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  {
+   "id": "supplemental_methods",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/excision-seq__10.1101+gr.174052.114/user_excision_Supplemental_Methods.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "User supplied the publisher supplement on 2026-12-22. Read in full against the rendered PDF.",
+   "inspection_scope": "All six pages: Table 1 strains; Table 2 oligonucleotides (all 15 orders checked against pdftotext -layout and the rendered page 1; the doctext .txt twin drops GT from JH1147); Generation of Excision-seq libraries to map uracil (pre-digestion, post-digestion); 5-fluorouracil libraries; Generation of Excision-seq libraries to map pyrimidine dimers; analysis sections.",
+   "source_version": "Genome Research publisher Supplemental Methods for gr.174052.114 (DC1), six pages; user browser download 2026-12-22, MANIFEST row moredocs7",
+   "pass_1": {
+    "reviewer": "moredocs7-md7_C",
+    "date": "2026-12-22",
+    "locations": "Supplemental Methods pp. 1-6, Tables 1-2 and library methods",
+    "finding": "Supplies the adapters (JH0807/JH0808 yeast predigestion; JH0804/JH1139 post-digestion, 5-FU and UV), PCR primers (JH0801+JH1140; JH1140+JH1147; JH1140+JH1141/JH1147; JH1140+JH1151), enzymes, conditions and size windows. Modelled for the yeast predigestion, post-digestion and CPD routes."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "yeast_run_report",
+   "role": "other",
+   "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "ENA archive report for SRP031833",
+   "pass_1": {
+    "reviewer": "bounded-source-model-review",
+    "date": "2026-12-05",
+    "locations": "Rows SRR1015389/GSM1243342 and SRR1015390/GSM1243343, linked to defining GSE51361",
+    "finding": "Both runs are single-end. Archive lists Genome Analyzer II for the selected predigestion sample and MiSeq for the selected post-digestion sample. No read sequences retrieved."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "article_publisher_pdf",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/excision-seq__10.1101+gr.174052.114/user_excision_Genome_Res.-2014-Bryan-1534-42.pdf",
+   "source_version": "Genome Research 24:1534-1542 publisher PDF; user browser download 2026-12-22",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Results: Development of Excision-seq, Figure 1 legend, pyrimidine dimers and Figure 4A legend; Methods.",
+   "pass_1": {
+    "reviewer": "moredocs7-md7_C",
+    "date": "2026-12-22",
+    "locations": "pp. 1535-1536, 1538-1540 (Results, Figures 1 and 4), Methods",
+    "finding": "Same published version as PMC4158761. Supplies the route order, the read-end interpretation (modified base one base upstream of the read 5′ end) and the UVDE/photolyase rationale; delegates recipes and oligos to the Supplement."
+   },
+   "pass_2": null
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "expansion_dna_round06",
+   "date": "2026-10-29",
+   "locations": "Original sources and specific sections listed above; no recursive source chase.",
+   "finding": "Direct relevant source targets remain deferred; no confirmed absence or full two-reader review."
+  },
+  "pass_2_note": "2026-12-22: the delegated Supplemental Methods is now read; cited enzyme-source papers (Avery 1999 UVDE, photolyase preparations) are background for enzyme purification and are not needed for the drawn library chemistry."
+ },
+ "missing_claims": [],
+ "conclusion": "The published Supplemental Methods (user download 2026-12-22) supplies the adapters, PCR primers, enzymes and conditions. The page models yeast predigestion (JH0807/JH0808, JH0801+JH1140), post-digestion (JH0804/JH1139, JH1140+JH1147) and the CPD library (JH0804/JH1139, JH1140+JH1141) with inferred standard Illumina sequencing primers. Two source differences are shown (archive instrument; archive protocol text versus Supplement oligos). No missing-information claim is made.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-06",
+   "reviewer": "expansion_dna_round06",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Published-first bounded source pass; accepted-manuscript status preserved where applicable.",
+   "locations": "Results50–62,70,78–88; Methods110–122",
+   "findings": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods.",
+   "deferred": [
+    "Identify/read actual published Supplemental Methods and oligo table before assigning library polymers or reaction conditions.",
+    "Source-printed “T4 endonuclease IV” identity and exact uracil/AP/gap end chemistry.",
+    "UVDE/photolyase branches, original direct links and independent review."
+   ],
+   "oligo_scraper": "Whole bundle scraper0hits; this is not evidence of unpublished oligos. Figure ZIP inventory contains figure files only.",
+   "verification": "Two local construction/rendering and incomplete/no-marker checks pass; build and pairing lint pass. Chemistry:8unresolved,zero contradictory. No exact oligo candidates or source-absence claim. Actual Supplemental Methods remains a required unreviewed source; graph has separate pre/post branches and preserves broken DNA physically."
+  },
+  {
+   "round": "2026-10-30-unlinked-pages-sourcehold-10",
+   "reviewer": "primary-curator",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "Bounded read-only preflight then documentation-only adjudication; no code/gate alteration or absence audit",
+   "locations": "Publishedmain gr.174052.114_PMC4158761.xml.txt actualidentity/manifestCCBYnonmanuscript, Results50-62/Fig1caption and actualFig1JPG, Methods110-122. ActualnamedSupplementalMethods and oligos explicitly delegated; no supplementarymethodbody or vendor/predecessor original opened. ActualexternalMANIFEST/mainJATSdirectlinkattributes and EuropePMCZIP membernames inspected. This particularZIP has eight figureJPG/GIF representations only. Figure1JPG extracted and viewed as samearticleoriginal, not independent supplementation. No exactSupplementalMethods attachmentURI exported; accessibilityelsewhere nottested.",
+   "findings": "Required supplemental_methods remains unreviewed with unresolved attachmentidentity. Main explicitly assigns strains,oligos and detailedpre/postlibraryconstruction to SupplementalMethods. Main/actualFigure1show sourcepositiveDNAlibraries, but thisparticularEuropePMCZIP containsarticlefigures only; no methodsoriginal is identified/read. This is an unresolved originaldocumentidentity/access task, not a failedknownURL or proofmethodsarenotpublished. EmbeddedU is deoxyuridine in DNA, not RNA. UDG excises freeuracil nucleobase and leavesAP-DNA; nuclease/chewback/fillin chemistry is distinct from U-to-Tconversion. Predigestionreadstart isdownstreamofexcisedsite: referenceT immediatelyupstream representsformeruracil, not a retainedUreadbase. Postdigestioncoverage is relativesurvival/amplification, not exactsite/absoluteUstoichiometry; brokenstrands remain physicalmaterial. Main repeatedlyprintsT4endonucleaseIV; actualFig1labelsUDG/EndoIV. Preserve literalT4name andunresolvedenzymeidentity; do notsilently substituteE.coliEndoIV,T4EndoV or claimconfirmedpublicationerror without SupplementalMethods.",
+   "oligo_scraper": "/tmp/unlinked-excision9-scraper.log;0hitsnotabsenceevidence; relevantoriginalcontextchecked.",
+   "deferred": [
+    "Keepactualpre/postdigestionbranches/species/sample contexts separate; do notinventonephysicalsampleallocation where sourceexperimentidentity unresolved.",
+    "ActualFig1predigestion includeschewback/fillin beforeendpolishing/adaptorligation; fullenzymes/endstates/workups requireSupplementalMethods. PreserveAP/gap/freebase/productclasses without importingfamilydefault.",
+    "Postdigestion starts fromsheared/adaptedDNA beforeexcision/PCR; intactoriginalstrands canamplify whilebrokenDNA remains intube. No catalyticstep maydeletebrokenmaterial asphysicalpurification.",
+    "Main namesMiSeq/HiSeq2000butnotexact acquiredmasks ininspectedsections. SourceactualNGSlibraryfinishing andselectedloading canonlybeextended afterrequiredoriginalscoopcovered; no sequencingtag onearlycomponent or excludedcoverage."
+   ],
+   "verification": "2preflight sourceboundary/no-marker checksPASS; actualnormalgate ['no terminal output is designated for sequencing', \"authoritative source item 'supplemental_methods' is not accounted for\"]; codeunchanged, no repeatedtests/builds/sourceacquisition."
+  },
+  {
+   "round": "publication-readiness-followup",
+   "reviewer": "protocol_owner",
+   "date": "2026-12-03",
+   "documents": 1,
+   "scope": "Published uracil mapping in non-pathogenic budding yeast. E. coli experiments and other base-excision routes are outside the selected instance.",
+   "locations": "Final article, Results Application of Excision-seq to study uracil in DNA; actual Figure 1A/B; Methods Excision-seq library methods; publisher PDF p. 10 Supplemental Material link.",
+   "findings": "Exact publisher supplement landing locator established; supplement body remains unread. The Figure 1B illustrative post-digestion duplex is source-positive and locally annealed. The two preparations now use separate DNA inputs and both have limited sequencing terminals.",
+   "deferred": [
+    "Exact attachment body, enzyme identity, source-specific library polymers, workups and read layouts remain open. No reads were analyzed."
+   ],
+   "oligo_scraper": "Ran on available bundle; Figure 1B sequence checked directly in the original article figure.",
+   "verification": "Two gate checks, preview build, visible sequence check, pairing lint and source-review checker."
+  },
+  {
+   "round": "post-5800",
+   "reviewer": "bounded-source-review-5800",
+   "date": "2026-12-06",
+   "documents": 2,
+   "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+   "locations": "Published Excision-seq Figure 1 and Methods pp. 1535, 1543; exact publisher Supplemental Methods landing",
+   "findings": "Confirmed the two native yeast substrate orders and preserved separate fallbacks. The methods landing still does not deliver the attachment; a complementary end is conditional and no library stock is assigned.",
+   "deferred": [
+    "Exact published Supplemental Methods, physical adapter termini and occupied primers."
+   ],
+   "verification": "Protocol test, private build and pairing.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+  },
+  {
+   "round": "6160",
+   "reviewer": "checkpoint_6160_source_reader",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+   "locations": "Final gr.174052.114 PDF, Methods Excision-seq library methods; attempted exact publisher supplemental landing.",
+   "findings": "The paper delegates material and oligo specifics to Supplemental Methods. The linked publisher supplemental endpoint did not return a readable body on recheck. Keep the existing source-positive library boundaries and avoid inferring historical adapter and primer assignments from the diagram.",
+   "deferred": [
+    "Exact publisher Supplemental Methods and oligos for the selected yeast assays."
+   ],
+   "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+   "verification": "2 focused checks; private build and pairing lint; visible sequence passes; supplemental_methods graph gate open"
+  },
+  {
+   "round": "7280",
+   "reviewer": "audit_7280_publication",
+   "date": "2026-12-06",
+   "scope": "Native analytical route publication gate and exact original applicability",
+   "documents": 1,
+   "locations": "Published PMC4158761 Methods Strains and oligonucleotides; Genome Research identifying PDF p. 10 and gr.174052.114.DC1",
+   "findings": "Confirmed the exact published supplement route assigned for the native yeast library details. The publisher HTML and plausible direct attachment path did not expose a resolvable methods body. The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item.",
+   "deferred": [
+    "The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item."
+   ]
+  },
+  {
+   "round": "7900",
+   "reviewer": "audit_7900_visible_native_sequence",
+   "date": "2026-12-06",
+   "scope": "Native disabled analytical previews and producer-path visibility",
+   "documents": 1,
+   "locations": "Published Bryan et al. 2014 PMC4158761 Fig. 1A–B, and existing isolated DNA pre/post-digestion previews",
+   "findings": "Verified both selected library routes already render. The three-base check passes on an illustrated local DNA interval. The Fig. 1 sequence does not establish a native library adapter.",
+   "deferred": [
+    "The inaccessible Supplemental Methods still block historical end/oligo specification."
+   ]
+  },
+  {
+   "round": "15320",
+   "reviewer": "checkpoint_15320_dna_source_review",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Budding yeast predigestion start versus post-digestion coverage",
+   "locations": "Published PMC4158761 Figure 1A–B and Library Methods JATS line 118; Bryan dissertation Chapter 2 Table 2.2 and predigestion/post-digestion sample descriptions; matched NCBI archive SRR1015389/90 experiment and run metadata.",
+   "findings": "Expose independent sequencing readout and paths. The predigestion sample has 31 deposited bases on Genome Analyzer II and post-digestion has 51 on MiSeq. Carry the two adapter-bearing broken pieces and internal bases separately while the intact post-digestion strand can seed amplification.",
+   "deferred": [
+    "Exact published Supplemental Methods, enzyme identity confirmation, native adapter and occupied PCR contacts, instrument cycles and workup remain open. Thesis oligos apply only to the comparative views. No reads sampled."
+   ],
+   "verification": "4 native checks, private build, structured readout first, visible sequence and pairing pass. One published Supplemental Methods source hold.",
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+  },
+  {
+   "round": "16380",
+   "reviewer": "checkpoint_16380_dna",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected yeast uracil predigestion and post-digestion published library readouts and supplement-access disposition.",
+   "locations": "Published PMC4158761 Development of Excision-seq, Results lines 50–66, Figures 1A–B and 2A–B and Analysis of Excision-seq data; cached exact SRR1015389 and SRR1015390 archive records. The dated publisher .DC1 locator was verified in the final PDF publication; the supplement did not open.",
+   "findings": "Shows separate structured acquisition tables before the native routes. The predigestion 5′ alignment start points one base upstream in read orientation to the reference T. Post-digestion coverage measures amplifiable surviving strands, whose read starts follow the preceding fragmentation.",
+   "deferred": [
+    "The source-delegated Supplemental Methods and oligonucleotide orders remain unread after the dated PDF publisher link failed. The published recipes and enzyme identity, native ligation/PCR contacts and instrument cycles remain open. No reads were sampled."
+   ],
+   "verification": "Four native checks and the private build pass. Structured readout precedes eight visible reactions. Native visible-sequence gate passes and pairing lint reports zero. One unresolved supplement source hold precludes restoration.",
+   "oligo_scraper": "Seven candidates in one cached source text. No published oligo assignment from the unavailable supplement."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "disabled-wave4-w4_06",
+   "date": "2026-12-21",
+   "documents": 0,
+   "scope": "Re-check every source marked unavailable before repair (wave 4).",
+   "locations": "MANIFEST.tsv of the source directory (no user_* download present); one interactive-style retry of https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1; Europe PMC/PMC checked for an open copy.",
+   "findings": "The Genome Research Supplemental Methods landing page is still not on disk. The publisher route returned a Cloudflare challenge (HTTP 403); no PMC/Europe PMC copy of the version of record or supplement exists beyond what is already recorded. The protocol stays blocked and the item is on the manual download list.",
+   "deferred": [
+    "Manual download of the Genome Research Supplemental Methods landing page (https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)."
+   ]
+  },
+  {
+   "round": "2026-12-22-moredocs7",
+   "reviewer": "moredocs7-md7_C",
+   "date": "2026-12-22",
+   "documents": 2,
+   "scope": "Read the user-supplied publisher article PDF and Supplemental Methods; compare with the PMC article and dissertation; repair the model and page.",
+   "locations": "Supplemental Methods pp. 1-6 (Tables 1-2, uracil, 5-FU and pyrimidine-dimer library methods); article Results, Figures 1 and 4, Methods.",
+   "findings": "Published article identical to PMC4158761 for the cited sections. Supplement Table 2 agrees with dissertation Table 2.2 for every order used; the doctext twin mis-transcribes JH1147 (rendered PDF verified). The source hold supplemental_methods is covered as modelled.",
+   "deferred": [
+    "UV library archive runs and index reads not reviewed.",
+    "Predigestion deposited reads not sampled (tag trimming open)."
+   ],
+   "oligo_scraper": "scrape_primers.py run on the bundle; the Supplement hits match Table 2 except the JH1147 .txt extraction error."
+  }
+ ],
+ "integration_verification": {
+  "date": "2026-10-29",
+  "source_collected": true,
+  "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
+  "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+ },
+ "pass_1": null,
+ "pass_2": null,
+ "checkpoint_12520_publication_check": {
+  "source_scope": "Bryan et al. published PMC4158761 Fig. 1B and Methods around line 118. Legacy publisher DC1 and DOI-based lookup paths retried.",
+  "assessment": "Carry the actual modeled adapter intervals and surviving Figure 1B internal bases through abasic conversion. Exact Supplemental Methods still inaccessible; the institutional thesis remains an independent comparator.",
+  "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+ }
 }

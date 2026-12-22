@@ -1,17 +1,22 @@
 {
   "dir": "entrap-seq-oxidative-dna__10.1021+acs.biochem.9b00782",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "main",
       "role": "defining",
-      "locator": "https://pubs.acs.org/doi/10.1021/acs.biochem.9b00782",
-      "availability": "unavailable",
-      "reason": "Standardfetch no openfulltext; directpublisher403. Indexedidentity/abstract/SIindex only, not complete chemistry original.",
+      "locator": "https://doi.org/10.1021/acs.biochem.9b00782",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedACSidentity/abstract/SIindex only; main403/no full article or exactSI file acquired.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Whole Communication pp. 85-89: hOGG1 trapping development (Figs 1-2), K249Q noncovalent binding, genomic workflow and Fpg control (Fig 3), peak analysis, SI listing.",
+      "pass_1": {
+        "reviewer": "md7_B",
+        "date": "2026-12-22",
+        "locations": "Article pp. 85-87 main text and Figures 1-4 captions; Associated Content SI listing.",
+        "finding": "Agrees with the SI genomic route already modelled; borohydride trapping is model-sequence development only; library preparation is deferred to the SI (NP604). No oligo, adapter or read detail and no published error."
+      },
+      "pass_2": null,
+      "source_identity": "Published Biochemistry 2020, 59, 85-89 Communication; user browser download user_entrapseq_bi9b00782.pdf (md5 81d799b7654f5d78053e6c6b065b6f34), MANIFEST row moredocs7."
     },
     {
       "id": "acs_si",
@@ -19,7 +24,7 @@
       "locator": "https://ndownloader.figshare.com/files/18105281",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Genomic DNA enrichment and sequencing on pp. S2–S3, model spike-in sequences in Table S2.",
+      "inspection_scope": "Genomic DNA enrichment and sequencing on pp. S2–S3, model spike-in sequences in Table S2. Re-checked 2026-12-22: the user-supplied bi9b00782_si_001.pdf is byte-identical (same md5).",
       "source_identity": "ACS Figshare 10046006, bi9b00782_si_001.pdf, DOI 10.1021/acs.biochem.9b00782.s001.",
       "md5": "d3065bf539211b6c30e2676501b6b059"
     },
@@ -94,6 +99,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Original SRX6800996 linked to GSM4059846 and SRR10067369. HiSeq X Ten instrument and two stored 150-base read fields, each with zero standard deviation."
+    },
+    {
+      "id": "acs_si_002",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1021/acs.biochem.9b00782.s002",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "High-confidence OG peak annotation table (analysis output); contains no reagent, oligo or library chemistry.",
+      "source_identity": "bi9b00782_si_002.xlsx from the ACS SI zip; user browser download user_bi9b00782_si_002.xlsx (md5 489aa05b1442faece2412eef7c80c764).",
+      "inspection_scope": "Sheet \"OG peak annotation\" header and rows (coordinates and gene annotations)."
     }
   ],
   "bounded_checks": [
@@ -179,16 +194,40 @@
       ],
       "verification": "8 native checks, private build and updated note render, 4 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "disabled-wave4-w4_06",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check every source marked unavailable before repair (wave 4).",
+      "locations": "MANIFEST.tsv of the source directory (no user_* download present); one interactive-style retry of https://pubs.acs.org/doi/10.1021/acs.biochem.9b00782; Europe PMC/PMC checked for an open copy.",
+      "findings": "The published Biochemistry main article is still not on disk. The publisher route returned a Cloudflare challenge (HTTP 403); no PMC/Europe PMC copy of the version of record or supplement exists beyond what is already recorded. The protocol stays blocked and the item is on the manual download list.",
+      "deferred": [
+        "Manual download of the published Biochemistry main article (https://pubs.acs.org/doi/10.1021/acs.biochem.9b00782)."
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_B",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Published article and SI 001/002 supplied by the user; comparison with the SI-based model; library-method hold under the 2026-12-20 vendor rule.",
+      "locations": "user_entrapseq_bi9b00782.pdf pp. 85-89; user_bi9b00782_si_001.pdf pp. S2-S3 (identical to the Figshare copy); user_bi9b00782_si_002.xlsx sheet OG peak annotation; Vazyme N805-N808 adapter sheet Sequence section.",
+      "findings": "The published article matches the modelled SI route and adds no library detail. The NP604 hold is discharged as standard vendor chemistry: VAHTS end prep, TA ligation of the indexed Y adapter (sequences from the Vazyme sheet) and outer P5/P7 PCR drawn as inferred; adapter member and primer-mix sequences unassigned. No published discrepancy.",
+      "deferred": [],
+      "oligo_scraper": "Ran tools/scrape_primers.py on the whole source directory; only the SI Table S2/S3 model and qPCR sequences and the Vazyme adapter sheet tracts are hits.",
+      "verification": "protocol test 8/8, build, protocol audit 0 graph findings, lint_pairing 0, audit_pcr_primers assigned 2, ends gate passes, readout contacts visible."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Original Methods SI recovered and examined. The NP604 study-era guide and library substrate remain open."
+    "notes": "Published article, SI 001 and SI 002 read. NP604 library chemistry drawn as inferred standard vendor chemistry (2026-12-20 rule)."
   },
   "missing_claims": [],
-  "conclusion": "First private model covers the original SI’s selected untreated and matched input library routes. Full defining article and study-era NP604 source remain open.",
+  "conclusion": "Published article and SI read (2026-12-22). The modelled untreated enriched and matched input routes follow the SI; the NP604 library is standard VAHTS chemistry drawn as inferred from the Vazyme adapter sheet. No missing-information claim is made.",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round33",
     "date": "2026-10-30",

@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceCoverage, SourceItem, SequencingPlan
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 from protocol_views import render_annotations
@@ -24,6 +24,12 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
+def sequencing_primers():
+    return (sp.custom('Read 1', 'Read1CustomSeqB', READ1_CUSTOM_SEQB,
+                      DROPSEQ_REFERENCE + '; custom Read 1 primer'),
+            sp.NEXTERA['I1'], sp.NEXTERA['R2'])
+
+
 def incomplete(g):
     g.declare_reviewed_scope(REVIEWED_INPUT_STEPS,SOURCE)
     g.declare_reviewed_scope(('neutralize_reagent', 'neutralize', 'index_p5', 'index_n70x',
@@ -40,10 +46,25 @@ def incomplete(g):
         'The Methods report paired-end MiSeq v3 sequencing. The cited Drop-seq run '
         'and its reagent examples do not assign this selected study cycles, exact '
         'run primers or sample-index acquisition.'))
+    g.cover_source_item(SourceCoverage('native_joint_library_occupancy', 'modelled', 'index_pcr', reason=(
+        'Reviewed 2026-12-22: Methods line 99 states joint PCR, the aptamer primers carrying the '
+        'Nextera s7 tail and processing “as described” by Drop-seq; the cited Drop-seq v3.1 protocol '
+        '(oligo table p. 3, pp. 18–19) prints the bead, New-P5-SMART and Read1CustomSeqB orders and '
+        'names Nextera N70X. Both library classes are computed from those orders; N70X uses the '
+        'standard Nextera i7 primer layout with an unreported member (standard-chemistry rule).')))
+    g.cover_source_item(SourceCoverage('native_miseq_acquisition', 'modelled', 'submitted_library', reason=(
+        'Reviewed 2026-12-22: the paper reports only paired-end MiSeq v3 sequencing and makes data '
+        'available on request (no deposit). Read 1 (Read1CustomSeqB) and Read 2 (Nextera) follow the '
+        'cited Drop-seq protocol and are drawn as inferred. The computed Read 2 mismatch on the '
+        'aptamer class and the two possible aptamer acquisition routes are stated on the page; '
+        'cycle counts and index acquisition remain open in the plan.')))
     return g
 
 from dataclasses import dataclass
 import nextera as nx
+import illumina as il
+import seqprimers as sp
+from pcr import PCRPrimer
 TITLE='Apt-seq — original polyadenylated affinity aptamers and transcripts'
 SOURCE='Published PMC5811598 Methods85–99 and Fig1; published SI MOESM1 Tables1–2 (original pp3–4)'
 LIMIT='Private partial model. INFERRED — the bead geometry follows the cited Drop-seq v3.1 reference. Source DNA aptamer copying differs from RNA reverse transcription. Published B-before-A-tail notation remains a constrained nucleotide class; no biotin modification inferred. Complete occupied products and study-specific sequencing primer geometry remain open.'
@@ -79,37 +100,110 @@ class AptamerPopulation:
 DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
 
 
-def mixed_amp_reference(precursor):
-    """Show the source-qualified contributions before tagmentation."""
+SPACER = 'GCCTGTCCGCGG'
+NEW_P5_SMART = 'AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC'
+READ1_CUSTOM_SEQB = 'GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC'
+TSO_DNA = SMART + 'GAAT'
+if NEW_P5_SMART != il.P5 + SPACER + SMART + 'AC' or READ1_CUSTOM_SEQB != SPACER + SMART + 'AC':
+    raise ValueError('Drop-seq v3.1 oligo table transcription no longer assembles')
+I7 = feature('aptseq.i7', 'sample_index', 'unknown',
+             note='Nextera N70X member not reported for this study.')
+
+
+def bead_end_parts():
+    """Bead-derived interval copied into every amplicon (SMART handle onward)."""
+    return [Segment('SMART handle', SMART + 'AC', inferred=True),
+            Segment('Cell barcode', 'J' * 12, placeholder=True,
+                    feature=feature('aptseq.cell', 'cell_barcode', 'unknown')),
+            Segment('UMI', 'N' * 8, placeholder=True,
+                    feature=feature('aptseq.umi', 'umi', 'random')),
+            Segment('dT30', 'T' * 30, inferred=True)]
+
+
+def aptamer_insert_parts():
+    """TD05 aptamer read on the bead-derived strand (reverse complement of the source order)."""
+    return [Segment('Complement of printed B', 'V', placeholder=True, bottom='B'),
+            Segment('TD05 right flank (rc)', revcomp(APT_RIGHT)),
+            Segment('TD05 affinity sequence (rc)', revcomp(TD05_CORE),
+                    feature=feature('aptseq.td05', 'feature_barcode', 'fixed')),
+            Segment('TD05 left flank (rc)', revcomp(APT_HANDLE))]
+
+
+def transcript_insert():
+    return Segment('Transcript cDNA', 'X' * 24, placeholder=True)
+
+
+def aptamer_amplicon_parts():
+    return [*bead_end_parts(), *aptamer_insert_parts(),
+            Segment('Aptamer-primer Nextera tail (rc)', revcomp(APT_EXTENSION))]
+
+
+def transcript_amplicon_parts():
+    return [*bead_end_parts(), transcript_insert(), Segment('Template-switch CCC', 'CCC'),
+            Segment('TSO complement', revcomp(TSO_DNA))]
+
+
+def _two_duplexes(first, second, labels):
     scene = Scene()
-    copied_identifiers = complement_segments(bead_reference_parts()[1:4])
-    scene.strand('Aptamer amplicon', [
-        Segment('Primer-derived Nextera tail', APT_EXTENSION, inferred=True),
-        Segment('Primer-derived aptamer flank', APT_HANDLE, inferred=True),
-        *precursor.strands['aptamer'].segs[1:-1],
-        Segment('Copied tail and junction interval', '[tail and junction]', placeholder=True),
-        *copied_identifiers,
-    ], label='Selected aptamer PCR descendant; full duplex and opposite end open')
-    scene.strand('Transcript-derived DNA', [
-        Segment('Transcript-derived sequence', '[cDNA amplicon]', placeholder=True),
-        *copied_identifiers,
-    ], label='Separate transcript cDNA amplicon class in the same preparation')
+    for name, parts, label in (('aptamer', first, labels[0]), ('transcript', second, labels[1])):
+        scene.strand(name + ' top', parts, label=label)
+        scene.anneal(name + ' bottom', complement_segments(parts), to=name + ' top',
+                     pair=(parts[0].name + "'", parts[0].name))
     return scene
 
 
-def tagmented_reference(precursor):
-    """Distinguish installed transcript and preinstalled short-aptamer handles."""
+def mixed_amp_reference(precursor=None):
+    """Both amplicon classes after joint PCR, drawn with the bead-derived strand on top."""
+    return _two_duplexes(aptamer_amplicon_parts(), transcript_amplicon_parts(),
+                         ('INFERRED — TD05 aptamer amplicon (aptamer-primer tail at right)',
+                          'INFERRED — transcript amplicon (SMART at both ends)'))
+
+
+def tagmented_reference(precursor=None):
+    """Short aptamer amplicon left intact; transcript class tagmented next to its bead end."""
     scene = Scene()
-    scene.strand('Aptamer amplicon', precursor.strands['Aptamer amplicon'].segs,
-                 label='INFERRED — short descendant retaining the primer-derived Nextera tail')
-    scene.note('Aptamer amplicon', 'The authors expect this class to escape tagmentation. Occupancy is unmeasured.')
-    scene.strand('Transcript-derived DNA', [
-        Segment('Source Nextera-installed transcript tract', nx.S7, inferred=True),
-        Segment('Transcript-derived sequence', '[cDNA fragment]', placeholder=True),
-        *precursor.strands['Transcript-derived DNA'].segs[1:],
-    ], label='INFERRED — selected transcript fragment with a source-described 5′ tract')
-    scene.note('Transcript-derived DNA', 'The Methods describe this fixed tract. The complete native junction and opposite end remain open.')
+    parts = aptamer_amplicon_parts()
+    scene.strand('aptamer top', parts, label='INFERRED — aptamer amplicon, expected to escape tagmentation')
+    scene.anneal('aptamer bottom', complement_segments(parts), to='aptamer top',
+                 pair=(parts[0].name + "'", parts[0].name))
+    top = [*bead_end_parts(), transcript_insert()]
+    gap = Segment('Tn5 9-base duplicated target', 'x' * nx.TAGMENTATION_GAP, placeholder=True)
+    bottom = [Segment('Transferred s7 arm', nx.S7, inferred=True),
+              Segment('Transferred mosaic end', nx.ME, inferred=True), gap,
+              *complement_segments(top)]
+    scene.strand('transcript top', top, label='INFERRED — bead-end transcript fragment, recessed 3′ end')
+    scene.anneal('transcript bottom', bottom, to='transcript top',
+                 pair=('Transcript cDNA\'', 'Transcript cDNA'),
+                 unpaired=('Transferred s7 arm', 'Transferred mosaic end', gap.name))
+    scene.anneal('non-transferred ME', [Segment('Non-transferred mosaic end', nx.ME_RC, inferred=True)],
+                 to='transcript bottom', pair=('Non-transferred mosaic end', 'Transferred mosaic end'))
+    scene.note('transcript top', 'Only fragments with an s7 adapter at the cut amplify with N70X.')
     return scene
+
+
+def library_parts(kind):
+    p5 = Segment('P5', il.P5, inferred=True)
+    spacer = Segment('New-P5-SMART spacer', SPACER, inferred=True)
+    i7 = Segment('i7 index', 'N' * 8, placeholder=True, feature=I7)
+    p7 = Segment('P7 (rc)', il.P7_RC, inferred=True)
+    if kind == 'aptamer':
+        middle = [*bead_end_parts(), *aptamer_insert_parts(),
+                  Segment('Aptamer-primer Nextera tail (rc)', revcomp(APT_EXTENSION))]
+    else:
+        middle = [*bead_end_parts(), transcript_insert(),
+                  Segment('Tn5 9-base duplicated target', 'X' * nx.TAGMENTATION_GAP, placeholder=True),
+                  Segment('Mosaic end (rc)', nx.ME_RC, inferred=True),
+                  Segment('s7 (rc)', nx.S7_RC, inferred=True)]
+    return [p5, spacer, *middle, i7, p7]
+
+
+def library_construct(kind):
+    return Construct(library_parts(kind), name=f'Apt-seq {kind} library')
+
+
+def indexed_reference(precursor=None):
+    return _two_duplexes(library_parts('aptamer'), library_parts('transcript'),
+                         ('INFERRED — TD05 aptamer library', 'INFERRED — transcript library'))
 
 
 def bead_reference_parts():
@@ -210,78 +304,48 @@ def protocol_graph():
     x = op('neutralize', x, 'INFERRED — neutralize tagmentation before downstream amplification',
            'Drop-seq v3.1 Nextera neutralization reagent', state=x.state, kind=S.QUENCHING,
            changes_molecule=False)
-    p5_reference = Scene()
-    p5_reference.strand('New-P5-SMART',
-                        [Segment('Published Drop-seq New-P5-SMART order',
-                                 'AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC',
-                                 inferred=True)],
-                        label='INFERRED — Drop-seq v3.1 New-P5-SMART reference')
-    p5_reference.note('New-P5-SMART', 'The printed order has phosphorothioate linkages T*A and A*C.')
-    p5 = g.input('index_p5', 'Cited Drop-seq New-P5-SMART PCR hybrid oligo', K.OLIGO,
-                 state=p5_reference, inferred=True, source=DROPSEQ_REFERENCE + '; oligo table')
-    n70x = g.input('index_n70x', 'Cited Drop-seq Nextera N70X index oligo; member unassigned', K.OLIGO)
-    index_mix = g.input('index_mix', 'Cited Drop-seq Nextera PCR mix', K.CATALYST)
-    indexed_view = Scene()
-    for name in ('Aptamer amplicon', 'Transcript-derived DNA'):
-        native = x.state.strands[name].segs
-        indexed_view.strand(name, [Segment('Unassigned outer library arm', '[outer arm]', placeholder=True),
-                                   *native],
-                            label='INFERRED — carried sequence intervals in a selected library class')
-        indexed_view.note(name, 'Physical amplification and index contacts remain unresolved.')
-    indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript library classes in a shared preparation',
-                        K.MOLECULAR, state=indexed_view, inferred=True)
-    g.react('index_pcr', 'Continue with the cited Drop-seq indexing PCR',
+    p5 = g.input('index_p5', 'New-P5-SMART PCR hybrid oligo (Drop-seq v3.1)', K.OLIGO,
+                 state=Construct([Segment('New-P5-SMART', NEW_P5_SMART, inferred=True)]),
+                 inferred=True, source=DROPSEQ_REFERENCE + '; oligo table (printed T*A*C phosphorothioates)')
+    n70x = g.input('index_n70x', 'Nextera N70X index oligo; member not reported', K.OLIGO,
+                   state=Construct([Segment('P7', il.P7, inferred=True),
+                                    Segment('i7 index', 'N' * 8, placeholder=True, feature=I7),
+                                    Segment('s7', nx.S7, inferred=True)]),
+                   inferred=True, source=DROPSEQ_REFERENCE + ', pp. 18–19; Nextera N70X (standard Illumina Nextera i7 index primer layout)')
+    index_mix = g.input('index_mix', 'Nextera PCR mix (Drop-seq v3.1)', K.CATALYST)
+    indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript libraries in one preparation',
+                        K.MOLECULAR, state=indexed_reference(), inferred=True,
+                        chemical_state=library_construct('aptamer'))
+    g.react('index_pcr', 'INFERRED — New-P5-SMART and N70X add P5, P7 and the i7 index to both classes',
             S.PCR, ((x,R.TEMPLATE), (p5,R.STRUCTURAL), (n70x,R.STRUCTURAL),
                     (index_mix,R.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(x.state, reason='The retained short aptamer class carries its PCR-installed tract; the transcript class carries its Nextera-installed tract. A complementary tract is required for N70X landing on either class. The occupied complementary strands, SMART-side junction, and selected index remain unresolved.'))
-    aptamer_tail = x.state.strands['Aptamer amplicon'].segs[0]
-    target = Segment('Complement of the source aptamer-primer tail',
-                     revcomp(aptamer_tail.top), inferred=True)
-    n70x_site = Segment('N70X terminal binding tract', nx.S7, inferred=True)
-    contact = Scene()
-    contact.strand('copied aptamer terminus', [target],
-                   label='INFERRED — regional complementary aptamer strand')
-    contact.anneal('N70X reference', [n70x_site], to='copied aptamer terminus',
-                   pair=(n70x_site.name, target.name), label='Nextera N70X shared 3′ tract')
-    g.annotate(DetailView(
-        'index_pcr', 'INFERRED — potential N70X contact on the copied aptamer end',
-        'The assay adds this Nextera tract with its aptamer PCR primer. The expected short '
-        'class retains that interval through Nextera treatment and neutralization. N70X can land '
-        'if the retained short molecule includes a complementary copy of the tract. The selected '
-        'index and native SMART-side primer contact remain open.',
-        state=contact))
-    transcript_handle = x.state.strands['Transcript-derived DNA'].segs[0]
-    transcript_target = Segment('Complement of the transcript class Nextera tract',
-                                revcomp(transcript_handle.top), inferred=True)
-    transcript_contact = Scene()
-    transcript_contact.strand('copied transcript terminus', [transcript_target],
-                              label='INFERRED — regional complementary transcript strand')
-    transcript_contact.anneal('N70X reference', [n70x_site], to='copied transcript terminus',
-                              pair=(n70x_site.name, transcript_target.name))
-    g.annotate(DetailView(
-        'index_pcr', 'INFERRED — potential N70X contact on the transcript class',
-        'The source assigns the matching tract to Nextera treatment on transcript fragments. '
-        'The view requires a complementary strand at that end. Its actual occupancy and '
-        'the complete index order remain open.',
-        state=transcript_contact))
+            geometry=PCRGeometry.exact(
+                Construct(aptamer_amplicon_parts(), name='TD05 aptamer amplicon'),
+                PCRPrimer('New-P5-SMART', NEW_P5_SMART, len(SMART) + 2, inferred=True),
+                PCRPrimer('Nextera N70X', il.P7 + 'N' * 8 + nx.S7, len(nx.S7), inferred=True),
+                statement='New-P5-SMART ends in the bead SMART handle and AC. N70X ends in s7, which '
+                          'the aptamer primer installed on the aptamer class. On the transcript class '
+                          'the initial gap fill copies the transferred s7 adapter, giving the same N70X site.'))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
               kind=K.LIBRARY, state=indexed.state)
     run_source = 'Published PMC5811598, Single-cell experiments and Sequencing and data analysis'
-    device = g.input('miseq', 'Illumina MiSeq with MiSeq Reagent Kit v3',
+    device = g.input('miseq', 'Illumina MiSeq with MiSeq Reagent Kit v3, paired-end',
                      K.CONDITION, source=run_source)
     submitted = g.product('submitted_library', 'Recovered joint library at paired-end acquisition',
-                          K.LIBRARY, state=x.state)
+                          K.LIBRARY, state=x.state, chemical_state=library_construct('transcript'))
     g.react('submit_library', 'Submit the recovered aptamer and transcript library to MiSeq',
             S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((device.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': 'Inferred from Drop-seq: capture the cell barcode and molecular UMI.',
-                   'Read 2': 'Inferred from Drop-seq: sequence the transcript or DNA aptamer payload.'},
-        limitation='The published paired-end MiSeq workflow sequences aptamers and '
-                   'transcripts jointly. Aptamer matching and UMI collapse are computational. '
-                   'Instrument cycle counts, exact index and sequencing-primer sites remain open.'))
+        library=library_construct('transcript'), primers=sequencing_primers(),
+        acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)',),
+        read_uses={'Read 1': 'extract', 'Read 2': 'include'},
+        limitation='The paper reports paired-end MiSeq v3 reads without cycle counts. Read roles '
+                   'follow the cited Drop-seq protocol. The Nextera Read 2 primer has no mosaic-end '
+                   'match on the aptamer class (computed), so aptamer identity must come from a '
+                   'Read 1 that runs past the dT30 tract or from an unreported custom primer. '
+                   'Whether an index read was acquired is not reported.'))
     return incomplete(g)
 @dataclass(frozen=True)
 class MixedSugarTSO:
@@ -293,44 +357,43 @@ class MixedSugarTSO:
 def tso_inventory():return MixedSugarTSO().scene()
 
 def render_page():
+    from chemdraw import protocol_graph_panels
+    from protocol_views import SequencingReadout, assemble_page
     graph = protocol_graph()
-    start = graph.materials['capture_product']
-    plan = graph.sequencing['submitted_library']
-    route = Workflow(MolecularState('Bead-captured material from the droplet',
-                                    tuple(start.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('copied', 'Copy bead-captured DNA aptamers and RNA transcripts',
-         'A DNA aptamer becomes a DNA–DNA pair. An RNA transcript initially forms an RNA–DNA '
-         'hybrid. Copies from both classes acquire the bead-derived cell barcode and UMI.'),
-        ('mixed_amp', 'Copy the aptamer-specific primer tail during joint PCR',
-         'The primer-derived tail appears on the selected short aptamer amplicon before '
-         'tagmentation. The co-amplified transcript class remains separate in the same mixture.'),
-        ('nextera_product', 'Add the corresponding tract to the transcript class',
-         'Tagmentation supplies the transcript-derived fragment end. The authors expect '
-         'the short aptamer class to retain its existing tail.'),
-        ('submitted_library', 'Recover the two classes together for MiSeq',
-         'The selected views retain their bead-derived identifiers. Native junctions and '
-         'the actual sample-index member remain open.'),
-    ):
-        output = graph.materials[key]
-        route.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>Apt-seq</h1>',
-        '<p><a href="01_apt.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'extract'),
-            read_spec('Read 2', 'unassigned', plan.read_uses['Read 2'], 'include'),
-        ), 'The paper reports paired MiSeq reads for joint aptamer and transcript analysis. The '
-           'cited Drop-seq read architecture supports the inferred roles. The aptamer sequence '
-           'identifies its own DNA class. The cell barcode links the two classes, and the UMI '
-           'groups copies. Exact run cycles, index acquisition and native primer contacts remain open. '
-           'The paper makes the study data available on request.'),
-        '<h2>From the bead-captured material to the joint library</h2>',
-        workflow_panel(route),
-        '<details><summary>Full joint aptamer and transcript preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        '<details><summary>Index-primer contacts for the two library classes</summary>',
+    primers = sequencing_primers()
+    aptamer_primers = (primers[0], primers[1], sp.mismatching(
+        primers[2], 'The aptamer class carries s7 followed by the TD05 flank, not the mosaic end '
+                    'that the 3′ end of the Nextera Read 2 primer needs.'))
+    aptamer_view = sp.diagram(library_construct('aptamer'), aptamer_primers,
+                              caption='INFERRED — TD05 aptamer library: Read1CustomSeqB reads the cell '
+                                      'barcode and UMI, then the dT30 tract and the aptamer',
+                              short_labels=True)
+    readout = SequencingReadout(
+        'submitted_library',
+        caption='INFERRED — transcript library with the Drop-seq read primers',
+        note='Both classes share the bead-derived cell barcode and UMI, which link aptamer counts '
+             'to the transcriptome of the same cell. In the transcript library Read 1 gives the '
+             'barcode and UMI and Read 2 the cDNA. In the aptamer library the aptamer starts after the first 51 '
+             'bases of Read 1: the barcode, UMI, dT30 and the printed B position. The '
+             'Nextera Read 2 primer has no mosaic-end match there. The study matched three '
+             'overlapping 20-mers per aptamer anywhere in a read and collapsed hits by UMI. '
+             'Run cycles are not reported and the data are available only on request.',
+        after_html='<h3>Aptamer library</h3>' + aptamer_view).render(graph)
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Apt-seq</h1>',
+        '<p>Polyadenylated DNA aptamers bound to cell-surface targets are captured on Drop-seq '
+        'beads next to the cell’s mRNA. The aptamer sequence itself identifies the binder, and the '
+        'bead barcode assigns it to a cell.</p>',
+        '<p><a href="https://doi.org/10.1038/s41598-018-21153-y">Delley et al. (2018)</a> · '
+        '<a href="01_apt.html">Research note</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2>From stained cells to the joint aptamer and transcript library</h2>',
+        '<p>The aptamer PCR primer carries the Nextera s7 tail, so the short aptamer amplicon '
+        'already has the end that tagmentation gives the transcript fragments. One indexing PCR '
+        'then finishes both classes.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(('submitted_library', 'capture_product'),)),
+        readout,
+        '<details><summary>Potential N70X contacts on the two classes</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details></main>',
     ))
 def selftest():
@@ -343,7 +406,7 @@ def selftest():
     c('Actual TSO state retains terminal ribonucleotide polymer',g.materials['tso'].state.physical_tso.rna,'GGG')
     c('Joint PCR precedes mixedsample tagmentation',g.steps['nextera'].inputs[0].material,'mixed_amp')
     c('No invented physical aptamer/transcript split','split' in g.steps,False)
-    c('Source-limited graph private',g.publishable,False)
+    c('Reviewed joint route publishable',g.publication_problems(),[])
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41598-018-21153-y_supp_41598_2018_21153_MOESM1_ESM.pdf.txt'
     if p.exists():
         t=p.read_text();c('Published TD05core andNextera-tailedprimer',TD05_CORE in t and APT_EXTENSION+APT_HANDLE in t,True);c('Mixed-sugarTSOnotation',SMART+'GAATrGrGrG' in t,True)
@@ -351,8 +414,14 @@ def selftest():
     bead_input=next(p.material for p in g.steps['copy'].inputs if p.role is R.STRUCTURAL)
     c('Copying consumes retained bead component rather than a second stock addition',(bead_input in g.steps['capture'].outputs,g.steps['capture'].inputs[1].material in g.steps['encapsulate'].outputs),(True,True))
     c('One extension reaction represents both copied substrate classes',g.steps['copy'].kind,S.EXTENSION)
-    c('The retained joint library preserves both bead-derived identifiers in each class',
-      tuple(tuple(part.feature.id for part in strand.segs if part.feature)
-            for strand in g.materials['submitted_library'].state.strands.values()),
-      (('aptseq.td05', 'aptseq.umi', 'aptseq.cell'), ('aptseq.umi', 'aptseq.cell')))
+    c('Both retained library classes carry the bead barcode, UMI and i7; only the aptamer adds TD05',
+      tuple(tuple(part.feature.id for part in g.materials['submitted_library'].state.strands[name].segs
+                  if part.feature) for name in ('aptamer top', 'transcript top')),
+      (('aptseq.cell', 'aptseq.umi', 'aptseq.td05', 'aptseq.i7'), ('aptseq.cell', 'aptseq.umi', 'aptseq.i7')))
+    lib = library_construct('aptamer')
+    c('Nextera Read 2 cannot prime on the aptamer class (no mosaic end after s7)',
+      sp.locate(lib, sequencing_primers()[2]) is None, True)
+    c('Read1CustomSeqB reaches the aptamer only after barcode, UMI, dT30 and B',
+      sum(len(seg.top) for seg in lib.segments[3:7]), 51)
+    c('finished page carries completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()

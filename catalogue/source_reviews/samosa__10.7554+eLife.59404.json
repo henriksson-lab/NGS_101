@@ -177,6 +177,21 @@
         "Shared change: lib/presentation_audit.py closed-hairpin junction check to accept identifier-feature placeholders adjacent to a known hairpin body"
       ],
       "verification": "No model change; hold remains."
+    },
+    {
+      "reviewer": "drawing-round dr_02",
+      "date": "2026-12-22",
+      "round": "2026-12-22-drawing",
+      "documents": 2,
+      "scope": "Drawing-round triage of the K562 SMRTbell route.",
+      "locations": "eLife v2 Methods lines 254-286 (library preparation, lima --same); fiber-seq PacBio 101-884-000 v02 checklist for barcoded-adapter wording.",
+      "findings": "Held. The kit route (damage repair, end repair, blunt SMRTbell ligation, exonuclease) is standard PacBio chemistry, but the study used barcoded SMRTbell adapters (same barcode both ends) and no document on disk prints the barcoded adapter oligo layout. All K562 intermediate states are placeholder-only (no source-printed K562 sequence window), so the open workflow fails the placeholder-output check.",
+      "deferred": [
+        "PacBio barcoded SMRTbell adapter layout document (any revision)",
+        "A source-printed K562 sequence window or a decision to draw the in-vitro 601 array route as the representative"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

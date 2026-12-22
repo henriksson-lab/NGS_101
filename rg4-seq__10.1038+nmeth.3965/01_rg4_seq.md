@@ -42,7 +42,7 @@ adapter ligation, condition-specific folding and SuperScript III copying.
 It then shows alkaline RNA removal, 35–500 nt cDNA gel recovery, DNA adapter
 ligation and the 75–500 nt gel interval before PCR. The final library undergoes
 150–500 bp gel recovery, qPCR quantification and pooling.
-[Final article mirror](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Cited Protocol Exchange](https://doi.org/10.1038/protex.2016.060)
+[Published article](https://doi.org/10.1038/nmeth.3965) · [Cited Protocol Exchange](https://doi.org/10.1038/protex.2016.060)
 
 The 5′-phosphorylated DNA5′ adapter joins the cDNA's 3′ hydroxyl. Its terminal
 C3 remains a non-nucleotide blocker. The forward PCR primer's 22-base 3′ region
@@ -59,7 +59,7 @@ remain separate. No public sequencing reads were examined.
 
 ## First PCR extension
 
-The Online Methods give the two PCR stocks after denaturing gel recovery of ligated single-stranded cDNA. Supplementary Table 1 lists both oligo orders. Within the one source PCR, the graph now tracks the forward primer's pairing to the incoming strand and the extension that creates the reverse-primer site. The first-copy duplex retains the original strand’s distal N6 and C3 block and the first copy’s forward-primer 5′ tail. The next step checks both primer contacts on the resulting paired region. Only the representative complete copy is modeled. Actual completion across the pool, study-specific index assignments and acquired index layout remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx)
+The Online Methods give the two PCR stocks after denaturing gel recovery of ligated single-stranded cDNA. Supplementary Table 1 lists both oligo orders. Within the one source PCR, the graph now tracks the forward primer's pairing to the incoming strand and the extension that creates the reverse-primer site. The first-copy duplex retains the original strand’s distal N6 and C3 block and the first copy’s forward-primer 5′ tail. The next step checks both primer contacts on the resulting paired region. Only the representative complete copy is modeled. Actual completion across the pool, study-specific index assignments and acquired index layout remain open. No reads were sampled. [Published Online Methods](https://doi.org/10.1038/nmeth.3965) · [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx)
 
 ## Read 1 footprint on the representative library
 
@@ -79,7 +79,7 @@ After 3′ adapter ligation and cleanup, the human library method divides
 the RNA into separate Li⁺, K⁺ and K⁺/PDS aliquots. The condition graphs
 now show that split before folding and reverse transcription. Each
 graph follows the aliquot for its own condition.
-[Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome)
+[Published Online Methods](https://doi.org/10.1038/nmeth.3965)
 
 🟢 Online Methods describe separate denaturing TBE gel selections before and after cDNA adaptor ligation. The first retains the 35–500 nt interval and the second 75–500 nt. Each selected slice is crushed, extracted in 1× TEN 250 at 80 °C for 30 minutes, then cleaned and concentrated. Material outside the cut interval remains in the gel.
 
@@ -153,3 +153,13 @@ open.
 🟢 The Online Methods (Oxford author manuscript, pp. 12–13) name the QIAGEN RNeasy Plus Mini Kit with gDNA Eliminator columns, two rounds of Poly(A)Purist selection (Ambion), RNA Clean & Concentrator (Zymo), GeneJET gel extraction (Thermo) and the KAPA Universal Quant Kit. The vendor originals read are the RNeasy Plus Mini Handbook (09/2020, Principle and procedure: RNA longer than 200 nt is isolated after a gDNA Eliminator column), the Poly(A)Purist AM1916 protocol (Overview: oligo(dT) cellulose binding, washing and poly(A) RNA elution, with an optional second round), Zymo R1013–R1016 Rev. 3.1.3, GeneJET MAN0012661 and KAPA KR0405 v6.14. 🟡 These kits retain, clean or quantify material. None of them changes a drawn sequence, end or junction, so they are treated as standard vendor chemistry without an exact 2016 revision (user decision of 2026-12-20).
 
 🟢 The Methods print the reverse PCR primer as "e.g. index 2" (ACATCG index window). 🟡 The schematic shows this printed example. The index used for each replicate and the index-read setting are not reported and remain open on the page.
+
+## Version-of-record check (2026-12-22)
+
+🟢 The published Nature Methods PDF (Kwok et al. 2016, 13:841–844, with Online Methods
+on PDF pp. 5–6) was obtained through institutional access and read. Its "rG4-seq library
+preparation" section prints the same 3′ rApp adapter, RT primer, 5′ phosphorylated N6
+adapter, forward PCR primer and index-2 example reverse primer as the Oxford accepted
+manuscript pp. 12–13, with the same kits, gel intervals, nine PCR cycles and
+NextSeq 500 1 × 150 run. The published text is now the cited authority; earlier
+references to the accepted manuscript describe the same content.

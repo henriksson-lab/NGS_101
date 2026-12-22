@@ -2,7 +2,7 @@
 
 [DNA–Protein Cross-Linking Sequencing for Genome-Wide Mapping of Thymidine Glycol](https://doi.org/10.1021/jacs.1c10490),2022.
 
-This source-positive private preparation uses the associated author manuscript PMC8755629, selected Methods84/98/108/110–116 and supporting-information identity132–134. The declared published ACS article route returned HTTP403 and the associated SI route was gated. Full published-main/SI applicability remains unreviewed; no final/author-manuscript equivalence is assumed. Historical discovery identity/overview is tracked history and does not supply new chemistry. The standard source fetch and mandatory scraper were run. The actual associated SI route is gated; a zero-hit scraper does not establish absent oligos. No source-absence or complete molecular review is claimed.
+🟢 Read the final published article (user-supplied publisher PDF, 2026-12-22; J. Am. Chem. Soc. 2022, 144, 454−462) and its Supporting Information ja1c10490_si_001. The published Experimental Section for DPC-Seq agrees with the associated author manuscript PMC8755629 used earlier. SI Table S1 lists the model ODNs, ligation and qPCR primers and CRISPR guides; it holds no library oligos. SI Figure S12 states that DNA recovered from the membrane "was employed for PCR amplification". The mandatory scraper was run on the source directory.
 
 🟢 This DPC-Seq creates a covalent enzyme–DNA conjugate to enrich thymidine glycol, unlike the homonymous method isolating endogenous protein crosslinks. DNA extraction uses the source Monarch kit with0.1mM butylated hydroxytoluene to reduce artifactual damage. The selected NGS preparation fragments DNA with NEBNext dsDNAFragmentase to100–300bp, followed by bead purification/size selection. Sonication is explicitly avoided in this source; no sonication is imported from the endogenous method.
 
@@ -16,11 +16,22 @@ This source-positive private preparation uses the associated author manuscript P
 
 🟢 Wash twicePBS and twice washing buffer, then elute20µlPBS/500mMimidazole37°C30min with interval mixing. The source explicitly applies the preceding two-stage enrichment procedure:10%SDS-PAGE90V60min, nitrocellulose transfer, select the50–250kDa conjugate band, cut1–2mm pieces, wash500µl30mMTris8. Add20µlProteinaseK and130µlTris8,55°Covernight then70°C20min. Transfer150µlliquid and purify by QIAquick NucleotideRemoval. The remaining membrane and unreleased material are separate physical fractions, not implicitly returned to production.
 
-🟢 Protease treatment leaves peptide–DNA crosslink remnants; it is not chemical restoration of pristine template. The associated main58 reports Q5 stalling by those remnants and interprets amplification as preferentially recovering the complementary strand. This observation does not define a single-base damage-readout or every molecular fate. Bioanalyzer QC, historical NEBNextUltraDNA library finish, a second Bioanalyzer assessment and HiSeq4000 multiplexed sequencing follow. The two analytical QC allocations remain separate from production; the opaque kit finish receives a molecular preparation contribution without inventing a second adapter ligation. PCR cycle count, complete kit/read/index geometry and exact sequences remain unassembled; no second adapter-ligation step is invented solely from the general library-finish sentence.
+🟢 Protease treatment leaves peptide–DNA crosslink remnants; it is not chemical restoration of pristine template. The associated main58 reports Q5 stalling by those remnants and interprets amplification as preferentially recovering the complementary strand. This observation does not define a single-base damage-readout or every molecular fate. Bioanalyzer QC, library PCR with the kit (see "Library completion" below), a second Bioanalyzer assessment and HiSeq4000 multiplexed sequencing follow. The two analytical QC allocations remain separate from production; no second adapter ligation is modelled because SI Figure S12 states PCR amplification of the recovered DNA.
 
-Remaining targets are the exact published main/SI, its TableS1 model oligos and directly applicable historical kit original. They are source/version work, not accepted evidence that information is absent. The selected genomic NGS branch does not inherit validation spikes, radiolabeling or qPCR recipes automatically.
+## Library completion (inferred, 2026-12-22)
 
-## Bounded on-resin end-preparation review
+🟡 The Methods name only the kit (E7103S), the NEBNext Adaptor and USER (E7500S); the oligo set is not given. Under the 2026-12-20 standard-chemistry rule the model draws the NEBNext hairpin adaptor (3′ dT pairing with the insert dA), USER opening of its dU loop, and PCR with the NEBNext Universal primer and an NEBNext Index primer (6-nt i7 window, single-index family) as inferred. The i7 member is a per-sample value. A dual-index NEBNext set would add an i5 window between P5 and Read 1 without changing the Read 1 site.
+
+🟡 The peptide remnant left by proteinase K stops Q5 (SI Figure S14), so the Index-primer copy of the Tg-derived strand cannot reach the Read 1 arm. The amplifiable copy comes from the complementary strand, as the authors propose. The final library therefore carries the opposite-strand insert, with an A at the former Tg position in the drawing.
+
+## Published discrepancies
+
+- Kit name versus catalogue number: the Methods write "NEBNext Ultra DNA Library Prep Kit (NEB, E7103S)", but E7103 is NEBNext Ultra II with Sample Purification Beads (NEB manual v6.1). The model follows the catalogue number; the adaptor, USER and primers are the same for both generations.
+- Reductant: the Figure 1A legend says the DPC is stabilized by NaBH4 reduction, while the Results, Figure 1B legend and DPC-Seq Methods use NaBH3CN. The model uses NaBH3CN.
+
+Both are declared as SourceDiscrepancy on the page.
+
+## Earlier bounded reviews (history; superseded by "Library completion" above)
 
 The associated manuscript names E7103S for on-resin end preparation. The [NEB manual v6.1, May 2020](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf#page=1) identifies E7103S as Ultra II DNA Library Prep and describes end repair, 5′ phosphorylation and dA-tailing in Figure 1. The manuscript’s on-resin incubation differs from the vendor’s standard incubation. The model preserves the study conditions. Its inferred molecular state shows an unknown, paired genomic interval with a single added 3′ dA at either end and 5′ phosphates. The depiction is representative of the named reagent’s intended conversion. It leaves the internal peptide adduct and the mixture’s residual species unresolved.
 

@@ -79,6 +79,18 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-22-drawing",
+      "reviewer": "drawing_round_dr_01",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Full molecular route and readout for the published HBV preparation",
+      "locations": "Additional file 2 (2 July 2014): overview lines 15-27, oligo table p3 (lines 85-128), Step 1 (220-259), Step 2 (261-330), Steps 3-4 (434-503), Step 6 (548-556), Steps 7-9 (600-640); PMC4269956 Methods 'BAsE-Seq library preparation' and 'BAsE-Seq data analysis'",
+      "findings": "Each strand state is now modelled: assignment-primer ends, biotin 3' of the SbfI cut, SbfI GGATGTCG remnant with a bottom-strand 3' TGCA overhang, ExoIII distal shortening, S1 blunting, T4 polymerase/PNK blunting, dsDNA circularization, Nextera XT tagmentation (standard kit chemistry, inferred), gap fill, custom-primer PCR (exact sites) and the MiSeq 2x150 readout with the printed custom Read 2 primer starting at the barcode. Graph item pending_geometry covered as modelled.",
+      "oligo_scraper": "Earlier bundle scan; all eight printed oligos re-checked letter by letter by the module selftest.",
+      "deferred": [],
+      "verification": "protocol.py test (11 checks) and audit (0 findings), audit_pcr_primers (assigned 2 in geometry), audit_sequencing_readouts --ends (passes), lint_pairing (0), flow screen (0 rows)"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-08",
       "reviewer": "round08_coordinator",
       "date": "2026-10-29",

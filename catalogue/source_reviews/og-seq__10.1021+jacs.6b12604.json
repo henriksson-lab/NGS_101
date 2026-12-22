@@ -1,6 +1,6 @@
 {
   "dir": "og-seq__10.1021+jacs.6b12604",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "srr5140161_sra_run_statistics",
@@ -56,7 +56,8 @@
         "date": "2026-12-06",
         "locations": "Published Supporting Information Genomic DNA extraction and NGS sample preparation, lines 125–133",
         "finding": "The purified complementary strands are quantified before core facility handoff. The supplement assigns Accel-NGS 1S Plus as the facility library chemistry without specifying exact selected reagents or full primer orders."
-      }
+      },
+      "inspection_scope": " Re-checked 2026-12-22: user_ogseq_ja6b12604_si_001.pdf is byte-identical (md5 8e45e3752c45fff130cc545da31054a8)."
     },
     {
       "id": "dneasy_cultured_cells",
@@ -86,8 +87,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5440228/bin/NIHMS860150-supplement-Supporting_Information.docx",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Canonical request returned Preparing-to-download gate; relevant original not inspected."
+      "relevance": "not_relevant",
+      "reason": "Author-manuscript copy of the supporting information. The published ACS Supporting Information (10.1021/jacs.6b12604.s001, MD5 8e45e3752c45fff130cc545da31054a8) was read; published version first."
     },
     {
       "id": "swift_1s_plus_cache_11760",
@@ -105,6 +106,21 @@
         "finding": "The exact named family manual was retrieved via the declared source. It supports pairing in the extension topology and lists mutually alternative single- and dual-index reagents without assigning a study-specific choice."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1021/jacs.6b12604",
+      "source_identity": "Published J. Am. Chem. Soc. 2017, 139, 2569-2572; user browser download user_ogseq_ja6b12604.pdf (md5 3ea8d79bf8091968e5819257971ad695), MANIFEST row moredocs7.",
+      "inspection_scope": "Whole Communication pp. 2569-2572: OG labelling chemistry, genomic workflow (p. 2570), sequencing and analysis, SI listing.",
+      "pass_1": {
+        "reviewer": "md7_B",
+        "date": "2026-12-22",
+        "locations": "Article pp. 2569-2572, in particular the genomic OG-Seq paragraph on p. 2570 and Figure 2 caption.",
+        "finding": "Matches the PMC author manuscript used for the model (numeric comparison found no difference). Library: \"a single-stranded DNA adaptor kit\"; SI names Swift Accel-NGS 1S Plus. No published error."
+      }
     }
   ],
   "linked_information": {
@@ -117,7 +133,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The publisher supplement is now read and represented. This preview passes the visible-sequence gate and has a source-bounded sequencing endpoint, but exact study-specific kit and adapter/read provenance remain open.",
+  "conclusion": "Published article and SI read (2026-12-22); they match the modelled route. Swift 1S Plus library drawn as inferred TruSeq-compatible chemistry with a single-index representative. No missing-information claim.",
   "bounded_checks": [
     {
       "round": "2026-12-10-first-reading-15120",
@@ -232,6 +248,31 @@
       ],
       "verification": "Two native checks and the private build pass. Structured readout precedes nine visible reactions. Qualifying visible sequence passes and pairing lint reports zero. Two graph source holds remain.",
       "oligo_scraper": "Six candidates in the defining cached bundle. The six-base repeat derives from published Results and does not assign a kit oligo."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 recheck of unavailable entries; published-version-first gate.",
+      "locations": "MANIFEST and PMC licence note (author manuscript True); pubs.acs.org VOR route.",
+      "findings": "Published SI already read, so the NIHMS SI copy is not needed. The defining text read is the author manuscript; the JACS VOR is not on disk, so the protocol stays held. The Swift 1S Plus indexing-stock hold is standard vendor chemistry and can be discharged under the 2026-12-20 rule once the VOR is read.",
+      "deferred": [
+        "Published VOR https://doi.org/10.1021/jacs.6b12604 (user download)."
+      ],
+      "verification": "No model change."
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_B",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "User-supplied published article and SI; comparison with the author-manuscript-based model; Swift indexing and primer-occupancy holds under the 2026-12-20 vendor rule.",
+      "locations": "user_ogseq_ja6b12604.pdf pp. 2569-2572; user_ogseq_ja6b12604_si_001.pdf pp. S2-S3 (identical to the Figshare copy); Swift Accel-NGS 1S Plus manual p. 1 Introduction (Illumina-compatible adapter sequences), p. 5 Protocol Overview, pp. 8-9 Indexing PCR, p. 11 Indexed Adapter Sequences and the Illumina oligonucleotide notice.",
+      "findings": "The published article matches the manuscript route. Swift 1S Plus uses Illumina-compatible TruSeq sequences; truncated adapters, Y1 extension primer and indexing primers drawn as inferred TruSeq read sites and primers. The unnamed indexing stock is drawn as the single-index Reagent R1 representative (dual form adds only an i5 window). Tail-orientation discrepancy retained.",
+      "deferred": [],
+      "oligo_scraper": "Ran tools/scrape_primers.py on the whole bundle; hits are the SI model oligos and the Swift index table.",
+      "verification": "protocol test 3/3, build, protocol audit 0 graph findings, lint_pairing 0, audit_pcr_primers assigned, ends gate passes, readout contacts visible 3/3."
     }
   ],
   "pending_linked_targets": [

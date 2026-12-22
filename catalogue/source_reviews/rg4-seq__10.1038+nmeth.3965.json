@@ -5,7 +5,7 @@
   {
    "id": "source_1",
    "role": "defining",
-   "locator": "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome (final typeset Nature Methods mirror)",
+   "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_published_article.pdf.txt (published Nature Methods version of record, https://www.nature.com/articles/nmeth.3965.pdf)",
    "original": "https://doi.org/10.1038/nmeth.3965",
    "availability": "read",
    "relevance": "relevant",
@@ -13,7 +13,7 @@
     "reviewer": "bounded-curator-2026-12-03",
     "date": "2026-12-03",
     "locations": "Version metadata and final Online Methods “rG4-seq library preparation”, “Sequencing data mapping and alignment” and reference 28.",
-    "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition."
+    "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition. 2026-12-22: the publisher PDF itself (13:841–844, Online Methods PDF pp. 5–6) was obtained through institutional access and read; its library-preparation text and all five printed oligos agree with the accepted manuscript."
    },
    "pass_2": null
   },
@@ -423,17 +423,24 @@
   "pass_2": null
  },
  "missing_claims": [],
- "pending_linked_targets": [
-  {
-   "locator": "https://doi.org/10.1038/nmeth.3965",
-   "scope": "Actual named/cited original or edition boundary, not an invented missing disclosure document"
-  }
- ],
+ "pending_linked_targets": [],
  "open_questions": [
   "Exact main preparation/workups, enzyme conditions/strand/end assembly and acquisition/run geometry. Later2.0oroptimization procedures not substituted."
  ],
  "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
  "bounded_checks": [
+  {
+   "round": "2026-12-22-drawing",
+   "reviewer": "drawing_round_dr_01",
+   "date": "2026-12-22",
+   "documents": 1,
+   "scope": "Published version of record for the defining article",
+   "locations": "Kwok et al. 2016 Nature Methods 13:841-844 publisher PDF, Online Methods 'rG4-seq library preparation' and 'Sequencing data mapping and alignment' (PDF pp. 5-6)",
+   "findings": "Version of record obtained (institutional download, MANIFEST row nmeth.3965_published_article.pdf). The 3' rApp adapter, RT primer, 5' Phos N6 adapter, forward PCR primer and 'e.g., index 2' reverse primer, the kits, gel intervals, 9 PCR cycles and NextSeq 500 1x150 run match the accepted manuscript and the model. Model and notes now cite the published text.",
+   "oligo_scraper": "Not rerun; the five library oligos were compared letter by letter against the model constants.",
+   "deferred": [],
+   "verification": "protocol.py test/audit, audit_pcr_primers, audit_sequencing_readouts --ends"
+  },
   {
    "round": "post-7800",
    "reviewer": "checkpoint_7800_source_reader",

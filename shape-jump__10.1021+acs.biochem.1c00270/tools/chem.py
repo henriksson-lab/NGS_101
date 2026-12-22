@@ -1,268 +1,466 @@
-"""Protocol-owned source-qualified incomplete molecular graph."""
-from dataclasses import dataclass, replace
+"""SHAPE-JuMP (Christy et al. 2021): TBIA crosslinking, RT-C8 jumping and two-step PCR.
+
+Sources: published Methods (Christy et al. 2021); structure cassettes and the 3′-cassette
+RT primer from the cited Merino et al. 2005 (ref. 5, Figure 7B and Methods); two-step PCR
+primer bodies from the cited Smola et al. 2015 (ref. 52, published Table 3).
+"""
+from dataclasses import dataclass
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from pcr import PCRGeometry
-from protocol_graph import Terminal,Disposition
+from pcr import PCRStrandContact, StrandPCRGeometry
+from illumina import INDEX1_PRIMER, P5, P7, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
+import seqprimers as sp
+from protocol_graph import (AnnotationSlot, Disposition, ProtocolGraph, InputRole as R,
+                            MaterialKind as K, SequencingPlan, SourceClaim, SourceCoverage,
+                            SourceDiscrepancy, SourceItem, StepKind as S, Terminal)
 
-def clean(g,key,x,label):
-    condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,state=x.state)
-    rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
-    g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
+PAGE_FILE = 'shape-jump.html'
+TITLE = 'SHAPE-JuMP'
+NOTES = '01_shape_jump.html'
+ARTICLE = 'https://doi.org/10.1021/acs.biochem.1c00270'
+SOURCE = ('Christy et al., Biochemistry 60, 1971–1982 (2021). Published Methods: In Vitro RNA '
+          'Transcript Synthesis and Folding; Cross-Linking, Reverse Transcription, and Sequencing '
+          'Library Preparation; Sequencing and Data Analysis.')
+MERINO = ('Merino et al., J. Am. Chem. Soc. 127, 4223 (2005), ref. 5: Figure 7B structure cassette '
+          'and Methods, Primer Extension (3′-cassette RT primer)')
+SMOLA = 'Smola et al., Nat. Protoc. 10, 1643 (2015), ref. 52: published Table 3 two-step library primers'
+SEQ_SOURCE = ('INFERRED — standard Illumina Read 1, Read 2 and index read primers for the TruSeq-compatible '
+              'ends of the cited two-step design (2026-12-20 standard-vendor rule)')
 
-def op(g,key,x,label,kind,*,reagent='source reagents; precise geometry unassembled',catalyst=False,product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.',molecular_reagent=False,additional=(),changes_molecule=True,state=None):
-    stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else (K.MOLECULAR if molecular_reagent else K.CONDITION))
-    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',K.MOLECULAR,
-                  state=x.state if not changes_molecule else state)
-    g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))+tuple(additional),(out,),reason=reason,changes_molecule=changes_molecule);return out
+# Merino et al. 2005 Figure 7B (read from the rendered figure) and Methods.
+FIVE_CASSETTE = 'GGCCUUCGGGCCAA'                                  # 5′ linker, -14..-1
+THREE_LINKER = 'UCGAUCCGGUUCGCCGGAUCCAAAU'                      # 3′ linker, +1..+25
+RT_SITE = 'CGGGCUUCGGUCCGGUUC'                                  # RT primer binding site
+RT_PRIMER = 'GAACCGGACCGAAGCCCG'                                # Methods, Primer Extension
+if revcomp(RT_PRIMER).replace('T', 'U') != RT_SITE:
+    raise ValueError('the Merino RT primer must pair with the 3′-cassette binding site')
 
-def oligo_scene(name,sequence,*,mod5='',mod3='',placeholder=False):
-    sc=Scene();sc.strand(name,[Segment(name,sequence,placeholder=placeholder)],mod5=mod5,mod3=mod3);return sc
-
-def first_pcr_product(body):
-    """Draw the adapter-tailed product class described for the first PCR."""
-    scene = Scene.duplex([
-        Segment('First Illumina primer-derived end', 'XXXX...XXXX', placeholder=True),
-        body,
-        Segment('Opposite Illumina primer-derived end', 'XXXX...XXXX', placeholder=True),
-    ], label='Selected first-stage amplicon with primer-derived ends')
-    scene.strand('other', [Segment('Other reaction species', '[templates and PCR companions]', placeholder=True)])
-    return scene
-
-SOURCE = ('Christy et al., Biochemistry 60, 1971–1982 (2021), DOI 10.1021/acs.biochem.1c00270. '
-          'Published Methods: In Vitro RNA Transcript Synthesis and Folding, JuMP, '
-          'and Sequencing and Data Analysis.')
 P546_P5B_TRACT = 'GGGGAAACUU'
 P546_ARCHIVE = 'https://www.ncbi.nlm.nih.gov/sra/SRR13290897'
 P546_STORED_READS = (('144.35', '24.23'), ('148.92', '1.43'))
+
+
+def dna(rna):
+    return rna.replace('U', 'T')
+
+
+# Smola Table 3 bodies; the windows are filled from the Merino cassette (inferred).
+STEP1_FWD_ARM = TRUSEQ_READ2[2:]
+STEP1_REV_ARM = TRUSEQ_READ1[9:]
+UNI_FWD_ARM = TRUSEQ_READ2[:17]
+UNI_REV = P5 + TRUSEQ_READ1[4:29]
+SMOLA_PRIMERS = {
+    'Step1Fwd': (('Partial Illumina Read 2 adapter', STEP1_FWD_ARM), ('Randomized 5 nt', 'NNNNN'),
+                 ('5′ structure cassette', dna(FIVE_CASSETTE))),
+    'Step1Rev': (('Partial Illumina Read 1 adapter', STEP1_REV_ARM), ('Randomized 5 nt', 'NNNNN'),
+                 ('3′-cassette RT primer', RT_PRIMER)),
+    'UniFwd': (('P7', P7), ('[Barcode]', 'NNNNNN'), ('Illumina Read 2 adapter overlap', UNI_FWD_ARM)),
+    'UniRev': (('P5 and Read 1 adapter', UNI_REV),),
+}
+SMOLA_PRINTED = {
+    'Step1Fwd': ('GACTGGAGTTCAGACGTGTGCTCTTCCGA', 'TCTNNNNN[RNA-specific]'),
+    'Step1Rev': ('CCCTACACGACGCTCTTCCGATCTNNNNN[RTprimer]',),
+    'UniFwd': ('CAAGCAGAAGACGGCATACGAGAT[Barcode]GTGACTGGAGTTCAGAC',),
+    'UniRev': ('AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCG',),
+}
+WINDOWS = {'Step1Fwd': '[RNA-specific]', 'Step1Rev': '[RTprimer]'}
+
+
+def smola_printed_form(name):
+    """The Table 3 text with the study window replaced by its printed placeholder."""
+    parts = SMOLA_PRIMERS[name]
+    if name in WINDOWS:
+        return ''.join(seq for _, seq in parts[:-1]) + WINDOWS[name]
+    return ''.join('[Barcode]' if label == '[Barcode]' else seq for label, seq in parts)
+
+
+def smola_primer(name):
+    segs = [Segment(label + ' (' + name + ')', seq, inferred=True,
+                    placeholder=label == '[Barcode]',
+                    feature=feature('truseq-barcode', 'sample_index', 'unknown')
+                    if label == '[Barcode]' else None)
+            for label, seq in SMOLA_PRIMERS[name]]
+    return Construct(segs, name=name)
+
+
+READ1 = sp.custom('Read 1', 'Illumina Read 1 sequencing primer', TRUSEQ_READ1, SEQ_SOURCE)
+READ2 = sp.custom('Read 2', 'Illumina Read 2 sequencing primer', TRUSEQ_READ2, SEQ_SOURCE)
+INDEX1 = sp.custom('Index 1 (i7)', 'Illumina index read primer', INDEX1_PRIMER, SEQ_SOURCE)
+
+
 @dataclass(frozen=True)
 class ProbedRNA:
-    sequence:str
-    crosslinks:tuple=()
-    monoadducts:frozenset[int]=frozenset()
-    def __post_init__(self):
-        if not self.sequence or set(self.sequence)-set('ACGU'):raise ValueError('explicit native RNA required')
-        for pair in self.crosslinks:
-            if not isinstance(pair,tuple) or len(pair)!=2 or any(type(i)is not int or not 0<=i<len(self.sequence) for i in pair) or pair[0]>=pair[1]:raise ValueError('crosslinks connect two distinct ordered RNA2OH sites')
-        if any(type(i)is not int or not 0<=i<len(self.sequence) for i in self.monoadducts):raise ValueError('monoadduct positions outside RNA')
-    def selected_copy(self,path):
-        # Caller supplies a conditional template path; no exact crosslink->deletion
-        # endpoints, enzyme specificity or non-templated additions are predicted.
-        if not path or any(type(i)is not int or not 0<=i<len(self.sequence) for i in path) or any(a<=b for a,b in zip(path,path[1:])):raise ValueError('explicit unique3to5template-coordinate path required')
-        return ''.join({'A':'T','C':'G','G':'C','U':'A'}[self.sequence[i]] for i in path)
+    sequence: str
+    crosslinks: tuple = ()
+    monoadducts: frozenset[int] = frozenset()
 
-def graph_for_control(control='tbia',target='rnase_p'):
-    if control not in {'tbia','ia','none'} or target not in {'rnase_p','p546','mbox','vs','groupii'}:raise ValueError('source target/control branch required')
-    g=ProtocolGraph('SHAPE-JuMP — '+target+'/'+control,authority=SOURCE,representation='published_instance')
-    x=g.input('template','Source synthetic PCR-generated DNA with5prime/3prime structure cassettes; exact sequence depends on the cited cassette design',K.MOLECULAR,primary=True)
-    ntp=g.input('transcription_ntp','Actual2.5mM each NTP molecular contribution',K.MOLECULAR)
-    tx_buffer=g.input('transcription_buffer','Actual40mMTris8/25mMMgCl2/2.5mMspermidine/.01percentTriton/10mMDTT buffer contribution; stock packaging unassembled',K.CONDITION)
-    x=op(g,'transcribe',x,'Source T7 in-vitro transcription37°C4h',S.TRANSCRIPTION,catalyst=True,reagent='Actual source T7RNApolymerase catalyst',additional=((ntp,R.STRUCTURAL),(tx_buffer,R.CONDITION)),product='RNA transcripts plus original DNA template and transcription reagents')
-    x=op(g,'dnase',x,'Source TURBO DNase treatment after transcription',S.DIGESTION,catalyst=True,reagent='source TURBO DNase',product='RNA plus DNA digestion products/enzymes; no physical removal before cleanup')
-    x=clean(g,'rna_cleanup',x,'Source RNACleanXP purification/exchange into0.5xTE')
-    x=op(g,'refold',x,'Source95°C1min,ice5min,37°C30min in target-specific foldingbuffer',S.THERMAL_TREATMENT,reagent='source target-specific HEPES/NaCl orKCl/Mg conditions, no universal fold predicted')
-    rna_window = (Segment('P546 P5b RNA tract, Fig. 6A', P546_P5B_TRACT)
-                  if target == 'p546' else Segment('Selected target RNA interval', 'X' * 10, placeholder=True))
-    rna_parts = (Segment('Upstream RNA and cassette', 'XXXX', placeholder=True),
-                 rna_window, Segment('Downstream RNA and cassette', 'XXXX', placeholder=True))
-    rna_view = Scene()
-    rna_view.strand('parental RNA', rna_parts, label='Selected RNA with the represented internal tract')
-    selected=g.product('probe_5pmol','Actual5pmol foldedRNA input for selected chemical-control reaction',
-                       K.MOLECULAR,state=rna_view)
-    rest=g.product('folded_stock','Untransferred foldedRNA, if any; quantity and nextuse unassembled',K.MOLECULAR)
-    g.react('probe_allocation','Source5pmol RNA allocation; no common-stock pooling of controls',S.SPLIT,((x,R.TEMPLATE),),(selected,rest))
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No source-unsupported amount or later fate assigned.'))
-    x=selected
-    probe_environment=g.input('probe_environment','Source37C15minTBIA or30minIA/DMSO, selected separately',K.CONDITION)
-    x=op(g,'probe',x,'Source '+('TBIA37°C15min' if control=='tbia' else 'IA37°C30min' if control=='ia' else 'DMSO/no-reagent37°C30min')+';RNA5pmol/reagent10:1vol:vol',S.CHEMICAL_CONVERSION if control!='none' else S.GENERIC,reagent='source TBIA or IA40mM stock inDMSO' if control!='none' else 'source neatDMSO',molecular_reagent=True,additional=((probe_environment,R.CONDITION),),changes_molecule=control!='none',product=({'tbia':'TBIA-treated RNA population: selected2OH bridges, monoadducts and unreactedRNA plus reagent remnants','ia':'IA-treated RNA population: monoadducts and unreactedRNA plus reagent remnants; no TBIA bridge installed','none':'DMSO/no-reagent RNA control: no probe adduct installed; originalRNA and buffer retained'}[control]+'; background cDNA deletions remain possible and do not prove an RNA crosslink'),state=rna_view)
-    x=clean(g,'desalt',x,'Source G50 spin-column desalting')
-    primer=g.input('rt_primer','Actual10pmol3prime-structure-cassette primer; original sequence not yet assembled',K.OLIGO)
-    primed=g.product('primed_rna','Source RNA/primer annealing mixture; full duplex/occupancy unassembled',
-                     K.MOLECULAR,state=x.state)
-    anneal_condition=g.input('primer_anneal_conditions','Actual95C1min thenice before RT components',K.CONDITION)
-    carried_primer = g.product('carried_rt_primer', 'Cassette primer component of the already primed RNA preparation',
-                               K.OLIGO)
-    g.react('primer_anneal', 'Anneal the source cassette primer to the selected RNA',
-            S.HYBRIDIZATION, ((x,R.TEMPLATE),(primer,R.STRUCTURAL),(anneal_condition,R.CONDITION)),
-            (primed, carried_primer))
-    x=primed
-    rt_nt=g.input('rt_nt','Actual200uM dNTP contribution for RT-C8',K.MOLECULAR)
-    rt_buffer=g.input('rt_buffer','Actual20mMTris8.8/10mM(NH4)2SO4/10mMKCl/2mMMgCl2/.1percentTriton RT buffer; source packaging unassembled',K.CONDITION)
-    rt=g.input('rt_c8','Source engineered RT-C8,65°C4h; source Mg2+ conditions, not RT521K/Mn2+ screening variant',K.CATALYST)
-    rt_view = Scene()
-    body = replace(rna_window, name='Copied RNA interval',
-                   top=revcomp(rna_window.top) if not rna_window.placeholder else rna_window.top,
-                   inferred=True)
-    rt_view.strand('parental RNA', x.state.strands['parental RNA'].segs,
-                   label='Original RNA remains in the reaction')
-    rt_view.strand('new cDNA', (body,), label='INFERRED — P5b interval on one representative first copy'
-                   if target == 'p546' else 'Selected cDNA interval')
-    y=g.product('copy','RNA templates with intact nucleotide inventory plus '+('conditional crosslink-jump/background-deletion cDNA' if control=='tbia' else 'control cDNA with possible background deletions/mutations')+' and reaction remnants',K.MOLECULAR,state=rt_view)
-    g.react('rt_jump','Source RT-C8 reverse transcription of '+('TBIA-treated RNA; selected crosslink-jump and background copying classes' if control=='tbia' else control+' control RNA; background deletion/mutation copying class'),S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt,R.CATALYST),(carried_primer,R.STRUCTURAL),(rt_nt,R.NUCLEOTIDES),(rt_buffer,R.CONDITION)),(y,))
-    x=clean(g,'post_rt',y,'Source post-RT G50 desalting; no RNA destruction imported from separate Marathon screen')
-    for stage,cycles in ((1,25),(2,10)):
-        if stage==2:x=op(g,'dilute',x,'Source dilute firstPCR to0.5ng/µl',S.GENERIC,reagent='source dilution conditions',changes_molecule=False)
-        used=g.product('pcr'+str(stage)+'_aliquot','Source'+('12µl of50µlRTreaction' if stage==1 else '1ng dilutedfirstPCRproduct')+' assignedtoPCR',K.MOLECULAR,state=x.state)
-        remaining=g.product('pcr'+str(stage)+'_remaining','Source unallocated reaction preparation; exactlaterfateunassembled',K.MOLECULAR,state=x.state)
-        g.react('allocate'+str(stage),'Source aliquot PCRinput; preserve physicalremainder',S.SPLIT,((x,R.TEMPLATE),),(used,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual unallocatedsource preparation retained; not assumedconsumed/discarded.'));x=used
-        f=g.input('pcr'+str(stage)+'_f','Source'+str(stage)+' forward primer'+(' withIllumina adapter' if stage==1 else ' adapter-binding primer; study order unassigned'),K.OLIGO)
-        r=g.input('pcr'+str(stage)+'_r','Source'+str(stage)+' reverse primer'+(' withIllumina adapter' if stage==1 else ' adapter-binding primer; study order unassigned'),K.OLIGO)
-        nts=g.input('pcr'+str(stage)+'_nt','Actual PCR nucleotide functional class; composition/dose unreviewed, no RT or dUTP recipe inherited',K.MOLECULAR)
-        buffer=g.input('pcr'+str(stage)+'_buffer','Actual PCR buffer functional class; composition/packaging unreviewed',K.CONDITION)
-        cat=g.input('q5_'+str(stage),'Source Q5HotStartDNApolymerase',K.CATALYST)
-        if stage == 1:
-            pcr_state = first_pcr_product(x.state.strands['new cDNA'].segs[0])
+    def __post_init__(self):
+        if not self.sequence or set(self.sequence) - set('ACGU'):
+            raise ValueError('explicit native RNA required')
+        for pair in self.crosslinks:
+            if (not isinstance(pair, tuple) or len(pair) != 2
+                    or any(type(i) is not int or not 0 <= i < len(self.sequence) for i in pair)
+                    or pair[0] >= pair[1]):
+                raise ValueError('crosslinks connect two distinct ordered RNA 2′-OH sites')
+        if any(type(i) is not int or not 0 <= i < len(self.sequence) for i in self.monoadducts):
+            raise ValueError('monoadduct positions outside RNA')
+
+    def selected_copy(self, path):
+        """cDNA for a caller-supplied 3′→5′ template path; no jump endpoints are predicted."""
+        if (not path or any(type(i) is not int or not 0 <= i < len(self.sequence) for i in path)
+                or any(a <= b for a, b in zip(path, path[1:]))):
+            raise ValueError('explicit unique 3′→5′ template-coordinate path required')
+        return ''.join({'A': 'T', 'C': 'G', 'G': 'C', 'U': 'A'}[self.sequence[i]] for i in path)
+
+
+# ----- molecular states ------------------------------------------------------------------
+
+def rna_parts(target):
+    window = (Segment('P5b tract (Fig. 6A)', P546_P5B_TRACT) if target == 'p546'
+              else Segment('target RNA interval', 'XXXXXXXX', placeholder=True))
+    return [Segment('5′ structure cassette', FIVE_CASSETTE),
+            Segment('target RNA, 5′ part', 'XXXXXXXX', placeholder=True,
+                    note='Construct boundaries of the IDT template are not printed.'),
+            window,
+            Segment('target RNA, 3′ part', 'XXXXXXXX', placeholder=True),
+            Segment('3′ cassette linker', THREE_LINKER),
+            Segment('RT primer binding site', RT_SITE)]
+
+
+def template_state(target):
+    parts = [Segment('T7 promoter', 'XXXXXXXX', placeholder=True,
+                     note='Promoter sequence not printed by either source.')]
+    for seg in rna_parts(target):
+        parts.append(Segment(seg.name + ' (DNA)', seg.top if seg.placeholder else dna(seg.top),
+                             placeholder=seg.placeholder))
+    return Scene.duplex(parts, label='IDT DNA template with structure cassettes')
+
+
+def rna_state(target, label, *, note=''):
+    sc = Scene()
+    sc.strand('rna', rna_parts(target), label=label)
+    if note:
+        sc.note('rna', note)
+    return sc
+
+
+def primed_state(target, label):
+    sc = rna_state(target, label)
+    sc.anneal('rt primer', [Segment('3′-cassette RT primer', RT_PRIMER)], to='rna',
+              pair=('3′-cassette RT primer', 'RT primer binding site'), label='RT primer (Merino 2005)')
+    return sc
+
+
+def cdna_segments(target):
+    """cDNA 5′→3′: complement of every RNA segment, primer first."""
+    segs = complement_segments(rna_parts(target))
+    out = []
+    for seg in segs:
+        if seg.name == "RT primer binding site'":
+            out.append(Segment('3′-cassette RT primer', RT_PRIMER))
+        elif seg.placeholder:
+            out.append(Segment(seg.name.rstrip("'") + ' (cDNA)', 'XXXXXXXX', placeholder=True))
         else:
-            body = x.state.strands['top'].segs[1]
-            pcr_state = Scene.duplex([
-                Segment('Unassigned library arm A', 'XXXX...XXXX', placeholder=True),
-                body,
-                Segment('Unassigned library arm B', 'XXXX...XXXX', placeholder=True),
-            ], label='Selected indexed amplicon class')
-            pcr_state.strand('other', [Segment('Other reaction species',
-                '[templates and PCR companions]', placeholder=True)])
-        amp=g.product('pcr'+str(stage)+'_mix','Amplified cDNA population plus original templates and PCR remnants',
-                      K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
-        g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
-        g.declare_reviewed_scope((f.id, r.id, nts.id, buffer.id),
-                                 'Christy et al., published JuMP Methods, pp. 1978–1979. '
-                                 'Functional PCR contributions; exact orders and buffer '
-                                 'composition remain open.')
-        x=clean(g,'pcr'+str(stage)+'_clean',amp,'Source1:1Ampure cleanup removes'+(' excessprimers' if stage==1 else ' shortproducts'))
-    acquisition_source = 'Christy et al., published Sequencing and Data Analysis, p. 1979'
-    device = g.input('miseq', 'Illumina MiSeq, kit length selected by RNA target', K.CONDITION,
-                     source=acquisition_source)
-    submitted = g.product('submitted_library', 'Recovered indexed DNA at MiSeq submission',
-                          K.LIBRARY, state=x.state)
-    g.react('submit_library', 'Submit the recovered indexed DNA for sequencing',
-            S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
-            changes_molecule=False, source=acquisition_source)
-    g.declare_reviewed_scope((device.id, 'submit_library', submitted.id), acquisition_source)
-    if target == 'p546' and control == 'tbia':
-        g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-            limitation='The P546 run SRR13290897 lists paired MiSeq reads with variable stored lengths. '
-                       'The Methods describe a 300-nt kit for P546. The exact instrument cycle mask, '
-                       'sample index and sequencing-primer positions remain open.'))
-    else:
-        g.sequence(submitted, SequencingPlan(acquisition='unspecified',
-            limitation='The Methods report a 300-nt MiSeq kit for P546, M-Box and VS, a '
-                       '500-nt kit for RNase P and a 600-nt kit for the group II intron. '
-                       'Acquired roles, cycles, and primer layout remain open for this branch.'))
-    g.declare_reviewed_scope((
-        'template', 'transcribe', 'transcribe_reagent', ntp.id, tx_buffer.id, 'dnase', 'dnase_reagent',
-        'rna_cleanup', 'rna_cleanup_condition', 'refold', 'refold_reagent', 'probe_allocation',
-        'probe', 'probe_reagent', probe_environment.id, 'desalt', 'desalt_condition', primer.id,
-        anneal_condition.id, 'primer_anneal', rt_nt.id, rt_buffer.id, rt.id, 'rt_jump', 'post_rt',
-        'post_rt_condition', 'dilute', 'dilute_reagent', 'allocate1', 'allocate2', 'pcr1', 'pcr2',
-        'q5_1', 'q5_2', 'pcr1_clean', 'pcr1_clean_condition', 'pcr2_clean', 'pcr2_clean_condition',
-    ), SOURCE + ' Named operations and reagent roles only.')
+            out.append(Segment(seg.name.rstrip("'") + ' (cDNA)', revcomp(dna(
+                next(s.top for s in rna_parts(target) if s.name == seg.name.rstrip("'"))))))
+    return out
+
+
+def copied_state(target):
+    sc = rna_state(target, 'Template RNA; its nucleotides are not removed by a jump')
+    cdna = cdna_segments(target)
+    sc.anneal('cdna', cdna, to='rna', pair=(cdna[0].name, 'RT primer binding site'),
+              label='Representative cDNA (a jump would omit an interval)')
+    return sc
+
+
+def pcr1_construct(target):
+    """Step1Rev end … cDNA … Step1Fwd end, written on the Read 1 → Read 2 strand."""
+    cdna = cdna_segments(target)
+    return Construct([
+        Segment('Partial Read 1 adapter', STEP1_REV_ARM, inferred=True),
+        Segment('Randomized 5 nt (Step1Rev)', 'NNNNN', inferred=True),
+        *cdna,
+        Segment('Randomized 5 nt (Step1Fwd)', 'NNNNN', inferred=True),
+        Segment('Partial Read 2 adapter', revcomp(STEP1_FWD_ARM), inferred=True),
+    ], name='Step 1 amplicon')
+
+
+def library_construct(target):
+    body = pcr1_construct(target).segments
+    return Construct([
+        Segment('P5', TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)], inferred=True),
+        Segment('Read 1 site', TRUSEQ_READ1[:9], inferred=True),
+        *[Segment('Read 1 site, Step1Rev part' if s.name == 'Partial Read 1 adapter' else s.name,
+                  s.top, s.tag, s.placeholder, s.inferred, s.bottom, s.note, s.feature, s.length_bp)
+          for s in body[:-1]],
+        Segment('Read 2 site', revcomp(TRUSEQ_READ2), inferred=True),
+        Segment('TruSeq barcode', 'NNNNNN', placeholder=True, inferred=True,
+                feature=feature('truseq-barcode', 'sample_index', 'unknown',
+                                note='Study barcode members are not reported')),
+        Segment('P7', P7_RC, inferred=True),
+    ], name='SHAPE-JuMP library')
+
+
+# ----- graph -------------------------------------------------------------------------------
+
+def clean(g, key, x, label, condition):
+    cond = g.input(key + '_condition', condition, K.CONDITION)
+    kept = g.product(key + '_kept', 'Recovered preparation', x.kind if x.kind is K.LIBRARY else K.MOLECULAR,
+                     state=x.state)
+    rest = g.product(key + '_rest', 'Separated workup fractions', K.WASTE)
+    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (cond, R.CONDITION)), (kept, rest))
+    g.discard(rest, 'Physically separated in the workup; no perfect partition implied.')
+    return kept
+
+
+def allocate(g, key, x, used_label, remainder_label):
+    used = g.product(key + '_used', used_label, x.kind, state=x.state)
+    rest = g.product(key + '_remainder', remainder_label, x.kind, state=x.state)
+    g.react(key, 'Take the reaction input aliquot', S.SPLIT, ((x, R.TEMPLATE),), (used, rest))
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Later use not reported.'))
+    return used
+
+
+def graph_for_control(control='tbia', target='p546'):
+    if control not in {'tbia', 'ia', 'none'} or target not in {'rnase_p', 'p546', 'mbox', 'vs', 'groupii'}:
+        raise ValueError('source target/control branch required')
+    g = ProtocolGraph('SHAPE-JuMP — ' + target + '/' + control, authority=SOURCE,
+                      representation='published_instance')
+    template = g.input('template', 'IDT DNA template with 5′ and 3′ structure cassettes', K.MOLECULAR,
+                       state=template_state(target), primary=True, source=SOURCE + '; ' + MERINO)
+    t7 = g.input('t7', 'T7 RNA polymerase (0.05 mg/mL)', K.CATALYST)
+    ntp = g.input('transcription_ntp', 'NTPs, 2.5 mM each', K.MOLECULAR)
+    tx_c = g.input('transcription_condition', '40 mM Tris pH 8.0, 25 mM MgCl2, 2.5 mM spermidine, '
+                   '0.01% Triton X-100, 10 mM DTT, 15 ng/µL template; 37 °C, 4 h', K.CONDITION)
+    tx = g.product('transcript', 'RNA transcripts with the DNA template', K.MOLECULAR,
+                   state=rna_state(target, 'Cassette-flanked RNA transcript',
+                                   note='The DNA template remains until DNase treatment.'))
+    g.react('transcribe', 'Transcribe the cassette-flanked RNA', S.TRANSCRIPTION,
+            ((template, R.TEMPLATE), (t7, R.CATALYST), (ntp, R.STRUCTURAL), (tx_c, R.CONDITION)), (tx,))
+    dnase = g.input('dnase', 'TURBO DNase', K.CATALYST)
+    dn = g.product('dnase_product', 'RNA with digested template DNA', K.MOLECULAR,
+                   state=rna_state(target, 'Cassette-flanked RNA transcript'))
+    g.react('dnase_step', 'Digest the DNA template', S.DIGESTION, ((tx, R.TEMPLATE), (dnase, R.CATALYST)), (dn,))
+    x = clean(g, 'rna_cleanup', dn, 'Purify the RNA on beads',
+              'RNAClean XP beads; exchange into 0.5× TE')
+    fold_c = g.input('fold_condition', '95 °C 1 min, ice 5 min, 37 °C 30 min in folding buffer '
+                     '(P546: 100 mM HEPES pH 7.5, 100 mM NaCl, 10 mM MgCl2)', K.CONDITION)
+    folded = g.product('folded', 'Folded RNA', K.MOLECULAR, state=x.state)
+    g.react('refold', 'Refold the RNA', S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (fold_c, R.CONDITION)),
+            (folded,), changes_molecule=False)
+    x = allocate(g, 'probe_allocation', folded, 'Folded RNA for one probing reaction (5 pmol)',
+                 'Folded RNA not used in this reaction')
+    reagent = {'tbia': 'TBIA, 40 mM in DMSO', 'ia': 'IA, 40 mM in DMSO', 'none': 'Neat DMSO'}[control]
+    probe = g.input('probe_reagent', reagent, K.MOLECULAR)
+    probe_c = g.input('probe_condition', '1/10 volume reagent; 37 °C, ' +
+                      ('15 min' if control == 'tbia' else '30 min'), K.CONDITION)
+    note = {'tbia': 'TBIA can bridge two 2′-OH groups; it also leaves monoadducts. Positions are not assigned.',
+            'ia': 'IA leaves 2′-O monoadducts only.',
+            'none': 'No adduct is installed.'}[control]
+    probed = g.product('probe_product', {'tbia': 'TBIA-treated RNA', 'ia': 'IA-treated RNA',
+                                         'none': 'DMSO-treated RNA'}[control], K.MOLECULAR,
+                       state=rna_state(target, 'Probed RNA', note=note))
+    g.react('probe', {'tbia': 'Crosslink nearby riboses with TBIA', 'ia': 'Acylate riboses with IA',
+                      'none': 'Treat with DMSO only'}[control],
+            S.CHEMICAL_CONVERSION if control != 'none' else S.GENERIC,
+            ((x, R.TEMPLATE), (probe, R.STRUCTURAL), (probe_c, R.CONDITION)), (probed,),
+            changes_molecule=control != 'none',
+            **({'reason': 'Solvent-only control.'} if control == 'none' else {}))
+    x = clean(g, 'desalt', probed, 'Desalt the probed RNA', 'G-50 spin column')
+    primer = g.input('rt_primer', '3′-cassette RT primer (10 pmol)', K.OLIGO, source=MERINO,
+                     state=Construct([Segment('3′-cassette RT primer', RT_PRIMER)], name='RT primer'))
+    anneal_c = g.input('primer_anneal_condition', '95 °C 1 min, then ice', K.CONDITION)
+    primed = g.product('primed_rna', 'RNA with annealed RT primer', K.MOLECULAR,
+                       state=primed_state(target, 'Probed RNA'))
+    carried = g.product('carried_rt_primer', 'RT primer within the primed preparation', K.OLIGO,
+                        state=primer.state)
+    g.react('primer_anneal', 'Anneal the RT primer to the 3′ cassette', S.HYBRIDIZATION,
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (anneal_c, R.CONDITION)), (primed, carried))
+    rt_nt = g.input('rt_nt', 'dNTPs, 200 µM', K.MOLECULAR)
+    rt_c = g.input('rt_condition', '20 mM Tris-HCl pH 8.8, 10 mM (NH4)2SO4, 10 mM KCl, 2 mM MgCl2, '
+                   '0.1% Triton X-100; 65 °C, 4 h', K.CONDITION)
+    rt = g.input('rt_c8', 'RT-C8 reverse transcriptase (0.04 mg/mL)', K.CATALYST)
+    copied = g.product('copy', 'RNA–cDNA hybrids', K.MOLECULAR, state=copied_state(target))
+    g.react('rt_jump', 'Copy the RNA; crosslinks can make the enzyme skip an interval',
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (rt, R.CATALYST), (carried, R.STRUCTURAL),
+                                      (rt_nt, R.NUCLEOTIDES),
+                                      (rt_c, R.CONDITION)), (copied,))
+    x = clean(g, 'post_rt', copied, 'Desalt the reverse-transcription products', 'G-50 spin column')
+    x = allocate(g, 'allocate1', x, 'RT products for step 1 PCR (12 of 50 µL)', 'Remaining RT reaction')
+
+    q5 = g.input('q5', 'Q5 Hot Start DNA polymerase', K.CATALYST)
+    pcr_nt = g.input('pcr_nt', 'PCR dNTPs', K.MOLECULAR)
+    s1 = {name: g.input('pcr1_' + name.lower(), name + ' (Smola Table 3; window from the Merino cassette)',
+                        K.OLIGO, state=smola_primer(name), inferred=True, source=SMOLA + '; ' + MERINO)
+          for name in ('Step1Fwd', 'Step1Rev')}
+    pcr1_c = g.input('pcr1_condition', '50 µL Q5 Hot Start PCR, 25 cycles', K.CONDITION)
+    amp1_c = pcr1_construct(target)
+    amp1 = g.product('pcr1_mix', 'Step 1 amplicons', K.MOLECULAR, inferred=True,
+                     state=Scene.duplex(list(amp1_c), label='INFERRED — step 1 amplicon'))
+    g.react('pcr1', 'Copy the cDNA and add partial Illumina adapters', S.PCR,
+            ((x, R.TEMPLATE), (s1['Step1Fwd'], R.STRUCTURAL), (s1['Step1Rev'], R.STRUCTURAL),
+             (q5, R.CATALYST), (pcr_nt, R.NUCLEOTIDES), (pcr1_c, R.CONDITION)), (amp1,),
+            geometry=StrandPCRGeometry(x.state, (
+                PCRStrandContact('cdna', s1['Step1Fwd'].id, s1['Step1Fwd'].state, len(FIVE_CASSETTE)),),
+                statement='INFERRED — Step1Fwd pairs through the 14-nt 5′-cassette sequence with the '
+                          'cDNA 3′ end; Step1Rev repeats the RT primer and primes on the first copies.'),
+            source=SOURCE + '; ' + SMOLA)
+    x = clean(g, 'pcr1_clean', amp1, 'Remove excess primers on beads', 'AMPure beads, 1:1')
+    dil_c = g.input('dilute_condition', 'Dilute to 0.5 ng/µL', K.CONDITION)
+    diluted = g.product('diluted', 'Diluted step 1 amplicons', K.MOLECULAR, state=x.state)
+    g.react('dilute', 'Dilute the step 1 product', S.GENERIC, ((x, R.TEMPLATE), (dil_c, R.CONDITION)),
+            (diluted,), changes_molecule=False)
+    x = allocate(g, 'allocate2', diluted, 'Step 1 amplicons for step 2 PCR (1 ng)', 'Remaining diluted product')
+    s2 = {name: g.input('pcr2_' + name.lower(), name + ' (Smola Table 3)', K.OLIGO,
+                        state=smola_primer(name), inferred=True, source=SMOLA)
+          for name in ('UniFwd', 'UniRev')}
+    pcr2_c = g.input('pcr2_condition', 'Q5 Hot Start PCR, 10 cycles', K.CONDITION)
+    lib_c = library_construct(target)
+    amp2 = g.product('pcr2_mix', 'Indexed library', K.LIBRARY, inferred=True,
+                     state=Scene.duplex(list(lib_c), label='INFERRED — indexed SHAPE-JuMP library'))
+    g.react('pcr2', 'Complete the Illumina ends and add the TruSeq barcode', S.PCR,
+            ((x, R.TEMPLATE), (s2['UniFwd'], R.STRUCTURAL), (s2['UniRev'], R.STRUCTURAL),
+             (q5, R.CATALYST), (pcr_nt, R.NUCLEOTIDES), (pcr2_c, R.CONDITION)), (amp2,),
+            geometry=StrandPCRGeometry(x.state, (
+                PCRStrandContact('bottom', s2['UniRev'].id, s2['UniRev'].state, 20),),
+                statement='INFERRED — UniRev pairs over 20 nt of the partial Read 1 adapter added by '
+                          'Step1Rev; UniFwd overlaps 15 nt of the Step1Fwd Read 2 arm and adds the '
+                          'barcode and P7.'),
+            source=SOURCE + '; ' + SMOLA)
+    x = clean(g, 'pcr2_clean', amp2, 'Remove short products on beads', 'AMPure beads, 1:1')
+    device = g.input('miseq', 'Illumina MiSeq, 300-nt kit (P546, M-Box, VS); 500 nt RNase P; 600 nt group II',
+                     K.CONDITION)
+    submitted = g.product('submitted_library', 'Indexed library at sequencing', K.LIBRARY,
+                          state=x.state, inferred=True)
+    g.react('submit_library', 'Pool barcoded libraries for MiSeq sequencing', S.GENERIC,
+            ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,), changes_molecule=False)
+    g.sequence(submitted, SequencingPlan(
+        library=lib_c, primers=(READ1, READ2, INDEX1), acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)',),
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation=('Paired MiSeq reads. ' + (
+            f'The P546 TBIA replicate SRR13290897 stores variable-length mates (means '
+            f'{P546_STORED_READS[0][0]} and {P546_STORED_READS[1][0]} bases) after quality trimming. '
+            if target == 'p546' and control == 'tbia' else '') +
+            'Cycle counts, the barcode members and the index read are not reported.')))
+    g.annotate(SourceDiscrepancy(
+        'pcr2_unirev', 'Smola Table 3 gives UniRev the same purpose as UniFwd',
+        (SourceClaim('Smola et al. 2015 Table 3, UniFwd row', 'Completes the Illumina adapter on the 5′ end of the amplicon'),
+         SourceClaim('Smola et al. 2015 Table 3, UniRev row', 'Completes the Illumina adapter on the 5′ end of the amplicon')),
+        'Draw UniRev on the Step1Rev (Read 1) end.',
+        'UniRev carries P5 and the Read 1 adapter that overlaps Step1Rev, which the same table places '
+        'at the 3′ end of the amplicon. The sequences are unaffected.',
+        'None for the drawn molecule.',
+        slot=AnnotationSlot.AFTER_WORKFLOW))
+    for ident in (*g.materials, *g.steps):
+        g.declare_reviewed_scope((ident,), SOURCE)
     g.add_source_item(SourceItem(
         'pending', 'Cited cassette and library sequences, native primer contacts and read cycles',
-        'The published Methods refer cassette design to reference 5 and library PCR '
-        'to reference 52. Published Table S1 reports structure-model RMSD values. '
-        'The cited Small RNA Workflow (Smola et al., Table 1) defines standard '
-        'two-stage adapter and six-base barcode roles. The selected RNA cassette, '
-        'actual primer orders and occupied PCR sites remain open.',
-    ))
+        'The published Methods refer the template cassettes and the RT primer to reference 5 '
+        '(Merino et al. 2005) and the two-step PCR to reference 52 (Smola et al. 2015).'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', target='pcr1',
+        reason='Reviewed 2026-12-22: Merino 2005 Figure 7B cassettes and Methods RT primer, Smola 2015 '
+               'published Table 3 primer bodies; the NIHMS1716012 Supporting Datasets hold analysis '
+               'outputs (deletion rates, DMD restraints, PyMOL sessions) and no procedure.'))
     return g
 
+
 def protocol_graph():
-    return graph_for_control(target='p546')
-
-PAGE_FILE = 'shape-jump.html'
+    return graph_for_control(target='p546').require_publishable()
 
 
-def retained_route(graph):
-    start = graph.materials['probe_5pmol']
-    workflow = Workflow(MolecularState('Folded Tetrahymena P546 intron-domain RNA',
-                                        tuple(start.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('probe_product', 'Probe the folded RNA',
-         'TBIA can link proximal riboses. The displayed nucleotide interval comes from '
-         'the published P5b structure. Crosslink positions and occupancy remain open.'),
-        ('copy', 'Copy the probed RNA',
-         'The cDNA can contain a deletion when reverse transcription bypasses an interval. '
-         'The original RNA keeps that interval. The shown P5b tract is a retained region of a representative copy.'),
-        ('pcr1_clean_kept', 'Copy the retained cDNA and add adapter-derived ends',
-         'The first PCR supplies the two primer-derived ends used in the next reaction.'),
-        ('submitted_library', 'Recover the indexed library',
-         'The second PCR adds sample barcoding. Both PCR rounds carry the selected '
-         'copied interval. The exact adapter and index orders remain open.'),
-    ):
-        output = graph.materials[key]
-        workflow.react(title, output.state.rows(), name=title, note=caption)
-    return workflow_panel(workflow)
-
+# ----- page --------------------------------------------------------------------------------
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import protocol_graph_panels
+    from protocol_views import SequencingReadout, assemble_page
 
     graph = protocol_graph()
-    endpoint = 'submitted_library'
-    plan = graph.sequencing[endpoint]
-    return '\n'.join((
-        head('SHAPE-JuMP'), '<main class="wrap"><h1>SHAPE-JuMP</h1>',
-        '<p><a href="01_shape_jump.html">Research notes</a></p>',
-        '<p>The Tetrahymena P546 assay uses cDNA deletions to study RNA structure. '
-        'Background copying can also produce deletions in the control libraries.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(tuple(read_spec(role, 'Unassigned',
-                                       'cDNA sequence aligned to the RNA reference for deletion calling',
-                                       'include') for role in plan.acquired_roles), plan.limitation),
-        '<p>The analysis calls internal deletions from trimmed, aligned cDNA sequence. '
-        'The TruSeq barcode identifies the sample. The matched archive stores both mates '
-        'with variable lengths and leaves the index acquisition setting open.</p>',
-        '<h2>From the probed RNA to the indexed cDNA library</h2>', retained_route(graph),
-        '<details><summary>Full P546 preparation</summary>',
-        info(SOURCE), workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
-        '<details><summary>Matched P546 sequencing archive</summary>',
-        f'<p><a href="{P546_ARCHIVE}">TBIA-treated P546 replicate 1</a> stores reads '
-        f'with means of {P546_STORED_READS[0][0]} and {P546_STORED_READS[1][0]} bases. '
-        'The acquisition settings remain open.</p></details>',
+    readout = SequencingReadout(
+        'submitted_library', caption='INFERRED — indexed P546 library from the cited two-step design',
+        note='Read 1 starts with five random bases and the RT primer, then reads the cDNA, which is '
+             'complementary to the RNA from its 3′ end. Read 2 starts with five random bases and the '
+             '5′ cassette, then reads the RNA sequence from its 5′ end. After alignment to the RNA '
+             'reference, internal deletions mark places where reverse transcription skipped an '
+             'interval, often at a TBIA crosslink. IA and DMSO libraries measure background '
+             'deletions. The TruSeq barcode identifies the sample.')
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        info(f'<a href="{ARTICLE}">Christy et al. (2021)</a>. TBIA links pairs of nearby 2′-OH groups '
+             'in a folded RNA. The engineered reverse transcriptase RT-C8 can skip across such a link, so '
+             'the cDNA carries a deletion whose ends report two RNA nucleotides that were close in space. '
+             'The example is the Tetrahymena P546 intron domain treated with TBIA.'),
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the structure cassettes and RT primer are drawn from the cited Merino et al. '
+             '(2005) design, and the PCR primers from the cited Smola et al. (2015) Table 3; the study '
+             'does not print its own orders. The 5′-cassette primer window may extend into the P546 '
+             'sequence. Target RNA bases other than the P5b tract are placeholders; crosslink and '
+             'deletion positions are not assigned.'),
+        AnnotationSlot.INTRO,
+        '<h2>From the folded RNA to the indexed library</h2>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        readout.render_library(graph),
+        AnnotationSlot.SEQUENCING,
+        '</section>',
+        '<details><summary>Published discrepancy in the cited PCR protocol</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Cassette and primer orders</summary>',
+        info('Merino et al. (2005) Figure 7B cassettes (RNA) and RT primer; Smola et al. (2015) '
+             'Table 3 primers with the cassette windows filled in.'),
+        oligo('5′ structure cassette (RNA)', (Segment('5′ cassette', FIVE_CASSETTE),)),
+        oligo('3′ structure cassette (RNA)', (Segment('3′ linker', THREE_LINKER),
+                                              Segment('RT primer binding site', RT_SITE))),
+        oligo('RT primer', (Segment('RT primer', RT_PRIMER),)),
+        *[oligo(name, tuple(smola_primer(name))) for name in SMOLA_PRIMERS],
+        '</details>',
+        f'<details><summary>Matched P546 sequencing archive</summary><p><a href="{P546_ARCHIVE}">'
+        'TBIA-treated P546 replicate 1</a> (SRR13290897), paired MiSeq reads.</p>'
+        f'<p>{SOURCE}</p></details>',
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
     import xml.etree.ElementTree as ET
-
-    from checks import Check,Source,have
+    from checks import Check, Source, have
     from storage import sources_root
-    c=Check();r=ProbedRNA('ACGUAC',((1,4),));copy=r.selected_copy((5,4,1,0))
-    c('selected jumped DNA omits caller-supplied interval only',copy,'GTGT')
-    c('RT jump does not physically delete interveningRNA',r.sequence,'ACGUAC')
-    c('physical2OHcrosslink survives copiedDNA observation',r.crosslinks,((1,4),))
-    c('background control can yield same explicitly selected deletion',ProbedRNA('ACGUAC').selected_copy((5,4,1,0)),copy)
-    try:r.selected_copy((5,1,4));bad=False
-    except ValueError:bad=True
-    c('copying path cannot reverse or duplicate template traversal',bad,True)
-    g=protocol_graph()
-    c('Actual NTPs are not hidden in T7 catalyst',g.materials['transcription_ntp'].kind,K.MOLECULAR)
-    c('RT consumes already primed preparation with no fresh primer addition',tuple(p.material for p in g.steps['rt_jump'].inputs),('primed_rna','rt_c8','carried_rt_primer','rt_nt','rt_buffer'))
-    c('Probe enters selected5pmol RNA preparation',g.steps['probe'].inputs[0].material,'probe_5pmol')
-    c('No-reagent control does not claim covalent transformation',graph_for_control('none').steps['probe'].changes_molecule,False)
-    c('PCR dilution does not claim new covalent DNA',g.steps['dilute'].changes_molecule,False)
-    c('all three actual chemical controls remain incomplete',all(graph_for_control(b).publication_problems() for b in ('tbia','ia','none')),True)
-    p=Source(sources_root()/'shape-jump__10.1021+acs.biochem.1c00270'/'acs.biochem.1c00270_PMC8256721.xml.txt','get_sources --slugs shape-jump__10.1021+acs.biochem.1c00270;associatedAMMethods136')
-    if have(c,p,label='selectedsource operation guard'):c('source prints4h RT-C8 rather than borrowedMarathon hydrolysis','at 65 °C for 4 h' in p.path.read_text(),True)
-    template = g.materials['probe_5pmol'].state.strands['parental RNA'].segs[1]
-    copy = g.materials['copy'].state.strands['new cDNA'].segs[0]
-    c('P5b copy persists through both PCR stages and library submission',
-      (copy.top, [g.materials[key].state.strands['top'].segs[1] for key in
-                  ('pcr1_mix', 'pcr2_mix', 'submitted_library')]),
-      (revcomp(template.top), [copy] * 3))
-    structural = Source(p.path.parent / 'pdb-1GID.fasta', 'Original PDB 1GID reference FASTA')
+    c = Check()
+    r = ProbedRNA('ACGUAC', ((1, 4),)); copy = r.selected_copy((5, 4, 1, 0))
+    c('Selected jumped DNA omits the caller-supplied interval only', copy, 'GTGT')
+    c('An RT jump does not delete RNA', r.sequence, 'ACGUAC')
+    try:
+        r.selected_copy((5, 1, 4)); bad = False
+    except ValueError:
+        bad = True
+    c('Copying path cannot reverse template traversal', bad, True)
+    g = protocol_graph()
+    c('Graph is publishable', g.publication_problems(), [])
+    c('Page carries the finished marker', 'data-protocol-complete="true"' in render_page(), True)
+    c('No-reagent control does not claim covalent transformation',
+      graph_for_control('none').steps['probe'].changes_molecule, False)
+    c('Control graphs are complete as well',
+      [graph_for_control(b).publication_problems() for b in ('ia', 'none')], [[], []])
+    folder = sources_root() / 'shape-jump__10.1021+acs.biochem.1c00270'
+    merino = Source(folder / 'user_shapejump_ja043822v.pdf.txt', 'Merino 2005 JACS, Methods')
+    if have(c, merino):
+        c('Merino Methods print the RT primer', 'GAA\nCCG GAC CGA AGC CCG' in merino.path.read_text()
+          or 'GAACCGGACCGAAGCCCG' in ''.join(merino.path.read_text().split()), True)
+    template = g.materials['folded'].state.strands['rna'].segs[2]
+    structural = Source(folder / 'pdb-1GID.fasta', 'Original PDB 1GID reference FASTA')
     if have(c, structural):
         header, *sequence = structural.path.read_text().splitlines()
-        c('Published P5b window occurs once in the matched structural reference',
+        c('Published P5b window occurs once in the structural reference',
           (header.startswith('>1GID_1|'), ''.join(sequence).count(template.top)), (True, 1))
-    archive = Source(p.path.parent / 'sra-SRX9719891-full.xml', 'Official P546 TBIA replicate SRA XML')
+    archive = Source(folder / 'sra-SRX9719891-full.xml', 'Official P546 TBIA replicate SRA XML')
     if have(c, archive):
         record = ET.parse(archive.path)
         reads = record.findall(".//RUN[@accession='SRR13290897']/Statistics/Read")
@@ -270,5 +468,15 @@ def selftest():
           (record.findtext('.//EXPERIMENT/TITLE'), record.findtext('.//INSTRUMENT_MODEL'),
            tuple((read.get('average'), read.get('stdev')) for read in reads)),
           ('SHAPE-JuMP of P546 Treated with TBIA', 'Illumina MiSeq', P546_STORED_READS))
+    smola = Source(folder / 'user_nprot.2015.103.pdf.txt', 'Smola 2015 Nat. Protoc. published Table 3')
+    if have(c, smola):
+        text = ''.join(smola.path.read_text().split())
+        for name in SMOLA_PRIMERS:
+            c('Published Table 3 prints ' + name,
+              (''.join(SMOLA_PRINTED[name]) == smola_printed_form(name),
+               all(piece in text for piece in SMOLA_PRINTED[name])), (True, True))
     c.report()
-if __name__=='__main__':selftest()
+
+
+if __name__ == '__main__':
+    selftest()

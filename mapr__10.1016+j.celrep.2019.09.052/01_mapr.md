@@ -149,3 +149,20 @@ These are study-specific oligos, so the 2026-12-20 rule for standard vendor chem
 does not supply them. The schematic stays unpublished until the custom adapter and
 barcoded primer sequences are found (author-supplied list, or archive reads with
 short inserts showing the adapter read-through).
+
+## Drawing-round triage (2026-12-22)
+
+The graph hold `pending_originals` stays open, and so does the private preview. The three
+originals on disk name only "custom adapters" and "custom barcoded adapters for Illumina
+sequencing": the PMC6870988 accepted manuscript (Library Preparation and Sequencing, line 168;
+Key Resources oligonucleotides, lines 700–714), bioRxiv 457226v1 (lines 450–455) and NIHMS
+supplement 1. The Key Resources list holds only EMSA and cloning oligos. No library kit or
+earlier method is cited for the adapters or LM-PCR primers. These sequences are therefore an
+unassigned study-specific value, not a standard vendor component, and the final library cannot
+be given known P5/P7 ends.
+
+A bounded read-through search could recover the inner adapter bases. It would look in
+short-insert mates of SRR7942338 (2 × 38). This round did not download reads. The published Cell
+Reports version of record (https://doi.org/10.1016/j.celrep.2019.09.052) is open access but
+was not retrievable by automated access on 2026-12-22 (HTTP 403 browser challenge). It is on
+the download list.

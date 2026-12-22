@@ -88,3 +88,29 @@ The 18–19-base genomic tag is the mapped portion of a read. Instrument
 cycle settings and occupied primer sites remain open.
 [HpaII replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX003198)
 [HpaII replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX003202)
+
+## Patent-printed library and readout (2026-12-22-drawing)
+
+🟢 The authors' patent US 2010/0273164 A1 (now fetched as `en.html.txt` through a
+`catalogue/extra_sources.tsv` row) has an example, "Methyl Sensitive Cut Counting (MSCC)
+Library Creation", that repeats the published HpaII reaction on PGP1 DNA (20 U HpaII in
+NEBuffer 1, 1.66 µl of 10 µM adapter A, ~140 bp PAGE band, 8-cycle iProof PCR at 67 °C).
+It prints the four PAGE-purified IDT strands AdA, AdA_RC, AdB and AdB_RC, the primers
+SLXPCR-AdA `CAAGCAGAAGACGGCATACGA` and SLXPCR-AdB `AATGATACGGCGACCACCGAG`, and labels the
+Solexa genomic DNA sequencing primer inside Adapter B (written 3′→5′ as
+`TCTAGCCTTCTCGCAGCACATCCCTTTCTCACA`). It also explains the Bst step: the adapters were not
+phosphorylated, so only one backbone of each ligated, and Bst performed "nick repair".
+The wave-3 statement that the adapter strands are printed nowhere was wrong; the patent
+had been cited in these notes but was not on disk.
+
+🟡 Computed from those orders: AdA ends `…TCCGA`, and ligation to the HpaII 5′-CGG end
+completes the MmeI site TCCGAC. MmeI cuts 20/18 bases downstream, leaving GG + 18 genomic
+bases on the top strand with a 3′ NN overhang. AdB (P5 + TruSeq Read 1 remainder + NN)
+seals to the tag 5′ phosphate; AdB_RC stays nicked until the first PCR extension. Read 1
+starts with the two bases paired by the AdB NN and reads the tag, CCG and Adapter A. The
+schematic shows the 20-base register; the article also reports 19-base tags.
+
+Published discrepancies (declared on the page and in the central register): the patent
+prose calls the Adapter B overhang 5′ while its printed order and the article place NN at
+3′; the patent gives 85 °C 25 min for Bst inactivation where the article gives 20 min.
+The SRA runs store 36 bases per spot; the instrument cycle count remains unreported.

@@ -2,6 +2,10 @@
 
 [Fang and Zou, published defining article](https://doi.org/10.1021/acs.biochem.9b00782), *Genome-Wide Mapping of Oxidative DNA Damage via Engineering of 8-Oxoguanine DNA Glycosylase*, online2019/issue2020.
 
+**Update 2026-12-22:** the published article and both SI files are now on disk and read; see
+"Published article and library chemistry" at the end. The early capped-pass paragraphs below
+are kept as history.
+
 🟢 The published ACS indexed identity, abstract and supporting-information index were inspected. The standard source fetch returned no open full text; direct publisher access returned403. The primary index lists a PDF containing materials/methods, model sequences and binding/enrichment assays, plus an XLSX of high-confidence peak annotations. No exact downloadable SI identity was verified in this capped pass. The whole-bundle mandatory scraper ran on the empty source bundle and returned no sequence; that is not evidence of sequence absence.
 
 🟡 This remains an uncollected method identity. The discovery record proposes a noncovalent engineered hOGG1 binding/enrichment boundary, but complete chemistry originals have not been obtained/read here. No reaction graph, enzyme implementation, oligo ordering, ends or inherited recipe is fabricated from abstract/review descriptions. The unrelated plant ENTRAP-seq name is excluded.
@@ -73,3 +77,34 @@ independent input library for the MEF_enrich_1 comparison. Instrument
 cycle and index acquisition settings remain open.
 [Author’s input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059846) ·
 [Input run](https://www.ncbi.nlm.nih.gov/sra/SRR10067369)
+
+
+## Published article and library chemistry (2026-12-22)
+
+The user supplied the published *Biochemistry* 2020, 59, 85–89 Communication
+(`user_entrapseq_bi9b00782.pdf`) and the ACS SI package: `bi9b00782_si_001.pdf`
+(byte-identical, md5 d3065bf5…, to the Figshare copy read earlier) and
+`bi9b00782_si_002.xlsx` (high-confidence OG peak annotation; analysis output, no
+chemistry). The mandatory scraper ran on the whole bundle.
+
+🟢 The article text (pp. 85–87) agrees with the SI route already modelled: K249Q hOGG1
+binds 8-oxoG:C noncovalently (gel shift, ITC Kd ≈ 20 nM); the genomic workflow is
+borohydride-free to avoid nonspecific cross-linking; MEF genomic DNA is fragmented
+enzymatically; half the sample is pre-treated with Fpg as the excision control; peaks
+are called enriched-vs-input and Fpg-sensitive. The borohydride trapping and the
+Fpg/scOGG1 comparisons in Figures 1–2 are model-sequence development experiments, not
+the genomic library route. The article adds no library oligo, adapter or read detail; it
+defers methods to the SI. No published error or conflict was found.
+
+🟡 Library construction: the SI says only "VAHTS Universal DNA Library Prep Kit for
+Illumina (Vazyme, NP604) following the manufacturer's guidelines". Under the 2026-12-20
+standard-vendor-chemistry rule the page now draws the standard kit workflow as
+inferred: end repair and dA-tailing, TA ligation of an indexed Y adapter, bead cleanup
+and PCR with outer P5/P7 primers. Adapter sequences are verbatim from the Vazyme
+N805–N808 sheet for ND604 (Universal Adapter
+`{{= entrap_seq.UNIVERSAL_ADAPTER }}`; DNA Adapter 96-X
+`GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-IIIIIIII-ATCTCGTATGCCGTCTTCTGCTTG`). Vazyme does
+not print its PCR primer-mix sequences; the outer P5 and P7 primers are inferred, and
+the 96-X member and index acquisition stay unassigned. The Read 1, Read 2 and i7 index
+sequencing-primer contacts are computed on the inferred library. The Fpg-treated
+control library follows the same route and is not drawn separately.

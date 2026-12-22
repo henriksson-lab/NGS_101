@@ -199,3 +199,40 @@ study's trimming decisions remain open.
 ### Checkpoint 13380
 
 The ACS supplement pp. S2–S3 identifies the retained complementary DNA as the Swift library input and reports paired 125-cycle sequencing. The preview now places the archived mate-1 composition finding beside the kit-reference Read 2 tail position. These support different assignments, so the exact study orientation and Swift indexing stock remain open. No reads were resampled in this pass. [ACS Supporting Information](https://doi.org/10.1021/jacs.6b12604.s001) · [Selected run](https://www.ebi.ac.uk/ena/browser/view/SRR5140161)
+
+## Source status, 2026-12-21
+
+(Superseded 2026-12-22, see below.) The author-manuscript Supporting Information is superseded by the published ACS Supporting Information, which has been read. The JACS version of record (https://doi.org/10.1021/jacs.6b12604) returned a Cloudflare challenge, so the page stays disabled. The Swift 1S Plus indexing-stock hold falls under the standard-vendor rule once the version of record is read.
+
+## Published version of record read, 2026-12-22
+
+The user supplied the published *J. Am. Chem. Soc.* 2017, 139, 2569–2572 Communication
+(`user_ogseq_ja6b12604.pdf`) and its Supporting Information
+(`user_ogseq_ja6b12604_si_001.pdf`, byte-identical, md5 8e45e375…, to the ACS Figshare copy
+already read). The mandatory scraper ran on the whole bundle.
+
+🟢 The published text matches the PMC author manuscript used for the model: K₂IrBr₆
+(5 mM) oxidation with 20 mM amine-terminated biotin (BTN) in 100 mM NaPi pH 8 at 75 °C;
+sonication to ~150 bp; streptavidin capture; release of the complementary strands with
+150 mM NaOH at 20 °C for 10 min; ~10 ng of ~150-mer complementary DNA submitted; HiSeq
+125-cycle paired-end v4; "a single-stranded DNA adaptor kit"; input from fragmented,
+unlabelled WT-MEF DNA; 89/90/110 million reads; mm9 and MACS 2.0. A numeric comparison of
+the two texts found no difference. There is no published-vs-manuscript chemistry
+difference and no published error.
+
+🟡 Library chemistry now drawn (2026-12-20 standard-vendor rule). The SI names Swift
+Accel-NGS 1S Plus, used by the core "following the manufacturer's protocol". The Swift
+manual states that the kit uses Illumina-compatible adapter sequences (oligo copyright
+Illumina), and its single-index Reagent R1 indexes are TruSeq LT 6-nt i7 indexes. The page
+draws the truncated 3′ adapter as the full TruSeq Read 2 site, the truncated 5′ adapter
+as the Read 1 site, the Reagent Y1 extension primer as their complement, and
+TruSeq-type indexing primers (P5 + Read 1 site; P7 + i7 + Read 2 site). All are marked
+inferred: Swift does not print the truncation points or the primer orders.
+
+Judgement call: the study does not name its indexing stock. The single-index Reagent R1
+form is drawn as the representative. The dual-index D50X/D7XX form follows the same
+route and read interpretation and only adds an i5 window between P5 and Read 1. Neither
+index read is analysed by the study.
+
+The tail-orientation discrepancy (Swift reference: start of Read 2; deposit: start of
+mate 1) stays visible on the page and in the readout table.

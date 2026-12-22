@@ -97,6 +97,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-22-drawing",
+      "reviewer": "drawing_round_dr_01",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Readiness of the default RNA two-tube route for publication; Read 2 primer for the Oligo 3/4-derived end",
+      "locations": "PMC4720449 JATS Methods lines 184-212 (library preparation, two-tube and single-tube pairing, mRNA front end) and reference list 34-36; S13 Table s030 Oligos 3-6 compared with lib/illumina.py TruSeq Read 2 and TruSeq Small RNA RA3/RPI arm",
+      "findings": "Oligo 5's 3' arm is the TruSeq Small RNA RPI arm (GTGACTGGAGTTC + reverse complement of Oligo 4). The standard TruSeq Read 2 primer matches only its first 13 bases and has no 3' site, yet the Methods cite only 'standard Illumina primer mixtures' and the authors' HCT116 makefile uses both main-library mates. Read 2 and index-read acquisition for this end therefore remain unresolved. Refs 34-35 are attribution for single-primer PCR (procedure fully printed); ref 36 (nprot.2014.006) is on disk in the Smart-seq2 source directory. The molecular route after LongAmp PCR (USER, fragmentase, biotin fill, circularization, capture, adapter ligation, lcPCR and the pairing branch) is still unassembled, so the graph hold unassembled_source stays open.",
+      "oligo_scraper": "Not rerun; S13 oligos already transcribed in the module and compared computationally.",
+      "deferred": [
+        "Full molecular assembly after LongAmp PCR (main and pairing branches)",
+        "Read 2 / index-read primer for the Oligo 5 arm: bounded read check of the study BioProject runs (no read downloads this round)"
+      ],
+      "verification": "Model unchanged; graph hold retained."
+    },
+    {
       "round": "post-6860",
       "reviewer": "checkpoint_6860_source_reader",
       "date": "2026-12-06",

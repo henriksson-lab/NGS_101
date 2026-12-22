@@ -40,6 +40,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Article-linked author code pinned at f649781, batched_tbb.cpp lines 97–127. UMI between motifs and three-base reporter after second motif. No read sampling or physical geometry assignment."
+    },
+    {
+      "id": "main_fulltext",
+      "role": "defining",
+      "locator": "https://doi.org/10.1038/s41587-026-03061-z",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Only the nature.com subscription preview is on disk; on 2026-12-22 the article PDF URL from this network redirected to the HTML preview. The main Methods (extension enzyme, PCR formulation, Illumina library construction, read layout) are needed for the reporter-to-library route.",
+      "inspection_scope": "Published main text and Methods of record; not inspected beyond the preview.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -82,6 +93,18 @@
       ],
       "verification": "31 native tests, private build, structured readout before 2 open steps, visible sequence missing, 86 graph findings, 0 pairing findings.",
       "oligo_scraper": "18 hits/1 file"
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_06_drawing",
+      "date": "2026-12-22",
+      "documents": 1,
+      "scope": "Drawing-round triage: can the reporter-to-sequencing workflow be built from the sources on disk?",
+      "locations": "Cached nature.com HTML (subscription preview, 'Access through your institution'); direct article PDF request returned HTML.",
+      "findings": "The defining Methods remain unavailable, so the antibody proximity extension, reporter PCR, final Illumina library and read layout cannot be drawn from the published record. Protocol stays held; full text added to the download list.",
+      "deferred": [
+        "Published full text and Methods, https://doi.org/10.1038/s41587-026-03061-z"
+      ]
     }
   ],
   "linked_information": {

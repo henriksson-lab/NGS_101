@@ -109,3 +109,34 @@ The Engreitz et al. 2013 supplement (RAP RNA sequencing) confirms the RiL-19
 adapter, AR17 RT primer, 3Tr3 DNA adapter and SILANE clean-up framework; its
 Table S5 oligo file is separate and not on disk. Shishkin et al. 2015 is in PMC
 (PMC4712044) and is the next source to read. The `selected` hold stays.
+
+## Cited library methods and hold closure (2026-12-22)
+
+The published STAR Methods say the library combines Engreitz et al. 2013 and Shishkin et al. 2015.
+Both originals were read in this round.
+
+- 🟢 Engreitz et al. 2013 ([Science 341:1237973](https://doi.org/10.1126/science.1237973)),
+  Supplementary Materials "RNA sequencing" and Table S5 (the copy on disk is in the RAP-RNA source
+  directory). They print RiL-19 `/Phosphate/rArGrArUrCrGrGrArArGrArGrCrGrUrCrGrUrG/ddC`, the AR17 RT
+  primer `ACACGACGCTCTTCCGA`, 3Tr3 `/Phosphate/AGATCGGAAGAGCACACGTCTG/ddC` and the PCR enrichment pair
+  `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` /
+  `CAAGCAGAAGACGGCATACGAGAT[N8]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`. The Finet RNA adapter is the
+  RiL-19 sequence and the Finet DNA adapter is 3Tr3.
+- 🟢 Shishkin et al. 2015 ([Nat. Methods 12:323](https://doi.org/10.1038/nmeth.3313)) Supplementary
+  Protocol (MOESM342): the same 3Tr3 adapter with a 5′ phosphate and 3′ block, SPRI workups and the
+  RNAtag PCR. Its barcoded RNA adapters are not used by Rho-seq, which ligates one universal adapter.
+- 🟢 The companion STAR Protocols Key Resources ([PMC9092995](https://pmc.ncbi.nlm.nih.gov/articles/PMC9092995/))
+  print the Rho-seq RT primer (= AR17), the universal PCR primer (= the Engreitz P5 primer) and a
+  barcoded PCR primer with a **six-base** index, `CAAGCAGAAGACGGCATACGAGAT[N6]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`.
+  The model uses this six-base form because it is the Rho-seq authors' own primer order. Engreitz
+  2013 uses eight bases. This is a different method version, not a published error.
+- 🟢 The Finet version of record on the author laboratory site includes the Supplemental Text and
+  Figures S1–S12, so the gated PMC `supplement-1.pdf` content was read there. Tables S1–S3 list
+  D sites and expression results; they contain no library chemistry.
+- 🟡 The manufacturer-modified Thermo A15020/K155005 ribodepletion protocol is not public. It removes
+  rRNA and does not change the drawn library sequence. The step stays a labelled open operation.
+
+The model now draws both PCR primers with a checked contact for the barcoded primer on the
+DNA-adapter end and a computed universal-primer contact on the first daughter strand. The TruSeq
+Read 1 and Read 2 primer sites are computed on the final duplex. The `selected` hold is covered as
+modelled. Study sample-index bases and the index read remain unreported.

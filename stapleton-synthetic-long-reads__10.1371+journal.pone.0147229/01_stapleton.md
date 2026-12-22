@@ -117,3 +117,28 @@ native primer occupancies remain open. The paper’s Figshare item is the
 assembled synthetic output. No short reads were sampled.
 [Published human mRNA preparation and assembly](https://doi.org/10.1371/journal.pone.0147229) ·
 [Authors’ HCT116 makefile](https://raw.githubusercontent.com/jstapleton/synthetic_reads/master/HCT116/makefile)
+
+## Drawing-round triage (2026-12-22)
+
+The graph hold `unassembled_source` stays open, and so does the private preview. Two problems remain.
+
+1. The molecular route after the LongAmp PCR is still unassembled: USER cleavage of the Oligo 2
+   region, the fragmentase break, E. coli ligase repair, biotin-dCTP fill, circle closure, T5
+   digestion, Covaris shearing, streptavidin capture, end repair and dA tailing, ligation of the
+   Oligo 3/4 adapter and the Oligo 5/6 PCR. The SapI / Oligo 7/8 / Oligo 6/9 pairing branch is
+   also unassembled. So no final library has the known P5 and P7 ends that the readout gate
+   requires.
+2. 🔴 Read 2 acquisition is unresolved. 🟢 The 3′ region of printed Oligo 5 (S13 Table) is the
+   TruSeq Small RNA RPI arm, `GTGACTGGAGTTC` + `CTTGGCACCCGAGAATTCCA`. That arm is copied from
+   Oligo 4, `TGGAATTCTCGGGTGCCAAGG`. The Methods say only "standard Illumina primer mixtures".
+   The standard TruSeq Read 2 primer shares only the first 13 bases of this arm, and its 3′ end
+   (`…CAGACGTGTGCTCTTCCGATCT`) has no site on the Oligo 5-derived end. Even so, the authors'
+   HCT116 makefile uses both mates of the main library. The source documents read so far do not
+   say which primer produced Read 2, or which primer read the index from the same arm. A bounded
+   read check of the study BioProject runs could show where Read 2 begins. That check was
+   deferred because no reads were downloaded in this round.
+
+Refs 34–35, cited for single-primer PCR, are attribution only. The Methods print the full PCR
+(primer, polymerase, program), so those papers are outside the procedural scope. Ref 36
+(Picelli et al. 2014, Nature Protocols) is on disk under the Smart-seq2 sources. The RNA branch
+cites it for the RT and template-switching steps (pp. 174–175).

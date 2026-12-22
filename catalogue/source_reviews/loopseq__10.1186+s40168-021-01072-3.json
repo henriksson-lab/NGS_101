@@ -113,6 +113,19 @@
       "findings": "Hold unassembled_source and the two generic construct-changing steps (neutralization, index_pcr) not discharged. The v1.7 manual gives only kit component names (Barcoding Adapters, Distribution/Activation/Neutralization Mix and Enzyme, Ligation Mix, Index Master Mix, Index Primers P1-P4 = D701-D704 i7 sequences) and states that the final library has P5/P7 and Read 1/Read 2 sequences. The barcoding adapter, UMI widths and distribution chemistry are proprietary Loop Genomics components, not standard vendor chemistry; they cannot be drawn under the 2026-12-20 rule.",
       "documents": 0,
       "deferred": []
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_00-drawing",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Whether the connected molecular workflow and final library can be drawn for publication (hold unassembled_source).",
+      "locations": "Article PMC8179091 Methods (xml.txt lines 184-196) and Results primer sentence (pdf.txt 800-806); LoopSeq 16S/16S18S SSC manual v1.7 Sections I-IV, Sequencing and Illumina Index Table (txt lines 503-1327); SRR12148161 full XML; scrape_primers over the whole bundle.",
+      "findings": "Printed sequences are limited to the LoopSeq 16S primers (AGAGTTTGATCMTGGC / TACCTTGTTACGACTT) and the four D701-D704 i7 index sequences. The manual states that the final library carries Illumina P5/P7 and Read 1/Read 2 sequences and runs A-tailing then adapter ligation. No source discloses the Barcoding Adapter tails (UMI, sample tag, amplification handles), the Amplification Mix primers, the distribution/activation/neutralization chemistry, the ligation adapter or where the UMI and sample tag sit in the short-read library. The deposit holds assembled long reads, not raw short reads. These are proprietary kit components with no supportable bases; drawing them would leave open primer placeholders on the main route, so the hold stays.",
+      "deferred": [
+        "A Loop Genomics document (patent or technical note) that discloses barcoding-adapter, distribution and ligation-adapter sequences, if one exists; none is cited by the article or the manual.",
+        "Raw short-read deposit for a LoopSeq run to locate the UMI and sample tag."
+      ]
     }
   ],
   "linked_information": {

@@ -197,3 +197,34 @@ SRR5058078 XML establishes fixed 101-base mates on HiSeq 2500, while
 the preparative supplement names HiSeq 2000.
 [Illumina legacy guide](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf)
 [Illumina original oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+## Library geometry drawn as TruSeq Small RNA chemistry — 2026-12-22
+
+🟢 Illumina's v1.5 guide (15002615 Rev. E, p. 1) says v1.5 libraries
+"should be loaded only on single‐read flowcells". Its 3′ adapter is the
+P7-arm sequence itself, so it gives no Read 2 site. The published SI
+reports paired 101-cycle sequencing (p. 6), and SRR5058078 has two
+101-base mates. 🟢 The first SI trimming string (p. 8) is
+`TGGAATTCTCGGGTGCCAAGG` + `AACTCCAGTCAC`. That is TruSeq Small RNA RA3
+followed by the RPI arm. The second string is the reverse complement of RA5.
+
+🟡 The page therefore draws the library as inferred TruSeq Small RNA
+chemistry (named kit family: Illumina TruSeq Small RNA, standard vendor
+chemistry under the 2026-12-20 rule). The parts are the adenylated RA3
+3′ adapter, the RA5 5′ adapter, RTP on RA3, RP1 and the indexed RPI
+family. Read 1 starts from RA5 and Read 2 from the RPI arm. The SI's
+naming of the v1.5 3′ adapter is a published discrepancy shown on the
+page and in the register. The SI's "barcoded RT primers" are not
+printed. In the TruSeq kit the index enters with RPI, and either
+placement gives the same final library. The sample index is carried but
+no index read is reported, because each library had its own lane. An
+optional bounded read check of SRR5058078 Read 1 3′ ends would confirm
+the 3′ adapter. That check was not run in this round.
+
+## Read check of the 3′ adapter (2026-12-22)
+
+Bounded sample: the first 20,000 spots of SRR5058078, both 101-base mates. The download script, reads and manifest are in `/husky/temp/rbs-seq_reads/`, outside the repository.
+
+- 🟢 (read observation) Mate 2 reads through `TGGAATTCTCGGGTGCCAAGG` (TruSeq Small RNA RA3) in 18,850 of 20,000 reads. Its continuation is the same in 16,790 reads: `AACTCCAGTCAC`, a 6-nt index (`CTTGTA`), then `ATCTCGTATGCCGTCTTCTGCTTG`. That is the RA3 → indexed RPI primer → P7 layout.
+- 🟢 (read observation) Mate 1 reads through `GATCGTCGGACTGTAGAACTCTGAAC` and then `GTGTAGATCTCGGTGGTCGCCGTATCATT`. These are the reverse complements of the RA5 5′ adapter and of the P5/RP1 end.
+- 🟡 Consequence: the reads confirm the inferred TruSeq Small RNA library, with RA5, RA3 and the indexed RPI primer. They rule out a v1.5 single-read 3′ adapter, so the SI's "v1.5" name stays a declared discrepancy. In the deposit, mate 1 is the read primed from the RA3 side, which is TruSeq Small RNA Read 2. The SRA mate numbering is therefore swapped relative to the drawn Read 1/Read 2. The index read was not deposited.

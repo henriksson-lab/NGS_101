@@ -11,12 +11,13 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, compl
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import (NEBNEXT_UNIVERSAL_PRIMER, P5_RC, P7, TRIM_SEEN_IN_READ1,
                       TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2)
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (
     AnnotationSlot, DetailView, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
-    DepositedReadLayout, SequencingPlan, SourceItem, StepKind as S, Terminal,
+    DepositedReadLayout, SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal,
 )
 from protocol_model import molecule, role
+import seqprimers as sp
 
 PAGE_FILE = "ucaps-seq.html"
 TITLE = "Ucaps-seq — uracil mapping in mammalian genomic DNA"
@@ -35,27 +36,21 @@ BLOCK_FLANK = Segment("Genomic window immediately 3′ of the original dU",
                       note="Representative terminal window for the five-base Ad2-R splint")
 
 
+# NEBNext single-index primer as ordered: P7, a 6-nt i7 window, then the TruSeq Read 2 arm.
+# The study names only "NEBNext Multiplex Oligos for Illumina"; the index member is a per-sample value.
+INDEX_WINDOW = "N" * 6
+INDEX_PRIMER = P7 + INDEX_WINDOW + TRUSEQ_READ2
+
+PCR_PRIMER_EXCEPTIONS = {
+    "amplify_ligation_qc": (
+        "Supporting Information p. 11 says only that 2% of the Adaptor 2 ligation products were "
+        "PCR-amplified and run on a 5% native gel for inspection. It names no primers or polymerase "
+        "for this analytical aliquot; the separately named NEBNext stock is stated for the remaining "
+        "ligation products only."),
+}
+
 NEB_REFERENCE = ('https://www.neb.com/en/-/media/nebus/files/manuals/'
                  'manuale7335_e7500_-e7710_e7730.pdf?rev=2e735fd18b544d46b36ee0e88353ef5c#page=5')
-
-
-def universal_primer_contact(substrate):
-    """Check the later single-index primer on the represented Ad2-F copy."""
-    template = substrate.strands['product']
-    donor = template.segs[-1]
-    primer = Construct([
-        Segment('Universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(donor.top)],
-                inferred=True),
-        Segment('Universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(donor.top):],
-                inferred=True, note='Phosphorothioate bond before the terminal T'),
-    ], name='NEBNext universal primer reference')
-    return PrimerExtension(
-        Construct(template.segs, name='Selected Ad2-F-ligated copy'),
-        primer, len(donor.top),
-        'The reference primer contacts the retained Ad2-F body. A complete extension would '
-        'copy the associated target interval and O3p region.',
-        template_mod3=template.mod3,
-    )
 
 
 def ad1_duplex():
@@ -123,6 +118,27 @@ def indexed_library_reference(adapted):
         adapter,
         Segment('P5 extension beyond Adaptor 2', P5_RC[4:], inferred=True),
     ], name='Conditional single-index NEBNext library duplex')
+
+
+def library_pcr_template(adapted):
+    """The retained Ad2-ligated copy as the top strand of the PCR template."""
+    return Construct(adapted.strands['product'].segs, name='Selected Ad2-ligated copy')
+
+
+def index_primer_state():
+    return Construct([
+        Segment('P7', P7, 'p7', inferred=True),
+        Segment('i7 index (sample-specific member)', INDEX_WINDOW, placeholder=True, inferred=True,
+                feature=feature('ucaps_i7', 'sample_index', 'unknown')),
+        Segment('Read 2 arm', TRUSEQ_READ2, 'r2', inferred=True,
+                note='Phosphorothioate bond before the terminal T'),
+    ], name='INFERRED — NEBNext index primer')
+
+
+def universal_primer_state():
+    return Construct([Segment('NEBNext universal primer', NEBNEXT_UNIVERSAL_PRIMER, 'p5', inferred=True,
+                              note='P5 and the TruSeq Read 1 arm; phosphorothioate bond before the terminal T')],
+                     name='INFERRED — NEBNext universal primer')
 
 
 def protocol_graph():
@@ -332,8 +348,10 @@ def protocol_graph():
     pcr_source = 'Published uCAPS-seq Supporting Information, p. 11'
     primer_stock = graph.input("pcr_primer_stock", "NEBNext Multiplex Oligos for Illumina",
                                K.MOLECULAR, source=pcr_source)
-    forward = graph.product("pcr_forward", "NEBNext multiplex universal PCR primer role", K.OLIGO)
-    reverse = graph.product("pcr_reverse", "NEBNext multiplex index-primer role", K.OLIGO)
+    forward = graph.product("pcr_forward", "INFERRED — NEBNext universal PCR primer", K.OLIGO,
+                            state=universal_primer_state(), inferred=True)
+    reverse = graph.product("pcr_reverse", "INFERRED — NEBNext index primer (i7 member per sample)", K.OLIGO,
+                            state=index_primer_state(), inferred=True)
     graph.react("pcr_primer_inventory", "Identify the primer contributions of the named NEBNext stock",
                 S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
                 source="Published uCAPS-seq Supporting Information, p. 11; NEB Index Primers Sets 1–4 "
@@ -351,21 +369,14 @@ def protocol_graph():
                         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                          (polymerase, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
                         state=indexed_library_reference(productive.state),
-                        geometry=PCRGeometry.unavailable(productive.state,
-                           reason="Production PCR consumes the remaining Ad2-ligated preparation. The named multiplex primer family supports a conditional universal contact on Ad2-F. The exact ordered member and occupied sites remain unassigned."))
-    contact = universal_primer_contact(productive.state)
-    graph.annotate(DetailView(
-        "pcr", "INFERRED — universal primer reference on retained Ad2-F",
-        "NEB single-index primer manual p. 5 and ACS Table S1 support this local contact "
-        "if the indicated universal primer family was used. Exact study stock and the "
-        "opposite PCR contact remain open.",
-        state=contact,
-    ))
-    graph.annotate(DetailView(
-        "pcr", "INFERRED — first copy from the universal primer reference",
-        contact.statement + " This vendor-reference daughter leaves index incorporation open.",
-        state=contact.product(),
-    ))
+                        geometry=PCRGeometry.exact(
+                            library_pcr_template(productive.state),
+                            PCRPrimer("NEBNext index primer", INDEX_PRIMER, inferred=True),
+                            PCRPrimer("NEBNext universal primer", NEBNEXT_UNIVERSAL_PRIMER, inferred=True),
+                            statement="INFERRED — standard NEBNext Multiplex Oligos for Illumina. The index "
+                                      "primer's Read 2 arm repeats O3p at the 5′ end of the retained copy and "
+                                      "primes on its complement; the universal primer's Read 1 arm anneals to "
+                                      "Ad2-F at the 3′ end. The sample's i7 member is not reported."))
     library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",
                       amplified, retained_kind=K.LIBRARY, state=amplified.state)
     concentration_source = 'Published uCAPS-seq Supporting Information, p. 11'
@@ -392,16 +403,17 @@ def protocol_graph():
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
+        library=submitted.state, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"]),
+        acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
+        read_lengths={"Read 1": 150, "Read 2": 150},
         deposited_reads=(DepositedReadLayout(
             "SRR14477842", (("Read 1", 150), ("Read 2", 150)),
             "https://www.ncbi.nlm.nih.gov/sra/SRR14477842",
         ),),
-        read_uses={
-            "Read 1": "Its strand-specific alignment boundary places the dU call.",
-            "Read 2": "Its alignment supports the properly paired, uniquely mapped read requirement.",
-        },
-        limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
+        read_uses={"Read 1": "include", "Read 2": "include"},
+        limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The NEBNext single-index "
+                   "layout and TruSeq read primers are inferred from the named oligo stock; the sample's i7 "
+                   "member and the index read are not reported.",
     ))
     graph.declare_reviewed_scope((
         "sonication", "end_prep_mix", "ad1_ligase",
@@ -417,19 +429,23 @@ def protocol_graph():
     ), AUTHORITY)
     graph.add_source_item(SourceItem(
         "complete_library", "Remaining library assembly and original-source review",
-        "Exact historical PCR primer members, source-linked kit and reagents, final library duplex and sample-index geometry remain open.",
+        "Read 2026-12-22 from the user-supplied published JACS article (Results with Figure 1d, Discussion, "
+        "Associated Content): it confirms the SI route and defers all procedures to the SI. SI p. 11 names "
+        "NEBNext Multiplex Oligos for Illumina with Ultra II Q5 Master Mix; these standard primers are drawn "
+        "as inferred under the 2026-12-20 standard-chemistry rule. The i7 member is a per-sample value.",
     ))
+    graph.cover_source_item(SourceCoverage("complete_library", "modelled", "pcr"))
     return graph
 
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
-    from seqprimers import ReadContent, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
     plan = graph.sequencing["submitted_library"]
     states = graph.materials
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     route = Workflow(MolecularState("Selected adaptor-ligated genomic strand with an original dU",
                                     tuple(states["denature_product"].state.rows())),
                      track_graph=False)
@@ -444,38 +460,42 @@ def render_page():
                 states["extension_precip_kept"].state.rows(), name="Selected released extension DNA")
     route.react("Ligate Adaptor 2 at the stopped end",
                 states["ad2_ligation_product"].state.rows(), name="Selected sequencing precursor")
+    route.react("Amplify with NEBNext universal and index primers",
+                graph.steps["pcr"].geometry.rows(),
+                name="INFERRED — NEBNext primer contacts on the retained copy",
+                note="The index primer's Read 2 arm repeats O3p; the universal primer anneals to Ad2-F.")
     library = states["submitted_library"].state
-    route.react("Amplify the adaptor-bearing precursor", Scene.duplex(library.segments).rows(),
-                name="INFERRED — conditional single-index library example",
-                note="The exact ordered index primer and its contact remain open.")
+    route.react("Amplified single-index library", Scene.duplex(library.segments).rows(),
+                name="INFERRED — NEBNext single-index library")
+    readout = SequencingReadout(
+        "submitted_library",
+        caption="INFERRED — NEBNext single-index uCaps-seq library (i7 member per sample)",
+        note="Read 1 starts in the genomic base copied immediately before the trapped dU; the dU is "
+             "placed one base upstream of the Read 1 alignment start (positive strand) or one base "
+             "downstream of its end (negative strand). Both mates align to hg19 as proper unique pairs. "
+             "The P5/P7 arms, index window and read primers are standard NEBNext/TruSeq chemistry, "
+             "inferred from the named oligo stock.")
     return "\n".join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private schematic based on the ACS article and Supporting Information. '
-             'The selected molecular views represent host DNA and the named oligo orders.'),
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((ReadContent("Read 1", "150", "Genomic interval adjacent to the stopped copy end",
-                                    plan.read_uses["Read 1"]),
-                         ReadContent("Read 2", "150", "Genomic sequence at the opposite end",
-                                     plan.read_uses["Read 2"])), plan.limitation),
-        panel(states["ad2_ligation_product"].state.rows(),
-              caption="The original dU position is read from the boundary of the retained copy. "
-                      "Adaptor 2 joins that boundary."),
-        '<p>Both mates align to hg19 in the human analysis. The reported dU lies one '
-        'base upstream of the Read 1 alignment start on the positive strand, or one '
-        'base downstream of its alignment end on the negative strand.</p>',
-        '<h2>Retained molecular route</h2>',
+        head(TITLE), f'<main class="wrap"{complete}><h1>{TITLE}</h1>',
+        '<p><a href="01_ucaps-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a></p>',
+        info('Ucaps-seq traps genomic deoxyuridine with biotinylated UdgX, which forms a covalent bond '
+             'to the deoxyribose left after excision. A primer on Adaptor 1 is extended on the '
+             'bead-captured strand and stops one base before the trapped site; read-through copies are '
+             'removed with the SH probe, and the stopped copies receive Adaptor 2. Oligo orders are from '
+             'Table S1 of the published Supporting Information. INFERRED: the library PCR primers, index '
+             'and read primers are drawn as standard NEBNext Multiplex Oligos for Illumina (single-index '
+             'family), because the study names only that stock.'),
+        '<h2>From the adaptor-ligated genomic strand to the library</h2>',
         workflow_panel(route),
         '<details><summary>Full extraction, adaptor ligation, capture and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")), '</details>',
-        '<details><summary>Archived HeLa sample</summary>',
-        info(f'<a href="{plan.deposited_reads[0].source_url}">SRR14477842</a> is the mock-treated '
-             'HeLa replicate 1 deposit. Its two fixed read fields are both 150 bases.'),
-        '</details>',
+        readout.render(graph),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
-        f'<a href="{NEB_REFERENCE}">NEB primer reference</a> · '
-        '<a href="01_ucaps-seq.html">Research notes</a></p></main>',
+        f'<a href="{NEB_REFERENCE}">NEB primer reference</a></p></main>',
     ))
+
 
 def selftest():
     from checks import Check
@@ -494,6 +514,8 @@ def selftest():
     check("Adaptor 2 joins the stopped extension without adding a copied interval",
           tuple(ligated[:-1]), tuple(extended))
     check("Production PCR uses the output of the ligation allocation", graph.steps["pcr"].inputs[0].material, "pcr_input")
-    check("Publication remains held for complete source assembly", graph.publication_problems(),
-          ["authoritative source item 'complete_library' is not accounted for"])
+    check("Graph is publishable", graph.publication_problems(), [])
+    check("Index primer Read 2 arm repeats O3p at the copy's 5' end", INDEX_PRIMER.endswith(O3P), True)
+    check("Universal primer 3' arm pairs to Ad2-F", revcomp(NEBNEXT_UNIVERSAL_PRIMER[-len(AD2_F):]), AD2_F)
+    check("Page carries the finished marker", 'data-protocol-complete="true"' in render_page(), True)
     check.report()

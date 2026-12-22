@@ -60,6 +60,21 @@
   "conclusion": "Capped first source/model pass; no completed two-reader missing-information review.",
   "bounded_checks": [
     {
+      "round": "2026-12-22-drawing",
+      "reviewer": "drawing_round_dr_01",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Custom adapter and barcoded LM-PCR primer identity; published version of record",
+      "locations": "PMC6870988 JATS Library Preparation and Sequencing (line 168) and Key Resources Oligonucleotides (lines 700-714); bioRxiv 457226v1 methods lines 450-455; NIHMS1542685 supplement 1 full text search for adapter/barcode",
+      "findings": "All three originals describe only 'custom adapters' and 'custom barcoded adapters for Illumina sequencing'; the Key Resources oligonucleotide list holds EMSA and cloning oligos only and no reference is cited for the library oligos. The adapter and LM-PCR primer sequences are therefore an unassigned study-specific value; no standard kit is named that could supply them. The published Cell Reports PDF (https://doi.org/10.1016/j.celrep.2019.09.052, PII S2211124719312409) could not be retrieved: cell.com and sciencedirect.com both returned an HTTP 403 browser challenge on 2026-12-22.",
+      "oligo_scraper": "Earlier bundle scan; adapter/barcode keyword search repeated in all three text twins.",
+      "deferred": [
+        "Published Cell Reports version of record (OA, challenge-blocked for automated access)",
+        "Custom adapter and barcoded primer sequences: bounded read-through search in short-insert SRR7942338 mates (not done: read downloads excluded this round)"
+      ],
+      "verification": "Model unchanged; graph hold 'pending_originals' retained."
+    },
+    {
       "round": "15520",
       "reviewer": "checkpoint_15520_mixed_source_review",
       "date": "2026-12-10",

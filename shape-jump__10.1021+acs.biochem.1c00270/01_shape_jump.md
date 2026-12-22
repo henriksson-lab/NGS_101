@@ -103,3 +103,25 @@ deletion is an observation in the cDNA alignment. Background deletion is
 possible in control libraries.
 [Published JuMP Methods, pp. 1978–1979](https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf) ·
 [Cited Smola et al. workflow and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4900152/)
+
+## Smola 2015 published version read; cassette source still needed, 2026-12-22
+
+🟢 The published Smola et al. 2015 protocol (reference 52; user-supplied PDF) prints in Table 3 the two-step primers that the author manuscript gives in its Table 1: Step1Fwd `GACTGGAGTTCAGACGTGTGCTCTTCCGATCTNNNNN[RNA-specific]`, Step1Rev `CCCTACACGACGCTCTTCCGATCTNNNNN[RT primer]`, UniFwd `CAAGCAGAAGACGGCATACGAGAT[Barcode]GTGACTGGAGTTCAGAC` and UniRev `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCG`; Table 4 lists the 6-nt TruSeq barcodes. 🟡 The SHAPE-JuMP model now draws these as inferred bodies of the cited two-step PCR (Christy et al. do not print their own primer orders). The 5′ structure-cassette contact ([RNA-specific]) and the 3′ structure-cassette RT primer ([RT primer], also the RT primer) remain open. MOESM265 is the deletion-alignment Supplementary Figures PDF, identical to the copy already on disk.
+
+🟢 Published error: Smola Table 3 gives UniRev the purpose “Completes the Illumina adapter on the 5′ end of the amplicon”, the same as UniFwd, although UniRev extends the Step1Rev end that the table places at the 3′ end. Now declared as a `SourceDiscrepancy` on the SHAPE-JuMP page (the earlier extra-register row was removed); sequences are unaffected.
+
+## Merino 2005 read: cassettes and RT primer, 2026-12-22
+
+🟢 Merino et al. 2005 (reference 5; user-supplied publisher PDF), Figure 7B read from the page rendered at 500 dpi:
+
+- 5′ structure cassette (5′ linker, −14…−1): `GGCCUUCGGGCCAA`
+- 3′ structure cassette: 3′ linker `UCGAUCCGGUUCGCCGGAUCCAAAU` (+1…+25; +10 and +20 labels match) and RT primer binding site `CGGGCUUCGGUCCGGUUC`
+- RT primer (Methods, Primer Extension): `5′-GAACCGGACCGAAGCCCG` — pairs with the binding site over all 18 nt (computed).
+
+The T7 promoter and the template PCR primers are drawn in Figure 7B but their sequences are not printed.
+
+🟡 Christy et al. say only that the IDT templates carry 5′ and 3′ structure cassettes (ref. 5) and that a “primer specific to the 3′ structure cassette” (ref. 5) primes RT; the model uses the Merino sequences for both. Smola Table 3 windows are filled from the cassette: Step1Rev `[RT primer]` = the RT primer; Step1Fwd `[RNA-specific]` = the 14-nt 5′ cassette (DNA). Smola asks for a 15–20-nt sense window, so the study primer may extend into the first P546 bases; this is stated on the page. The page therefore draws a complete inferred library: P5 + Read 1 + NNNNN + RT primer + cDNA … 5′-cassette complement + NNNNN + Read 2 site + TruSeq barcode (member unknown) + P7. Read 1 reads the RT-primer end; Read 2 reads the 5′ cassette and the RNA 5′ end. P546 bases other than the P5b tract remain placeholders (construct boundaries are not printed).
+
+🟢 NIHMS1716012 Supporting Datasets: the published article’s Supporting Information note states that the data sets contain deletion locations and rates, DMD restraints with model centroids and PyMOL session files. These are analysis outputs; nothing procedural is assigned to them, so the archive is not needed for the schematic (recorded as not relevant in the source review).
+
+Open: T7 promoter sequence, exact Step1Fwd window, barcode members, MiSeq cycle counts and the index read.

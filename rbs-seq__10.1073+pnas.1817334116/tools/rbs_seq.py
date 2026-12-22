@@ -3,23 +3,48 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import MolecularState, Scene,Segment,Workflow,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
+import illumina as il
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+import seqprimers as sp
 from page import head, info
 from protocol_graph import DepositedReadLayout, SourceClaim, SourceCoverage, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from protocol_views import deposited_read_layouts, render_annotations
+from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 from protocol_model import role
 from seqprimers import ReadContent, read_spec_table
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; correction 10.1073/pnas.1905628116 adds a funding acknowledgment'
 
 
 PAGE_FILE = 'rbs-seq.html'
 TITLE = 'RBS-seq — RNA bisulfite sequencing'
 LEGACY_GUIDE = 'Illumina Small RNA v1.5 Sample Prep Guide 15002615 Rev. E, September 2010'
-FIVE_PRIME_ADAPTER = Segment('Candidate Illumina 5′ RNA adapter',
+TRUSEQ_SOURCE = 'Illumina Adapter Sequences #1000000002694, TruSeq Small RNA (RA5, RA3, RTP, RP1, RPI)'
+FIVE_PRIME_ADAPTER = Segment('Illumina 5′ RNA adapter (RA5)',
                              TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
+# The SI trimming string begins with RA3 followed by the RPI arm, and the published
+# paired 101-cycle run needs a Read 2 site that the single-read v1.5 3′ adapter lacks.
+RA3_ADAPTER = Segment('TruSeq Small RNA RA3', TRUSEQ_SMALL_RNA_RA3, inferred=True)
+RTP_FLANK = Segment('RTP 5′ G', 'G', inferred=True)
+RTP_CONTACT = Segment('RTP contact on RA3', revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True)
+RTP = Construct((RTP_FLANK, RTP_CONTACT), name='Inferred TruSeq Small RNA RTP')
+RP1_FOOTPRINT = TRUSEQ_SMALL_RNA_RA5[:21]
+SAMPLE_INDEX = Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+                       feature=feature('rbs.sample_index', 'sample_index', 'fixed'))
+RP1 = Construct((Segment('P5', il.P5, 'p5', inferred=True),
+                 Segment('RP1 3′ footprint', RP1_FOOTPRINT, inferred=True)),
+                name='Inferred TruSeq Small RNA RP1')
+RPI = Construct((Segment('P7', il.P7, 'p7', inferred=True), SAMPLE_INDEX,
+                 Segment('RPI 3′ arm', il.TRUSEQ_SMALL_RNA_PCR_ARM, 'r2', inferred=True)),
+                name='Inferred TruSeq Small RNA RPI family')
+READ_PRIMERS = (
+    sp.custom('Read 1', 'Inferred RA5-derived Read 1 primer', TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SOURCE,
+              'Reads into the RNA 5′ end of the insert.'),
+    sp.custom('Read 2', 'Inferred RPI-arm Read 2 primer', il.TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SOURCE,
+              'Reads into the RNA 3′ end of the insert from the RA3 side.'),
+)
 
 
 def five_prime_adapter_scene():
@@ -33,70 +58,72 @@ def five_prime_adapter_scene():
 def selected_ligated_rna():
     scene = Scene()
     insert = Segment('RNA insert', '[RNA fragment]', placeholder=True)
-    adapter3 = Segment('3′ adapter', '[3′ adapter identity unresolved]', placeholder=True)
-    scene.strand('Selected ligated RNA', [FIVE_PRIME_ADAPTER, insert, adapter3])
+    scene.strand('Selected ligated RNA', [FIVE_PRIME_ADAPTER, insert, RA3_ADAPTER])
     scene.junction('Selected ligated RNA', FIVE_PRIME_ADAPTER.name, insert.name, '5′ adapter junction')
+    scene.junction('Selected ligated RNA', insert.name, RA3_ADAPTER.name, '3′ adapter junction')
     return scene
 
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing['library']
     start = graph.materials['adapter3_prepared']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    retained = Workflow(MolecularState('End-repaired, bisulfite-treated poly(A) RNA fragment',
+                                       tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
-        ('linked3', 'Attach the 3′ adapter to the recovered RNA',
-         'The Methods describe the junction. The printed kit and trimming evidence leave the native adapter identity open.'),
-        ('linked5', 'Attach the candidate 5′ RNA adapter',
-         'The candidate bases match the reverse complement of the second published trimming string.'),
+        ('linked3', 'Attach the RA3 adapter to the RNA 3′ end',
+         'INFERRED — the activated RA3 DNA adapter joins the RNA 3′ hydroxyl. Unligated RNA and free '
+         'adapter remain in the same tube.'),
+        ('linked5', 'Attach the RA5 RNA adapter to the RNA 5′ end',
+         'The RNA now carries RA5 at its 5′ end and RA3 at its 3′ end.'),
         ('hybrid', 'Copy the modified RNA into cDNA',
-         'The selected full copy retains the candidate 5′ adapter interval. A pseudouridine-associated deletion is a copied read outcome.'),
-        ('ampure_kept', 'Amplify and recover the cDNA library',
-         'The selected duplex retains the candidate adapter copy and the RNA-derived interval. PCR contacts remain open.'),
+         'INFERRED — the RT primer pairs to RA3. Copying converts bisulfite-made U to A in cDNA, keeps '
+         'm⁵C as G and can skip a pseudouridine adduct; the RNA itself is unchanged.'),
+        ('ampure_kept', 'Amplify with RP1 and the indexed RPI primer',
+         'INFERRED — RP1 adds P5 at the RA5 end; RPI adds the sample index and P7 at the RA3 end.'),
         ('library', 'Separate the duplex strands for sequencing',
-         'Both strand classes remain in the loaded library. Both acquired mates supply transcript-derived sequence.'),
+         'Both strands of each library are loaded on its own lane.'),
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
-    return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_rbs_seq.html">Research notes</a></p>',
-        info('Private preview of the bisulfite-treated poly(A) RNA route. '
-             'INFERRED — the displayed 5′ RNA adapter matches the legacy Illumina '
-             'sequence and the reverse complement of the source’s second trimming string. '
-             'The full study oligo order remains unresolved.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both mates supply RNA-derived sequence. After bisulfite treatment, retained C '
-        'supports candidate m⁵C, and a copied deletion supports candidate pseudouridine. '
-        'The m¹A analysis compares mismatches in treated and untreated libraries.</p>',
-        read_spec_table(
-            (ReadContent(role, str(plan.read_lengths[role]), 'Poly(A)-RNA-derived cDNA',
-                         plan.read_uses[role]) for role in plan.acquired_roles),
-            'The SI describes paired 101-cycle sequencing. Primer contacts and index '
-            'acquisition remain unresolved.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<p>The preparative SI names the v1.5 3′ adapter. The first trimming string '
-        'matches the distinct TruSeq RA3 prefix. The selected RNA 3′ junction is shown '
-        'with its native adapter sequence open.</p>',
+    readout = SequencingReadout(
+        'library', caption='Bisulfite-treated poly(A) RNA library in the inferred TruSeq Small RNA layout',
+        reads=(
+            SourceRead('Read 1', 101, 'RNA-derived insert from its 5′ end, then RA3 read-through on short inserts',
+                       graph.sequencing['library'].read_uses['Read 1']),
+            SourceRead('Read 2', 101, 'RNA-derived insert from its 3′ end, in the antisense orientation',
+                       graph.sequencing['library'].read_uses['Read 2']),
+        ))
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p>Bisulfite treats RNA before library preparation. Unmodified C becomes U, m⁵C stays C, m¹A '
+        'rearranges to m⁶A and pseudouridine forms a stable adduct that reverse transcriptase can skip. '
+        'The same RNA without bisulfite is a control. This page follows the bisulfite-treated '
+        'poly(A) RNA library, one of the six libraries in the study.</p>',
+        '<p><a href="https://doi.org/10.1073/pnas.1817334116">Khoddami et al. (2019)</a> · '
+        '<a href="01_rbs_seq.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the adapters and primers are drawn as Illumina TruSeq Small RNA chemistry. '
+             'The SI names the Illumina v1.5 3′ adapter, but its trimming string and paired-end run '
+             'fit TruSeq RA3 and RPI; see the source discrepancy below.'),
+        AnnotationSlot.INTRO,
         '<h2>Library preparation from end-repaired RNA</h2>',
         workflow_panel(retained),
-        '<details><summary>Matched bisulfite-treated poly(A) RNA archive</summary>',
-        deposited_read_layouts(plan), '</details>',
+        '<details><summary>Adapter, RT primer and PCR primer contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Full poly(A) RNA preparation and separate lane loading</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
+        WorkflowSection('Source preparation and physical fates'), '</details>',
         '<details><summary>Separate Bioanalyzer measurements</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'initial_rna_measured',
                                                     stop_steps={'initial_rna_qc_split'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(graph, 'library_qc_assayed',
                                                     stop_steps={'library_qc_allocate'}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        info('The poly(A) analysis trims adapter sequence before Novoalign mapping against '
-             'standard and bisulfite hg19 indexes that include scaffolds and splice junctions. '
-             'A separate reference is used when realigning reads from classes of repetitive small RNAs.'),
-        '</main>',
-    ))
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Both mates carry RNA-derived sequence. Reads are adapter-trimmed and aligned to standard and '
+        'bisulfite references. A retained C in treated reads supports m⁵C, a copied deletion supports '
+        'pseudouridine, and m¹A is called by comparing mismatches with the untreated library. The '
+        'sample index is carried but not read; each library had its own lane.</p>',
+        readout.render_library(graph), '</section></main>',
+    ), collapse_detail_views=True)
 
 @dataclass(frozen=True)
 class RNA:
@@ -308,12 +335,14 @@ def graph_for_sample(fraction='polyA',bs=True):
                 'MinElute membrane wash and RNase-free water elution')
     scope += ['rna_cleanup_membrane', 'rna_cleanup_bind']
     stock3_view = Scene()
-    stock3_view.strand('3′ adapter stock', [
-        Segment('Historical adapter interval', '[ordered bases and modifications unassigned]',
-                placeholder=True),
-    ])
-    a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER,
-                 state=stock3_view)
+    stock3_view.strand('3′ adapter stock', [RA3_ADAPTER], mod5='rApp',
+                       label='INFERRED — RA3 sequence from the SI trimming string; 5′ adenylation '
+                             'required by truncated T4 RNA ligase 2')
+    stock3_view.ligation_end('3′ adapter stock', RA3_ADAPTER.name, kind='single-strand',
+                             polarity='5-prime', owner='adapter',
+                             text='Activated adapter 5′ end joins the RNA 3′ hydroxyl')
+    a3 = g.input('adapter3', 'Illumina small RNA 3′ adapter (SI names v1.5; RA3 sequence inferred)',
+                 K.ADAPTER, state=stock3_view, inferred=True)
     recipient3_view = Scene()
     recipient3 = Segment('Recovered RNA fragment', '[RNA]', placeholder=True)
     recipient3_view.strand('recipient RNA', [recipient3], mod3='OH',
@@ -338,11 +367,10 @@ def graph_for_sample(fraction='polyA',bs=True):
                         K.CONDITION, source=SOURCE)
     scope.append(inhibitor.id)
     previously_linked = Scene()
-    adapter_region = Segment('Attached 3′ adapter; exact order unassigned', '[adapter]', placeholder=True)
-    previously_linked.strand('RNA and attached adapter', (recipient3, adapter_region),
-                            label='Selected 3′-adapted RNA class')
-    previously_linked.junction('RNA and attached adapter', recipient3.name, adapter_region.name,
-                               'Reported RNA–adapter bond')
+    previously_linked.strand('RNA and attached adapter', (recipient3, RA3_ADAPTER),
+                            label='INFERRED — selected 3′-adapted RNA class')
+    previously_linked.junction('RNA and attached adapter', recipient3.name, RA3_ADAPTER.name,
+                               'RNA 3′ end to RA3 5′ end')
     previously_linked.strand('possible unligated RNA', a3_mix.state.strands['recipient RNA'].segs,
                             label='Possible original RNA carried into the 5′ ligation', mod3='OH')
     previously_linked.strand('possible free 3′ adapter',
@@ -355,10 +383,10 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
              (mg, R.STRUCTURAL), (buf3, R.CONDITION), (inhibitor, R.CONDITION),
              (ligate3_hold, R.CONDITION)), (linked3,), source=SOURCE,
-            geometry=AdapterLigationGeometry.unavailable(
-                'The recovered RNA 3′ end receives the co-heated adapter. The exact study '
-                'stock modifications and occupied junction remain unresolved.',
-                a3_mix.state, a3_carried.state))
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', a3_carried.state, a3_mix.state,
+                statement='INFERRED — the activated 5′ end of the RA3 adapter joins the 3′ '
+                          'hydroxyl of the recovered RNA. The adapter 3′ block is not printed.'))
     legacy_3 = Scene()
     legacy_3.strand('Illumina v1.5 reference adapter', [
         Segment('Fixed v1.5 adapter DNA', 'ATCTCGTATGCCGTCTTCTGCTTG'),
@@ -368,25 +396,10 @@ def graph_for_sample(fraction='polyA',bs=True):
                           kind='single-strand', polarity='5-prime', owner='adapter')
     g.annotate(DetailView(
         'ligate3', 'Illumina v1.5 reference 3′ adapter',
-        LEGACY_GUIDE + ' identifies the named reagent as part 15000263. The vendor '
-        'oligo table prints its 5′ preadenylation and terminal dideoxycytidine. '
-        'The study SI names that reagent, with a different trimming motif. '
-        'The native ligated strand remains unresolved.', state=legacy_3))
-    candidate_rna = a3_mix.state.strands['recipient RNA'].segs[0]
-    candidate_adapter = Segment('Copied vendor v1.5 adapter body',
-                                legacy_3.strands['Illumina v1.5 reference adapter'].segs[0].top,
-                                inferred=True)
-    candidate_seal = Scene()
-    terminal = Segment('Terminal dideoxycytidine', 'C', inferred=True)
-    candidate_seal.strand('candidate RNA and adapter', [candidate_rna, candidate_adapter, terminal],
-                          mod3='no 3′ OH', label='INFERRED — candidate covalent v1.5 junction')
-    candidate_seal.junction('candidate RNA and adapter', candidate_rna.name, candidate_adapter.name,
-                            'RNA 3′ end to adapter 5′ end')
-    g.annotate(DetailView(
-        'ligate3', 'INFERRED — selected product of the vendor v1.5 adapter ligation',
-        'This representative product retains the vendor ddC block after joining its activated '
-        '5′ end to a compatible RNA 3′ hydroxyl. The transcriptome-wide trimming motif differs.',
-        state=candidate_seal))
+        LEGACY_GUIDE + ' identifies the reagent named in the SI as part 15000263. Its '
+        'sequence is the P7 arm itself and the guide restricts these libraries to single-read '
+        'flow cells. The SI trimming string and paired 101-cycle run instead fit the RA3 '
+        'adapter drawn in the main route.', state=legacy_3))
     adapter5_state = five_prime_adapter_scene()
     a5 = g.input('adapter5', 'Source Illumina 5′ adapter; candidate sequence inferred',
                  K.ADAPTER, state=adapter5_state)
@@ -424,59 +437,33 @@ def graph_for_sample(fraction='polyA',bs=True):
                              'Outside the selected reverse-transcription reaction.'))
     scope += ['allocate_rt_input','selected_rt_input']
     rt_source = 'Published RBS-seq SI Appendix pp. 5–6, first-strand library cDNA synthesis'
-    primer = g.input('rt_primer', 'Illumina barcoded RT primer supplied to the selected 4 µL',
-                     K.OLIGO, source=rt_source)
+    primer = g.input('rt_primer', 'Illumina RT primer (SI: barcoded); inferred TruSeq RTP contact on RA3',
+                     K.OLIGO, source=rt_source + '; ' + TRUSEQ_SOURCE, state=RTP, inferred=True)
     rt = g.input('ssii', 'SuperScript II for the adapter-ligated RNA library', K.CATALYST,
                  source=rt_source)
     rna_strand = rt_input.state.strands['Selected ligated RNA']
-    masked_rt = role('Barcoded RT primer and unassigned 3′ adapter-side DNA')
     library_interval = Segment('RNA-derived DNA interval', 'X' * 24, placeholder=True)
-    copied_adapter = Segment('Copy of the candidate 5′ RNA adapter',
+    copied_adapter = Segment('Copy of the 5′ RNA adapter',
                              revcomp(rna_strand.segs[0].top.replace('U', 'T')), inferred=True)
-    selected_first = (masked_rt, library_interval, copied_adapter)
+    selected_first = (RTP_FLANK, RTP_CONTACT, library_interval, copied_adapter)
     rt_view = Scene()
-    rt_view.strand("cDNA class", selected_first, label='INFERRED — first strand copied through the candidate 5′ adapter')
+    rt_view.strand("cDNA class", selected_first,
+                   label='INFERRED — first strand primed on RA3 and copied through the 5′ adapter')
     rt_view.strand("RNA template class", rna_strand.segs)
     rt_view.junction("RNA template class", rna_strand.segs[0].name, rna_strand.segs[1].name,
                      '5′ adapter junction retained')
-    rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
+    rt_view.note("RNA template class", "Template RNA stays in the tube; its modified residues are not changed by copying.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,),source=rt_source);scope+=['rt_primer','ssii','rt']
-    reference_primer = Segment('Small RNA v1.5 reference RT primer', P7[:20], inferred=True)
-    reference_adapter = legacy_3.strands['Illumina v1.5 reference adapter'].segs[0]
-    paired_suffix = revcomp(reference_primer.top)
-    if not reference_adapter.top.endswith(paired_suffix):
-        raise ValueError('The reference RT primer must pair at the v1.5 adapter suffix')
-    contact = Segment('Reference adapter pairing region', paired_suffix, inferred=True)
-    rt_reference = Scene()
-    rt_reference.strand('adapter-bearing RNA', [
-        Segment('RNA insert', 'X' * 24, placeholder=True),
-        Segment('Reference adapter prefix', reference_adapter.top[:-len(paired_suffix)], inferred=True),
-        contact,
-        Segment('Terminal dideoxycytidine', 'C', inferred=True),
-    ], mod3='no 3′ OH')
-    rt_reference.anneal('reference RT primer', [reference_primer], to='adapter-bearing RNA',
-                        pair=(reference_primer.name, contact.name))
-    g.annotate(DetailView('rt', 'INFERRED — reference v1.5 RNA library RT contact',
-                          'Illumina Adapter Sequences #1000000002694 v22 prints the reference '
-                          'primer and adapter. The bound interval belongs to that pair. The '
-                          'study specifies a barcoded primer and leaves its sequence open.',
-                          state=rt_reference))
-    truseq_reference = Scene()
-    ra3 = Segment('RA3 sequence matching the first SI trim prefix', TRUSEQ_SMALL_RNA_RA3, inferred=True)
-    rtp = Segment('Vendor TruSeq Small RNA RT primer', revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True)
-    truseq_reference.strand('adapter-side reference', [
-        Segment('RNA insert', 'X' * 24, placeholder=True),
-        ra3,
-        Segment('Continuation beyond the matching sequence', 'XXXX', placeholder=True),
-    ])
-    truseq_reference.anneal('reference RT primer', [rtp], to='adapter-side reference',
-                            pair=(rtp.name, ra3.name))
-    g.annotate(DetailView('rt', 'INFERRED — TruSeq Small RNA reference compatible with the SI trim prefix',
-                          'The SI first trimming string begins with the full TruSeq RA3 sequence. '
-                          'The vendor table supplies the matching RTP sequence. This comparison '
-                          'does not identify the native barcoded RT primer or adapter junction.',
-                          state=truseq_reference))
+    rt_contact = Scene()
+    rt_contact.strand('adapter-bearing RNA', [Segment('RNA insert', 'X' * 24, placeholder=True), RA3_ADAPTER])
+    rt_contact.anneal('RT primer', list(RTP), to='adapter-bearing RNA',
+                      pair=(RTP_CONTACT.name, RA3_ADAPTER.name), unpaired=(RTP_FLANK.name,))
+    g.annotate(DetailView('rt', 'INFERRED — TruSeq RTP contact on the RA3 adapter',
+                          'The vendor RTP pairs to all 21 RA3 bases; its 5′ G lies beyond the adapter. '
+                          'The SI calls the RT primer barcoded. In the TruSeq Small RNA kit the sample '
+                          'index enters with the RPI PCR primer, which gives the same final library.',
+                          state=rt_contact))
     pcr_template = g.product('pcr_input', '10 µL of source first-strand preparation',
                              K.MOLECULAR, state=hybrid.state)
     remainder = g.product('rt_stock_remainder', 'Unassigned remainder of first-strand preparation',
@@ -486,10 +473,10 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Outside the selected preparative PCR; fate unspecified.'))
     pcr_source = 'Published RBS-seq Supplementary Information Appendix, pp. 5–6'
-    f = g.input('pcr_forward', '1 µL of 25 µM Illumina forward primer; order unresolved',
-                K.OLIGO, source=pcr_source)
-    r = g.input('pcr_reverse', '1 µL of 25 µM Illumina reverse primer; order unresolved',
-                K.OLIGO, source=pcr_source)
+    f = g.input('pcr_forward', '1 µL of 25 µM Illumina forward primer; inferred TruSeq Small RNA RP1',
+                K.OLIGO, source=pcr_source + '; ' + TRUSEQ_SOURCE, state=RP1, inferred=True)
+    r = g.input('pcr_reverse', '1 µL of 25 µM Illumina reverse primer; inferred indexed RPI family',
+                K.OLIGO, source=pcr_source + '; ' + TRUSEQ_SOURCE, state=RPI, inferred=True)
     poly = g.input('phusion', '0.5 µL Phusion high-fidelity DNA polymerase',
                    K.CATALYST, source=pcr_source)
     nucleotides = g.input('pcr_nucleotides', '1 µL of 10 mM dNTP mix',
@@ -501,21 +488,45 @@ def graph_for_sample(fraction='polyA',bs=True):
     program = g.input('pcr_program', '98 °C for 30 s; 15 cycles of 98 °C for 30 s, '
                       '60 °C for 30 s and 72 °C for 15 s; 72 °C for 10 min; hold at 4 °C',
                       K.CONDITION, source=pcr_source)
-    duplex = Scene.duplex(selected_first, on=copied_adapter.name, unpaired=(masked_rt.name + "'",),
-                          label='INFERRED — selected indexed library duplex with retained 5′ adapter copy')
+    first_strand = Construct(selected_first, name='Selected first-strand cDNA')
+    forward_copy = PrimerExtension(
+        first_strand, RP1, len(RP1_FOOTPRINT),
+        'RP1 binds the copied RA5 sequence at the cDNA 3′ end, adds P5 and copies the insert, '
+        'RA3 and the base opposite the RTP 5′ G.')
+    forward_daughter = forward_copy.product('RP1 daughter')
+    reverse_copy = PrimerExtension(
+        forward_daughter, RPI, len(TRUSEQ_SMALL_RNA_RA3),
+        'RPI binds the RA3 copy on the RP1 daughter and adds the sample index and P7. '
+        'The base copied from the RTP 5′ G lies beyond the RPI footprint.')
+    insert = Segment('RNA-derived insert', 'X' * 24, placeholder=True)
+    final_library = Construct((
+        RP1.segments[0], Segment('RA5 copy', TRUSEQ_SMALL_RNA_RA5, 'r1', inferred=True),
+        insert, *complement_segments(RPI.segments),
+    ), name='Inferred TruSeq Small RNA library')
+    reciprocal = Construct(complement_segments(reverse_copy.product('RPI daughter').segments))
+    if final_library.top().upper()[-60:] != reciprocal.top().upper()[-60:]:
+        raise ValueError('The RPI daughter must account for the library P7 end')
+    if not forward_daughter.top().startswith(final_library.top()[:len(il.P5) + len(TRUSEQ_SMALL_RNA_RA5)]):
+        raise ValueError('The RP1 daughter must account for the library P5 end')
+    duplex = Scene.duplex(final_library.segments,
+                          label='INFERRED — indexed TruSeq Small RNA library duplex')
     pcr_mixture = MolecularState(
         'New indexed library duplex and possible retained first-strand preparation',
         tuple(duplex.rows()) + tuple(pcr_template.state.rows()),
     )
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',
                         K.MOLECULAR,state=pcr_mixture)
-    g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
+    g.react('pcr', 'INFERRED — amplify with RP1 and the indexed RPI family', S.PCR,
             ((pcr_template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
              (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
              (water, R.CONDITION), (program, R.CONDITION)), (amplified,),
-            geometry=PCRGeometry.unavailable(
-                pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'),
+            geometry=StrandPCRGeometry(
+                pcr_template.state, (PCRStrandContact('cDNA class', f.id, RP1, len(RP1_FOOTPRINT)),),
+                'RP1 binds the first strand. Its daughter provides the separate RPI contact.'),
             source=pcr_source)
+    for title, extension in (('RP1 contact on first-strand cDNA', forward_copy),
+                             ('RPI contact on the RP1 daughter', reverse_copy)):
+        g.annotate(DetailView('pcr', 'INFERRED — ' + title, extension.statement, state=extension))
     scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
               'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr_program', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',
@@ -575,27 +586,20 @@ def graph_for_sample(fraction='polyA',bs=True):
                              sequencing_scope)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input']
-    small_rna_seq = 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC'
-    suffix = small_rna_seq[-len(TRUSEQ_SMALL_RNA_RA5):]
-    if suffix != TRUSEQ_SMALL_RNA_RA5:
-        raise ValueError('The reference sequencing primer does not match the 5′ adapter copy interval')
-    library_read_ref = Scene()
-    contact = Segment('Complement of the 5′ adapter interval', revcomp(suffix), inferred=True)
-    library_read_ref.strand('reference library strand', [
-        Segment('RNA-derived DNA', 'X' * 24, placeholder=True),
-        contact,
-        Segment('Unassigned outer sequence', 'XXXXXX', placeholder=True),
-    ])
-    flank = Segment('Reference sequencing primer 5′ prefix', small_rna_seq[:-len(suffix)], inferred=True)
-    binding = Segment('Reference sequencing primer 3′ contact', suffix, inferred=True)
-    library_read_ref.anneal('reference sequencing primer', [flank, binding],
-                            to='reference library strand', pair=(binding.name, contact.name),
-                            unpaired=(flank.name,))
-    g.annotate(DetailView('library', 'INFERRED — legacy sequencing primer 3′ contact',
-                          'The Illumina v1/v1.5 order contains the same 5′ adapter interval '
-                          'indicated by the second SI trimming string. Only the paired 25 '
-                          'bases are checked. The acquired read primers remain open.',
-                          state=library_read_ref))
+    g.annotate(SourceDiscrepancy(
+        'ligate3', 'Identity of the 3′ RNA adapter',
+        (SourceClaim('Published SI Appendix p. 5, Sequencing-library preparation',
+                     'v1.5 sRNA 3′ adapter (Illumina); Illumina guide 15002615 prints it as the '
+                     'P7-arm sequence ATCTCGTATGCCGTCTTCTGCTTG and limits such libraries to single-read flow cells'),
+         SourceClaim('Published SI Appendix p. 8, Alignment parameters, and p. 6, High-throughput sequencing',
+                     'Trimmed adaptor TGGAATTCTCGGGTGCCAAGGAACTCCAGTCAC (TruSeq Small RNA RA3 followed by the '
+                     'RPI arm) and paired 101-cycle sequencing')),
+        'The model draws the TruSeq Small RNA RA3 adapter, RTP, RP1 and RPI as inferred vendor chemistry, '
+        'because the reads were trimmed for RA3 and the paired run needs the Read 2 site that RA3 and RPI provide.',
+        'The two statements name different 3′ adapters. Only the RA3 layout fits the trimming string and the paired run.',
+        'The exact kit lot, the barcoded RT primer named in the SI and the sample-index sequences remain unreported.',
+        slot=AnnotationSlot.INTRO,
+    ))
     if fraction == 'polyA':
         deposited = 'SRR5058078' if bs else 'SRR5058084'
         archive_evidence = ('NCBI SRA full experiment metadata for ' if bs else
@@ -610,15 +614,16 @@ def graph_for_sample(fraction='polyA',bs=True):
             'The original instrument assignment and index acquisition remain open.',
             slot=AnnotationSlot.INTRO,
         ))
-    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(final, SequencingPlan(library=final_library, primers=READ_PRIMERS,
+                                    acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
                                     deposited_reads=(DepositedReadLayout('SRR5058078',
                                         (('Read 1', 101), ('Read 2', 101)),
                                         'https://www.ncbi.nlm.nih.gov/sra/SRR5058078'),)
                                         if fraction == 'polyA' and bs else (),
                                     read_uses={
-                                        'Read 1': 'Trim adapters and align to the standard and bisulfite reference',
-                                        'Read 2': 'Trim adapters and align to the standard and bisulfite reference',
+                                        'Read 1': 'include',
+                                        'Read 2': 'include',
                                     },
                                     limitation='Published HiSeq 2000 PE101 with one lane per preparation. '
                                                'Reads assigned to selected small or repetitive RNA classes are '
@@ -626,7 +631,8 @@ def graph_for_sample(fraction='polyA',bs=True):
                                                'candidate-site validation used nested amplicons pooled by cell type '
                                                'for separate MiSeq library preparation. Its random-hexamer RT '
                                                'does not assign the pooled PE101 library primer. '
-                                               'Historical library and index primer geometry remains unresolved.'))
+                                               'The sample index is carried by the library but no index read is '
+                                               'reported; each library had its own lane.'))
     g.declare_reviewed_scope(scope, SOURCE)
     g.add_source_item(SourceItem(
         'superscript_ii_validation_reference', 'Invitrogen SuperScript II MAN0001342 (20 May 2010)',
@@ -647,6 +653,12 @@ def graph_for_sample(fraction='polyA',bs=True):
         'primers and index acquisition open. The cached original SRR5058078 full XML '
         'reports HiSeq 2500 and fixed 101-base mates. The SI reports HiSeq 2000, '
         'so the device discrepancy remains visible.'))
+    g.cover_source_item(SourceCoverage(
+        'unreviewed_library_geometry', 'modelled', 'library',
+        'Reviewed 2026-12-22: SI pp. 5–6 and 8, Illumina guide 15002615 Rev. E and the Illumina '
+        'small RNA and TruSeq Small RNA oligo tables. Under the 2026-12-20 standard-chemistry rule the '
+        'library is drawn as inferred TruSeq Small RNA chemistry (RA5, RA3, RTP, RP1, RPI) with the '
+        'conflicting v1.5 3′ adapter declared as a source discrepancy; no study-modified oligo is involved.'))
     return g
 
 # Independent curator inventory: actual two desulfonation and six precipitation source tubes.
@@ -686,9 +698,29 @@ def selftest():
     c('RT retains the same adapted RNA intervals as the selected input',
       g.materials['hybrid'].state.strands['RNA template class'].segs,
       g.materials['selected_rt_input'].state.strands['Selected ligated RNA'].segs)
-    c('Candidate 5′ adapter copy survives first-strand synthesis and lane denaturation',
-      g.materials['hybrid'].state.strands['cDNA class'].segs[-1],
-      g.materials['library'].state.strands['first'].segs[-1])
-    c('Actual full geometry source item remains uncovered','unreviewed_library_geometry' in g.source_coverage,False)
+    plan=g.sequencing['library']
+    c('cDNA ends with the copied RA5 that RP1 binds',
+      g.materials['hybrid'].state.strands['cDNA class'].segs[-1].top, revcomp(TRUSEQ_SMALL_RNA_RA5))
+    c('library carries P5, RA5, RA3 and the P7 arm in order',
+      (plan.library.top().startswith(il.P5 + TRUSEQ_SMALL_RNA_RA5),
+       TRUSEQ_SMALL_RNA_RA3 + revcomp(il.TRUSEQ_SMALL_RNA_PCR_ARM[:12]) in plan.library.top(),
+       plan.library.top().endswith(revcomp(il.P7))), (True, True, True))
+    r1, r2 = (sp.locate(plan.library, primer) for primer in plan.primers)
+    c('both read primers read into the RNA-derived insert', (r1.reads_from, r2.reads_from),
+      ('RNA-derived insert', 'RNA-derived insert'))
+    from checks import Source, have
+    from storage import sources_root
+    si = Source(sources_root()/'rbs-seq__10.1073+pnas.1817334116'/'pnas.1817334116_supp_pnas.1817334116.sapp.pdf.txt',
+                'Published SI Appendix')
+    if have(c, si, label='SI trimming strings'):
+        text = si.path.read_text()
+        c('SI first trimming string is RA3 followed by the RPI arm',
+          'TGGAATTCTCGGGTGCCAAGGAACTCCAGTCAC' in text and
+          'TGGAATTCTCGGGTGCCAAGGAACTCCAGTCAC' == TRUSEQ_SMALL_RNA_RA3 + revcomp(il.TRUSEQ_SMALL_RNA_PCR_ARM[:12]), True)
+        c('SI second trimming string is the reverse complement of RA5',
+          revcomp(TRUSEQ_SMALL_RNA_RA5) in text, True)
+        c('SI names the v1.5 3′ adapter in the wet method', 'v1.5 sRNA 3′ adapter' in text, True)
+    c('Library geometry hold reviewed and covered','unreviewed_library_geometry' in g.source_coverage,True)
+    c('Normal publication gate', g.publication_problems(), [])
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

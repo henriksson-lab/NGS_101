@@ -97,3 +97,21 @@ Read 2) therefore cannot by itself read aptamer identities. Either an
 unreported custom primer was used or Read 1 ran through the barcode, UMI
 and dT30 into the aptamer. The run cycles are not reported and the data
 are available only on request, so `native_miseq_acquisition` stays open.
+
+## Joint library and readout (2026-12-22-drawing)
+
+🟡 Both library classes are now computed from printed orders. Published SI Tables 1–2 give
+TD05, the s7-tailed TC/TD/TE aptamer primer, the SMART PCR primer and the TSO. The cited
+Drop-seq v3.1 protocol (oligo table p. 3; pp. 18–19) gives Barcoded Bead SeqB,
+New-P5-SMART (`P5 + GCCTGTCCGCGG + SMART + AC`, printed T*A*C), Read1CustomSeqB and names
+Nextera N70X, drawn with the standard Nextera i7 layout and an unreported member.
+The aptamer library is P5–spacer–SMART–AC–barcode–UMI–dT30–V–TD05 (reverse complement)–s7
+(rc)–i7–P7. The transcript library carries the Tn5 9-base duplication, mosaic end and s7.
+
+🟡 Readout. Read1CustomSeqB gives the cell barcode (cycles 1–12) and UMI (13–20). On the
+aptamer class the Nextera Read 2 primer has no 3′ match, because s7 is followed by the
+aptamer flank rather than the mosaic end (computed; selftest). The aptamer starts after the
+first 51 bases of Read 1. The paper matches three overlapping 20-mers per aptamer anywhere in
+a read, which fits either a long Read 1 or an unreported custom primer. Cycle counts and
+index acquisition are not reported; the data are available only on request, so no reads
+could be checked.

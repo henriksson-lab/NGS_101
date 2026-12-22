@@ -10,13 +10,13 @@
 
 🟢 PreparedDddB is the selected footprinting catalyst. Source uses its prepared enzyme/DRB reaction at37°C10min for fresh bulk material, followed by ZymoDNAclean/concentration. Chemical cytosine-to-uracil conversion and protected/incompletely converted template classes remain distinct from thymine subsequently reported by DNA copying/sequencing. Conversion does not establish perfect protection specificity or quantitative TF occupancy. Fixed-cell and DddA comparison branches are not mixed into the selected route.
 
-🟢 Amplify with source1×Q5Ustock plusBst3.0/.08Uµl and1.25µMNextera forward/reverse primers:65°C5min/80°C12min/98°C2min, then98°C15s/60°C30s/72°C1min. At fivecycles, take an actual aliquot for20cycleqPCR, preserving the remaining reaction. The source generally uses10–12TOTALproductioncycles, not10–12additionalcycles. Co-retained primers, catalysts and nucleotides in the remaining reaction are not fresh additions. The qPCR fraction is QC; exact assay mixture/volume remains unassembled. Select above200bp with ZymoSelect-a-Size. Ordinarybulk libraries use2×150PE; the separate cooperativity library uses2×250PE. Whole bulk primers, index choices and read landing remain unassembled.
+🟢 Amplify with source1×Q5Ustock plusBst3.0/.08Uµl and1.25µMNextera forward/reverse primers:65°C5min/80°C12min/98°C2min, then98°C15s/60°C30s/72°C1min. At fivecycles, take an actual aliquot for20cycleqPCR, preserving the remaining reaction. The source generally uses10–12TOTALproductioncycles, not10–12additionalcycles. Co-retained primers, catalysts and nucleotides in the remaining reaction are not fresh additions. The qPCR fraction is QC; exact assay mixture/volume remains unassembled. Select above200bp with ZymoSelect-a-Size. Ordinarybulk libraries use2×150PE; the separate cooperativity library uses2×250PE. 🟡 The bulk primers are drawn as inferred Nextera N5/N7 index primers (see "Bulk route as inferred Nextera chemistry" below); index members are not reported.
 
 ## Separate single-cell adapter component
 
 🟢 PublishedTableS2 actualp6/printed38 gives P5universal tail `{{= chem.P5_TAIL }}` plus the canonical{{= len(nextera.ME) }}nt mosaic end; P7Tn5-1 tail `{{= chem.P7_TAIL }}`, barcode `{{= chem.TN5_BC1 }}` ({{= len(chem.TN5_BC1) }}nt), then the same mosaic end. The opposing oligo is source5Phos plus `{{= revcomp(nextera.ME) }}`. Whole source orderings are retained and local antiparallel pairing is computed withScene. Tail and barcode are cytosine-depleted; the canonical mosaic end retains cytosines. No protection mechanism for every cytosine, full integration product or resistance to all deamination is inferred from the label “cytosine-depleted”. Barcode meaning is structured as a first-round cell identifier, not a UMI.
 
-🟢 The high-throughput branch uses96tagwells then a physical pool before deamination and a second sorting/index-PCR round; ten nuclei per second well does not equal one nucleus per well. TableS2 also lists many P5/P7PCR primers and custom sequencing primers. Main300 prints10mM P5/P7primer values and a25µl PCR; these literal descriptions are not silently normalized or transferred into the selected bulk graph. Full high-throughput combinatorial assignments, index layouts and source concentration interpretation remain outside this partial implementation. Bulk and single-cell variants are one method entry, not extra protocol counts.
+🟢 The high-throughput branch uses96tagwells then a physical pool before deamination and a second sorting/index-PCR round; ten nuclei per second well does not equal one nucleus per well. TableS2 also lists many P5/P7PCR primers and custom sequencing primers. Main300 prints10mM P5/P7primer values and a25µl PCR; these literal descriptions are not silently normalized or transferred into the selected bulk graph. 🟢 The high-throughput route is now modelled from Table S2 (see "High-throughput single-cell route" below). The printed 10 mM primer value is recorded as a published discrepancy. Bulk and single-cell variants are one method entry, not extra protocol counts.
 
 The private preview also shows the Table S2 P7-Tn5-1 duplex entering
 the loading reaction for one high-throughput barcode well. It depicts
@@ -116,3 +116,52 @@ provides interpretation context for this readout.
 
 Native stock and adapter geometry and the applicable historical
 library-method sources remain open. No FASTQ reads were sampled.
+
+
+## Drawing round 2026-12-22: both routes modelled
+
+### Bulk route as inferred Nextera chemistry
+
+🟡 The bulk Methods (JATS line 294) name "Nextera PCR primers (forward and reverse)" and
+Vazyme S111 Tn5 (line 292); they do not print the adapters loaded on S111. Nextera N5/N7
+index primers prime from the S5 (`{{= nextera.S5 }}`) and S7 (`{{= nextera.S7 }}`) arms,
+so the loaded adapters must carry those arms on the 19-nt mosaic end. The page draws the
+transferred S5/S7 adapters, the canonical Tn5 gapped product, Bst 3.0 gap filling, and
+the N5/N7 index primers (P5/P7, 8-nt indexes as placeholders) as inferred standard
+Nextera chemistry under the 2026-12-20 standard-vendor-chemistry rule; TruePrep V2
+(Library Structure, §2.2) is the Vazyme Nextera-compatible reference. Reads 1 and 2 use
+the standard Nextera sequencing primers (inferred). Whether DddB converts cytosines
+inside the mosaic-end duplex (which may still be Tn5-bound during deamination) is not
+assigned: adapter bases are drawn as ordered. The low-throughput single-cell variant
+(sorted single nuclei, barcoded PCR primers, 22 cycles; line 298) follows the bulk
+chemistry with unprinted barcoded primers and is not drawn separately.
+
+### High-throughput single-cell route
+
+🟢 SI Appendix Table S2 (printed p. 38–46) prints every oligo of this route:
+
+- Tn5 adapters: P5-universal-Tn5 `{{= chem.P5_TAIL + nextera.ME }}`; 96 P7-Tn5-n
+  `{{= chem.P7_TAIL }}` + 11-nt barcode + ME (n = 1: `{{= chem.TN5_BC1 }}`);
+  Tn5-EDS-revcompl `/5Phos/{{= nextera.ME_RC }}`.
+- P5-PCR primers: P5 + 10-nt index + P5 handle (first row `{{= chem.SC_P5_PCR_1 }}`).
+- P7-PCR primers: P7 + 10-nt index + `{{= chem.P7_SPACER }}` + P7 handle (first row
+  `{{= chem.SC_P7_PCR_1 }}`).
+- Custom sequencing primers: Read1 `{{= chem.SC_READ1 }}`, Read2 `{{= chem.SC_READ2 }}`,
+  Index1 `{{= chem.SC_INDEX1 }}`, Index2 `{{= chem.SC_INDEX2 }}`.
+
+Route (main line 300): Tn5 assembled with the 96 barcoded adapters (0.35 µM monomer),
+6,000 nuclei tagmented per well 30 min 37 °C, 2.2 µL 0.25 M EDTA, wells pooled, DddB
+deamination as for bulk, DAPI, ten nuclei sorted per well into 2 µL lysis buffer
+containing the P5 and P7 primers, 65 °C 15 min lysis, 23 µL Phanta UC PCR mix,
+72 °C 3 min (gap fill), 98 °C 30 s, 17 cycles; plate wells pooled, 1× AMPure twice,
+NovaSeq 6000 with the custom primers. Read 2 reads the Tn5 well barcode and mosaic end
+before genomic DNA; i7 and i5 identify the sorting well. Read cycle numbers are not
+reported. The handles and Tn5 barcodes contain no C; the P7 spacer (added by PCR after
+deamination) and the mosaic end do.
+
+### Published discrepancy
+
+The single-cell lysis buffer is printed with "10 mM P5-primer, and 10 mM P7-primer"
+(line 300), about 10,000 times the bulk working primer concentration of 1.25 µM (line
+294). The model names the primers without a concentration; the intended value is
+probably µM but is not stated elsewhere.

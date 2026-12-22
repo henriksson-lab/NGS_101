@@ -187,6 +187,20 @@
       ],
       "verification": "No model change.",
       "oligo_scraper": "Not re-run."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_04_drawing",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Second-strand primer identity and NEXTflex PCR primer declarations for the pending hold.",
+      "locations": "Supplementary Information ncomms15335-s1.pdf p. 1 Supplementary Fig. 1 steps 5-6 (rendered at 300 dpi); PMC5458117 Methods line 135 and analysis line 179.",
+      "findings": "Fig. 1 step 5 places the new strand's 5' end GATCT opposite the insert-dA/adapter AGATC, with synthesis continuing into the insert and around the circle; the analysis attributes the first 5 read bases to the second-strand primer. The Methods print no primer order (\"1 ul of primers\"). A 5'-GATCT-anchored primer with an insert-pairing 3' portion is suggested but its 3' composition and length are unassigned. NEXTflex primer mix components declared as P5/P7 PCR primers (Bioo 5140-02 Appendix A), inferred.",
+      "deferred": [
+        "Bounded read-start check of SRR4053715 for the second-strand primer anchor (read sampling outside this round).",
+        "NEXTflex adapter ends, SequencingReadout and publication marker not yet built."
+      ],
+      "verification": "10 native checks pass; PCR primer audit assigned; pending hold kept."
     }
   ],
   "independent_implementation_review": {

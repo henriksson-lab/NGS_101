@@ -468,6 +468,17 @@
       "relevance": "relevant",
       "discovered_from": "source_26",
       "inspection_scope": "GSM5114107 AHARIBO RIBO-Seq from mESCs, replicate 2; SRR13800643 HiSeq 2500, fixed 51-base populated field and one empty field."
+    },
+    {
+      "id": "ribolace_module2_032021",
+      "role": "vendor",
+      "discovered_from": "source_26",
+      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/RL001_mod2.pdf.txt",
+      "original": "https://fnkprddata.blob.core.windows.net/domestic/data/datasheet/IBT/RL001_mod2.pdf",
+      "source_version": "IMMAGINA RiboLace Ribo-Seq Module 2, version 032021_2 (distributor copy)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Component list (PR, RT, FR oligos #RL001-18/19/20), principle scheme steps 1–8, ligation/RT/circularization/PCR tables, Appendix I index reverse primers."
     }
   ],
   "linked_information": {
@@ -685,6 +696,21 @@
       ],
       "verification": "Native selftest 19/19 after the sBlock coverage; require_publishable still fails on stranded_library_contacts.",
       "oligo_scraper": "Not rerun; no new study oligo source."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_03 drawing pass",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Footprint (RIBO-seq) library route and SMART-Seq Stranded read layout",
+      "locations": "Published eLife v2 Methods lines 453–470 (Ribosome profiling, AHARIBO RIBO-seq, data analysis); RiboLace module 2 manual 032021_2 complete; Takara SMART-Seq Stranded manual 082626 Figures 2–3 and Appendix C.",
+      "findings": "Module 2 is an Ingolia-2012-derived ligation/RT/circularization/PCR kit. Only the index reverse primers (P7–6-nt index–TruSeq Read 2 site) are printed; the PR adapter, RT oligo and FR oligo are proprietary kit components without sequences. The paper processes reads by \"removing 5′ adapters\", which does not match the Ingolia read layout (reads start in the footprint), so the footprint read layout cannot be inferred. Takara Appendix C maps the kit indexes to TruSeq CD D501–D508/D701–D712 with standard sample sheets, supporting inferred TruSeq read-primer sites for the RNA-seq route; that repair was not carried out in this pass. Protocol remains held.",
+      "deferred": [
+        "RiboLace module 2 PR/RT/FR oligo sequences or a study-era IMMAGINA construct diagram; explanation of the \"5′ adapter\" trimming in the footprint reads.",
+        "RNA-seq route: redraw with inferred TruSeq CD outer adapters (open scN6/scTSO interiors)."
+      ],
+      "oligo_scraper": "Ran scrape_primers on RL001_mod2.pdf: one family (11 index reverse primers), no PR/RT/FR sequence.",
+      "verification": "No model change; source record only."
     }
   ],
   "unlinked_page_adjudication": {

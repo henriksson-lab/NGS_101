@@ -1,6 +1,6 @@
 {
   "dir": "dpc-seq-tg-enzyme-trapping__10.1021+jacs.1c10490",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_0",
@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8755629.1/PMC8755629.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "AssociatedAMmain56\u201358/84/98/108/110\u2013116/132\u2013134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
+      "source_version": "AssociatedAMmain56–58/84/98/108/110–116/132–134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
       "pass_1": null,
       "pass_2": null
     },
@@ -17,25 +17,25 @@
       "id": "source_1",
       "role": "defining",
       "locator": "https://pubs.acs.org/doi/10.1021/jacs.1c10490",
-      "original": "https://pubs.acs.org/doi/10.1021/jacs.1c10490",
-      "availability": "unavailable",
+      "original": "user_dpcseq_ja1c10490.pdf (user browser download 2026-12-22, MANIFEST moredocs7)",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "ActualdeclaredpublishedmainfallbackHTTP403;fullfinal/AMapplicabilityunverified.",
+      "source_version": "Final published JACS article, J. Am. Chem. Soc. 2022, 144, 454-462",
       "pass_1": null,
       "pass_2": null,
-      "reason": "ActualdeclaredpublishedmainfallbackHTTP403;fullfinal/AMapplicabilityunverified."
+      "inspection_scope": "Full article: Results (labeling, enrichment, Figure 1-4 legends), Discussion, Experimental Section (labeling/enrichment procedure, DPC-Seq, data processing). DPC-Seq Methods text agrees with the associated manuscript."
     },
     {
       "id": "source_2",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8755629/bin/NIHMS1769268-supplement-Supporting_pdf.pdf",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8755629/bin/NIHMS1769268-supplement-Supporting_pdf.pdf",
-      "availability": "unavailable",
+      "original": "user_dpcseq_ja1c10490_si_001.pdf (user browser download 2026-12-22, MANIFEST moredocs7)",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "ActualAM-linkedSupportingPDF/TableS1identity,standardrouteblockedbyPMCdownloadgate; notread,noabsentoligoclaim.",
+      "source_version": "Published ACS Supporting Information ja1c10490_si_001.pdf",
       "pass_1": null,
       "pass_2": null,
-      "reason": "ActualAM-linkedSupportingPDF/TableS1identity,standardrouteblockedbyPMCdownloadgate; notread,noabsentoligoclaim."
+      "inspection_scope": "Table S1 (model ODNs, ligation, qPCR and CRISPR oligos; no library oligos), Figure S12 workflow legend (PCR amplification after membrane recovery), Figure S14 legend (Q5 stalling)."
     },
     {
       "id": "neb-e7103-manual-v6-1",
@@ -43,21 +43,18 @@
       "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf#page=1",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cover, kit components and figure 1 (end repair, 5\u2032 phosphorylation, dA-tailing) and section 1. Representative local molecular inference only; adapter oligos purchased separately."
+      "inspection_scope": "Cover, kit components and figure 1 (end repair, 5′ phosphorylation, dA-tailing) and section 1. Representative local molecular inference only; adapter oligos purchased separately."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
-    "pass_2": null
+    "pass_2": null,
+    "notes": "Published article and SI read. Linked vendor chemistry (NEB E7103 manual, NEBNext multiplex oligo manual) is standard and drawn as inferred. No absence claim made."
   },
-  "pending_linked_targets": [
-    "https://pubs.acs.org/doi/10.1021/jacs.1c10490",
-    "https://pmc.ncbi.nlm.nih.gov/articles/instance/8755629/bin/NIHMS1769268-supplement-Supporting_pdf.pdf",
-    "Historicalkit/wholeend/readgeometryandsource-specificsampleallocationsunassembled; no recursivechase."
-  ],
+  "pending_linked_targets": [],
   "missing_claims": [],
-  "conclusion": "Positivecappedpreparativereading/privatepartialmodel;actualaccessbarriersqualifycurrentreview.Noacceptedabsence/fullmolecularreview/publicpromotion.",
+  "conclusion": "Published article and SI read; on-resin NEBNext ligation, USER and library PCR modelled with inferred standard NEBNext oligos. Oligo set and index member not reported (sample-specific, not a missing source).",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-30",
@@ -65,7 +62,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "QualifiedAMprivategenomicTgDPCtrap:Fragmentase/pretreat/NTHL1-His6+NaBH3CNmoleculartrap/NiNTA+realssDNAblocker/ON-RESINendprep-adapter-USER/wash/20ulimidazole/PAGE-NCband/PK-150ul/QIAquick/opaquehistoricalfinish/twoBioanalyzerQC. NotendogenousDPCcaptureorvalidation-spikerecipe.",
-      "locations": "AssociatedAMmain56\u201358/84/98/108/110\u2013116/132\u2013134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
+      "locations": "AssociatedAMmain56–58/84/98/108/110–116/132–134: actualgenomictrap/onresinligation/membranerelease andversion/sourceidentity. HistoricaldiscoveryPubMed/overviewnotcurrentchemistryauthority.",
       "deferred": [
         "ActualdeclaredpublishedmainfallbackHTTP403;fullfinal/AMapplicabilityunverified.",
         "ActualAM-linkedSupportingPDF/TableS1identity,standardrouteblockedbyPMCdownloadgate; notread,noabsentoligoclaim.",
@@ -90,8 +87,8 @@
       "date": "2026-12-04",
       "documents": 2,
       "scope": "Human HEK293T downstream on-resin end preparation only.",
-      "locations": "Associated author manuscript PMC8755629 NGS Methods, paragraph describing E7103S and on-resin NEBNext adapter/USER. NEB E7645/E7103 instruction manual v6.1 May 2020, cover, required oligos, Fig. 1 and \u00a71.",
-      "findings": "Modeled a source-qualified representative duplex with reciprocal 3\u2032 dA overhangs and 5\u2032 phosphates. Study\u2019s on-resin deviations retained. Adapter identity and sealed product remain unresolved.",
+      "locations": "Associated author manuscript PMC8755629 NGS Methods, paragraph describing E7103S and on-resin NEBNext adapter/USER. NEB E7645/E7103 instruction manual v6.1 May 2020, cover, required oligos, Fig. 1 and §1.",
+      "findings": "Modeled a source-qualified representative duplex with reciprocal 3′ dA overhangs and 5′ phosphates. Study’s on-resin deviations retained. Adapter identity and sealed product remain unresolved.",
       "deferred": [
         "Final ACS full methods and associated supporting PDF/Table S1.",
         "Study-specific adapter reagent, sealed junction and USER products; subsequent PCR and sequencing geometry."
@@ -104,7 +101,7 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "Selected parental human HEK293T Tg-enriched genomic preparation and matched input metadata.",
-      "locations": "Associated PMC8755629 Results lines 56\u201360 and genomic DPC Experimental Section 110\u2013120. NEB E7645/E7103 guide version 6.1_5/20, Contents, Fig. 1 and pp. 3\u20134. Matched WT-enriched SRX12195495/SRR15905056 source XML; matched Input SRX12195493/SRR15905054 metadata comparison.",
+      "locations": "Associated PMC8755629 Results lines 56–60 and genomic DPC Experimental Section 110–120. NEB E7645/E7103 guide version 6.1_5/20, Contents, Fig. 1 and pp. 3–4. Matched WT-enriched SRX12195495/SRR15905056 source XML; matched Input SRX12195493/SRR15905054 metadata comparison.",
       "findings": "Shows a representative Tg-site duplex through NTHL1 trapping, affinity selection, on-resin end preparation, membrane selection and peptide-bearing recovery. The matched archive stores one fixed 101-base genomic read for each of the enriched and input runs. The manufacturer assigns kit code E7103S to Ultra II with purification beads. The associated manuscript writes Ultra and gives the same code. The comparison supports a conditional local end class.",
       "deferred": [
         "The final ACS article and associated original supplement remain access-limited. Exact separately supplied oligos, the sealed junction and post-USER product, sequencing primer, index acquisition and instrument cycle mask remain open.",
@@ -119,19 +116,45 @@
       "date": "2026-12-10",
       "documents": 2,
       "scope": "Selected ordinary human analytical source and native restoration gates.",
-      "locations": "Associated PMC8755629 Experimental Section lines 108 and 114\u2013116, and historical vendor E7645/E7103 guide on the Ultra II family. Mandatory cache scraper ran. Exact original NIHMS1769268 supporting PDF routes unavailable.",
+      "locations": "Associated PMC8755629 Experimental Section lines 108 and 114–116, and historical vendor E7645/E7103 guide on the Ultra II family. Mandatory cache scraper ran. Exact original NIHMS1769268 supporting PDF routes unavailable.",
       "findings": "Verified source inventory for on-resin adapter preparation and USER treatment, transfer and membrane recovery, post-release QC, vendor finish and HiSeq loading. The existing readout retains the separate parental input and Tg-enriched archive records.",
       "deferred": [
         "Version-of-record procedural equivalence and exact supporting original, native oligo orders, occupied ligation/USER and primer geometry and index acquisition remain open. No raw reads."
       ],
       "verification": "16 native checks, private build, structured readout ahead of 7 open steps and 0 pairing findings. Graph findings fell from 29 to 1. Visible-sequence gate remains negative.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_05",
+      "date": "2026-12-21",
+      "documents": 0,
+      "scope": "Re-check retrieval of the sources marked unavailable before wave-4 re-enabling.",
+      "locations": "Published JACS article and Supporting Information (doi:10.1021/jacs.1c10490)",
+      "findings": "pubs.acs.org article PDF and ja1c10490_si_001.pdf both HTTP 403 (Cloudflare). PMC8755629 is an NIH author manuscript (PMC Cloud holds only XML/JSON/TXT, no supplement); not accepted as a substitute for the published version. Listed for user download.",
+      "deferred": [
+        "Published JACS article and Supporting Information (doi:10.1021/jacs.1c10490) remains needed and unread."
+      ],
+      "oligo_scraper": "Not rerun; no new source obtained.",
+      "verification": "No model change; protocol remains disabled."
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_A",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Published JACS article and SI 001 (user-supplied) against the associated-manuscript model; NEBNext library completion.",
+      "locations": "user_dpcseq_ja1c10490.pdf lines 95-200 (Results, Figure 1/2 legends), 340-395, 580-760 (Experimental Section incl. DPC-Seq); user_dpcseq_ja1c10490_si_001.pdf Table S1 (lines 115-160), Figure S12 and S14 legends (lines 260-290); manuale7645.pdf v6.1 p. 1.",
+      "findings": "Published DPC-Seq Methods agree with the associated manuscript (no version change). Table S1 holds no library oligos; Figure S12 states PCR amplification after membrane recovery. The NEBNext hairpin adaptor, USER opening and NEBNext Universal/Index primers are modelled as inferred standard vendor chemistry (2026-12-20 rule); the library is copied from the complementary strand because Q5 stops at the peptide remnant (Figure S14). Two published discrepancies declared: 'NEBNext Ultra' named with Ultra II catalogue E7103S; Figure 1A legend NaBH4 vs Methods NaBH3CN. Hold 'pending' discharged.",
+      "deferred": [],
+      "oligo_scraper": "Ran on the source directory; SI Table S1 hits are model/qPCR oligos only, verified in the rendered table text.",
+      "verification": "Self-test 14/14, protocol audit 0 findings, PCR primer audit assigned, ends gate passes, pairing lint clean, page checks pass."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_round30",
     "date": "2026-10-30",
-    "scope": "SameassociatedAM84/98/108/110\u2013116/132\u2013134;onecombinedoriginal,nofinal-version/absenceclaim.",
+    "scope": "SameassociatedAM84/98/108/110–116/132–134;onecombinedoriginal,nofinal-version/absenceclaim.",
     "finding": "Selectedcriticalsource/modelreviewclosed;resinEndPrep/ligation/USERbefore20ulimidazole/PAGE/NC/PK,novalidation8pmol/15ulinheritance;NaBH3CNmolecularcontributor/actualopaquekitfinishstock/secondBioanalyzerQCverified.16localchecksindependentlypass."
   }
 }

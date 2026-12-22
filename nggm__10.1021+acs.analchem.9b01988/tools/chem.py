@@ -31,7 +31,7 @@ def incomplete(g,branch):
         g.declare_reviewed_scope(('bacteria','cell_pellet_selection','cell_pellet','resuspend'),SOURCE)
     else:
         g.declare_reviewed_scope(('binding_protein','beads','capture','boil','boil_condition'),SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem('unassembled','Study-specific first-round index primers and second-round NGS adaptor primers',LIMIT+' The published article and SI (read 2026-12-22) print neither the primer orders nor the platform; a second independent reader and either the primer orders or matching raw reads are needed.'));return g
 
 
 from dataclasses import dataclass,replace
@@ -76,9 +76,9 @@ def render_page():
         '</details></main></body></html>',
     ))
 
-TITLE='NGGM — associated-manuscript direct glycan–DNA preparation'
-SOURCE='Associated accepted manuscript PMC13016201 Methods103–126;published Supporting Information Table S2'
-LIMIT='Private incomplete source graph. Selected associated author-manuscript operations only;whole final-publication equivalence unverified. Code1 is a published reference. Actual index tails, occupancy and library adaptor geometry remain open. DNA reporters measure selected glycan ligand classes,not cell identity. No perfect conjugation,binding or fraction recovery predicted.'
+TITLE='NGGM — DNA-coded glycan library decoded by sequencing'
+SOURCE='Published Analytical Chemistry article (2019), Experimental Section, and published Supporting Information pp. S2–S3 and Table S2'
+LIMIT='Private incomplete source graph. The published article and Supporting Information were read and agree with the modelled operations. Code1 is a published reference. Actual index tails, occupancy and library adaptor geometry remain open. DNA reporters measure selected glycan ligand classes,not cell identity. No perfect conjugation,binding or fraction recovery predicted.'
 ENDPOINT='lectin_submitted'
 @dataclass(frozen=True)
 class CodeGlycan:

@@ -414,6 +414,19 @@
         "Murata et al. 2014 nAnT-iCAGE chapter, doi:10.1007/978-1-4939-0805-9_7, sections 3.2-3.8 and any sequencing section; still not in the source store."
       ],
       "verification": "No model change; pending hold kept."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_04_drawing",
+      "date": "2026-12-22",
+      "documents": 0,
+      "scope": "Recheck access to the delegated Murata et al. 2014 nAnT-iCAGE chapter before drawing the pending carrier, cap, RT and library geometry.",
+      "locations": "Local source store (chapter absent); Springer chapter PDF route after the host cool-down expired (Client Challenge page); Europe PMC DOI search (PMID 24927836, not in PMC, not open access).",
+      "findings": "The chapter is still not obtainable from this host and is not in PMC. The SLIC-CAGE Methods (PMC6280763 lines 185-201) delegate RT, cap trapping, linker ligation and second-strand synthesis to it, so the pending hold cannot be discharged and the protocol stays disabled.",
+      "deferred": [
+        "Murata et al. 2014, doi:10.1007/978-1-4939-0805-9_7, whole chapter; listed for user download in the 2026-12-22 drawing-round needs list."
+      ],
+      "verification": "No model change; pending hold kept."
     }
   ],
   "independent_implementation_recheck": {

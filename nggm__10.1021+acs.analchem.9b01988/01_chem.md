@@ -60,3 +60,38 @@ reverse complement. The private page verifies the two inward primer contacts
 on that representative duplex. It leaves the indexed oligo tails, actual
 template occupancy after boiling and complete sequencing ends open.
 [Published Supporting Information](https://doi.org/10.1021/acs.analchem.9b01988.s001)
+
+## Source status, 2026-12-21
+
+The author-manuscript supplement is superseded by the published ACS Supporting Information, which has been read. That supplement does not print the index or adapter primer orders or the platform. The defining text read so far is the PMC author manuscript. The Analytical Chemistry version of record (https://doi.org/10.1021/acs.analchem.9b01988) returned a Cloudflare challenge, so the page stays disabled.
+
+## Published version of record read, 2026-12-22
+
+The user supplied the published *Analytical Chemistry* article
+(`user_nggm_ac9b01988.pdf`) and its Supporting Information
+(`user_nggm_ac9b01988_si_001.pdf`, byte-identical to the Figshare copy already
+read, md5 2d3ebca7…). The mandatory scraper ran on the whole bundle.
+
+🟢 The published Experimental Section ("Sample Preparation for NGS Sequencing" and
+"NGS Data Analysis") agrees with the author-manuscript Methods used for the model:
+1 µl post-boil supernatant (or bacterial suspension) → 20–30-cycle PCR with a primer
+pair carrying two sample-coding indexes → pool comparable amounts → PureLink
+purification → quantification → **10 µg** DNA mixture into a 10-cycle PCR "for adding
+NGS adaptors" → purification → Admera Health sequencing. The published Results text
+(Figure 1 discussion, p. 9223) says the first PCR also adds "the appropriate NGS flow
+cell adapter code", as the manuscript does. The 10 µg value is printed in both the
+article and the SI; it is kept literally and not treated as an error. No
+published-vs-manuscript chemistry difference was found.
+
+🟢 SI p. S3 ("Multiplexing of glycan microarray") gives the first-round primer
+architecture: 5′ adaptor-binding region – index coding region – 3′ region equal to the
+code's 5′ primer-binding region (`TGTAAAACGACGGCCAGT` / reverse
+`GCAGGAAACAGCTATGAC`, Table S2).
+
+🔴 Neither the article nor the SI prints the index codes, the adaptor-binding region,
+the second-round adaptor primers, the sequencing platform or the read layout. The
+platform family is not stated (the SI only mentions HiSeq capacity as an example), so
+TruSeq- versus Nextera-type adaptor tails cannot be assigned from a compatible kit. No
+raw-read deposit was identified. The protocol therefore stays held: the study-specific
+PCR primer orders are unavailable in every checked original. This is one reader's
+pass; a second independent reader is needed before the absence can be accepted.

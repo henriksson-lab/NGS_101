@@ -1,24 +1,26 @@
 {
   "dir": "silent-cptm-phage-encoding__10.1021+jacs.5b10390",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "blocked1",
       "role": "supplement",
       "locator": "https://pubs.acs.org/doi/suppl/10.1021/jacs.5b10390/suppl_file/ja5b10390_si_004.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;standard retrieval failed or sourcehostcooldown",
-      "reason": "Published procedures Supporting Information identified by primary ACS index; why: Source index names exact ja5b10390_si_004.pdf;verify returned original identity and procedures before use;main no open full text.; HTTP 403"
+      "inspection_scope": "Full procedures SI read: Construction of Silent Barcode Phage Display Libraries (printed oligos, Klenow, KpnI/EagI, ligation, transformation), Barcode Assignment, Chemical Modification, Panning, Preparation for deep-sequencing (PCR primers), Analysis of Deep-sequencing Data, Tables S1-S2 captions. Chemical synthesis sections not needed for the DNA route.",
+      "original": "user_ja5b10390_si_004.pdf (user browser download 2026-12-22, MANIFEST moredocs7)",
+      "source_version": "ACS Supporting Information ja5b10390_si_004"
     },
     {
       "id": "blocked2",
       "role": "defining",
       "locator": "https://doi.org/10.1021/jacs.5b10390",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "No original chemistry inspected;standard retrieval failed or sourcehostcooldown",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "inspection_scope": "Full published article read: abstract, Figure 1 and 2 legends, Results, Conclusions, Associated Content.",
+      "original": "user_cptm_ja5b10390.pdf (user browser download 2026-12-22, MANIFEST moredocs7)",
+      "source_version": "J. Am. Chem. Soc. 2016, 138, 32-35"
     },
     {
       "id": "acs_article_abstract_and_index",
@@ -28,6 +30,56 @@
       "relevance": "relevant",
       "discovered_from": "blocked2",
       "inspection_scope": "Article identity, published abstract, purchase marker and supporting file index. Full text remains gated; procedures not inspected."
+    },
+    {
+      "id": "si_002_matlab",
+      "role": "supplement",
+      "locator": "https://pubs.acs.org/doi/suppl/10.1021/jacs.5b10390/suppl_file/ja5b10390_si_002.zip",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "blocked2",
+      "inspection_scope": "MATLAB/AnalyzeThis.m, rawseq.m (read-parsing regular expressions, 20 sample-barcode words), matchbarcode.m, PeptideTranslator.m (Gly3 codon list), libinfo.xls (experiment naming), chunk.txt (456,482 FASTQ reads, all 83 nt, header instrument NS500322; read-structure check against the regex).",
+      "original": "user_ja5b10390_si_002.zip"
+    },
+    {
+      "id": "si_001_003_data",
+      "role": "supplement",
+      "locator": "https://pubs.acs.org/doi/suppl/10.1021/jacs.5b10390/suppl_file/ja5b10390_si_001.zip",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "si_001 (400x400 naive-library plot data) and si_003 (Figure S10 scripts and amino-acid count tables) hold analysis data, no oligo or library chemistry; file lists inspected.",
+      "discovered_from": "blocked2",
+      "inspection_scope": "Archive file lists only."
+    },
+    {
+      "id": "predecessor_1",
+      "role": "predecessor",
+      "locator": "Ng et al. 2015 Methods Mol Biol 1248:155 (phage library cloning)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The SI prints the complete oligo orders, Klenow, KpnI/EagI, ligation and transformation steps it modified from this chapter; the drawn route needs nothing beyond them.",
+      "discovered_from": "blocked1",
+      "inspection_scope": "Not opened; judged outside the drawn molecular route for the stated reason."
+    },
+    {
+      "id": "predecessor_2",
+      "role": "predecessor",
+      "locator": "Ng et al. 2015 J Am Chem Soc 137:5248 (oxime ligation, enrichment analysis)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "The SI prints the oxidation and oxime-ligation conditions; the DNA is not changed by this step and the enrichment statistics are outside the library chemistry.",
+      "discovered_from": "blocked1",
+      "inspection_scope": "Not opened; judged outside the drawn molecular route for the stated reason."
+    },
+    {
+      "id": "predecessor_3",
+      "role": "predecessor",
+      "locator": "Matochko et al. 2012 Methods 58:47 (deep-sequencing analysis)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Read parsing is fully specified by the shipped AnalyzeThis.m and rawseq.m.",
+      "discovered_from": "blocked1",
+      "inspection_scope": "Not opened; judged outside the drawn molecular route for the stated reason."
     }
   ],
   "bounded_checks": [
@@ -41,7 +93,7 @@
       "findings": "Selected physicalclasses/operations and limitations in protocol note;ordinary unread targets deferred,actualgates blocksourcecoverage.",
       "deferred": [
         "Defining published main fullMethods beyond primary abstract",
-        "Identified published proceduresSI ja5b10390_si_004.pdf,TablesS1/S2/FigsS1\u2013S10 (actualHTTP403)",
+        "Identified published proceduresSI ja5b10390_si_004.pdf,TablesS1/S2/FigsS1–S10 (actualHTTP403)",
         "Chemical conjugate structures,phage genomic tags/exact oligos,reagent/order/physical selections,libraryPCR/adapters/readlayout and source-linked predecessors"
       ],
       "verification": "Focusedlocaltests,sourceguard,chemistry,schema,build/pairing results reported tocoordinator;no full chemistryvalidation.",
@@ -53,23 +105,44 @@
       "date": "2026-12-10",
       "documents": 1,
       "scope": "Published abstract and source access only",
-      "locations": "ACS published abstract, article identity, and Supporting Information index. Issue 138(1), pages 32\u201335; article page marked Available to Purchase.",
+      "locations": "ACS published abstract, article identity, and Supporting Information index. Issue 138(1), pages 32–35; article page marked Available to Purchase.",
       "findings": "Analytical notes distinguish peptide identity and the code denoting intended chemical modification. The record leaves exact read configuration open.",
       "deferred": [
         "Full main article remains purchase-gated. Indexed procedures PDF previously returned HTTP 403. No matched archive or read assignment asserted. No reads sampled."
       ],
       "verification": "Rendered the individual research note and checked the analytical readout. No repo-native schematic or pairing audit applies.",
       "oligo_scraper": "No Methods, oligo or sequence table inspected in this scope."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_13",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Wave-4 triage of unavailable rows.",
+      "locations": "blocked1 ja5b10390_si_004.pdf (HTTP 403 2026-12-21); blocked2 defining article (Europe PMC: not in PMC, not OA).",
+      "findings": "Both remain unavailable (case e). No page builder exists; protocol stays disabled.",
+      "deferred": [
+        "https://doi.org/10.1021/jacs.5b10390",
+        "https://pubs.acs.org/doi/suppl/10.1021/jacs.5b10390/suppl_file/ja5b10390_si_004.pdf"
+      ]
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_A",
+      "date": "2026-12-22",
+      "documents": 4,
+      "scope": "User-supplied published article, procedures SI and MATLAB analysis scripts against a new wrapper-free module.",
+      "locations": "user_cptm_ja5b10390.pdf.txt (whole article); user_ja5b10390_si_004.pdf.txt lines 497-670 (library construction, barcode assignment, modification, panning, PCR); si_002 AnalyzeThis.m, rawseq.m lines 60-110 and 215-250.",
+      "findings": "Six barcoded antisense oligos, Klenow primer, KpnI/EagI cloning, panning and the two barcoded Illumina PCR primers are printed. The F primer is Illumina PE PCR primer 2.0 with a 4-base barcode; the R primer is the NEBNext-type universal primer arm with a 4-base barcode. Reads are parsed as R barcode, EagI-junction site, Ser/NNK/Gly3 window, vector site, F barcode in reverse orientation. Published conflicts recorded: abstract TCA versus printed TCT/AGT Ser codons; SI text HiSeq versus FASTQ instrument name NS500; R barcode 10 ordering typo noted in rawseq.m.",
+      "deferred": [],
+      "oligo_scraper": "scrape_primers.py run on the source directory; the printed antisense oligos use (NNM)4 notation and are verified against the SI text by the module selftest.",
+      "verification": "Module selftest 28/28, protocol audit 0 findings, PCR primer audit assigned, ends gate passes, pairing lint clean."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Pendingdirectoriginals listed;no recursive source chase or complete absence review."
+    "notes": "Published article, procedures SI and analysis scripts read. Three cited methods papers are recorded as not needed for the drawn route (SI prints the modified steps). No absence claim made."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Defining published main fullMethods beyond primary abstract",
-    "Identified published proceduresSI ja5b10390_si_004.pdf,TablesS1/S2/FigsS1\u2013S10 (actualHTTP403)",
-    "Chemical conjugate structures,phage genomic tags/exact oligos,reagent/order/physical selections,libraryPCR/adapters/readlayout and source-linked predecessors"
-  ]
+  "pending_sources": []
 }

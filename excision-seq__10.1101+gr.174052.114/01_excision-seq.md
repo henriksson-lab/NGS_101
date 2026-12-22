@@ -2,188 +2,106 @@
 
 Defining DOI: https://doi.org/10.1101/gr.174052.114
 
-Bryan et al. (2014), High resolution mapping of modified DNA nucleobases using excision repair enzymes.
+Bryan DS, Ransom M, Adane B, York K, Hesselberth JR (2014). High resolution mapping of
+modified DNA nucleobases using excision repair enzymes. *Genome Research* 24:1534–1542.
 
-## Source scope
+## Sources read
 
-🟢 Published open-access PMC4158761 main article (manifest author manuscript=False), Results Development of Excision-seq/Figure1 (text50–62), uracil post-digestion interpretation70, UV branches/Figure4 (78–88), Methods110–122. Source explicitly refers detailed recipes and oligonucleotides to Supplemental Methods. The fetched EuropePMC supplementary ZIP was inspected for original filenames; it contains only eight article figure JPG/GIFs, not that Methods document. This does not establish that the Methods are absent from publication or unreachable elsewhere.
+- 🟢 Published article, publisher PDF (`user_excision_Genome_Res.-2014-Bryan-1534-42.pdf`,
+  user download 2026-12-22) and the identical open-access PMC4158761 export (not an author
+  manuscript): Results, Development of Excision-seq (Figure 1A–C), uracil applications,
+  pyrimidine dimers (Figure 4A), Methods.
+- 🟢 Published **Supplemental Methods** (`user_excision_Supplemental_Methods.pdf`, user
+  download 2026-12-22, from the publisher supplement
+  [gr.174052.114.DC1](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)):
+  Table 1 strains, Table 2 oligonucleotides, uracil pre-digestion and post-digestion library
+  recipes, 5-fluorouracil libraries and pyrimidine-dimer libraries. All six pages read.
+- 🟢 Bryan dissertation (CU Anschutz 2015), Chapter 2 and Table 2.2: the same recipes and
+  oligos, used here only as a cross-check of the published Supplement.
+- 🟢 SRA records SRR1015389 (GSM1243342, yeast predigestion) and SRR1015390 (GSM1243343,
+  yeast post-digestion): single-end; instruments and read lengths below.
 
-## Two distinct uracil branches
+**Transcription hazard.** The `.txt` twin of the Supplemental Methods drops two bases from
+JH1147 (`…CGGTCGATGTGACTGG…`). The rendered PDF page and `pdftotext -layout` both print
+`…CGGTCGATGTGTGACTGG…`, as does dissertation Table 2.2. All fifteen Table 2 orders in the
+module were checked against the layout extraction; the model uses the printed PDF.
 
-🟢 Predigestion: UDG removes uracil, generating abasic sites; the main text names “T4 endonuclease IV” for gap production. That printed enzyme name is preserved as source wording and not silently substituted with another enzyme or a mechanistic recipe. At sufficiently high modification density, double-stranded fragments can be recovered and converted by end repair, A tailing, adapter ligation and PCR. Positions immediately upstream of mapped5′ read ends report removed uracil (referenceT), rather than sequencing a retained U base.
+## Oligonucleotides (Supplemental Table 2, verbatim; `*` = phosphorothioate)
 
-🟢 Post-digestion: mechanically shear genomic DNA and prepare adapter-ligated molecules before excision. Enzyme treatment interrupts strands containing the modified base; intact strands remain PCR-competent. Broken DNA and excision products are physically still in the tube unless removed by an actual documented workup. Lower sequenced coverage is an amplification-selection effect, not evidence that broken molecules were physically discarded at digestion. One surviving intact strand may still seed amplification. Relative coverage is inversely related to uracil content at fragment scale, not an exact basewise lesion call.
+PCR primers:
 
-## Other source branches
+- JH0801 `CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT` — P7 arm + 13-nt 3′ end shared with Read 1
+  (computed; identical to the Illumina single-read genomic PCR primer 2.1).
+- JH1140 `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` — P5 + full Read 1
+  (computed: equals `illumina.TRUSEQ_P5_FULL`).
+- JH1141 / JH1147 / JH1151 — P7 + `CGGT` + 6-nt window + index-read site. Computed windows
+  {{= chem.index_window('JH1141') }}, {{= chem.index_window('JH1147') }} and
+  {{= chem.index_window('JH1151') }}.
 
-🟢 For UV products, UVDE cleaves UV-damaged DNA at lesion-associated positions and separate CPD or6-4PP photolyases restore the corresponding damaged bases before ordinary library operations. Those enzyme conditions and lesion-end geometries require Supplemental Methods; the partial graph does not merge this route into uracil cleavage or borrow CPD-seq's later T4endoV/APE1 procedure.
+Adapters (preannealed pairs): JH0807/JH0808 (yeast predigestion), JH0813/JH0814
+(E. coli sheared), JH0815/JH0816 (E. coli Excision-seq), JH0804/JH1139 (yeast
+post-digestion, 5-FU and UV libraries). JH0805/JH0806 are listed but not assigned to any
+library in the text; JH0805 is printed ending `GATC*` with no base after the
+phosphorothioate mark (also in the dissertation). It is not used in the model.
 
-The source sequences libraries on Illumina MiSeq or HiSeq2000. Read length, exact sequencing/adapter polymers, index architecture and reaction conditions remain unassembled in this pass. The main text shows chemical U→abasic→gap classes without fixing genomic coordinates or assuming complete conversion. A source-qualified private graph represents pre/post uracil branches and leaves the full library recipe unresolved. The preview has no finished marker.
+How they interlock (computed by the module):
 
-## Deferred sources and lineage
+- JH0807 = Read 1 + 4-nt tag `ACTG` + `*T`; JH0808 begins `CAGT` (tag complement) and pairs
+  over 18 nt, leaving a 3′ T overhang and an unpaired 19-nt arm
+  (`GTTCAGCAGGAATGCCGAG`, the Illumina paired-end adapter 2 tail). JH0801 does not match that
+  arm; it primes through its 3′ 13 nt next to the tag complement, and its P7 tail replaces the
+  arm in the copies.
+- JH0804 = Read 1 with the phosphorothioate before the 3′ T; JH1139 (`/5Phos/`) pairs over
+  12 nt and leaves an 8-nt arm. JH1141/JH1147 pair across all 20 nt of JH1139.
 
-The actual published Supplemental Methods original is the primary follow-up target; its attachment identity is not resolved from the current PMC export. Desired adapter/end specifications remain open questions, not fictional unavailable vendor documents. Defining main text cites enzyme predecessors and LM-PCR as context; neither a familiar base-excision enzyme nor similar library ends establishes parent chemistry. No component-specific existing-catalogue parent is accepted from this pass. No second-reader missing-information audit occurred.
+## Routes modelled
 
+1. **Predigestion uracil (yeast YJH516/YJH532).** HMW genomic DNA → 5 U UDG + 10 U
+   “T4 Endonuclease IV” (NEB), 2 h 37 °C → released duplex fragments → T4 DNA polymerase
+   (150 U), T4 PNK (50 U), 1 mM dNTPs, 30 min 20 °C → Klenow (15 U, Enzymatics) + dATP,
+   30 min 37 °C → T4 Rapid DNA ligase (3000 U, Enzymatics), JH0807/JH0808, 15 min 15 °C →
+   2% Size-select E-gel, 200–400 bp → PCR JH0801 + JH1140, Platinum Taq → AMPure XP → pooled
+   for Illumina sequencing.
+2. **Post-digestion uracil (yeast).** Bioruptor shearing (20 min, 30 s on/off, maximum) →
+   the same end repair, A-tailing and ligation with JH0804/JH1139 → size selection → 5 U UDG +
+   10 U T4 Endonuclease IV, 2 h 37 °C → PCR JH1140 + JH1147, Platinum Taq → AMPure XP → pooled.
+   Strands carrying uracil are broken and cannot link both adapters; the intact strand is the
+   PCR template. Broken DNA stays in the tube.
+3. **Pyrimidine dimers (CPD shown).** UV-irradiated, alpha-factor-arrested yeast; 10 µg DNA
+   + 10 µg UVDEΔ288, 2 h 30 °C → E. coli CPD photolyase (or A. thaliana 6-4 photolyase), 2 h
+   room temperature under UVA → library “as above” with JH0804/JH1139 → ~400 bp gel fraction,
+   AMPure → Phusion PCR JH1140 + JH1141 (CPD) or JH1147 (6-4pp) → pooled, HiSeq. The article
+   states that UVDE cleaves upstream of the dimer and that the photolyase-repaired
+   5′-dipyrimidine ends become read 5′ ends. Initial preparations used Trevigen UVDE and
+   Vibrio cholerae / X. laevis photolyases; the page shows the later UVDEΔ288 recipe.
 
-## Public-page source-identity hold, 2026-10-30
+Not drawn separately (same route, other oligos): E. coli libraries (JH0813/14, JH0815/16),
+5-FU libraries (JH0804/JH1139, primers JH1140 + JH1151), the 6-4pp library.
 
-The actual normal graph still requires `supplemental_methods`, which remains
-unaccounted for, as well as a sequencing terminal. This source obligation was
-neither excluded nor marked covered by the main article's coarse libraries.
-No model code or publication gate changed.
+## Read layout and interpretation
 
-The inspected defining original is the published article
-[PMC4158761](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/)
-([defining DOI](https://doi.org/10.1101/gr.174052.114)),
-`gr.174052.114_PMC4158761.xml(.txt)` and its originalFigure1, available in the
-article PDF and alternate article-figure ZIP. The actual main version is
-CCBY/non-author-manuscript, not a substitute preprint. Results50–62/Figure1
-and Methods110–122 were read; the originalFig1JPG was inspected directly.
+- 🟢 Predigestion: Figure 1A — the modified base lies one base upstream of the 5′-most read
+  position. 🟡 Read 1 from the Read 1 site first reads the adapter tag `ACTG` and the adapter
+  T (computed from the oligos). SRR1015389 stores 31 bases per read; whether these were
+  trimmed of the tag was not checked (no reads sampled).
+- 🟢 Post-digestion: coverage reflects strands that survived digestion (Figure 1B); read
+  starts are shearing ends. SRR1015390: MiSeq, single-end, 51 bases.
+- 🟢 UV: the dinucleotide at read 5′ ends is analysed (Analysis of dipyrimidine data).
+- 🟡 Read 1 and index read sequencing primers are inferred standard Illumina chemistry.
+  The index read used for the JH1147/JH1141 libraries is not reported.
 
-The main explicitly assigns strains, oligonucleotides and detailed library
-recipes to **Supplemental Methods**. The identity of that actual cited
-attachment remains unresolved in the local export. The particular downloaded
-EuropePMCZIP contains only these article-figure representations:
-`1534fig1.jpg`, `1534fig1.gif`, `1534fig2.jpg`, `1534fig2.gif`,
-`1534fig3.jpg`, `1534fig3.gif`, `1534fig4.jpg`, `1534fig4.gif`. It is not the
-Supplemental Methods. Local mainJATSlink attributes provide the defining
-article DOI link but no exact methods attachment URI. This does not establish
-that the methods are absent or unavailable elsewhere. No PDF/DOCXattachment
-path is guessed, and the article DOI is not reported as a failed known
-methods-download URL. Later authorized retrieval must resolve the actual
-source-file identity.
+## Source discrepancies shown on the page
 
-The main supports actual predigestion and post-digestion DNA libraries,
-including end polishing/adaptor ligation/PCR, sequenced on MiSeq or HiSeq2000.
-ActualFig1predigestion also depicts chew-back/fill-in before polishing and
-adaptor ligation. Specific enzymes/end states, oligos and reaction/workup
-fates still require the named methods original; raw run masks are not
-inferred from platform names. The main repeatedly prints “T4endonucleaseIV”,
-while the diagram labels “UDG/EndoIV”. That literal name and unresolved
-identity are retained. Neither E.coliEndoIV nor T4EndoV is silently substituted,
-and no confirmed publication-error conclusion is made.
+- Methods name MiSeq or HiSeq 2000; SRR1015389 (predigestion) is Genome Analyzer II.
+- The Supplement prints JH0807/JH0808 and non-indexed JH0801/JH1140 for yeast predigestion;
+  the SRA library-protocol text (shared across samples) says “Illumina Truseq adapters” and
+  “barcoded Illumina Truseq primers”. The model draws the Supplement.
 
-The physical input U denotes **deoxyuridine in DNA**, not RNA. UDG releases
-free uracil nucleobase and leaves abasic DNA; subsequent cleavage/chew-back/
-fill-in is not a direct U→Tconversion. In predigestion, the mapped referenceT
-immediately upstream of a readstart represents the former uracil site; it is
-not a retainedUbase in the sequence read. Post-digestion coverage reflects
-relative survival/amplification: broken strands remain physical material
-even when unable to seed the represented PCR. Species/sample and pre/post
-preparations, rather than a fictitious universal allocation, remain open
-where their detailed source identity is unresolved.
+The main text and Supplement both print “T4 Endonuclease IV” (NEB) while Figure 1 labels the
+step “UDG/EndoIV”. The printed name is kept; its catalogue identity is not resolved and no
+error is claimed.
 
-The bounded preflight ran the mandatory bundle scraper
-(`/tmp/unlinked-excision9-scraper.log`), inspected actual source/figure/ZIP
-identities and confirmed the actual normal gate failure. Zero oligo hits
-is not an absence conclusion. Two existing source-boundary/no-marker checks
-passed; chemistry8unresolved/0contradictory. No new original was fetched, and
-tests/builds were not repeated for this documentation-only adjudication.
+## Open questions
 
-
-## Publication readiness
-
-The final publisher PDF identifies the [official Supplemental Material landing page](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1). The linked page did not return a readable methods body in this pass. The local figure archive still contains only figures. The methods attachment itself, its strain and oligo table, and the precise enzymes and reaction conditions remain open.
-
-The preview shows the deoxyuridine-containing illustrative DNA duplex printed in Figure 1B at the post-digestion adapter-preparation step, with unknown adapters. It now uses separate budding yeast DNA inputs for the pre- and post-digestion preparations and designates both documented libraries for sequencing. Per-library platform, read layout and primer/index geometry remain unresolved. The source's spelling of the gap-cleavage enzyme remains visible pending the Supplement.
-
-## Library preparation shown in Figure 1
-
-The predigestion view now shows end repair, opposing 3′ dA overhangs and
-ligation before the library PCR boundary, in the order printed in Figure 1A.
-The post-digestion view shows polishing and adapter ligation before excision
-as in Figure 1B. Its polishing view depicts an internal paired interval,
-with termini and ligation contacts open. The adapter stocks and PCR
-inventory remain unresolved in both branches.
-
-The final publisher PDF identifies the original Supplemental Material landing
-page. A fresh request to that page and the full-article supplement references
-returned inaccessible responses. The attached Supplemental Methods remain
-unread and the publication gate still holds the protocol. [Publisher supplemental landing page](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
-
-## Strand continuity in the Figure 1 examples
-
-Figure 1A shows the selected interval after excision with three
-consecutive A bases on one strand and one surviving opposite T at
-their center. The model pairs these printed bases and keeps other
-released material in the digest. The following end-preparation
-boundary still carries unresolved chemistry outside that interval.
-
-In Figure 1B, the original shows one adapter-bearing strand with
-five uninterrupted genomic bases after excision. The model follows
-that printed strand and shows its conditional duplex copy after
-amplification. The interrupted opposite strand and released
-molecules remain co-present. The original methods supplement
-still had no readable body through the publisher landing page.
-Exact enzymes, termini and occupied amplification/sequence primer
-sites remain open. No reads were sampled.
-[Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/)
-
-
-## Adapter stocks in the yeast uracil branches
-
-Figure 1A shows the predigestion substrate with 3′ dA tails. A complementary
-3′ dT adapter could pair at these ends. The adapter stock and its terminal
-chemistry remain unassigned. Figure 1B documents adapter addition after
-polishing in the post-digestion route and leaves the ligation-ready termini
-open. The study deposit confirms the yeast pre- and post-digestion samples
-GSM1243342 and GSM1243343. Their linked sample pages were inaccessible during
-this pass. The published Supplemental Methods remain the procedural source
-for these assignments. No sequencing reads were sampled.
-[Defining article, Figure 1 and Methods](https://doi.org/10.1101/gr.174052.114)
-[Study series GSE51361](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361)
-
-The post-digestion branch now shows the same paired genomic interval
-from the published Figure 1B example before and after adapter ligation.
-This tracks the illustrated uracil-containing DNA through library
-preparation while leaving termini and adapter contacts open.
-[Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1)
-
-
-The ENA run report for SRP031833 identifies both selected yeast uracil
-libraries as single-end. The predigestion example, GSM1243342/SRR1015389,
-is listed as Genome Analyzer II in the archive, whereas the article
-generally lists MiSeq and HiSeq 2000. The post-digestion example,
-GSM1243343/SRR1015390, is listed as MiSeq. The schematic uses these
-sample-specific records. Actual read lengths and primer sites remain open.
-The Supplemental Methods are still needed before sequence data can be sampled.
-[Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361) ·
-[ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)
-
-## PCR in the selected yeast preparations
-
-Figure 1A places PCR after ligation in the predigestion route. Figure 1B
-places PCR after digestion and depicts the intact strand as the amplifiable
-template. Both steps now identify the incoming template and the functional
-PCR reagent roles. Exact primer identities, contacts and any associated
-workup are still open. The final article's Methods direct the reader to
-Supplemental Methods for these details. The publisher's linked supplement
-failed to load, and the PMC archive supplement bundle contains figure
-assets. This leaves the publication source requirement unresolved.
-[Published article, Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
-[Publisher Supplemental Material locator](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
-
-The post-digestion graph now keeps the genomic backbone present after
-uracil base excision and shows its interruption in a separate
-endonuclease step. The intermediate tracks adapter-bearing DNA with
-abasic positions and released uracil. Figure 1B provides the route order,
-and the defining uracil Results provide the reference order of enzyme action. The post-digestion stock and timing remain unresolved. The exact
-published supplement and the selected GEO and SRA run pages did not
-yield new source detail in this pass. No reads were sampled.
-
-Figure 1A shows the retained A:T interval after polishing and again
-between the adapter symbols. The predigestion schematic carries that
-illustrated interval through end preparation and into the adapted
-duplex. The local example leaves genomic fragment length, adapter
-orders and junction chemistry unresolved. The publisher's Supplemental
-Material landing page was still inaccessible, and the archived PMC
-supplement bundle contains only figure assets. No reads were sampled.
-[Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
-[Supplemental Material](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
-
-The verified first-author dissertation describes separate adapter pairs
-for yeast predigestion and post-digestion libraries in Chapter 2. Table
-2.2 prints the orders and identifies the phosphorothioate bond. The
-preview shows each pair's computed contact and terminal T, and lists
-the PCR primers named for each branch. The link between those orders
-and the exact published samples remains open. [Bryan dissertation, printed pp. 36–41](https://digitalcollections.cuanschutz.edu/works/publication-dissertation/qspj9-4z387)
+- Whether the deposited predigestion reads retain the tag and adapter T.
+- Index reads and archive runs for the UV libraries were not reviewed.

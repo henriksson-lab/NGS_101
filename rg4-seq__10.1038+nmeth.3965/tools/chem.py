@@ -38,13 +38,13 @@ def recover_cdna_slice(graph, key, material, interval, *, chemical_state=None):
                       "Purify and concentrate the recovered cDNA with RNA Clean & Concentrator",
                       state=material.state, chemical_state=chemical_state)
     graph.declare_reviewed_scope((key + "_concentrate", key + "_concentrate_reagent"),
-                                 "Kwok et al., accepted Online Methods, rG4-seq library preparation, pp. 12–13")
+                                 "Kwok et al., published Online Methods, rG4-seq library preparation (PDF pp. 5–6)")
     return recovered
 
 from adapter_ligation import AdapterLigationGeometry
 PAGE_FILE = "rg4-seq.html"
 TITLE = "rG4-seq — original human RNA library"
-MAIN_PDF = "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome"
+MAIN_PDF = "https://doi.org/10.1038/nmeth.3965"
 DETAILED_PROTOCOL = "https://www.researchsquare.com/article/nprot-5051/latest.pdf"
 SOURCE = "Kwok et al. (2016), final Online Methods, cited Protocol Exchange 10.1038/protex.2016.060, and published Supplementary Table 1"
 K_REPLICATE_URL = 'https://www.ncbi.nlm.nih.gov/sra/SRX1549460'
@@ -470,7 +470,8 @@ def graph_for_condition(condition='K+'):
                                   "and the instrument's index program remain open."))
     g.cover_source_item(SourceCoverage(
         "blocked_main", "modelled", "pcr",
-        "Reviewed 2026-12-20. Online Methods (Oxford author manuscript pp. 12–13) name the "
+        "Reviewed 2026-12-20; checked against the published version of record 2026-12-22. "
+        "The published Online Methods (rG4-seq library preparation, PDF pp. 5–6) name the "
         "RNeasy Plus Mini Kit with gDNA Eliminator columns, two Poly(A)Purist rounds, RNA Clean "
         "& Concentrator, GeneJET gel extraction and KAPA Universal Quant. The vendor originals "
         "read (RNeasy Plus Mini Handbook 09/2020, Principle and procedure; Poly(A)Purist AM1916 "

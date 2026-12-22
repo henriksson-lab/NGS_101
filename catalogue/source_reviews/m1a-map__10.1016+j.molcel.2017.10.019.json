@@ -108,6 +108,16 @@
       "relevance": "not_relevant",
       "reason": "Online Methods are paywalled on the checked publisher route and the article is not in PMC/Europe PMC (checked 2026-12-20). Not needed for the modelled route: the study's own Methods S1 section 1 specifies every IP operation (antibody amount, buffers, resin, washes, competitive elution, recovery). The associated Methods cite Li et al. 2016 'as previously described', and Methods S1 supplies that description for m1A-MAP. The IP adds no sequence to the library.",
       "discovered_from": "associated_article"
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "locator": "https://doi.org/10.1016/j.molcel.2017.10.019",
+      "original": "https://www.cell.com/action/showPdf?pii=S1097-2765(17)30794-3",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Published Molecular Cell version of record (main text and STAR Methods). Only the PMC author manuscript (PMC5722686) is on disk; by the 2026-12-20 user rule an accepted manuscript does not substitute for the version of record. A pdf: fetcher row was tried once on 2026-12-22 and cell.com returned HTTP 403. Queued for user download.",
+      "source_version": "Version of record, Mol Cell 68(5):993-1005.e9 (2017)"
     }
   ],
   "linked_information": {
@@ -293,6 +303,18 @@
         "Li et al. 2016 Online Methods (paywalled; not needed for the modelled IP)."
       ],
       "verification": "Native suite 19 checks, page build, docgate emulation, ends gate, pairing lint, PCR primer audit, source-oligo guard, protocol audit."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_00-drawing",
+      "date": "2026-12-22",
+      "documents": 1,
+      "scope": "Publication gates for the existing m1A-MAP page and availability of the published version of record.",
+      "locations": "tools/protocol.py test/audit, audit_pcr_primers, audit_sequencing_readouts --ends, lint_pairing, flow screen, selftest_source_oligos; MANIFEST.tsv of the source folder; one pdf: fetch of the cell.com VOR PDF.",
+      "findings": "The page passes every page gate (require_publishable, completion marker, ends gate, readout order, PCR primer audit, pairing, flow screen). The only defining text on disk is the PMC author manuscript; the VOR PDF returned HTTP 403. Under the 2026-12-20 rule the protocol stays disabled until the VOR is read and compared.",
+      "deferred": [
+        "Read the Molecular Cell VOR main text and STAR Methods and compare the library route with the author manuscript (user download requested)."
+      ]
     }
   ],
   "conclusion": "Methods S1 (supplement-1) recovered and read 2026-12-20. Its IP, demethylation and library steps and oligos agree with the modelled route; standard NEB Universal/Index PCR primers drawn per the 2026-12-20 vendor-chemistry rule. Source item detailed_source_and_geometry covered.",

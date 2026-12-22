@@ -84,3 +84,19 @@ between the stored fields and the merged analysis input unassigned.
 🟡 The A1-Bod primers carry the TruSeq Read 1 sequence and the B1-Bod primers carry the Read 2 sequence ({{= chem.B_HANDLE }}), so the submitted amplicons have partial Illumina adapters.
 
 🔴 Still held. The article does not say how the service completed the P5/P7 ends or whether it added i5/i7 indexes, and that choice changes the final library drawn. The GENEWIZ/Azenta Amplicon-EZ partial-adapter service specification for the study period is needed. The page also still lacks a visible workflow and final library.
+
+## Connected workflow and readout (2026-12-22, drawing round)
+
+This section supersedes the 2026-12-21 hold above, which stays as history.
+
+🟢 The Methods say the deamination follows the NEB Enzymatic Methyl-seq kit manual. The current E8015 v2 manual (sections 1.7A and 1.8) was read for the chemistry. It uses formamide denaturation at 85 °C, chilling, then APOBEC deamination of C to U on the single strand. The study's own volumes (20 µL DNA, 4 µL formamide, 100 µL premix, 37 °C 3 h) are used. Under the 2026-12-20 rule, standard vendor chemistry does not need the study-era manual revision.
+
+🟢 A1-100 ends with the first 24 bases of ZP-1. The last 24 bases of B1-100 are the reverse complement of the last 24 bases of ZP-1. Neither overlap contains C, so deamination does not change the primer contacts. B1-100 primes on the treated strand. A1-100 primes on that copy. The length-extended amplicon is 223 bp: A1-100, the 23-base ZP-1 core and the B1-100 complement.
+
+🟡 The drawn core is the expected class reported in Results Fig. 3 and Supplementary Fig. 9A, with deaminated C read as T, Z as C and P as G: {{= chem.transliterated_core() }}. The amplicon population also holds incompletely converted copies. Figure 3D reports the base fractions at each position.
+
+🟢 A1-Bod and B1-Bod end in the first 21 bases of A1-100 and B1-100. Each adds an eight-base barcode and an Illumina read site. A1-Bod adds the complete TruSeq Read 1 site. B1-Bod adds the 3′ 32 bases of the TruSeq Read 2 site, so the TruSeq Read 2 primer would pair over 32 of its 34 bases. This is the partial-adapter format that GENEWIZ Amplicon-EZ accepts. The barcode members used for ZP-1 are not reported and are drawn as N.
+
+🟡 GENEWIZ adds the flow-cell ends with its own service procedure. The study does not modify that procedure and no reviewed source discloses it. The page draws the submitted amplicon as the library. TruSeq Read 1 and Read 2 are shown as candidate primers. Read cycles and any service index reads are not reported. SRR28789876 stores one variable-length field with a mean of 248.33 bases, consistent with merged mates.
+
+Published discrepancy: the Methods (NSG of AEGIS DNA) cite Supplementary Table 2 for the barcoded primers. The A1-Bod/B1-Bod families are in Supplementary Table 1. Table 2 lists the C-bod/D-bod primers of the C-100/D-100 templates. The model uses Table 1, the only primers whose 3′ ends match A1-100 and B1-100. The discrepancy is declared in the graph and shown on the page.

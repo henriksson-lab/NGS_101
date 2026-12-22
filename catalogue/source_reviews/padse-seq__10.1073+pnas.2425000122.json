@@ -1,180 +1,193 @@
 {
-  "dir": "padse-seq__10.1073+pnas.2425000122",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/padse-seq__10.1073+pnas.2425000122/pnas.2425000122_PMC12012555.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/PMC12012555.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/padse-seq__10.1073+pnas.2425000122/pnas.2425000122_supp_pnas.2425000122.sapp.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/pnas.2425000122.sapp.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "prjna1185922_run_metadata",
-      "role": "linked_material",
-      "discovered_from": "source_0",
-      "locator": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1185922; original 18 experiment package XML and exact sra-SRX26723271-full.xml / sra-SRX26723254-full.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint-15900-first-reading",
-        "date": "2026-12-10",
-        "locations": "Original Experiment DESIGN_DESCRIPTION and Run Statistics",
-        "finding": "SK-BR-3 CRE1 and DRE1 examples use paired NovaSeq 6000, with two fixed 150-base stored reads. The mapped record identity and use for the selected HER2 route remain open."
-      }
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "padse-seq__10.1073+pnas.2425000122",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_0",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/padse-seq__10.1073+pnas.2425000122/pnas.2425000122_PMC12012555.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/PMC12012555.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "pending_linked_targets": [
+  {
+   "id": "source_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/padse-seq__10.1073+pnas.2425000122/pnas.2425000122_supp_pnas.2425000122.sapp.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12012555.1/pnas.2425000122.sapp.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "prjna1185922_run_metadata",
+   "role": "linked_material",
+   "discovered_from": "source_0",
+   "locator": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1185922; original 18 experiment package XML and exact sra-SRX26723271-full.xml / sra-SRX26723254-full.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint-15900-first-reading",
+    "date": "2026-12-10",
+    "locations": "Original Experiment DESIGN_DESCRIPTION and Run Statistics",
+    "finding": "SK-BR-3 CRE1 and DRE1 examples use paired NovaSeq 6000, with two fixed 150-base stored reads. The mapped record identity and use for the selected HER2 route remain open."
+   }
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null
+ },
+ "pending_linked_targets": [
+  "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
+  "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
+  "OutsourcedNGSlibraryinternals/platform/runlayoutunassigned; no unavailable disclosure document invented.",
+  "Wholeconjugatedprobe/nicking/SDAchemistryunassembled; selectedsourceknownlocalinterfacesonly."
+ ],
+ "missing_claims": [],
+ "conclusion": "Positivecappedpublishedpreparativereading; privatepartialmodelwherejustified. Noabsence/fullmolecular/sourceaudit/publicpromotion.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-32",
+   "reviewer": "dna_round32",
+   "date": "2026-10-30",
+   "documents": 2,
+   "scope": "Selectedsource-specificpreparation; notes preservephysicalstocks/sourcevariants andunassembledboundaries.",
+   "locations": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.; PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
+   "deferred": [
     "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
     "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
     "OutsourcedNGSlibraryinternals/platform/runlayoutunassigned; no unavailable disclosure document invented.",
     "Wholeconjugatedprobe/nicking/SDAchemistryunassembled; selectedsourceknownlocalinterfacesonly."
-  ],
-  "missing_claims": [],
-  "conclusion": "Positivecappedpublishedpreparativereading; privatepartialmodelwherejustified. Noabsence/fullmolecular/sourceaudit/publicpromotion.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-32",
-      "reviewer": "dna_round32",
-      "date": "2026-10-30",
-      "documents": 2,
-      "scope": "Selectedsource-specificpreparation; notes preservephysicalstocks/sourcevariants andunassembledboundaries.",
-      "locations": "Published2025OA main121–135/165/177–179: actualcyclicscanning/nicking/SDA/proteinIDs/molecularIDs, fixedcellsNGS andSIdelegation.; PublishedSI Methods133–187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124–131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1–3/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
-      "deferred": [
-        "Wholehistoricalkitformulations/products/readprimerlanding andcitedchemistrypredecessorsunassembled; no publicationabsence conclusion.",
-        "Unopenedfetchedtable/resultoriginalsremaindeferred, notnegativeevidence.",
-        "OutsourcedNGSlibraryinternals/platform/runlayoutunassigned; no unavailable disclosure document invented.",
-        "Wholeconjugatedprobe/nicking/SDAchemistryunassembled; selectedsourceknownlocalinterfacesonly."
-      ],
-      "findings": "Actualsourcepreparativechemistrypositive; unknowncomponentsareunassembled,notconfirmedmissing.",
-      "cap": {
-        "originals_read": 2,
-        "limit": 3,
-        "combined_reader_cap": true,
-        "overrun": false,
-        "before_open_counter": "/tmp/round32-dna-original-counts.tsv",
-        "source_investigation_closed": true
-      },
-      "oligo_scraper": "Mandatoryscraper1/2/8hits respectively; relevantpointersverifiedonlyinselectedoriginals; imageTableS1PADSEinspected.",
-      "verification": "46focusedchecks(SMAdd13/ssGap12/PADSE21)PASS;sourceguard8exact0fail0exempt0unassembledinputs/3graphs. Chemistry0established0conditional127unresolved0contradictory. Same-selected-originalindependentcriticalreviewsclosedfor3, nofullchemistry/absenceaudit/publicpromotion."
-    },
-    {
-      "round": "publication-readiness-followup",
-      "reviewer": "protocol_owner",
-      "date": "2026-12-03",
-      "documents": 2,
-      "scope": "Human fixed-cell HER2 reporter library preparation, defining article and published SI.",
-      "locations": "PMC12012555 Materials and Methods/Data Availability; published SI lines 124–131 and fixed-cell sequencing section; Table S1 primer rows.",
-      "findings": "Fixed-cell PCR delegates to the source RPcel/FP142s workflow and 5 ng Sangon submission. Added a private sequence-bearing workflow. No applicable library product or manual identifier assigned in the cited method.",
-      "deferred": [
-        "Identify Sangon workflow and check run/sample identities and processing for cited PRJNA1185922 and PRJNA1221128 before any read analysis.",
-        "Whole reporter and PCR geometry, historical provider library details and acquired read layout remain open."
-      ],
-      "oligo_scraper": "Cached source bundle scanned; applicable FP142s/RPcel SI Table S1 entries checked.",
-      "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
-    },
-    {
-      "round": "2026-12-06-source-curation-5620",
-      "reviewer": "curation",
-      "date": "2026-12-06",
-      "documents": 1,
-      "locations": "Published PNAS supplementary appendix native fixed-cell PCR for NGS section (text 187–189) and its explicit cross-reference to the outsourced NGS handoff (text 124–132).",
-      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
-      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
-      "findings": "The fixed-cell analytical branch cross-references the NGS handoff procedure within the same supplement. The stated input is the prepared PCR DNA sent for library construction; preparation by the sequencing provider remains unresolved.",
-      "deferred": [
-        "Sangon library recipe, index and flowcell primer identities, and actual acquisition layout."
-      ],
-      "verification": "21 local checks passed; source review schema validated."
-    },
-    {
-      "round": "15900",
-      "reviewer": "checkpoint-15900-first-reading",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected endogenous HER2 proximity reporters from fixed human cells, approximately 30 nm case",
-      "locations": "Published PMC12012555 Results JATS lines 153–169; published SI PDF pp. 3–5 fixed-cell and provider steps, rendered Figs. S15/S17 pp. 20 and 22, Table S1 p. 29; linked PRJNA1185922 experiment package XML DESIGN_DESCRIPTION and run Statistics",
-      "findings": "Readout explains the 51-base analyzed interval, its 21-base BP-derived field and the 30-base TP molecular ID. The Fig. S17 HER1 protein field matches BPcel-1; independent Fig. S15 labels the ACGTAC six-base HER1 tag. Both fields now carry through the inferred reporter and 5 ng provider aliquot. Two retained reactions precede closed bench and contact detail. Exact SK-BR-3 CRE1/DRE1 XML candidates each store paired fixed 150-base NovaSeq reads; these group labels remain unmapped to the specific HER2 range and preparation and are excluded from the selected acquisition claim.",
-      "deferred": [
-        "Native junctions and full reporter distribution, Sangon library steps, selected sample/experiment mapping, and read and index acquisition geometry. No public raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory full cache scan /tmp/padse-seq__10.1073+pnas.2425000122-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
-      "verification": "23 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
-    },
-    {
-      "round": "2026-12-10-publication-follow-up-16560",
-      "reviewer": "round16560-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
-      "locations": "Published PMC12012555 supporting PDF Figure S17 and Table S1; original SK-BR-3 SRX26723254 and SRX26723271 archive XML",
-      "findings": "Show the graph-derived, pre-provider reporter duplex with its retained HER1 protein field and separate molecular ID in the default view. Keep the 51-base analysis interval distinct from candidate archive read lengths.",
-      "deferred": [
-        "The exact HER2 construct-to-run assignment, provider library and native primer contacts remain open. No raw read sampling."
-      ],
-      "verification": "23 native checks, private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence, zero pairing.",
-      "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
-    },
-    {
-      "round": "disabled-holds-2026-12-20",
-      "reviewer": "disabled_holds_reviewer_2026_12_20",
-      "date": "2026-12-20",
-      "documents": 3,
-      "scope": "Attempted discharge of the 'unassembled' graph hold for the HER2 fixed-cell PADSE-seq page; hold retained.",
-      "locations": "PMC12012555 main text delegations; SI Methods lines 120-135 (origami/fixed-cell NGS PCR and Sangon hand-off); ENA filereport SRX26723271 and first 4,000 Read 1 records of SRR31346286.",
-      "findings": "No source discloses the Sangon library additions. Read 1 starts at FP142s and reads through the RPcel complement into a TruSeq small-RNA 3' adapter motif (TGGAATTCTCGGGTGCCAAGG) plus AACTCCAGTCAC and an index-like window; 768/4000 carry the BPcel-1 HER1 field. Observation recorded, not yet assigned as a physical junction; CRE/DRE group mapping to the selected route remains open. Hold kept; no completion marker.",
-      "attempted_routes": [
-        "SI and main-text delegation search",
-        "ENA byte-range Read 1 sample of SRR31346286 (deleted after counting)"
-      ],
-      "deferred": [
-        "Map PRJNA1185922 CRE/DRE groups to the article's HER2 fixed-cell experiments.",
-        "Inspect Read 2 for the opposite provider junction and decide a scoped provider-adapter inference.",
-        "Whole reporter SDA/nick product assembly beyond local interfaces."
-      ],
-      "oligo_scraper": "Existing bundle scan reused; Table S1 image-verified orders unchanged."
-    },
-    {
-      "round": "2026-12-21-disabled-wave3",
-      "reviewer": "disabled_reenable_w3_14",
-      "date": "2026-12-21",
-      "documents": 1,
-      "scope": "Publication hold 'unassembled': provider library ends",
-      "locations": "Published SI NGS Methods lines 124-132 (re-read); notes record of the 2026-12-20 bounded Read 1 check of SRR31346286",
-      "findings": "The SI ends at the 5 ng transfer to Sangon and cites no kit or adapter. The recorded Read 1 motif (RPcel complement + TGGAATTCTCGGGTGCCAAGG + AACTCCAGTCAC + index window) matches the TruSeq Small RNA RA3/RPI structure on the RPcel end, but the 5' (FP142s-end) adapter and Read 1 primer are not observed (Read 1 starts at base 2), so candidate Read 1 primer chemistries (standard TruSeq vs small-RNA RA5) cannot be distinguished. Hold kept; protocol stays disabled.",
-      "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
-      "deferred": [
-        "Read 2 of SRR31346286 (bounded sample, outside repo) to observe the FP142s-end adapter; no read downloads permitted in this round",
-        "Mapping of PRJNA1185922 CRE/DRE groups to the selected HER2 fixed-cell route"
-      ]
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "targeted_peer_round32",
-    "date": "2026-10-30",
-    "documents": 2,
-    "scope": "Same selected two originals only: published pnas.2425000122_PMC12012555.xml main125–135/165; pnas.2425000122_supp_pnas.2425000122.sapp.pdf Methods124–187 and TableS1 actual originalp28/p29 rendered. No extra originals or linked-source/absence audit.",
-    "finding": "Independently checked source fixed-cell~30nmHER2 SPcel-1 and threeBPcel1–3 azide-modified whole oligos,Assori,TPcelN30 and actualRPcel/FP142s versus Sanger/fluorescent/origami alternatives. N3 is non-nucleotide azide, source molecularID not automatically UMI. Four actual antibody/DBCO/DNA factories and chosen conjugate-stock aliquots preserved. Fixed-cell orderHER2recognition→Assoriblocking→otherAda→initial5UNt→TP→actualsecond10UNt+5UKlenow+500nMdNTP→collectedsupernatant/80C20min→30cyclePCR(ownNT)+5ngprovider aliquot matches Methods. Known activatedBP3OH retained without invented nick/junction/SDA yield; Klenow primer components are source co-retained, not fresh additions. No blocking critical issue within selected source scope.",
-    "verification": "21 focused checks pass; source images independently inspected, not complete chemistry/product validation."
+   ],
+   "findings": "Actualsourcepreparativechemistrypositive; unknowncomponentsareunassembled,notconfirmedmissing.",
+   "cap": {
+    "originals_read": 2,
+    "limit": 3,
+    "combined_reader_cap": true,
+    "overrun": false,
+    "before_open_counter": "/tmp/round32-dna-original-counts.tsv",
+    "source_investigation_closed": true
+   },
+   "oligo_scraper": "Mandatoryscraper1/2/8hits respectively; relevantpointersverifiedonlyinselectedoriginals; imageTableS1PADSEinspected.",
+   "verification": "46focusedchecks(SMAdd13/ssGap12/PADSE21)PASS;sourceguard8exact0fail0exempt0unassembledinputs/3graphs. Chemistry0established0conditional127unresolved0contradictory. Same-selected-originalindependentcriticalreviewsclosedfor3, nofullchemistry/absenceaudit/publicpromotion."
+  },
+  {
+   "round": "publication-readiness-followup",
+   "reviewer": "protocol_owner",
+   "date": "2026-12-03",
+   "documents": 2,
+   "scope": "Human fixed-cell HER2 reporter library preparation, defining article and published SI.",
+   "locations": "PMC12012555 Materials and Methods/Data Availability; published SI lines 124–131 and fixed-cell sequencing section; Table S1 primer rows.",
+   "findings": "Fixed-cell PCR delegates to the source RPcel/FP142s workflow and 5 ng Sangon submission. Added a private sequence-bearing workflow. No applicable library product or manual identifier assigned in the cited method.",
+   "deferred": [
+    "Identify Sangon workflow and check run/sample identities and processing for cited PRJNA1185922 and PRJNA1221128 before any read analysis.",
+    "Whole reporter and PCR geometry, historical provider library details and acquired read layout remain open."
+   ],
+   "oligo_scraper": "Cached source bundle scanned; applicable FP142s/RPcel SI Table S1 entries checked.",
+   "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
+  },
+  {
+   "round": "2026-12-06-source-curation-5620",
+   "reviewer": "curation",
+   "date": "2026-12-06",
+   "documents": 1,
+   "locations": "Published PNAS supplementary appendix native fixed-cell PCR for NGS section (text 187–189) and its explicit cross-reference to the outsourced NGS handoff (text 124–132).",
+   "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+   "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+   "findings": "The fixed-cell analytical branch cross-references the NGS handoff procedure within the same supplement. The stated input is the prepared PCR DNA sent for library construction; preparation by the sequencing provider remains unresolved.",
+   "deferred": [
+    "Sangon library recipe, index and flowcell primer identities, and actual acquisition layout."
+   ],
+   "verification": "21 local checks passed; source review schema validated."
+  },
+  {
+   "round": "15900",
+   "reviewer": "checkpoint-15900-first-reading",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected endogenous HER2 proximity reporters from fixed human cells, approximately 30 nm case",
+   "locations": "Published PMC12012555 Results JATS lines 153–169; published SI PDF pp. 3–5 fixed-cell and provider steps, rendered Figs. S15/S17 pp. 20 and 22, Table S1 p. 29; linked PRJNA1185922 experiment package XML DESIGN_DESCRIPTION and run Statistics",
+   "findings": "Readout explains the 51-base analyzed interval, its 21-base BP-derived field and the 30-base TP molecular ID. The Fig. S17 HER1 protein field matches BPcel-1; independent Fig. S15 labels the ACGTAC six-base HER1 tag. Both fields now carry through the inferred reporter and 5 ng provider aliquot. Two retained reactions precede closed bench and contact detail. Exact SK-BR-3 CRE1/DRE1 XML candidates each store paired fixed 150-base NovaSeq reads; these group labels remain unmapped to the specific HER2 range and preparation and are excluded from the selected acquisition claim.",
+   "deferred": [
+    "Native junctions and full reporter distribution, Sangon library steps, selected sample/experiment mapping, and read and index acquisition geometry. No public raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory full cache scan /tmp/padse-seq__10.1073+pnas.2425000122-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+   "verification": "23 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
+  },
+  {
+   "round": "2026-12-10-publication-follow-up-16560",
+   "reviewer": "round16560-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+   "locations": "Published PMC12012555 supporting PDF Figure S17 and Table S1; original SK-BR-3 SRX26723254 and SRX26723271 archive XML",
+   "findings": "Show the graph-derived, pre-provider reporter duplex with its retained HER1 protein field and separate molecular ID in the default view. Keep the 51-base analysis interval distinct from candidate archive read lengths.",
+   "deferred": [
+    "The exact HER2 construct-to-run assignment, provider library and native primer contacts remain open. No raw read sampling."
+   ],
+   "verification": "23 native checks, private build, structured readout ahead of 2 open reactions, 1 graph finding, visible sequence, zero pairing.",
+   "oligo_scraper": "Mandatory cached-bundle scan performed. Only exact original evidence was used."
+  },
+  {
+   "round": "disabled-holds-2026-12-20",
+   "reviewer": "disabled_holds_reviewer_2026_12_20",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Attempted discharge of the 'unassembled' graph hold for the HER2 fixed-cell PADSE-seq page; hold retained.",
+   "locations": "PMC12012555 main text delegations; SI Methods lines 120-135 (origami/fixed-cell NGS PCR and Sangon hand-off); ENA filereport SRX26723271 and first 4,000 Read 1 records of SRR31346286.",
+   "findings": "No source discloses the Sangon library additions. Read 1 starts at FP142s and reads through the RPcel complement into a TruSeq small-RNA 3' adapter motif (TGGAATTCTCGGGTGCCAAGG) plus AACTCCAGTCAC and an index-like window; 768/4000 carry the BPcel-1 HER1 field. Observation recorded, not yet assigned as a physical junction; CRE/DRE group mapping to the selected route remains open. Hold kept; no completion marker.",
+   "attempted_routes": [
+    "SI and main-text delegation search",
+    "ENA byte-range Read 1 sample of SRR31346286 (deleted after counting)"
+   ],
+   "deferred": [
+    "Map PRJNA1185922 CRE/DRE groups to the article's HER2 fixed-cell experiments.",
+    "Inspect Read 2 for the opposite provider junction and decide a scoped provider-adapter inference.",
+    "Whole reporter SDA/nick product assembly beyond local interfaces."
+   ],
+   "oligo_scraper": "Existing bundle scan reused; Table S1 image-verified orders unchanged."
+  },
+  {
+   "round": "2026-12-21-disabled-wave3",
+   "reviewer": "disabled_reenable_w3_14",
+   "date": "2026-12-21",
+   "documents": 1,
+   "scope": "Publication hold 'unassembled': provider library ends",
+   "locations": "Published SI NGS Methods lines 124-132 (re-read); notes record of the 2026-12-20 bounded Read 1 check of SRR31346286",
+   "findings": "The SI ends at the 5 ng transfer to Sangon and cites no kit or adapter. The recorded Read 1 motif (RPcel complement + TGGAATTCTCGGGTGCCAAGG + AACTCCAGTCAC + index window) matches the TruSeq Small RNA RA3/RPI structure on the RPcel end, but the 5' (FP142s-end) adapter and Read 1 primer are not observed (Read 1 starts at base 2), so candidate Read 1 primer chemistries (standard TruSeq vs small-RNA RA5) cannot be distinguished. Hold kept; protocol stays disabled.",
+   "oligo_scraper": "Ran tools/scrape_primers.py on the source bundle as a locator; relevant hits verified in the originals.",
+   "deferred": [
+    "Read 2 of SRR31346286 (bounded sample, outside repo) to observe the FP142s-end adapter; no read downloads permitted in this round",
+    "Mapping of PRJNA1185922 CRE/DRE groups to the selected HER2 fixed-cell route"
+   ]
+  },
+  {
+   "round": "2026-12-22-drawing",
+   "reviewer": "dr_05",
+   "date": "2026-12-22",
+   "documents": 2,
+   "scope": "Re-check the 'unassembled' hold for the provider library ends.",
+   "locations": "SI NGS Methods lines 124-132; prior bounded Read 1 observation on SRR31346286 recorded in notes.",
+   "findings": "Still held. The provider (Sangon) library additions are not disclosed. Read 1 motifs indicate a TruSeq Small RNA RA3/RPI-type P7 end, but the 5' adapter needs Read 2 evidence and the CRE/DRE group labels still need mapping to the selected HER2 route. This round forbids read downloads, so no change was made.",
+   "deferred": [
+    "Read 2 of SRR31346286 (opposite provider junction)",
+    "Mapping of PRJNA1185922 CRE/DRE groups to the article's experiments"
+   ]
   }
+ ],
+ "independent_implementation_recheck": {
+  "reviewer": "targeted_peer_round32",
+  "date": "2026-10-30",
+  "documents": 2,
+  "scope": "Same selected two originals only: published pnas.2425000122_PMC12012555.xml main125–135/165; pnas.2425000122_supp_pnas.2425000122.sapp.pdf Methods124–187 and TableS1 actual originalp28/p29 rendered. No extra originals or linked-source/absence audit.",
+  "finding": "Independently checked source fixed-cell~30nmHER2 SPcel-1 and threeBPcel1–3 azide-modified whole oligos,Assori,TPcelN30 and actualRPcel/FP142s versus Sanger/fluorescent/origami alternatives. N3 is non-nucleotide azide, source molecularID not automatically UMI. Four actual antibody/DBCO/DNA factories and chosen conjugate-stock aliquots preserved. Fixed-cell orderHER2recognition→Assoriblocking→otherAda→initial5UNt→TP→actualsecond10UNt+5UKlenow+500nMdNTP→collectedsupernatant/80C20min→30cyclePCR(ownNT)+5ngprovider aliquot matches Methods. Known activatedBP3OH retained without invented nick/junction/SDA yield; Klenow primer components are source co-retained, not fresh additions. No blocking critical issue within selected source scope.",
+  "verification": "21 focused checks pass; source images independently inspected, not complete chemistry/product validation."
+ }
 }

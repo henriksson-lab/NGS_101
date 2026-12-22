@@ -132,3 +132,7 @@ the carrier and is outside this protocol's procedural scope. The Murata et
 al. 2014 nAnT-iCAGE chapter therefore remains required and unread in full:
 [10.1007/978-1-4939-0805-9_7](https://doi.org/10.1007/978-1-4939-0805-9_7).
 The `pending` hold stays.
+
+## Murata chapter access, 2026-12-22
+
+The delegated Murata et al. 2014 chapter is still absent from the source store. After the host cool-down expired, the Springer chapter PDF route again returned a Client Challenge page. Europe PMC lists the chapter (PMID 24927836) without PMC full text. The SLIC-CAGE Methods hand RT, cap trapping, linker ligation and second-strand synthesis to this chapter, so the `pending` hold stays and the protocol remains disabled. The chapter is on the user download list.

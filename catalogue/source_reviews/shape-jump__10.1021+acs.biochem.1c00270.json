@@ -1,242 +1,323 @@
 {
-  "dir": "shape-jump__10.1021+acs.biochem.1c00270",
-  "status": "blocked",
-  "source_checklist": [
-    {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/(manual) acs.biochem.1c00270_supp_NIHMS1716012-supplement-Supporting_Datasets.zip",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/(manual) acs.biochem.1c00270_supp_NIHMS1716012-supplement-Supporting_Information.pdf",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
-    },
-    {
-      "id": "source_3",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/acs.biochem.1c00270_PMC8256721.xml.txt",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8256721.1/PMC8256721.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "rna_round13_reader",
-        "date": "2026-10-29",
-        "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
-        "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
-      },
-      "pass_2": null,
-      "source_version": "Associated accepted manuscript; final-VOR procedural applicability unverified"
-    },
-    {
-      "id": "published_acs_article",
-      "role": "defining",
-      "locator": "https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_11580_source_reader",
-        "date": "2026-12-07",
-        "locations": "Published Biochemistry 60, 1971–1982, transcript synthesis, JuMP and sequencing sections on pp. 1978–1979",
-        "finding": "The published RNA preparation and acquisition sections confirm the selected graph route and explicitly delegate cassette and two-stage library design. Target-specific MiSeq kit sizes establish neither role-specific cycles nor primer sequences."
-      }
-    },
-    {
-      "id": "published_acs_supplement",
-      "role": "supplement",
-      "locator": "https://doi.org/10.1021/acs.biochem.1c00270.s001",
-      "original": "https://ndownloader.figshare.com/files/28399170",
-      "availability": "read",
-      "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "checkpoint_11580_source_reader",
-        "date": "2026-12-07",
-        "locations": "bi1c00270_si_001.pdf title page and Table S1, repository MD5 verified",
-        "finding": "Table S1 lists model RMSD values for different stages of RNA structure refinement. It is not the cassette or primer ordering table. The deposited copy provides access independent of the still-gated PMC author-manuscript attachment."
-      }
-    },
-    {
-      "id": "smola_small_rna_workflow_associated",
-      "role": "predecessor",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4900152.1/PMC4900152.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": [
-        "published_acs_article"
-      ],
-      "source_version": "Smola et al. associated author manuscript PMC4900152 for doi:10.1038/nprot.2015.103, cited reference 52",
-      "inspection_scope": "Small RNA Workflow pp. corresponding to lines 267–271 and Table 1 lines 1305–1318. The comparator has two adapter-adding PCR stages and a six-base sample identifier; exact P546 primer arms and barcode acquisition remain open."
-    }
-  ],
-  "linked_information": {
-    "result": "blocked",
-    "pass_1": {
-      "reviewer": "rna_round13_reader",
-      "date": "2026-10-29",
-      "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
-      "finding": "Capped source pass; directly linked pending originals and actual access barriers in note. No recursive chase or second absence reader."
-    },
-    "pass_2": null
+ "dir": "shape-jump__10.1021+acs.biochem.1c00270",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/(manual) acs.biochem.1c00270_supp_NIHMS1716012-supplement-Supporting_Datasets.zip",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "source_version": "Manifest identity only; original not inspected",
+   "reason": "NIHMS1716012 author-manuscript attachment behind the PMC download gate. Not procedurally needed: the published article (Supporting Information notes, p. 1980 of 2021_tc_bch.pdf) states that the supporting data sets contain deletion locations and rates, DMD restraints with final model centroids, and PyMOL session files. These are analysis outputs; no library chemistry, oligo or template sequence is assigned to them. Decided 2026-12-22 (moredocs7)."
   },
-  "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
-      "scope": "Actual chemistry SupportingInformation/TableS1 download returned Preparing-to-download gate; not bypassed."
-    },
-    {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
-      "scope": "Actual SupportingDatasets download gated, not in cloud bucket under TDM licence; original files unreviewed."
-    },
-    {
-      "locator": "https://doi.org/10.1021/acs.biochem.1c00270",
-      "scope": "Published main and ACS supplement inspected for the selected route. Source cassette ref. 5, study-specific applicability of the two-step PCR ref. 52, and procedural RT-C8 references remain open."
-    }
-  ],
-  "open_questions": [
-    "Full source-linked molecular end/primer/read geometry and stated version boundaries remain unassembled, not confirmed absent."
-  ],
-  "conclusion": "Source-qualified notes and incomplete local graph only; no finished schematic, full source review or accepted absence claim.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-29-ngs-expansion-13",
-      "reviewer": "rna_round13_reader",
-      "date": "2026-10-29",
-      "documents": 1,
-      "scope": "Max10min/3originals source investigation. Mod-seq formalcorrection counts within cap; figure-only ZIP inventory not chemistrySI. No recursive chase.",
-      "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
-      "findings": "Source-known operations through library/acquisition; physical RNA/crosslink identity distinct from conditional copiedDNA/readout; debris/control fractions preserved. Independent implementation review fixed probe product declarations by condition: only TBIA is crosslink-capable; IA declares monoadduct/unreactedRNA and DMSO no installed probe adduct. Background cDNA deletions stay separate.",
-      "deferred": [
-        "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
-        "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
-        "https://doi.org/10.1021/acs.biochem.1c00270"
-      ],
-      "oligo_scraper": "Mandatory bundle scraper and main original modification pointers inspected. SHARC2large source-data skips remain unreviewed. Empty SHAPE-JuMP hits do not imply absent SI sequences.",
-      "verification": "29 local checks pass (Mod9,SHAPE-JuMP7,SHARC13); sourceguard6checked0failed0bundlesskipped1explicit formal-corrected-primer exemption7unassembledinputs3graphs; chemistry65unresolved0contradictory. Canonical source-review schema passes (2in_progress,1blocked). Notes build and git diff --check pass; no preview/finished schematic."
-    },
-    {
-      "round": "2026-12-03-molecular-transition-post-620",
-      "reviewer": "root",
-      "date": "2026-12-03",
-      "documents": 2,
-      "locations": "Associated manuscript PMC8256721 Methods line 136; Smola et al. 2015 PMC4900152 Reagent Setup and two-step PCR procedure",
-      "oligo_scraper": "No hits in the cached defining source bundle. No sequence transcription in this pass.",
-      "findings": "Keep TruSeq barcoding at PCR2 reaction level. Remove the assignment to the reverse primer because the local Methods do not specify an orientation and the cited design indexes its universal forward primer.",
-      "deferred": [
-        "Study oligo orders and index orientation, gated supplement, cited cassette original and final-version comparison"
-      ],
-      "scope": "Bounded delegated-method applicability review of PCR barcoding.",
-      "verification": "12 protocol checks and diff check passed"
-    },
-    {
-      "round": "15700",
-      "reviewer": "root",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Tetrahymena P546 intron-domain RNA, retained cDNA interval, and matched archive.",
-      "locations": "Published Christy et al. PDF Figure 6A at p. 1975 and Methods at pp. 1978–1979; original PDB 1GID RNA FASTA; official SRA SRX9719891 title, platform, run and per-read statistics. Linked PCR source coverage from prior review reused.",
-      "oligo_scraper": "Four candidates in one cached defining representation. The visible P5b window is verified against the rendered Figure 6A and cited structural reference, not a synthesized oligo order.",
-      "findings": "Follows the known P5b interval on the original RNA and its inferred complement through both PCR stages. Gives the paired MiSeq readout before four molecular reactions and distinguishes variable archive lengths from the reported 300-nt P546 kit.",
-      "deferred": [
-        "Named cassette and PCR oligo orders, exact crosslink and deletion positions, actual primer contacts, acquired cycle mask and index configuration.",
-        "No raw read analysis."
-      ],
-      "verification": "15 native checks, direct private build, qualifying visible sequence, nine graph findings and zero pairing findings."
-    },
-    {
-      "round": "16620",
-      "reviewer": "checkpoint-16620-library-reader",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected ordinary analytical library and its read interpretation.",
-      "locations": "Christy published author-hosted PDF pp. 1978–1979; Smola associated PMC4900152 Small RNA Workflow and Table 1, lines 267–271 and 1305–1318; SRA SRX9719891 statistics/read layout.",
-      "findings": "Resolved functional PCR-source coverage and represented the cassette RT primer as carried from the annealed preparation. Both PCR stages use symbolic arm lengths; paired stored reads, sample barcode and the internal deletion signal are distinct.",
-      "deferred": [
-        "Exact P546 structure cassette, first and second PCR orders and occupancies, assigned index and instrument cycles remain open.",
-        "No raw reads sampled."
-      ],
-      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-shape-jump-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
-      "verification": "15 native checks, private build, structured readout ahead of 4 visible reactions, visible sequence present, 1 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
-    }
-  ],
-  "unlinked_page_adjudication": {
-    "date": "2026-10-30",
-    "result": "blocked_source_model_scope",
-    "documents": 1,
-    "source_scopes": [
-      {
-        "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/acs.biochem.1c00270_PMC8256721.xml.txt",
-        "version": "Associated accepted manuscript NIHMS1716012; final-VOR procedural applicability unverified",
-        "sections": "Identity1–5; mainMethods126–142",
-        "scope": "ActualT7transcription/folding/5pmolTBIA-IA-DMSO/RT-C8/2stagePCR/kitacquisition; separatesMarathonhydrolysis andenzyme-screen routes. No SIoriginal opened."
-      }
-    ],
-    "scope": "Actual T7NTP/buffer,5pmolprobe/molecularcontrols,10pmolprimeranneal→RTNT/buffer andQ5PCRfunctionalclasses. NoMarathonNaOH/Mn variant or kitcycles/readcycles inherited; originalpending sourceitem retained.",
-    "missing_claims": [],
-    "normal_gate": [
-      "authoritative source item 'pending' is not accounted for",
-      "graph input/step 'allocate1' has no source-inventory item",
-      "graph input/step 'allocate2' has no source-inventory item",
-      "graph input/step 'desalt' has no source-inventory item",
-      "graph input/step 'desalt_condition' has no source-inventory item",
-      "graph input/step 'dilute' has no source-inventory item",
-      "graph input/step 'dilute_reagent' has no source-inventory item",
-      "graph input/step 'dnase' has no source-inventory item",
-      "graph input/step 'dnase_reagent' has no source-inventory item",
-      "graph input/step 'pcr1' has no source-inventory item",
-      "graph input/step 'pcr1_buffer' has no source-inventory item",
-      "graph input/step 'pcr1_clean' has no source-inventory item",
-      "graph input/step 'pcr1_clean_condition' has no source-inventory item",
-      "graph input/step 'pcr1_f' has no source-inventory item",
-      "graph input/step 'pcr1_nt' has no source-inventory item",
-      "graph input/step 'pcr1_r' has no source-inventory item",
-      "graph input/step 'pcr2' has no source-inventory item",
-      "graph input/step 'pcr2_buffer' has no source-inventory item",
-      "graph input/step 'pcr2_clean' has no source-inventory item",
-      "graph input/step 'pcr2_clean_condition' has no source-inventory item",
-      "graph input/step 'pcr2_clean_kept' has no source-inventory item",
-      "graph input/step 'pcr2_f' has no source-inventory item",
-      "graph input/step 'pcr2_nt' has no source-inventory item",
-      "graph input/step 'pcr2_r' has no source-inventory item",
-      "graph input/step 'post_rt' has no source-inventory item",
-      "graph input/step 'post_rt_condition' has no source-inventory item",
-      "graph input/step 'primer_anneal' has no source-inventory item",
-      "graph input/step 'primer_anneal_conditions' has no source-inventory item",
-      "graph input/step 'probe' has no source-inventory item",
-      "graph input/step 'probe_allocation' has no source-inventory item",
-      "graph input/step 'probe_environment' has no source-inventory item",
-      "graph input/step 'probe_reagent' has no source-inventory item",
-      "graph input/step 'q5_1' has no source-inventory item",
-      "graph input/step 'q5_2' has no source-inventory item",
-      "graph input/step 'refold' has no source-inventory item",
-      "graph input/step 'refold_reagent' has no source-inventory item",
-      "graph input/step 'rna_cleanup' has no source-inventory item",
-      "graph input/step 'rna_cleanup_condition' has no source-inventory item",
-      "graph input/step 'rt_buffer' has no source-inventory item",
-      "graph input/step 'rt_c8' has no source-inventory item",
-      "graph input/step 'rt_jump' has no source-inventory item",
-      "graph input/step 'rt_nt' has no source-inventory item",
-      "graph input/step 'rt_primer' has no source-inventory item",
-      "graph input/step 'template' has no source-inventory item",
-      "graph input/step 'transcribe' has no source-inventory item",
-      "graph input/step 'transcribe_reagent' has no source-inventory item",
-      "graph input/step 'transcription_buffer' has no source-inventory item",
-      "graph input/step 'transcription_ntp' has no source-inventory item"
-    ],
-    "verification": "SHAPE12PASS/SHARC18PASS; guard1exact0failed6externalunknown0exceptions; chemistry19+28unresolved0contradictory. No PAGE_FILE or existing builder/renderers, so no new failing private/public builder fabricated."
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/(manual) acs.biochem.1c00270_supp_NIHMS1716012-supplement-Supporting_Information.pdf",
+   "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "pass_1": null,
+   "pass_2": null,
+   "source_version": "Manifest identity only; original not inspected",
+   "reason": "NIHMS1716012 author-manuscript attachment behind the PMC download gate (rechecked 2026-12-21). The published ACS Supporting Information bi1c00270_si_001.pdf (published_acs_supplement) is the version-of-record counterpart."
+  },
+  {
+   "id": "source_3",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/acs.biochem.1c00270_PMC8256721.xml.txt",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8256721.1/PMC8256721.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "rna_round13_reader",
+    "date": "2026-10-29",
+    "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+    "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
+   },
+   "pass_2": null,
+   "source_version": "Associated accepted manuscript; final-VOR procedural applicability unverified"
+  },
+  {
+   "id": "published_acs_article",
+   "role": "defining",
+   "locator": "https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_11580_source_reader",
+    "date": "2026-12-07",
+    "locations": "Published Biochemistry 60, 1971–1982, transcript synthesis, JuMP and sequencing sections on pp. 1978–1979",
+    "finding": "The published RNA preparation and acquisition sections confirm the selected graph route and explicitly delegate cassette and two-stage library design. Target-specific MiSeq kit sizes establish neither role-specific cycles nor primer sequences."
+   }
+  },
+  {
+   "id": "published_acs_supplement",
+   "role": "supplement",
+   "locator": "https://doi.org/10.1021/acs.biochem.1c00270.s001",
+   "original": "https://ndownloader.figshare.com/files/28399170",
+   "availability": "read",
+   "relevance": "relevant",
+   "pass_1": {
+    "reviewer": "checkpoint_11580_source_reader",
+    "date": "2026-12-07",
+    "locations": "bi1c00270_si_001.pdf title page and Table S1, repository MD5 verified",
+    "finding": "Table S1 lists model RMSD values for different stages of RNA structure refinement. It is not the cassette or primer ordering table. The deposited copy provides access independent of the still-gated PMC author-manuscript attachment."
+   }
+  },
+  {
+   "id": "smola_small_rna_workflow_associated",
+   "role": "predecessor",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4900152.1/PMC4900152.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "published_acs_article"
+   ],
+   "source_version": "Smola et al. associated author manuscript PMC4900152 for doi:10.1038/nprot.2015.103, cited reference 52",
+   "inspection_scope": "Small RNA Workflow pp. corresponding to lines 267–271 and Table 1 lines 1305–1318. The comparator has two adapter-adding PCR stages and a six-base sample identifier; exact P546 primer arms and barcode acquisition remain open."
+  },
+  {
+   "id": "merino_2005_cassette",
+   "role": "predecessor",
+   "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/user_shapejump_ja043822v.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "published_acs_article"
+   ],
+   "reason": "User supplied the publisher PDF on 2026-12-22.",
+   "inspection_scope": "Figure 7B (structure cassette, read from the page rendered at 500 dpi) and its legend; Results, A Structure Cassette for Analyzing tRNAAsp Conformation; Methods, Synthesis of tRNAAsp Construct and Primer Extension.",
+   "source_version": "Merino, Wilkinson, Coughlan, Weeks, J. Am. Chem. Soc. 2005, 127, 4223-4231, publisher PDF; user browser download 2026-12-22 (MANIFEST moredocs7)",
+   "pass_1": {
+    "reviewer": "moredocs7-md7_C",
+    "date": "2026-12-22",
+    "locations": "p. 4227 Figure 7B; p. 4231 Methods",
+    "finding": "5′ linker GGCCUUCGGGCCAA (-14..-1); 3′ cassette UCGAUCCGGUUCGCCGGAUCCAAAU + RT primer binding site CGGGCUUCGGUCCGGUUC (+1..+43); RT primer 5′-GAACCGGACCGAAGCCCG (Methods) pairs with the binding site (computed). T7 promoter and PCR primer sequences are not printed. Christy et al. cite this design for the templates and the 3′-cassette RT primer; modelled as the cited design (inferred)."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "smola_2015_vor",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1038/nprot.2015.103",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": [
+    "published_acs_article"
+   ],
+   "inspection_scope": "Reagents list; Table 3 (primer sequences for simple RNA-specific library construction) and Table 4 (barcodes); Reagent Setup notes on the two-step PCR. Compared with associated manuscript PMC4900152 Tables 1–2.",
+   "source_version": "Nature Protocols 10, 1643–1669 (2015) published PDF, user browser download 2026-12-22 (user_nprot.2015.103.pdf); Supplementary MOESM265 (user copy byte-identical, md5 93edbad2…, to the Springer ESM already on disk)",
+   "pass_1": {
+    "reviewer": "md6_E",
+    "date": "2026-12-22",
+    "locations": "Published Table 3 and Table 4, p. 1653; MOESM265 Supplementary Figures (deletion-alignment algorithm)",
+    "finding": "Step1Fwd, Step1Rev, UniFwd and UniRev sequences and the 6-nt TruSeq barcodes equal the author manuscript. They are now drawn as inferred primer bodies for the SHAPE-JuMP two-step PCR. Table 3 gives UniRev the purpose “completes the Illumina adapter on the 5′ end”, the same as UniFwd, although it completes the Step1Rev (3′) end; registered as a published error. The [RNA-specific] and [RT primer] windows are study contacts that Smola does not define for cassette RNAs."
+   }
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": {
+   "reviewer": "rna_round13_reader",
+   "date": "2026-10-29",
+   "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+   "finding": "Capped source pass; directly linked pending originals and actual access barriers in note. No recursive chase or second absence reader."
+  },
+  "pass_2": null
+ },
+ "missing_claims": [],
+ "pending_linked_targets": [
+  {
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
+   "scope": "Actual chemistry SupportingInformation/TableS1 download returned Preparing-to-download gate; not bypassed."
+  },
+  {
+   "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
+   "scope": "Actual SupportingDatasets download gated, not in cloud bucket under TDM licence; original files unreviewed."
+  },
+  {
+   "locator": "https://doi.org/10.1021/acs.biochem.1c00270",
+   "scope": "Published main and ACS supplement inspected for the selected route. Source cassette ref. 5, study-specific applicability of the two-step PCR ref. 52, and procedural RT-C8 references remain open."
+  }
+ ],
+ "open_questions": [
+  "Full source-linked molecular end/primer/read geometry and stated version boundaries remain unassembled, not confirmed absent."
+ ],
+ "conclusion": "Merino 2005 (read 2026-12-22) supplies the cassettes and the 3′-cassette RT primer; Smola 2015 Table 3 supplies the two-step primer bodies. The P546 TBIA library is modelled from template to indexed library with these drawn as inferred. The Supporting Datasets archive holds analysis outputs and is not procedurally needed. Open: T7 promoter sequence, exact Step1Fwd window length (Smola asks for 15-20 nt; the 5′ cassette is 14 nt), barcode members, cycle counts.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-29-ngs-expansion-13",
+   "reviewer": "rna_round13_reader",
+   "date": "2026-10-29",
+   "documents": 1,
+   "scope": "Max10min/3originals source investigation. Mod-seq formalcorrection counts within cap; figure-only ZIP inventory not chemistrySI. No recursive chase.",
+   "locations": "Identity/header; overview54–74, Fig1; Methods126–142 synthetic RNA, main TBIA/IA/DMSO RT-C8 library route; enzyme-screen conditions138 read to avoid importing separate Marathon hydrolysis",
+   "findings": "Source-known operations through library/acquisition; physical RNA/crosslink identity distinct from conditional copiedDNA/readout; debris/control fractions preserved. Independent implementation review fixed probe product declarations by condition: only TBIA is crosslink-capable; IA declares monoadduct/unreactedRNA and DMSO no installed probe adduct. Background cDNA deletions stay separate.",
+   "deferred": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Information.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip",
+    "https://doi.org/10.1021/acs.biochem.1c00270"
+   ],
+   "oligo_scraper": "Mandatory bundle scraper and main original modification pointers inspected. SHARC2large source-data skips remain unreviewed. Empty SHAPE-JuMP hits do not imply absent SI sequences.",
+   "verification": "29 local checks pass (Mod9,SHAPE-JuMP7,SHARC13); sourceguard6checked0failed0bundlesskipped1explicit formal-corrected-primer exemption7unassembledinputs3graphs; chemistry65unresolved0contradictory. Canonical source-review schema passes (2in_progress,1blocked). Notes build and git diff --check pass; no preview/finished schematic."
+  },
+  {
+   "round": "2026-12-03-molecular-transition-post-620",
+   "reviewer": "root",
+   "date": "2026-12-03",
+   "documents": 2,
+   "locations": "Associated manuscript PMC8256721 Methods line 136; Smola et al. 2015 PMC4900152 Reagent Setup and two-step PCR procedure",
+   "oligo_scraper": "No hits in the cached defining source bundle. No sequence transcription in this pass.",
+   "findings": "Keep TruSeq barcoding at PCR2 reaction level. Remove the assignment to the reverse primer because the local Methods do not specify an orientation and the cited design indexes its universal forward primer.",
+   "deferred": [
+    "Study oligo orders and index orientation, gated supplement, cited cassette original and final-version comparison"
+   ],
+   "scope": "Bounded delegated-method applicability review of PCR barcoding.",
+   "verification": "12 protocol checks and diff check passed"
+  },
+  {
+   "round": "15700",
+   "reviewer": "root",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Tetrahymena P546 intron-domain RNA, retained cDNA interval, and matched archive.",
+   "locations": "Published Christy et al. PDF Figure 6A at p. 1975 and Methods at pp. 1978–1979; original PDB 1GID RNA FASTA; official SRA SRX9719891 title, platform, run and per-read statistics. Linked PCR source coverage from prior review reused.",
+   "oligo_scraper": "Four candidates in one cached defining representation. The visible P5b window is verified against the rendered Figure 6A and cited structural reference, not a synthesized oligo order.",
+   "findings": "Follows the known P5b interval on the original RNA and its inferred complement through both PCR stages. Gives the paired MiSeq readout before four molecular reactions and distinguishes variable archive lengths from the reported 300-nt P546 kit.",
+   "deferred": [
+    "Named cassette and PCR oligo orders, exact crosslink and deletion positions, actual primer contacts, acquired cycle mask and index configuration.",
+    "No raw read analysis."
+   ],
+   "verification": "15 native checks, direct private build, qualifying visible sequence, nine graph findings and zero pairing findings."
+  },
+  {
+   "round": "16620",
+   "reviewer": "checkpoint-16620-library-reader",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected ordinary analytical library and its read interpretation.",
+   "locations": "Christy published author-hosted PDF pp. 1978–1979; Smola associated PMC4900152 Small RNA Workflow and Table 1, lines 267–271 and 1305–1318; SRA SRX9719891 statistics/read layout.",
+   "findings": "Resolved functional PCR-source coverage and represented the cassette RT primer as carried from the annealed preparation. Both PCR stages use symbolic arm lengths; paired stored reads, sample barcode and the internal deletion signal are distinct.",
+   "deferred": [
+    "Exact P546 structure cassette, first and second PCR orders and occupancies, assigned index and instrument cycles remain open.",
+    "No raw reads sampled."
+   ],
+   "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16620-shape-jump-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+   "verification": "15 native checks, private build, structured readout ahead of 4 visible reactions, visible sequence present, 1 graph findings and 0 pairing findings. Scoped source-oligo guard and research-note rendering passed."
+  },
+  {
+   "round": "2026-12-21-disabled-wave4",
+   "reviewer": "w4_13",
+   "date": "2026-12-21",
+   "documents": 4,
+   "scope": "Wave-4 triage of unavailable rows.",
+   "locations": "source_1, source_2 (NIHMS attachments); Merino 2005 JACS; Smola 2015 Nat Protoc publisher PDF.",
+   "findings": "source_2 is superseded by the read published SI. The Supporting Datasets archive, the cassette original and the published library-PCR protocol remain unavailable (case e); the protocol stays disabled.",
+   "deferred": [
+    "https://doi.org/10.1021/ja043822v",
+    "https://doi.org/10.1038/nprot.2015.103",
+    "https://pmc.ncbi.nlm.nih.gov/articles/instance/8256721/bin/NIHMS1716012-supplement-Supporting_Datasets.zip"
+   ]
+  },
+  {
+   "round": "2026-12-22-moredocs6",
+   "reviewer": "md6_E",
+   "date": "2026-12-22",
+   "documents": 2,
+   "scope": "Read the user-supplied Smola 2015 Nat Protoc published version and MOESM265; decide whether Merino 2005 and the Supporting Datasets are procedurally needed.",
+   "locations": "Smola 2015 published Tables 3–4 and reagent list; MOESM265 identity; Christy 2021 published Methods In Vitro RNA Transcript Synthesis, JuMP and two-step PCR paragraphs",
+   "findings": "Smola published primer tables equal the associated manuscript and are drawn as inferred bodies of the cited two-step PCR (PCR2 assigned; PCR1 explicit exception for the cassette windows). Christy cites Merino 2005 (ref. 5) for the DNA template cassettes and for the RT primer specific to the 3′ structure cassette, which also fills the Step1Rev [RT primer] window, so Merino 2005 is procedurally needed and blocks the protocol. The NIHMS1716012 Supporting Datasets archive remains unread and may hold the target RNA sequences.",
+   "oligo_scraper": "Ran on the user Smola PDF (4 hits: Step1Fwd, Step1Rev, UniFwd, UniRev; verified in Table 3) and MOESM265 (identical to cached copy; no oligos).",
+   "verification": "19 checks pass; PCR primer audit 1 assigned + 1 explicit exception; protocol audit 1 graph finding (pending hold); 0 pairing findings.",
+   "deferred": [
+    "Merino et al. 2005 J. Am. Chem. Soc. 127, 4223, doi:10.1021/ja043822v — structure cassette and 3′ cassette RT primer sequences (needed).",
+    "NIHMS1716012 Supporting Datasets archive or its ACS published counterpart (unread)."
+   ]
+  },
+  {
+   "round": "2026-12-22-moredocs7",
+   "reviewer": "moredocs7-md7_C",
+   "date": "2026-12-22",
+   "documents": 2,
+   "scope": "Read the user-supplied Merino 2005 PDF; decide whether the Supporting Datasets archive is needed; repair model and page.",
+   "locations": "Merino 2005 Figure 7B, Results and Methods; Christy 2021 Methods pp. 1978-1979 and Supporting Information notes.",
+   "findings": "Cassette and RT primer sequences read from Figure 7B and Methods; Supporting Datasets are analysis outputs (not procedural). Source hold pending covered as modelled.",
+   "deferred": [
+    "T7 promoter sequence of the IDT templates not printed.",
+    "Exact Step1Fwd RNA-specific window and barcode members not reported."
+   ],
+   "oligo_scraper": "scrape_primers.py run on the bundle; the Merino RT primer is printed with spaces in groups of three."
+  }
+ ],
+ "unlinked_page_adjudication": {
+  "date": "2026-10-30",
+  "result": "blocked_source_model_scope",
+  "documents": 1,
+  "source_scopes": [
+   {
+    "locator": "/husky/henriksson/NGS101_papers/sources/shape-jump__10.1021+acs.biochem.1c00270/acs.biochem.1c00270_PMC8256721.xml.txt",
+    "version": "Associated accepted manuscript NIHMS1716012; final-VOR procedural applicability unverified",
+    "sections": "Identity1–5; mainMethods126–142",
+    "scope": "ActualT7transcription/folding/5pmolTBIA-IA-DMSO/RT-C8/2stagePCR/kitacquisition; separatesMarathonhydrolysis andenzyme-screen routes. No SIoriginal opened."
+   }
+  ],
+  "scope": "Actual T7NTP/buffer,5pmolprobe/molecularcontrols,10pmolprimeranneal→RTNT/buffer andQ5PCRfunctionalclasses. NoMarathonNaOH/Mn variant or kitcycles/readcycles inherited; originalpending sourceitem retained.",
+  "missing_claims": [],
+  "normal_gate": [
+   "authoritative source item 'pending' is not accounted for",
+   "graph input/step 'allocate1' has no source-inventory item",
+   "graph input/step 'allocate2' has no source-inventory item",
+   "graph input/step 'desalt' has no source-inventory item",
+   "graph input/step 'desalt_condition' has no source-inventory item",
+   "graph input/step 'dilute' has no source-inventory item",
+   "graph input/step 'dilute_reagent' has no source-inventory item",
+   "graph input/step 'dnase' has no source-inventory item",
+   "graph input/step 'dnase_reagent' has no source-inventory item",
+   "graph input/step 'pcr1' has no source-inventory item",
+   "graph input/step 'pcr1_buffer' has no source-inventory item",
+   "graph input/step 'pcr1_clean' has no source-inventory item",
+   "graph input/step 'pcr1_clean_condition' has no source-inventory item",
+   "graph input/step 'pcr1_f' has no source-inventory item",
+   "graph input/step 'pcr1_nt' has no source-inventory item",
+   "graph input/step 'pcr1_r' has no source-inventory item",
+   "graph input/step 'pcr2' has no source-inventory item",
+   "graph input/step 'pcr2_buffer' has no source-inventory item",
+   "graph input/step 'pcr2_clean' has no source-inventory item",
+   "graph input/step 'pcr2_clean_condition' has no source-inventory item",
+   "graph input/step 'pcr2_clean_kept' has no source-inventory item",
+   "graph input/step 'pcr2_f' has no source-inventory item",
+   "graph input/step 'pcr2_nt' has no source-inventory item",
+   "graph input/step 'pcr2_r' has no source-inventory item",
+   "graph input/step 'post_rt' has no source-inventory item",
+   "graph input/step 'post_rt_condition' has no source-inventory item",
+   "graph input/step 'primer_anneal' has no source-inventory item",
+   "graph input/step 'primer_anneal_conditions' has no source-inventory item",
+   "graph input/step 'probe' has no source-inventory item",
+   "graph input/step 'probe_allocation' has no source-inventory item",
+   "graph input/step 'probe_environment' has no source-inventory item",
+   "graph input/step 'probe_reagent' has no source-inventory item",
+   "graph input/step 'q5_1' has no source-inventory item",
+   "graph input/step 'q5_2' has no source-inventory item",
+   "graph input/step 'refold' has no source-inventory item",
+   "graph input/step 'refold_reagent' has no source-inventory item",
+   "graph input/step 'rna_cleanup' has no source-inventory item",
+   "graph input/step 'rna_cleanup_condition' has no source-inventory item",
+   "graph input/step 'rt_buffer' has no source-inventory item",
+   "graph input/step 'rt_c8' has no source-inventory item",
+   "graph input/step 'rt_jump' has no source-inventory item",
+   "graph input/step 'rt_nt' has no source-inventory item",
+   "graph input/step 'rt_primer' has no source-inventory item",
+   "graph input/step 'template' has no source-inventory item",
+   "graph input/step 'transcribe' has no source-inventory item",
+   "graph input/step 'transcribe_reagent' has no source-inventory item",
+   "graph input/step 'transcription_buffer' has no source-inventory item",
+   "graph input/step 'transcription_ntp' has no source-inventory item"
+  ],
+  "verification": "SHAPE12PASS/SHARC18PASS; guard1exact0failed6externalunknown0exceptions; chemistry19+28unresolved0contradictory. No PAGE_FILE or existing builder/renderers, so no new failing private/public builder fabricated."
+ }
 }

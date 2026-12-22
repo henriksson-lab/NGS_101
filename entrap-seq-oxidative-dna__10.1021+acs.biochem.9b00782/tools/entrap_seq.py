@@ -4,11 +4,16 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature,
                       workflow_from_protocol_graph, workflow_panel)
-from illumina import INDEX1_PRIMER, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from illumina import INDEX1_PRIMER, P5, P7, P7_RC, TRUSEQ_P5_FULL
+from adapter_ligation import reported_adapter_end
+from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
+from pcr import PCRGeometry
 from protocol_graph import DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph
-from protocol_graph import SequencingPlan, SourceItem, StepKind as S, Terminal
+from protocol_graph import (AnnotationSlot, SequencingPlan, SourceCoverage, SourceItem, StepKind as S,
+                            Terminal)
+import seqprimers as sp
 
 PAGE_FILE = "entrap-seq.html"
 SI = "https://doi.org/10.1021/acs.biochem.9b00782.s001"
@@ -16,6 +21,8 @@ SOURCE = "Fang and Zou, published Supporting Information, pp. S2–S3 and Table 
 VENDOR_ADAPTER_PDF = "N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf"
 VENDOR_REFERENCE = ("2017 Vazyme catalogue, DNA-Seq kits, and Vazyme N805–N808 adapter "
                     "sheet, Application and Sequence")
+VENDOR_KIT = ("VAHTS Universal DNA Library Prep Kit for Illumina (study NP604; vendor ND604), standard "
+              "end-prep, TA-ligation and PCR workflow, inferred")
 ENRICHED_ARCHIVE = DepositedReadLayout(
     "SRR10067370", (("Read 1", 150), ("Read 2", 150)),
     "https://www.ncbi.nlm.nih.gov/sra/SRR10067370",
@@ -62,15 +69,93 @@ def genomic_view(state):
     return scene
 
 
-def adapter_reference():
-    """Conditional library architecture from the similarly named kit's vendor sheet."""
+UNIVERSAL_ADAPTER = TRUSEQ_P5_FULL  # Vazyme sheet: Universal Adapter, printed 5′→3′
+INDEXED_ADAPTER_HEAD = INDEX1_PRIMER  # Vazyme sheet: DNA Adapter 96-X before the IIIIIIII window
+INDEX_FEATURE = feature("entrap.vahts_i7", "sample_index", "unknown")
+
+
+def copied_insert(prefix=""):
+    """Copied genomic interval after PCR; the base copied opposite 8-oxoG is unassigned."""
+    return (
+        Segment(prefix + "Genomic interval before the selected position", "N" * 10, placeholder=True),
+        Segment(prefix + "Copied selected position", "N", placeholder=True,
+                note="The base copied opposite the original lesion is unassigned."),
+        Segment(prefix + "Genomic interval after the selected position", "N" * 10, placeholder=True),
+    )
+
+
+def adapter_reference(insert=None, d_a=None):
+    """Library architecture from the VAHTS adapter sheet for the ND604 kit (inferred)."""
+    insert = tuple(insert or copied_insert())
+    d_a = d_a or Segment("Fragment 3′ dA", "A", inferred=True)
     return Construct((
-        Segment("VAHTS universal arm", TRUSEQ_P5_FULL, inferred=True),
-        Segment("Copied mouse genomic interval", "N" * 21, placeholder=True, inferred=True),
-        Segment("VAHTS indexed adapter flank", INDEX1_PRIMER, inferred=True),
-        Segment("Reference family i7 window", "N" * 8, placeholder=True, inferred=True),
-        Segment("Outer adapter arm", P7_RC, inferred=True),
-    ), name="VAHTS ND604 adapter family reference")
+        Segment("VAHTS Universal Adapter (P5 and Read 1 arm)", UNIVERSAL_ADAPTER, inferred=True),
+        *insert, d_a,
+        Segment("VAHTS DNA Adapter 96-X Read 2 arm", INDEXED_ADAPTER_HEAD, inferred=True),
+        Segment("i7 index (96-X member unassigned)", "N" * 8, placeholder=True, inferred=True,
+                feature=INDEX_FEATURE),
+        Segment("VAHTS DNA Adapter 96-X P7 arm", P7_RC, inferred=True),
+    ), name="INFERRED — VAHTS ND604 genomic library")
+
+
+def add_library_prep(graph, key, sample, source):
+    """Standard VAHTS ND604 end prep, Y-adapter ligation and PCR (inferred vendor chemistry)."""
+    insert = list(genomic_view(sample.state).strands["top"].segs)
+    end_mix = graph.input(key + "_end_prep_mix", "VAHTS end preparation and dA-tailing enzymes",
+                          K.CATALYST, inferred=True, source=VENDOR_KIT)
+    tailed = graph.product(key + "_tailed", "End-repaired, 5′-phosphorylated, dA-tailed fragments",
+                           K.MOLECULAR, inferred=True, source=VENDOR_KIT,
+                           state=dA_tailed_scene(repair_and_dA_tail(Construct(insert), inferred=True),
+                                                 label="INFERRED — dA-tailed genomic fragment"))
+    graph.react(key + "_end_prep", "INFERRED — repair the fragment ends and add one 3′ dA",
+                S.END_REPAIR, ((sample, R.TEMPLATE), (end_mix, R.CATALYST)), (tailed,),
+                source=VENDOR_KIT)
+    stem = Segment("VAHTS adapter paired stem", UNIVERSAL_ADAPTER[-13:-1], inferred=True)
+    d_t = Segment("Adapter 3′ dT", "T", inferred=True)
+    d_a = tailed.state.strands["top"].segs[-1]
+    opposite = Segment("VAHTS adapter paired stem (opposite end)", INDEXED_ADAPTER_HEAD[:12],
+                       inferred=True)
+    window = ligation_product_scene(Construct((stem, d_t, *insert, d_a, opposite)), insert[0].name,
+                                    d_a.name, label="INFERRED — Y-adapter stems joined to the fragment")
+    window.note("top", "Window on the paired adapter stems; the forked P5 and indexed P7 arms lie outside.")
+    geometry = reported_adapter_end(
+        "VAHTS indexed Y adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed.state,), inferred=True,
+        statement="The Universal Adapter strand ends in a 3′ dT that pairs with the fragment dA.")
+    adapter = graph.input(key + "_adapter", "VAHTS DNA Adapter 96-X (Universal + indexed strand; member unassigned)",
+                          K.ADAPTER, state=geometry.scenes[0], inferred=True, source=VENDOR_REFERENCE)
+    ligase = graph.input(key + "_ligase", "VAHTS ligation enzyme mix", K.CATALYST, inferred=True,
+                         source=VENDOR_KIT)
+    ligated = graph.product(key + "_ligated", "Adapter-ligated fragments", K.MOLECULAR,
+                            state=window, inferred=True, source=VENDOR_KIT)
+    graph.react(key + "_ligate", "INFERRED — ligate the indexed Y adapter to both dA ends", S.LIGATION,
+                ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+                geometry=geometry, source=VENDOR_KIT)
+    cleaned = recover(graph, key + "_ligation_cleanup", ligated, "Post-ligation bead cleanup")
+    p5 = graph.input(key + "_p5_primer", "Outer P5 PCR primer (VAHTS primer mix, inferred)", K.OLIGO,
+                     state=Construct([Segment("P5 PCR primer", P5, inferred=True)]),
+                     inferred=True, source=VENDOR_KIT)
+    p7 = graph.input(key + "_p7_primer", "Outer P7 PCR primer (VAHTS primer mix, inferred)", K.OLIGO,
+                     state=Construct([Segment("P7 PCR primer", P7, inferred=True)]),
+                     inferred=True, source=VENDOR_KIT)
+    polymerase = graph.input(key + "_pcr_mix", "VAHTS HiFi amplification mix", K.CATALYST,
+                             inferred=True, source=VENDOR_KIT)
+    reference = adapter_reference(copied_insert(), Segment("Copied fragment 3′ dA", "A", inferred=True))
+    amplified = graph.product(key + "_amplified", "Indexed library after PCR", K.MOLECULAR,
+                              state=Scene.duplex(list(reference), label="INFERRED — VAHTS single-index library"),
+                              chemical_state=reference, inferred=True, source=VENDOR_KIT)
+    graph.react(key + "_library_pcr", "INFERRED — PCR copies the adapter-joined fragment between P5 and P7",
+                S.PCR, ((cleaned, R.TEMPLATE), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL),
+                        (polymerase, R.CATALYST)), (amplified,), source=VENDOR_KIT,
+                geometry=PCRGeometry.unavailable(cleaned.state, reason=(
+                    "The outer P5 and P7 contacts lie on the forked adapter arms outside the drawn stem "
+                    "window. Vazyme does not print the primer-mix sequences; standard P5/P7 outer "
+                    "primers are inferred.")))
+    graph.declare_reviewed_scope(tuple(key + suffix for suffix in (
+        "_end_prep_mix", "_end_prep", "_adapter", "_ligase", "_ligate", "_ligation_cleanup_reagent",
+        "_ligation_cleanup", "_p5_primer", "_p7_primer", "_pcr_mix", "_library_pcr")),
+        VENDOR_KIT + "; " + VENDOR_REFERENCE)
+    return amplified
 
 
 def recover(graph, key, template, label):
@@ -135,19 +220,8 @@ def protocol_graph():
                 ((washed, R.TEMPLATE), (elution, R.SELECTION)), (eluted, beads_remaining))
     graph.discard(beads_remaining, "Separated beads after elution.")
     enriched = recover(graph, "eluate_cleanup", eluted, "CMPure eluate cleanup")
-    reference = adapter_reference()
     for key, sample in (("input", input_dna), ("enriched", enriched)):
-        kit = graph.input(key + "_kit", "Vazyme NP604 DNA library kit", K.MOLECULAR)
-        state = (Scene.duplex(list(reference), label="INFERRED — Vazyme ND604 library reference")
-                 if key == "enriched" else None)
-        amplified = graph.product(key + "_amplified", "Amplified library material", K.MOLECULAR,
-                                  state=state, inferred=(key == "enriched"))
-        graph.react(key + "_library_prep", "Construct and amplify the NP604 library",
-                    S.MAGIC, ((sample, R.TEMPLATE), (kit, R.STRUCTURAL)), (amplified,),
-                    reason="The study delegates library preparation to NP604. The manufacturer "
-                           "lists the exact written product name under ND604. Its adapter sheet "
-                           "gives a reference architecture. The study kit revision, installed "
-                           "adapter family and intermediate geometry remain open.")
+        amplified = add_library_prep(graph, key, sample, SOURCE)
         first = graph.input(key + "_size_first_beads", "0.55× VAHTS N411 beads", K.SELECTION)
         supernatant = graph.product(key + "_size_supernatant", "First-cut supernatant",
                                      K.MOLECULAR, state=amplified.state, inferred=True)
@@ -181,16 +255,18 @@ def protocol_graph():
                     changes_molecule=False, source=run_source)
         graph.declare_reviewed_scope((platform.id, key + "_submit", submitted.id), run_source)
         graph.declare_reviewed_scope((
-            kit.id, first.id, key + "_size_first", second.id, key + "_size_selection",
-            key + "_library_qc", key + "_library_prep",
+            first.id, key + "_size_first", second.id, key + "_size_selection",
+            key + "_library_qc",
         ), run_source)
         archive = ENRICHED_ARCHIVE if key == "enriched" else INPUT_ARCHIVE
         sequence = SequencingPlan(
-            acquired_roles=("Read 1", "Read 2"), deposited_reads=(archive,),
-            read_uses={"Read 1": "Map one end of the selected mouse genomic fragment",
-                       "Read 2": "Map the opposite end of the fragment"},
-            limitation="The matched archive stores 150 bases per mate. Instrument cycles, "
-                       "occupied primer sites and index acquisition remain open.")
+            library=adapter_reference(), primers=tuple(sp.TRUSEQ[k] for k in ("R1", "I1", "R2")),
+            acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
+            deposited_reads=(archive,),
+            read_uses={"Read 1": "include", "Read 2": "include"},
+            limitation="The matched archive stores 150 bases per mate on HiSeq X Ten. The Read 1, "
+                       "Read 2 and i7 index contacts are inferred from the Vazyme adapter sheet; the "
+                       "96-X adapter member and index acquisition are unassigned.")
         graph.sequence(submitted, sequence)
     graph.declare_reviewed_scope((
         "gdna", "fragmentase", "fragment", "fragment_cleanup_reagent", "fragment_cleanup",
@@ -201,62 +277,81 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "library_method", "Study-era NP604 library preparation",
         "Exact adapter, primer and acquisition geometry remains open."))
+    graph.cover_source_item(SourceCoverage(
+        "library_method", "modelled", "enriched_amplified",
+        reason="Reviewed 2026-12-22 against the published Biochemistry article and SI: the SI delegates "
+               "library construction to the VAHTS Universal DNA Library Prep Kit for Illumina (NP604) "
+               "'following the manufacturer's guidelines'. Under the 2026-12-20 standard-vendor-chemistry "
+               "rule, the TruSeq-compatible VAHTS end prep, TA ligation of the indexed Y adapter "
+               "(Vazyme N805-N808 sheet for ND604) and outer P5/P7 PCR are drawn as inferred with the kit "
+               "named. The adapter member and PCR primer-mix sequences stay unassigned."))
     return graph
 
 
 def render_page():
-    from page import head
-    import seqprimers as sp
+    from page import head, info
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
+    graph.require_publishable()
     title = "enTRAP-seq"
     starting = genomic_view(graph.materials["capture_input"].state)
     route = Workflow(MolecularState("Fragmented mouse genomic DNA allocated to enrichment",
                                     tuple(starting.rows())), track_graph=False)
     for key, label, caption in (
         ("bound", "Affinity capture enriches fragments containing 8-oxoG",
-         "A synthetic OG spike-in accompanies the genomic preparation as a separate molecule. "
-         "The selected genomic site is illustrative."),
+         "Catalytically inactive K249Q hOGG1 binds the lesion noncovalently and is captured by its His tag. "
+         "A synthetic OG spike-in accompanies the genomic preparation as a separate molecule; "
+         "the selected genomic site is illustrative."),
         ("eluate_cleanup_retained", "The affinity eluate supplies the recovered genomic DNA",
          "The enriched DNA becomes the production-library input."),
-        ("enriched_amplified", "The recovered DNA acquires sequencing arms",
-         "The conditional manufacturer architecture shows the stated kit family’s read flank "
-         "and an index window. The physical lesion and the identity of the copied base are unassigned here."),
+        ("enriched_tailed", "INFERRED — the fragment ends are repaired and dA-tailed",
+         "Standard VAHTS end preparation leaves 5′ phosphates and one 3′ dA on each strand."),
+        ("enriched_ligated", "INFERRED — the indexed Y adapter joins both fragment ends",
+         "The adapter 3′ dT pairs with the fragment dA. The window shows the paired adapter stems; "
+         "the forked P5 and indexed P7 arms lie outside."),
+        ("enriched_amplified", "INFERRED — PCR copies the full library between P5 and P7",
+         "The copied fragment carries Read 1, Read 2 and the 8-base i7 window from the adapter. "
+         "The base copied opposite the original lesion is unassigned."),
         ("enriched_size_selected", "Size selection retains the library used for acquisition",
-         "The separate electrophoresis aliquot measures size distribution."),
+         "The double-sided bead cut keeps the 300–500 bp fraction; a separate aliquot measures size."),
     ):
         state = graph.materials[key].state
         if "spike_top" in state.strands:
             state = genomic_view(state)
         route.react(label, state.rows(), name=label, note=caption)
 
-    reference_primer = sp.SeqPrimer("Read 1", "VAHTS reference Read 1 site", TRUSEQ_READ1,
-                                    source=VENDOR_REFERENCE)
-    return "\n".join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
-        '<p><a href="01_entrap-seq.html">Research notes</a></p>',
-        '<p>Affinity enrichment marks genomic fragments for recovery. Sequencing maps the '
-        'copied mouse DNA, and coverage relative to the controls locates enriched regions.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec("Read 1", "150 stored", "One end of the copied genomic fragment", "include"),
-            sp.read_spec("Read 2", "150 stored", "Opposite end of the copied fragment", "include"),
-        ), "Matched MEF_enrich_1, SRR10067370, stores 150 bases per mate on HiSeq X Ten. "
-           "Instrument cycles and acquired index roles remain open."),
-        sp.diagram(adapter_reference(), (reference_primer,),
-                   "INFERRED — manufacturer ND604 reference, with a checked Read 1 site"),
-        '<p>The article and sample deposit print NP604. Vazyme lists the same named '
-        'kit as ND604. The diagram shows one compatible adapter family. The installed '
-        'adapter, index member, occupied Read 2 primer and native junctions remain open.</p>',
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>An engineered, catalytically inactive 8-oxoguanine DNA glycosylase (K249Q hOGG1) traps '
+        'genomic fragments that carry 8-oxoG. Sequencing maps the copied mouse DNA, and coverage '
+        'relative to the input and the Fpg-treated control locates enriched regions. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        f'<p>Source: <a href="https://doi.org/10.1021/acs.biochem.9b00782">Fang and Zou, '
+        f'<i>Biochemistry</i> 59, 85–89 (2020)</a> and its <a href="{SI}">Supporting Information</a>.</p>',
+        info('INFERRED — the study builds its libraries with the Vazyme VAHTS Universal DNA Library Prep '
+             'Kit for Illumina (NP604) following the manufacturer’s guidelines. End preparation, TA '
+             'ligation of the indexed Y adapter and P5/P7 PCR are drawn from the Vazyme adapter sheet '
+             'for this kit (ND604). The adapter index member and the PCR primer-mix sequences are not '
+             'disclosed.'),
         '<h2>From the enriched DNA fraction to the sequenced library</h2>',
         workflow_panel(route),
-        '<details><summary>Full enriched library preparation and size QC</summary>',
+        '<details><summary>Full enriched preparation: fragmentation, spike-in, controls and size QC</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "enriched_submitted")), '</details>',
         '<details><summary>Independent matched input library</summary>',
         f'<p>The unenriched, no-Fpg control MEF_input_1 has its own HiSeq X Ten run, '
         f'<a href="{INPUT_ARCHIVE.source_url}">{INPUT_ARCHIVE.accession}</a>, which stores '
-        '150 bases per mate. It provides the baseline for the enriched-fragment comparison.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), '</details>', "</main>",
+        '150 bases per mate. It provides the baseline for the enriched-fragment comparison. The '
+        'Fpg-treated control follows the same enrichment and library route after Fpg excision.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), '</details>',
+        SequencingReadout(
+            "enriched_submitted",
+            caption="INFERRED — VAHTS library with Read 1, Read 2 and i7 index primer contacts",
+            note="Each read pair maps both ends of one enriched mouse genomic fragment "
+                 "(MEF_enrich_1, SRR10067370).",
+            reads=(SourceRead("Read 1", "150 stored", "One end of the copied genomic fragment", "include"),
+                   SourceRead("Read 2", "150 stored", "Opposite end of the copied fragment", "include"))),
+        '<p class="research-notes"><a href="01_entrap-seq.html">Research notes</a></p></main>',
     ))
 
 
@@ -267,9 +362,9 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("The matched input bypasses affinity capture",
-          graph.steps["input_library_prep"].inputs[0].material, "input")
+          graph.steps["input_end_prep"].inputs[0].material, "input")
     check("Enriched library prep consumes the recovered eluate",
-          graph.steps["enriched_library_prep"].inputs[0].material, "eluate_cleanup_retained")
+          graph.steps["enriched_end_prep"].inputs[0].material, "eluate_cleanup_retained")
     check("Genomic material and spike-in occupy separate duplex groups",
           tuple(graph.materials["bound"].state.strands), ("top", "bottom", "spike_top", "spike_bottom"))
     check("Size selection preserves the conditional genomic library view",
@@ -282,10 +377,10 @@ def selftest():
     if sheet.is_file():
         original = sheet.read_text()
         parts = list(adapter_reference())
-        check("Conditional adapter arms and index width match the manufacturer sheet",
-              (parts[0].top in original and parts[2].top + "I" * len(parts[3]) + parts[4].top in original),
+        check("Universal and 96-X adapter strands and index width match the manufacturer sheet",
+              (parts[0].top in original and parts[-3].top + "I" * len(parts[-2]) + parts[-1].top in original),
               True)
     else:
         check.skip("Conditional adapter sequence sourcing", "cached manufacturer sheet unavailable")
-    check("The source remains private", graph.publishable, False)
+    check("The reviewed route is publishable", graph.publication_problems(), [])
     check.report()

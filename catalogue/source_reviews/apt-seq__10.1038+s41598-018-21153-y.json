@@ -163,6 +163,20 @@
       "deferred": [
         "Study read primers and cycle mask for the aptamer class (authors' data on request); no public run identified."
       ]
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_03 drawing pass",
+      "date": "2026-12-22",
+      "documents": 3,
+      "scope": "Holds native_joint_library_occupancy and native_miseq_acquisition; final library classes and readout",
+      "locations": "Published PMC5811598 Methods line 99 and Sequencing and data analysis line 103; MOESM1 Tables 1–2; cited Drop-seq v3.1 oligo table p. 3 and pp. 18–20 (indexing PCR, sequencing specifications).",
+      "findings": "Both library classes computed from the printed TD05/aptamer primer/SMART/TSO orders and the Drop-seq v3.1 bead, New-P5-SMART and Read1CustomSeqB orders; N70X drawn with the standard Nextera i7 layout, member unreported. Computed: Nextera Read 2 does not prime on the aptamer class; aptamer identity begins after 51 bases of Read 1. The paper's 20-mer search anywhere in a read fits a long Read 1 or an unreported custom primer; both stated on the page. Holds covered as modelled with that reasoning.",
+      "deferred": [
+        "Actual MiSeq cycle counts, index acquisition and any custom aptamer primer (data on request only; no deposit)."
+      ],
+      "oligo_scraper": "Existing scraper runs reused; printed orders re-verified by the selftest against MOESM1 text.",
+      "verification": "15 native checks pass; protocol audit 0 graph findings; pairing 0; PCR primer audit assigned 2; ends gate passes; flow screen clean."
     }
   ],
   "linked_information": {

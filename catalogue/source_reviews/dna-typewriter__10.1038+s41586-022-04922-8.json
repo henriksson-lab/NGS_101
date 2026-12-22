@@ -17,6 +17,23 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSupplementaryTables4–5 selectedTAPE1constructs,fullamplicon notation andnamedTAPE_amp_fwd/rev;sequenceinventory not universalallele/product."
+    },
+    {
+      "id": "anzalone_2019_lysis",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/dna-typewriter__10.1038+s41586-022-04922-8/PMC6907074_PMC6907074.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Methods, General methods for mammalian cell culture: genomic DNA lysis buffer and incubation, delegated by DNA Typewriter Methods (ref. 2)."
+    },
+    {
+      "id": "typewriter_protocol_2024",
+      "role": "other",
+      "locator": "https://doi.org/10.1038/s41596-024-01003-0",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Later (2024) Nature Protocols paper; not cited by the 2022 defining article and therefore not a procedural source for the drawn bulk route. Not in PMC.",
+      "inspection_scope": "Not inspected."
     }
   ],
   "bounded_checks": [
@@ -81,6 +98,20 @@
       ],
       "verification": "No model change.",
       "oligo_scraper": "Not re-run."
+    },
+    {
+      "reviewer": "drawing-round dr_02",
+      "date": "2026-12-22",
+      "round": "2026-12-22-drawing",
+      "documents": 3,
+      "scope": "Bulk Illumina route rebuild and source-item disposition.",
+      "locations": "PMC9352581 Methods 'Genomic DNA amplicon sequencing' and 'Genomic DNA amplicon sequencing data processing'; MOESM4 Supplementary Tables 4-5 (all rows); PMC6907074 Methods general mammalian cell culture (lysis).",
+      "findings": "Table 4 prints the full 5xTAPE-1 final amplicon (P5-N10-Nextera R1-locus-N8-5xTAPE-1-locus-TruSeq R2 rc-N10-P7 rc); the drawn library equals it apart from the representative edit. Index primers inferred from that amplicon. Methods '3prime ends' wording conflicts with Table 5 5prime handles; declared as SourceDiscrepancy. UMI, PacBio and single-cell routes excluded from the drawing with reasons (unprinted UMI and PacBio-indexed primers; single-cell needs 10x CG000205 Rev D to reconcile a Nextera R1 sequence printed beside the cell barcode).",
+      "deferred": [
+        "10x CG000205 Rev D guide for the excluded single-cell route"
+      ],
+      "verification": "protocol.py test 8/8, protocol.py audit 0 findings, lint_pairing 0, audit_pcr_primers assigned 2, audit_sequencing_readouts --ends passes, flow screen 0 rows.",
+      "oligo_scraper": "Not re-run; Table 4-5 rows read directly."
     }
   ],
   "linked_information": {
@@ -89,8 +120,7 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "10x CG000205 Rev D user guide (vendor; obtain via scg: handler or 10x support site)",
-    "Graph rebuild with the published TAPE_amp primers, tape sequence and standard dual-index PCR"
+    "10x CG000205 Rev D user guide (only for the excluded single-cell route)"
   ],
-  "conclusion": "Bounded publication hold retained. Original required unassembled remains uncovered: Unreviewed linked originals and full molecular geometry. Source LIMIT explicitly includes actual edited alleles, full library duplexes, historical CG000205RevD details, UMI primer identity and PacBio kit geometry. The bulk7step model does not fulfill that original breadth; bulk final-index typing cannot replace or narrow it. Genuinely cited cell-lysis/protease predecessor and historical single-cell guide versions remain uninspected in this pass. Four generic construct-changing steps plus non-library terminal also fail normal publication gates. Runtime graph-enumerating source coverage is not an independent source inventory."
+  "conclusion": "2026-12-22 drawing round: bulk Illumina route modelled from the printed Table 4 amplicon and Table 5 primers; delegated lysis read. Variant routes excluded with recorded reasons; no missing-information claim accepted."
 }

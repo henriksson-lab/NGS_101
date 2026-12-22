@@ -739,6 +739,20 @@
       ],
       "verification": "23 native checks passed, readout before 4 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
       "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
+    },
+    {
+      "round": "2026-12-22-drawing",
+      "reviewer": "dr_03 drawing pass",
+      "date": "2026-12-22",
+      "documents": 1,
+      "scope": "D-Plex library ends for the final readout",
+      "locations": "MANIFEST rows for the Diagenode D-Plex guide; diagenode.com and prod.diagenode.com download attempts.",
+      "findings": "The D-Plex guide v2 (MA-D-Plex.pdf) and the UDI manual now return HTTP 404 and are not on disk, so the \"D-Plex Small RNA Construct\" and data-analysis pages cannot be re-read to support inferred outer adapters and the Read 1 entry. The kit oligos are proprietary. Protocol remains held on the pending item.",
+      "deferred": [
+        "Place the D-Plex Small RNA-seq guide (C05030001, any revision with the construct figure) on disk; then decide whether inferred P5/P7 outer ends with open D-Plex interiors are acceptable."
+      ],
+      "oligo_scraper": "Not rerun; no new source.",
+      "verification": "No model change."
     }
   ],
   "unlinked_page_adjudication": {

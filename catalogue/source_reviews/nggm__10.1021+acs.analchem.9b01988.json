@@ -15,9 +15,9 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/13016201/bin/NIHMS2148954-supplement-Supplemental_figures_and_tables.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "inspection_scope": "No original chemistry inspected;standard retrieval failed or sourcehostcooldown",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested)"
+      "reason": "Author-manuscript copy of the supporting information. The published ACS Supporting Information (10.1021/acs.analchem.9b01988.s001, published_chemistry_supplement) was read; published version first."
     },
     {
       "id": "published_chemistry_supplement",
@@ -32,7 +32,23 @@
         "locations": "Table S2 Code1 and sample-indexing description, extraction lines 143–152, 1268 and 1466 ff.",
         "finding": "The published supplement establishes both Code1 strand orders and common priming regions. Actual indexed tails and occupied templates remain unassigned."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": " Re-checked 2026-12-22: user_nggm_ac9b01988_si_001.pdf is byte-identical (md5 2d3ebca762c4c3910da4619ce7223d39); pp. S2-S3 primer architecture and Table S2 code orders; no index or adaptor primer orders."
+    },
+    {
+      "id": "published_vor",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1021/acs.analchem.9b01988",
+      "source_identity": "Published Anal. Chem. 2019, 91, 9221-9228; user browser download user_nggm_ac9b01988.pdf (md5 e513d3320a91c06a76203d3f2aed6006), MANIFEST row moredocs7.",
+      "inspection_scope": "Whole article pp. 9221-9228, in particular Results (Figure 1 discussion, p. 9223) and Experimental Section \"Sample Preparation for NGS Sequencing\" and \"NGS Data Analysis\".",
+      "pass_1": {
+        "reviewer": "md7_B",
+        "date": "2026-12-22",
+        "locations": "Article pp. 9221-9228; Experimental Section sample preparation for NGS and data analysis; Associated Content.",
+        "finding": "Matches the author-manuscript Methods used for the model (two PCRs, printed 10 ug second-PCR input, Admera Health). No primer, index, adaptor, platform or read-layout sequence is printed. No published error found."
+      }
     }
   ],
   "bounded_checks": [
@@ -95,18 +111,52 @@
       ],
       "oligo_scraper": "Required bundle scraper reviewed against the reported order and Table S2. Unknown nucleotide spans have schematic widths.",
       "verification": "13 native checks, direct private build, source review schema, visible fixed sequence and 0 pairing findings; one pending inventory finding."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_10",
+      "date": "2026-12-21",
+      "documents": 2,
+      "scope": "Wave-4 recheck of unavailable entries; published-version-first gate.",
+      "locations": "Published ACS SI pp. S3-S4 (sample preparation for NGS, indexing primer design) and Table S2 note; AAM Methods line 124; pubs.acs.org VOR route.",
+      "findings": "The published SI describes index primers as adaptor-binding region + index + code-facing 3′ region and a second 10-cycle adapter PCR but prints no index or adapter primer orders and no platform; the final library ends therefore stay unassigned. The VOR is not on disk (Cloudflare 403).",
+      "deferred": [
+        "Published VOR https://doi.org/10.1021/acs.analchem.9b01988 (user download).",
+        "Index and adapter primer orders are not printed in the published SI; would need the VOR or raw reads to establish them."
+      ],
+      "verification": "No model change."
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_B",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "User-supplied published article and SI; comparison with the author-manuscript-based model.",
+      "locations": "user_nggm_ac9b01988.pdf pp. 9221-9228 (Results p. 9223; Experimental Section); user_nggm_ac9b01988_si_001.pdf pp. S2-S3 and Table S2 (identical to the Figshare copy).",
+      "findings": "Published Methods match the manuscript route; no chemistry change. Study-specific index and adaptor primer orders, platform and read layout remain unprinted; protocol stays held.",
+      "deferred": [
+        "Second independent reader for the primer-absence claim",
+        "Study primer orders or a matching raw-read deposit (none identified)"
+      ],
+      "oligo_scraper": "Ran tools/scrape_primers.py on the whole bundle; hits are only the Table S2 code duplexes and the two 18-nt code primer regions."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "notes": "Pendingdirectoriginals listed;no recursive source chase or complete absence review."
   },
-  "missing_claims": [],
+  "missing_claims": [
+    {
+      "claim": "Study first-round index primer orders (index codes and adaptor-binding region), second-round NGS adaptor primers, platform and read layout are not printed in the published article or SI",
+      "disposition": "blocked",
+      "evidence": "Pass 1 (md7_B, 2026-12-22) read the published article and SI; no such sequences. A second independent reader is still required, and no raw-read deposit has been identified, so the claim is not accepted."
+    }
+  ],
   "pending_sources": [
     "Actual named associated Supplemental_figures_and_tables.pdf (gated): DNA code sequences,primer/index/NGS adapter identities and supplementary experiments",
     "Published article final Methods/version applicability of associated manuscript;published SI identity/version reconciliation",
     "Shotgun library manufacturing and additional serum/application branches outside selected defined lectin/antibody/bacteria graph scopes",
     "Exact18+20+18 DNA polymers,5′azide chemistry/covalent junctions,physical PCRproducts and actual instrument/read geometry"
   ],
-  "conclusion": "Bounded publication hold retained after contained improvements. Original required unassembled remains uncovered: Unreviewed linked originals and full molecular geometry. Actual associated-manuscript SI containing DNA code/primer/index/adapter orders is not in the validated local bundle; final-publication scope comparison remains unresolved. Existing lectin17step graph retains11generic construct-changing steps and a non-library terminal. Source coverage now uses a literal reviewed inventory without waiving original broad scope. Known18+20+18 architecture and named NGS service submission cannot supply the required whole orders, covalent/library assembly or full producer/stock scope."
+  "conclusion": "Published article and SI read (2026-12-22); they agree with the modelled route. Study PCR primer orders, adaptor family, platform and read layout are not printed; held pending a second reader and primer or read evidence."
 }

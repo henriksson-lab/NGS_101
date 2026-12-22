@@ -1,25 +1,26 @@
 {
   "dir": "ucaps-seq__10.1021+jacs.1c11269",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "main",
       "role": "defining",
       "locator": "https://pubs.acs.org/doi/10.1021/jacs.1c11269",
-      "availability": "unavailable",
-      "reason": "Standardget_sources found publisherpage only; directprimary fullpage403. Indexedidentity/abstract/Resultsexcerpts are notfullMethods.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedidentity/abstract/selectedindexedResults only; no validatedoriginalorfullMethods inspected.",
+      "inspection_scope": "Full article read: Introduction, Results (Figures 1-4), Discussion, Associated Content. No separate Methods; procedures deferred to the SI. Route agrees with SI pp. S9-S11.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "user_ucaps_ja1c11269.pdf (user browser download 2026-12-22, MANIFEST moredocs7)",
+      "source_version": "Final published JACS article, J. Am. Chem. Soc. 2022, 144, 1323-1331"
     },
     {
       "id": "mirror",
       "role": "defining",
       "locator": "https://pdfs.semanticscholar.org/a0a6/41d33e2b54c072508c07b706a945868f7ba2.pdf",
       "availability": "unavailable",
-      "reason": "DeclaredindependentpublishedOA-PDFmirrorreturnedHTTP202; noPDFaccepted. Sameintendedmainoriginal, notanotherchemistrysource.",
-      "relevance": "relevant",
+      "reason": "Same intended main original as id main; superseded by the user-supplied published PDF read 2026-12-22. Not a separate chemistry source.",
+      "relevance": "not_relevant",
       "inspection_scope": "Failedstandardretrievalonly; nothingreadasPDF.",
       "pass_1": null,
       "pass_2": null
@@ -154,16 +155,42 @@
       ],
       "verification": "Six native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
       "oligo_scraper": "Defining cache scrape found 43 candidates in one source text. The validated ACS Table S1 established the local oligos."
+    },
+    {
+      "round": "2026-12-21-disabled-wave4",
+      "reviewer": "w4_15",
+      "date": "2026-12-21",
+      "documents": 1,
+      "scope": "Unavailable-source triage for publication.",
+      "locations": "MANIFEST.tsv, Europe PMC search, catalogue/extra_sources.tsv retrieval rows.",
+      "findings": "Queried Europe PMC (no PMCID) and retried the indexed published-PDF mirror (HTTP 202, no PDF). The published SI is on disk and read; the main article remains unavailable, so the protocol stays held.",
+      "deferred": [
+        "Published JACS article. Not in PMC or Europe PMC. pubs.acs.org full text 403; the semanticscholar mirror returned HTTP 202 for both the plain and skipShowableCheck URLs (2026-12-21)"
+      ],
+      "oligo_scraper": "No new chemistry source retrieved; scraper not rerun.",
+      "verification": "tools/get_sources.py --slugs run; no model change."
+    },
+    {
+      "round": "2026-12-22-moredocs7",
+      "reviewer": "md7_A",
+      "date": "2026-12-22",
+      "documents": 2,
+      "scope": "Published JACS article and published SI (user-supplied) against the module and notes.",
+      "locations": "user_ucaps_ja1c11269.pdf: Results lines 205-235 (Figure 1d route), Discussion lines 405-425, Associated Content lines 535-550; user_ucaps_ja1c11269_si_001.pdf (md5 identical to the Figshare SI) pp. S9-S11 and Table S1.",
+      "findings": "The published article has no Methods and confirms the SI route used by the model; no published-vs-early-release chemistry change and no published error. SI p. 11 names NEBNext Multiplex Oligos for Illumina; the production PCR is now modelled with inferred standard NEBNext universal and single-index primers (2026-12-20 standard-chemistry rule). The 2% analytical PCR names no primers and is a step-specific exception. Hold complete_library discharged.",
+      "deferred": [],
+      "oligo_scraper": "Ran on the source directory; the main article yields no oligo hits, SI hits verified against Table S1.",
+      "verification": "Self-test 9/9, protocol audit 0 findings, PCR primer audit clean, ends gate passes, pairing lint clean."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Published Supporting Information identity and contents confirmed via ACS Figshare. Full main and remaining linked chemistry sources are open. No absence claim accepted."
+    "notes": "Published article and SI read. Remaining linked sources (DNAzol guide, NEBNext Ultra II and multiplex oligo guides) are standard vendor documents read for component roles. No absence claim made."
   },
   "missing_claims": [],
-  "conclusion": "Publisher Results supports the extension-product-to-library handoff for endogenous mammalian DNA profiling. Full source and molecular geometry review is blocked.",
+  "conclusion": "Published article and SI read; route modelled with inferred standard NEBNext library PCR. The per-sample i7 member is not reported (open study-specific value, not a missing source).",
   "independent_implementation_recheck": {
     "reviewer": "targeted_peer_round33",
     "date": "2026-10-30",

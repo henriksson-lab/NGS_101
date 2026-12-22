@@ -220,6 +220,21 @@
         "Sigma SeqPlex SEQX/SEQXE universal primer sequence (proprietary; not printed)"
       ],
       "verification": "No model change; hold remains."
+    },
+    {
+      "reviewer": "drawing-round dr_02",
+      "date": "2026-12-22",
+      "round": "2026-12-22-drawing",
+      "documents": 2,
+      "scope": "Drawing-round triage of the two library routes.",
+      "locations": "Existing reviewed Methods 151-157, Supplemental Methods 49-54, SEQX/SEQXE bulletins, NEB E6200 v6.0.",
+      "findings": "Held. Experiment 1 (SeqPlex SEQX then NEBNext ChIP-Seq) could use standard NEBNext adapters as inferred chemistry, but experiment 2 (SEQXE then IntegenX PrepX DNA ChIP) has no adapter or PCR primer document on disk, and the nascent-DNA inserts carry no source-printed sequence, so every open output is placeholder-only.",
+      "deferred": [
+        "IntegenX PrepX DNA ChIP adapter/primer documentation",
+        "A source-printed nascent-DNA locus window for visible intermediate states"
+      ],
+      "verification": "No model change.",
+      "oligo_scraper": "Not re-run."
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

@@ -267,8 +267,14 @@ def protocol_graph():
     clean('adapter2_clean', 'Recover ligated DNA with 0.8× AMPure', drawing=adapted)
     primer_mix = g.input('nextflex_primer_mix', '1 µL NEXTflex 514102 Primer Mix',
                          K.MOLECULAR, source=ligation_source)
-    forward = g.product('nextflex_forward', 'Forward component of the primer mix', K.OLIGO)
-    reverse = g.product('nextflex_reverse', 'Reverse component of the primer mix', K.OLIGO)
+    # Standard vendor chemistry (user rule 2026-12-20): the NEXTflex primer mix orders are
+    # printed in Bioo 5140-02 Appendix A as the P5 and P7 PCR primers; drawn as inferred.
+    forward = g.product('nextflex_forward', 'Forward component of the primer mix (P5 PCR primer, inferred)',
+                        K.OLIGO, state=Construct((Segment('NEXTflex primer 1 (P5)', il.P5, inferred=True),),
+                                                 name='NEXTflex primer 1'))
+    reverse = g.product('nextflex_reverse', 'Reverse component of the primer mix (P7 PCR primer, inferred)',
+                        K.OLIGO, state=Construct((Segment('NEXTflex primer 2 (P7)', il.P7, inferred=True),),
+                                                 name='NEXTflex primer 2'))
     g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     pcr_source = 'Published PMC5458117 Methods, Standard NGS library preparation, line 141'

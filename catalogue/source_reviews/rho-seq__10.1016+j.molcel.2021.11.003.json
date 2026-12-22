@@ -1,129 +1,177 @@
 {
-  "dir": "rho-seq__10.1016+j.molcel.2021.11.003",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8792297.1/PMC8792297.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence."
-    },
-    {
-      "id": "star_protocols",
-      "role": "detailed_protocol",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9092995.1/PMC9092995.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "reason": "Same-author companion. Key Resources and library preparation steps 11–14 qualify local primer-contact references; study-specific index and full-version applicability remain unassigned.",
-      "inspection_scope": "Published author follow-up Key Resources and library preparation steps 7–14, native yeast only."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-29",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 1,
-      "scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
-      "locations": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
-      "findings": "Associated-manuscript-qualified R+/R− endogenous-RNA preparation: borohydride versus mock followed by rhodamine in both arms, RNA-adapter/RT/DNA-adapter endpoint libraries, explicit source allocations and whole modified adapter inventory; study spike timing remains unassembled.",
-      "deferred": [
-        "Actuallinkedassociated-manuscriptSupplementaryPDFgated/notCloudTDMobject;needinspectactualchemistry/figure/oligoroles,notassumedprimerdisclosure."
-      ],
-      "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
-      "oligo_scraper": "Mandatorybundle runs:NJU351candidates/10files(one16MBresulttableskippednormalcap),2OMe54/3,Rho14/1. Onlyselectedoriginalpointersweresourceevidence."
-    },
-    {
-      "round": "post-3100",
-      "reviewer": "checkpoint_3100_source_reader",
-      "date": "2026-12-05",
-      "documents": 2,
-      "scope": "Selected S. pombe R+/R− endogenous library primer contacts, conditional companion reconstruction.",
-      "locations": "Associated study PMC8792297 JATS library preparation line 288 and Key Resources 884–886; published STAR Protocols 101369 Key Resources p. 7 and library steps 11–14.",
-      "findings": "The RT primer contacts the RNA adapter via its 3′ tract, with one free 5′ base. The three adjacent bases copied by RT combine with the RT-derived sequence to supply the universal PCR primer site after the indexed copy.",
-      "deferred": [
-        "Study index, actual occupied precursor/amplicon, precise read primer geometry and defining published version/supplements."
-      ],
-      "oligo_scraper": "Cached defining bundle scraped. Companion orders checked against the publisher PDF Key Resources rows.",
-      "verification": "17 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
-    },
-    {
-      "round": "2026-12-06-molecular-transition-post-4320",
-      "reviewer": "molecular-transition audit",
-      "date": "2026-12-06",
-      "documents": 1,
-      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
-      "locations": "Associated manuscript PMC8792297 sequencing Methods JATS 288",
-      "findings": "Carry the first cDNA through hydrolysis and cleanup and report separate paired 50-base acquisitions",
-      "deferred": [
-        "Full final study version, native PCR and primer geometry and kit details"
-      ],
-      "verification": "17 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
-    },
-    {
-      "round": "13800",
-      "reviewer": "checkpoint_13800_native_reader",
-      "date": "2026-12-08",
-      "documents": 3,
-      "scope": "Native wild-type fission yeast RT primer continuity and library source inventory",
-      "locations": "Finet et al. version-of-record STAR Methods, Rho-seq library preparation; associated PMC8792297 Methods and Key Resources; authors’ STAR Protocols 101369 Key Resources and steps 7–14.",
-      "findings": "Use the author follow-up to qualify a local RT-primer footprint on the actual retained RNA adapter. Carry the candidate primer region through cDNA recovery and ligation of the stop-side adapter. Cover Silane handling and report where the follow-up places the unrelated control entry.",
-      "deferred": [
-        "Native historical yeast ribodepletion original and modified instructions, remaining original Engreitz/Shishkin scope, exact selected workups and study primer/index occupancies. No reads sampled."
-      ],
-      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
-      "verification": "17 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 68 to one."
-    },
-    {
-      "round": "15420",
-      "reviewer": "checkpoint_15420_source_reader",
-      "date": "2026-12-10",
-      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
-      "documents": 2,
-      "scope": "Selected endogenous fission yeast Rho-seq library, with matched R− preparation retained separately.",
-      "locations": "Published Finet et al. STAR Methods, Rho-seq library and read processing, and published companion STAR Protocols 101369 Key Resources and steps 7–14. Existing selected R+/R− SRR11139084 and SRR11139085 comparisons retained as metadata evidence.",
-      "findings": "Compute the companion-supported first-strand DNA across the retained RNA adapter and propagate the copied regions through DNA-adapter ligation and into a paired library window. Keep the 3′ blocking base out of the selected amplified window. Show the paired 50-base schedule and Read 2 stop assignment before four retained-route reactions.",
-      "deferred": [
-        "Exact study-specific index, occupied preparation and sequencing contacts, and remaining cited preparation predecessors remain open. Companion contact assignment stays inferred. No reads sampled."
-      ],
-      "verification": "17 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 1 source-accounting finding."
-    },
-    {
-      "round": "disabled-repair-2026-12-20",
-      "reviewer": "disabled-protocol-repair",
-      "date": "2026-12-20",
-      "documents": 3,
-      "scope": "Discharge 'selected' hold",
-      "locations": "Published VOR source_pdf_f770601125fb97467ea6.pdf.txt lines 1560-1575 (Rho-seq library preparation); Engreitz et al. 2013 SI (rap-dna source dir, source_pdf_c6466701617e9d25d50e.pdf.txt lines 260-290, RAP RNA sequencing); Europe PMC lookup of Shishkin et al. 2015 (PMC4712044, not yet fetched).",
-      "findings": "VOR combines Engreitz 2013 and Shishkin 2015 and ribodepletes S. pombe RNA with Thermo A15020/K155005 using a 'modified protocol provided by the manufacturer'. That study-modified vendor protocol is not public, so the ribodepletion step stays open and the hold remains. Engreitz 2013 SI confirms the RiL-19 / AR17 / 3Tr3 / SILANE framework; its Table S5 oligo file is a separate file not on disk. Shishkin 2015 (PMC4712044) is available for a follow-up round.",
-      "deferred": [
-        "Thermo manufacturer-provided modified ribodepletion protocol (not public).",
-        "Engreitz 2013 Table S5 (separate file).",
-        "Shishkin et al. 2015 PMC4712044 methods and oligo table."
-      ],
-      "verification": "require_publishable() still fails on the hold; no graph change."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Sourcequalifiedcappedpassonly;ordinarylinkedoriginalsandknownactualSIbarriersremainopen.No absenceaudit."
+ "dir": "rho-seq__10.1016+j.molcel.2021.11.003",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8792297.1/PMC8792297.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence."
   },
-  "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8792297/bin/NIHMS1756155-supplement-1.pdf",
-      "why": "Actuallinkedassociated-manuscriptSupplementaryPDFgated/notCloudTDMobject;needinspectactualchemistry/figure/oligoroles,notassumedprimerdisclosure."
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "coordinator_round29",
-    "date": "2026-10-30",
-    "documents": 1,
-    "scope": "Narrowselectedsource/modelcriticalreviewonly;notcompleteall-source,linked-informationorabsenceaudit.",
-    "finding": "Coordinator independently read sameassociatedAM288/884/886andearlier260/268. BothRhodaminearms,productionstockallocations,same-stockretainedprimersandRTdNTPsubstratespreserved. WholeRNA/DNA-targetadapter5P/body/additionalterminalddCorderingsindependentlyverified;fourinputformattingexceptionsaretwouniqueorderings. AssociatedAMversionlimit,unassignedstudyspiketimingandsealedproducts/readgeometryremainexplicit. Follow-up code review separates same-PCR-bulk molecular dNTP substrate from buffer condition without a new stock addition; source cap unchanged.",
-    "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
-    "molecular_input_followup": "Final coordinator check represents incorporated rhodamine110 as a molecular structural contribution to the chemical-conversion step, rather than a condition. Same source main260; no new original or reaction-product geometry asserted."
+  {
+   "id": "star_protocols",
+   "role": "detailed_protocol",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9092995.1/PMC9092995.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "reason": "Same-author companion. Key Resources and library preparation steps 11–14 qualify local primer-contact references; study-specific index and full-version applicability remain unassigned.",
+   "inspection_scope": "Published author follow-up Key Resources and library preparation steps 7–14, native yeast only."
+  },
+  {
+   "id": "finet_vor",
+   "role": "defining",
+   "locator": "https://doi.org/10.1016/j.molcel.2021.11.003",
+   "original": "https://www.lafontainelab.com/wp-content/uploads/Finet2022.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Molecular Cell 82:404-419.e1-e9 (2022), version of record hosted on a contributing author laboratory site, including Supplemental Text and Figures S1-S12",
+   "inspection_scope": "STAR Methods 'Rho-seq library preparation' and 'Rho-seq data analysis' (text lines 1560-1590), Key Resources oligonucleotides (lines 1385-1400), Supplemental Figures S1-S12 legends. Tables S1-S3 are cited as D-site and expression results, not chemistry."
+  },
+  {
+   "id": "engreitz_2013",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1126/science.1237973",
+   "original": "https://www.science.org/doi/suppl/10.1126/science.1237973",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Science 341:1237973 Supplementary Materials and Table S5 (copies on disk under sources/rap-rna__10.1016+j.cell.2014.08.018/Engreitz.SM.pdf and 1237973s5.xlsx); main text via PMC3778663",
+   "inspection_scope": "Supplementary Materials 'RNA sequencing' (Engreitz.SM.pdf.txt lines 260-295) and Table S5 RNA-sequencing rows: RiL-19, AR17, 3Tr3 and PCR enrichment primers."
+  },
+  {
+   "id": "shishkin_2015",
+   "role": "predecessor",
+   "locator": "https://doi.org/10.1038/nmeth.3313",
+   "original": "https://static-content.springer.com/esm/art%3A10.1038%2Fnmeth.3313/MediaObjects/41592_2015_BFnmeth3313_MOESM342_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "Published Nature Methods 12:323-325 (2015), Online Methods (PMC4712044) and Supplementary Protocol MOESM342",
+   "inspection_scope": "Online Methods RNAtag-Seq library construction; Supplementary Protocol 3Tr3 ligation, SPRI clean-ups, PCR enrichment and oligo modification notes (MOESM342 text lines 400-670, 1020-1100)."
+  },
+  {
+   "id": "thermo_modified_ribodepletion",
+   "role": "vendor",
+   "locator": "Thermo Fisher A15020 / K155005 ribodepletion, S. pombe protocol modified by the manufacturer (Finet STAR Methods)",
+   "availability": "unavailable",
+   "relevance": "not_relevant",
+   "reason": "The manufacturer-provided modification is not published. It removes rRNA and does not alter adapter, primer, index or read geometry; the step is drawn as a labelled open operation (undisclosed vendor procedure, not a missing paper).",
+   "inspection_scope": "Finet STAR Methods line 1561 and Key Resources 'Ribodepletion kit' only."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-29",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 1,
+   "scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
+   "locations": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
+   "findings": "Associated-manuscript-qualified R+/R− endogenous-RNA preparation: borohydride versus mock followed by rhodamine in both arms, RNA-adapter/RT/DNA-adapter endpoint libraries, explicit source allocations and whole modified adapter inventory; study spike timing remains unassembled.",
+   "deferred": [
+    "Actuallinkedassociated-manuscriptSupplementaryPDFgated/notCloudTDMobject;needinspectactualchemistry/figure/oligoroles,notassumedprimerdisclosure."
+   ],
+   "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
+   "oligo_scraper": "Mandatorybundle runs:NJU351candidates/10files(one16MBresulttableskippednormalcap),2OMe54/3,Rho14/1. Onlyselectedoriginalpointersweresourceevidence."
+  },
+  {
+   "round": "post-3100",
+   "reviewer": "checkpoint_3100_source_reader",
+   "date": "2026-12-05",
+   "documents": 2,
+   "scope": "Selected S. pombe R+/R− endogenous library primer contacts, conditional companion reconstruction.",
+   "locations": "Associated study PMC8792297 JATS library preparation line 288 and Key Resources 884–886; published STAR Protocols 101369 Key Resources p. 7 and library steps 11–14.",
+   "findings": "The RT primer contacts the RNA adapter via its 3′ tract, with one free 5′ base. The three adjacent bases copied by RT combine with the RT-derived sequence to supply the universal PCR primer site after the indexed copy.",
+   "deferred": [
+    "Study index, actual occupied precursor/amplicon, precise read primer geometry and defining published version/supplements."
+   ],
+   "oligo_scraper": "Cached defining bundle scraped. Companion orders checked against the publisher PDF Key Resources rows.",
+   "verification": "17 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+  },
+  {
+   "round": "2026-12-06-molecular-transition-post-4320",
+   "reviewer": "molecular-transition audit",
+   "date": "2026-12-06",
+   "documents": 1,
+   "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+   "locations": "Associated manuscript PMC8792297 sequencing Methods JATS 288",
+   "findings": "Carry the first cDNA through hydrolysis and cleanup and report separate paired 50-base acquisitions",
+   "deferred": [
+    "Full final study version, native PCR and primer geometry and kit details"
+   ],
+   "verification": "17 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+  },
+  {
+   "round": "13800",
+   "reviewer": "checkpoint_13800_native_reader",
+   "date": "2026-12-08",
+   "documents": 3,
+   "scope": "Native wild-type fission yeast RT primer continuity and library source inventory",
+   "locations": "Finet et al. version-of-record STAR Methods, Rho-seq library preparation; associated PMC8792297 Methods and Key Resources; authors’ STAR Protocols 101369 Key Resources and steps 7–14.",
+   "findings": "Use the author follow-up to qualify a local RT-primer footprint on the actual retained RNA adapter. Carry the candidate primer region through cDNA recovery and ligation of the stop-side adapter. Cover Silane handling and report where the follow-up places the unrelated control entry.",
+   "deferred": [
+    "Native historical yeast ribodepletion original and modified instructions, remaining original Engreitz/Shishkin scope, exact selected workups and study primer/index occupancies. No reads sampled."
+   ],
+   "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
+   "verification": "17 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 68 to one."
+  },
+  {
+   "round": "15420",
+   "reviewer": "checkpoint_15420_source_reader",
+   "date": "2026-12-10",
+   "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+   "documents": 2,
+   "scope": "Selected endogenous fission yeast Rho-seq library, with matched R− preparation retained separately.",
+   "locations": "Published Finet et al. STAR Methods, Rho-seq library and read processing, and published companion STAR Protocols 101369 Key Resources and steps 7–14. Existing selected R+/R− SRR11139084 and SRR11139085 comparisons retained as metadata evidence.",
+   "findings": "Compute the companion-supported first-strand DNA across the retained RNA adapter and propagate the copied regions through DNA-adapter ligation and into a paired library window. Keep the 3′ blocking base out of the selected amplified window. Show the paired 50-base schedule and Read 2 stop assignment before four retained-route reactions.",
+   "deferred": [
+    "Exact study-specific index, occupied preparation and sequencing contacts, and remaining cited preparation predecessors remain open. Companion contact assignment stays inferred. No reads sampled."
+   ],
+   "verification": "17 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 1 source-accounting finding."
+  },
+  {
+   "round": "disabled-repair-2026-12-20",
+   "reviewer": "disabled-protocol-repair",
+   "date": "2026-12-20",
+   "documents": 3,
+   "scope": "Discharge 'selected' hold",
+   "locations": "Published VOR source_pdf_f770601125fb97467ea6.pdf.txt lines 1560-1575 (Rho-seq library preparation); Engreitz et al. 2013 SI (rap-dna source dir, source_pdf_c6466701617e9d25d50e.pdf.txt lines 260-290, RAP RNA sequencing); Europe PMC lookup of Shishkin et al. 2015 (PMC4712044, not yet fetched).",
+   "findings": "VOR combines Engreitz 2013 and Shishkin 2015 and ribodepletes S. pombe RNA with Thermo A15020/K155005 using a 'modified protocol provided by the manufacturer'. That study-modified vendor protocol is not public, so the ribodepletion step stays open and the hold remains. Engreitz 2013 SI confirms the RiL-19 / AR17 / 3Tr3 / SILANE framework; its Table S5 oligo file is a separate file not on disk. Shishkin 2015 (PMC4712044) is available for a follow-up round.",
+   "deferred": [
+    "Thermo manufacturer-provided modified ribodepletion protocol (not public).",
+    "Engreitz 2013 Table S5 (separate file).",
+    "Shishkin et al. 2015 PMC4712044 methods and oligo table."
+   ],
+   "verification": "require_publishable() still fails on the hold; no graph change."
+  },
+  {
+   "round": "2026-12-22-drawing",
+   "reviewer": "dr_05",
+   "date": "2026-12-22",
+   "documents": 4,
+   "scope": "Discharge the 'selected' hold and finish the R+/R- library drawing, PCR primers and readout.",
+   "locations": "Finet VoR STAR Methods lines 1560-1590 and Key Resources 1385-1400; Engreitz 2013 Supplementary Materials RNA sequencing and Table S5; Shishkin 2015 Online Methods and Supplementary Protocol MOESM342; STAR Protocols PMC9092995 Key Resources lines 285-297.",
+   "findings": "Finet adapters equal RiL-19 and 3Tr3. RT primer = AR17. Universal PCR primer = Engreitz P5 enrichment primer. The companion barcoded primer has a 6-nt index (Engreitz: 8 nt); the model uses the companion form. Barcoded-primer contact checked on the DNA-adapter end, universal contact computed on the first daughter, TruSeq Read 1/2 sites computed on the final duplex. The modified Thermo ribodepletion protocol is not public and is drawn as an open step that does not affect sequence. Hold covered as modelled.",
+   "oligo_scraper": "Ran on the rho-seq source directory 2026-12-22; Shishkin and STAR Protocols primers verified in the original text.",
+   "deferred": [
+    "Study sample-index bases and index read are not reported."
+   ],
+   "verification": "20 native checks, protocol audit 0 findings, PCR primers assigned, ends gate pass, readout contacts visible, pairing lint 0, flow screen 0 rows, require_publishable passes."
+  }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Cited library methods (Engreitz 2013, Shishkin 2015) and the companion STAR Protocols read 2026-12-22. The manufacturer-modified ribodepletion protocol is not public. No absence audit."
+ },
+ "missing_claims": [],
+ "pending_sources": [],
+ "independent_implementation_recheck": {
+  "reviewer": "coordinator_round29",
+  "date": "2026-10-30",
+  "documents": 1,
+  "scope": "Narrowselectedsource/modelcriticalreviewonly;notcompleteall-source,linked-informationorabsenceaudit.",
+  "finding": "Coordinator independently read sameassociatedAM288/884/886andearlier260/268. BothRhodaminearms,productionstockallocations,same-stockretainedprimersandRTdNTPsubstratespreserved. WholeRNA/DNA-targetadapter5P/body/additionalterminalddCorderingsindependentlyverified;fourinputformattingexceptionsaretwouniqueorderings. AssociatedAMversionlimit,unassignedstudyspiketimingandsealedproducts/readgeometryremainexplicit. Follow-up code review separates same-PCR-bulk molecular dNTP substrate from buffer condition without a new stock addition; source cap unchanged.",
+  "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
+  "molecular_input_followup": "Final coordinator check represents incorporated rhodamine110 as a molecular structural contribution to the chemical-conversion step, rather than a condition. Same source main260; no new original or reaction-product geometry asserted."
+ }
 }

@@ -1,133 +1,146 @@
 {
-  "dir": "topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1222_PMC6379681.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/PMC6379681.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1312_PMC6379713.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379713.1/PMC6379713.1.xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1222_supp_gky1222_supplemental_files_Supplementary_Figures_191118.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/gky1222_supplemental_files.zip#Supplementary_Figures_191118.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "source_version": "PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "swift_1s_plus_2015_comparator",
-      "role": "vendor",
-      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "Swift Accel-NGS 1S Plus Illumina manual 15-0300 June 2015, Protocol Overview printed p. 5 and Data Analysis and Informatics.",
-      "pass_1": {
-        "reviewer": "first-reading-16020",
-        "date": "2026-12-10",
-        "locations": "Protocol Overview printed p. 5, Data Analysis and Informatics pp. 11–12, and printed June 2015 identifier.",
-        "finding": "The comparator describes a combined first-end adaptation, a separate second adapter ligation, and a distinct read-facing tail description. A study-wide assignment is open."
-      }
-    },
-    {
-      "id": "tin2014_ref51_ss_library",
-      "role": "predecessor",
-      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4020769.1/",
-      "original": "https://doi.org/10.1371/journal.pone.0096793",
-      "source_version": "Tin, Economo & Mikheyev 2014 PLoS One 9:e96793 (PMC4020769), cited as ref. 51",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "2026-12-21: Fig. 1 legend (line 47) and Methods lines 73–95: heat denaturation, TdT riboguanine tailing, Illumina P2 oligo priming via an oligo-dC tract with Klenow exo-, T4 DNA polymerase blunting, P1 adapter ligation. No oligo sequences printed in the extracted text. This is the scheme drawn in Topo-Seq Fig. S1C–E, whereas the Topo-Seq Methods (line 76) prepared libraries with the Swift Accel NGS 1S kit per the manufacturer."
-    }
-  ],
-  "linked_information": {
-    "result": "enumerated",
-    "pass_1": null,
-    "pass_2": null
+ "dir": "topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source_0",
+   "role": "defining",
+   "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1222_PMC6379681.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/PMC6379681.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.",
+   "pass_1": null,
+   "pass_2": null
   },
-  "pending_linked_targets": [
-    "Swift Accel-NGS 1S kit protocol/adapter documentation for the study period (manufacturer's protocol named in Methods line 76); 1S Plus 2015 manual is a comparator only.",
-    "Published Supplementary Tables workbook S2 lists qPCR/strain oligos (not library chemistry)."
-  ],
-  "missing_claims": [],
-  "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-31",
-      "reviewer": "dna_round31",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
-      "locations": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
-      "deferred": [
-        "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence.",
-        "AvailablepublishedTableworkbookunread at3originalcap; sourceS2qPCR/strainoligoshitsnotlibraryassignment.",
-        "Directcitedsingle-strandlibraryreference51/historicalkitoriginaluninspected; no recursivechase."
-      ],
-      "findings": "Source-specificactualpreparationandmolecularboundariesretained; unknownmodeldataareunassembled,notconfirmedmissing.",
-      "cap": {
-        "originals_read": 3,
-        "limit": 3,
-        "combined_reader_cap": true,
-        "overrun": false,
-        "before_open_counter": "/tmp/round31-dna-original-counts.tsv",
-        "source_investigation_closed": true
-      },
-      "oligo_scraper": "Mandatorysource-scraperrun; pointersverifiedonlyforselectedactualoriginalscope.",
-      "verification": "40focusedchecks(CC18/Topo10/S1 12)pass; sourceguard3exact0fail3format-exemptstrands(2CCP5+1S1ad1)0unassembledinputs/3graphs; chemistry5narrowestablished0conditional69unresolved0contradictory. Selectedsame-originalpeercriticalreviewsclosed; notfullsource/wholegeometry/absencevalidation."
-    },
-    {
-      "round": "16020",
-      "reviewer": "first-reading-16020",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Selected recoverable DNA strand class in the laboratory-strain library, through adapter addition and alignment of paired reads.",
-      "locations": "Published PMC6379681 Methods “DNA sequencing (Topo-Seq step II)” and “Coverage normalization and GCSs-calling procedure”; published Supplementary Figure S1C–F original PDF p. 2; period Swift 15-0300 manual Overview and Data Analysis.",
-      "findings": "The private preview opens with paired NextSeq acquisition and aligned 3′ end interpretation. The four graph-derived reaction states track the selected DNA strand through the symbolic contacts and Adapter 2 join depicted by the authors. The period manufacturer comparator describes a different first-end step. The mock input DNA remains an independent branch.",
-      "deferred": [
-        "The native first-adapter junction, historical kit revision, complete library, primer landings and index reads remain open. Study archive GSE117186 is a lead only. Sample match and the relevant cited single-strand preparation still need review before sampling."
-      ],
-      "oligo_scraper": "Ran the mandatory source bundle scraper. Workbook hits are analytical/strain-module leads; no study-library bases assigned from those hits. The figure was checked in the original rendering.",
-      "verification": "Twelve native checks passed, direct private build, structured readout ahead of four molecular states, 35 graph findings and zero pairing findings. Qualifying visible sequence remains absent."
-    },
-    {
-      "round": "2026-12-21-disabled-reenable-wave3",
-      "reviewer": "disabled_reenable_w3_13",
-      "date": "2026-12-21",
-      "documents": 3,
-      "scope": "Hold pending: whole molecular products, historical kit internals and read landing",
-      "locations": "Published PMC6379681 Methods line 76 and Introduction line 50; Supplementary Figure S1 caption lines 37–51; Tin et al. 2014 (ref. 51) Methods; Swift Accel-NGS 1S Plus manual (2015) Protocol Overview p. 4, Appendix lines 794–810 and indexed adapter table lines 834–900.",
-      "findings": "STILL HELD. Methods delegate library preparation to the manufacturer's protocol for the 'Accel NGS 1S kit'. The Accel-NGS 1S Plus 2015 manual on disk describes proprietary Adaptase tailing (low-complexity tail of about 8 nt) with truncated adapters and Illumina-compatible TruSeq-LT index sequences, but prints no adapter bodies; Fig. S1 instead draws TdT poly-G tailing and an oligo-C Adapter 1 as in ref. 51. Swift Adaptase chemistry is proprietary, not standard Illumina/Nextera chemistry, and the 1S versus 1S Plus revisions may differ in exactly the tail and first-adapter interface drawn. Needed: the Swift Accel-NGS 1S (or 1S Plus, matching the study period ~2017–2018) kit protocol and adapter documentation used by the study, or an author statement of the kit identity. Graph also has 14 inputs/steps without source-inventory items (poison, proteinase, rna_digest, rnase, sonicate, sonicator, source, tes_dilution, tess, trap, wash_cells, wash_cells_condition, wash_flag, wash_flag_condition) that need declare_reviewed_scope against Methods lines 70–76.",
-      "deferred": [
-        "Swift Accel-NGS 1S kit protocol and adapter documentation for the study period (Methods line 76)."
-      ],
-      "oligo_scraper": "scrape_primers.py run 2026-12-21: 34 hits; Table S2 qPCR/strain oligos and Swift index sequences; no adapter bodies."
-    }
-  ],
-  "independent_implementation_recheck": {
-    "reviewer": "coordinator_round31",
-    "date": "2026-10-30",
-    "scope": "Samepublishedmain70–78/FigS1p2/actualcorrection32–41. Actualcontrols/mocks/FLAG→PKsupernatant→AccelGtail/oligoC/Klenow→bluntAdapter2/inefficientpeptideclassesconsistent; correctiononlyref98citation.",
-    "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
+  {
+   "id": "source_1",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1312_PMC6379713.xml",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379713.1/PMC6379713.1.xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "source_2",
+   "role": "supplement",
+   "locator": "/husky/henriksson/NGS101_papers/sources/topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222/nar_gky1222_supp_gky1222_supplemental_files_Supplementary_Figures_191118.pdf",
+   "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379681.1/gky1222_supplemental_files.zip#Supplementary_Figures_191118.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "source_version": "PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+   "pass_1": null,
+   "pass_2": null
+  },
+  {
+   "id": "swift_1s_plus_2015_comparator",
+   "role": "vendor",
+   "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Swift Accel-NGS 1S Plus Illumina manual 15-0300 June 2015, Protocol Overview printed p. 5 and Data Analysis and Informatics.",
+   "pass_1": {
+    "reviewer": "first-reading-16020",
+    "date": "2026-12-10",
+    "locations": "Protocol Overview printed p. 5, Data Analysis and Informatics pp. 11–12, and printed June 2015 identifier.",
+    "finding": "The comparator describes a combined first-end adaptation, a separate second adapter ligation, and a distinct read-facing tail description. A study-wide assignment is open."
+   }
+  },
+  {
+   "id": "tin2014_ref51_ss_library",
+   "role": "predecessor",
+   "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4020769.1/",
+   "original": "https://doi.org/10.1371/journal.pone.0096793",
+   "source_version": "Tin, Economo & Mikheyev 2014 PLoS One 9:e96793 (PMC4020769), cited as ref. 51",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "2026-12-21: Fig. 1 legend (line 47) and Methods lines 73–95: heat denaturation, TdT riboguanine tailing, Illumina P2 oligo priming via an oligo-dC tract with Klenow exo-, T4 DNA polymerase blunting, P1 adapter ligation. No oligo sequences printed in the extracted text. This is the scheme drawn in Topo-Seq Fig. S1C–E, whereas the Topo-Seq Methods (line 76) prepared libraries with the Swift Accel NGS 1S kit per the manufacturer."
   }
+ ],
+ "linked_information": {
+  "result": "enumerated",
+  "pass_1": null,
+  "pass_2": null
+ },
+ "pending_linked_targets": [
+  "Swift Accel-NGS 1S kit protocol/adapter documentation for the study period (manufacturer's protocol named in Methods line 76); 1S Plus 2015 manual is a comparator only.",
+  "Published Supplementary Tables workbook S2 lists qPCR/strain oligos (not library chemistry)."
+ ],
+ "missing_claims": [],
+ "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-31",
+   "reviewer": "dna_round31",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+   "locations": "PublishedOA main70–78/Results50,128: actualculture/trap/antiFLAG/PK/workup/Accel1S andNextSeqPE150.; PublishedactualCorrigendumwhole notice: changesref98bibliographiccitation only, noselectedrecipechange.; PublishedSI FigS1physicalp2 renderedoriginal andcaption37–51: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
+   "deferred": [
+    "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence.",
+    "AvailablepublishedTableworkbookunread at3originalcap; sourceS2qPCR/strainoligoshitsnotlibraryassignment.",
+    "Directcitedsingle-strandlibraryreference51/historicalkitoriginaluninspected; no recursivechase."
+   ],
+   "findings": "Source-specificactualpreparationandmolecularboundariesretained; unknownmodeldataareunassembled,notconfirmedmissing.",
+   "cap": {
+    "originals_read": 3,
+    "limit": 3,
+    "combined_reader_cap": true,
+    "overrun": false,
+    "before_open_counter": "/tmp/round31-dna-original-counts.tsv",
+    "source_investigation_closed": true
+   },
+   "oligo_scraper": "Mandatorysource-scraperrun; pointersverifiedonlyforselectedactualoriginalscope.",
+   "verification": "40focusedchecks(CC18/Topo10/S1 12)pass; sourceguard3exact0fail3format-exemptstrands(2CCP5+1S1ad1)0unassembledinputs/3graphs; chemistry5narrowestablished0conditional69unresolved0contradictory. Selectedsame-originalpeercriticalreviewsclosed; notfullsource/wholegeometry/absencevalidation."
+  },
+  {
+   "round": "16020",
+   "reviewer": "first-reading-16020",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Selected recoverable DNA strand class in the laboratory-strain library, through adapter addition and alignment of paired reads.",
+   "locations": "Published PMC6379681 Methods “DNA sequencing (Topo-Seq step II)” and “Coverage normalization and GCSs-calling procedure”; published Supplementary Figure S1C–F original PDF p. 2; period Swift 15-0300 manual Overview and Data Analysis.",
+   "findings": "The private preview opens with paired NextSeq acquisition and aligned 3′ end interpretation. The four graph-derived reaction states track the selected DNA strand through the symbolic contacts and Adapter 2 join depicted by the authors. The period manufacturer comparator describes a different first-end step. The mock input DNA remains an independent branch.",
+   "deferred": [
+    "The native first-adapter junction, historical kit revision, complete library, primer landings and index reads remain open. Study archive GSE117186 is a lead only. Sample match and the relevant cited single-strand preparation still need review before sampling."
+   ],
+   "oligo_scraper": "Ran the mandatory source bundle scraper. Workbook hits are analytical/strain-module leads; no study-library bases assigned from those hits. The figure was checked in the original rendering.",
+   "verification": "Twelve native checks passed, direct private build, structured readout ahead of four molecular states, 35 graph findings and zero pairing findings. Qualifying visible sequence remains absent."
+  },
+  {
+   "round": "2026-12-21-disabled-reenable-wave3",
+   "reviewer": "disabled_reenable_w3_13",
+   "date": "2026-12-21",
+   "documents": 3,
+   "scope": "Hold pending: whole molecular products, historical kit internals and read landing",
+   "locations": "Published PMC6379681 Methods line 76 and Introduction line 50; Supplementary Figure S1 caption lines 37–51; Tin et al. 2014 (ref. 51) Methods; Swift Accel-NGS 1S Plus manual (2015) Protocol Overview p. 4, Appendix lines 794–810 and indexed adapter table lines 834–900.",
+   "findings": "STILL HELD. Methods delegate library preparation to the manufacturer's protocol for the 'Accel NGS 1S kit'. The Accel-NGS 1S Plus 2015 manual on disk describes proprietary Adaptase tailing (low-complexity tail of about 8 nt) with truncated adapters and Illumina-compatible TruSeq-LT index sequences, but prints no adapter bodies; Fig. S1 instead draws TdT poly-G tailing and an oligo-C Adapter 1 as in ref. 51. Swift Adaptase chemistry is proprietary, not standard Illumina/Nextera chemistry, and the 1S versus 1S Plus revisions may differ in exactly the tail and first-adapter interface drawn. Needed: the Swift Accel-NGS 1S (or 1S Plus, matching the study period ~2017–2018) kit protocol and adapter documentation used by the study, or an author statement of the kit identity. Graph also has 14 inputs/steps without source-inventory items (poison, proteinase, rna_digest, rnase, sonicate, sonicator, source, tes_dilution, tess, trap, wash_cells, wash_cells_condition, wash_flag, wash_flag_condition) that need declare_reviewed_scope against Methods lines 70–76.",
+   "deferred": [
+    "Swift Accel-NGS 1S kit protocol and adapter documentation for the study period (Methods line 76)."
+   ],
+   "oligo_scraper": "scrape_primers.py run 2026-12-21: 34 hits; Table S2 qPCR/strain oligos and Swift index sequences; no adapter bodies."
+  },
+  {
+   "round": "2026-12-22-drawing",
+   "reviewer": "dr_05",
+   "date": "2026-12-22",
+   "documents": 1,
+   "scope": "Re-check the 'pending' hold against the Accel-NGS 1S Plus manual already on disk.",
+   "locations": "Swift Accel-NGS 1S Plus manual Protocol Overview p. 4 (lines 430-445), Data Analysis (lines 793-810), indexed adapter table (lines 834-900). Web search for Accel-NGS 1S adapter documentation.",
+   "findings": "Still held. The manual places the Adaptase tail at the start of Read 2 and uses TruSeq LT indexes, which supports a TruSeq-format outer library, but it prints no truncated adapter bodies, and the tail composition conflicts with the authors' Fig. S1 G-tail/oligo-C scheme. A rebuild of the library route (Adaptase tail as a labelled open component, TruSeq outer ends inferred, indexing PCR primers, source-inventory scope for 34 graph steps, discrepancy entry for Fig. S1 versus the manual) was not done within this round.",
+   "deferred": [
+    "IDT xGen ssDNA & Low-input DNA Library Prep documentation (Accel-NGS 1S Plus successor) for adapter bodies",
+    "Decision whether proprietary Adaptase counts as an undisclosed vendor component"
+   ]
+  }
+ ],
+ "independent_implementation_recheck": {
+  "reviewer": "coordinator_round31",
+  "date": "2026-10-30",
+  "scope": "Samepublishedmain70–78/FigS1p2/actualcorrection32–41. Actualcontrols/mocks/FLAG→PKsupernatant→AccelGtail/oligoC/Klenow→bluntAdapter2/inefficientpeptideclassesconsistent; correctiononlyref98citation.",
+  "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
+ }
 }
