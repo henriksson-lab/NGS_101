@@ -46,7 +46,8 @@ def render_page():
         ('a_tail_product', 'Add a 3′ dA tail at each end',
          'The inferred duplex presents the two source-described tailing sites.'),
         ('adapter_ligation_product', 'Add custom adapter arms',
-         'The ligation product retains the same genomic duplex. Junctions and adapter strands remain open.'),
+         'INFERRED — both ends gain the 11-bp adapter stem that short-insert mates read after '
+         'the insert. The adapter beyond the stem and its barcode remain open.'),
         ('size_select', 'Retain the larger adapter-bearing fragments',
          'The SPRI fraction above 150 bp continues to PCR.'),
         ('lm_pcr_product', 'Amplify the retained library',
@@ -100,7 +101,12 @@ def selftest():
         c('Detailed proteinase stock mass differs from short5microgram method','2.5 μL Proteinase K (20 mg/ml)' in text and '5 μg proteinase K' in text)
     start = g.materials['a_tail_product'].state.strands['top'].segs[:-1]
     c('Recovered insert remains the prior tailed genomic interval',
-      g.materials['nextseq_library'].state.strands['fragment'].segs[1:-1], start)
+      g.materials['nextseq_library'].state.strands['fragment'].segs[3:-3], start)
+    fragment = g.materials['nextseq_library'].state.strands['fragment'].segs
+    c('Both adapter-proximal stems carry the read-through bases',
+      (fragment[1].top, fragment[-2].top), (revcomp(READ_THROUGH_STEM), READ_THROUGH_STEM))
+    c('Adapter ligation geometry pairs dT with the insert dA',
+      g.steps['adapter_ligation'].geometry.cohesive_end_compatibility(), True)
     archive = Source(src.path.parent / 'sra-SRX4776621-full.xml', 'Official SRA XML for SRX4776621')
     if have(c, archive, label='Matched HEK293 MapR archive'):
         doc = ET.parse(archive.path)
@@ -125,21 +131,65 @@ def operation(g,ident,label,kind,x,state,reagent,*,reagent_kind=K.CONDITION,reag
     g.react(ident,label,kind,((x,R.TEMPLATE),(stock,reagent_role)),(out,),**kw)
     return out
 
+# Read check 2026-12-23 (SRR7942338, first 20,000 spots): in every spot whose
+# mates overlap completely, both mates continue past the insert with
+# A + GATCGGAAGAG.  The A is the insert's 3' dA; the following 11 bases are the
+# 5' end of the adapter strand joined to that dA.  No longer stretch is reachable
+# in 2 x 38 reads, so the rest of the adapter stays a placeholder.
+READ_THROUGH_STEM = 'GATCGGAAGAG'
+READ_CHECK_SOURCE = ('Bounded read check of SRR7942338 (first 20,000 spots, 2026-12-23): '
+                     'adapter read-through after complete mate overlap')
+
+def adapter_end_scene(label):
+    sc = Scene()
+    sc.strand('dT strand', (
+        role('custom adapter sequence beyond the read-through window', inferred=True),
+        Segment('Adapter stem complement', revcomp(READ_THROUGH_STEM), inferred=True),
+        Segment('Adapter dT', 'T', inferred=True),
+    ), label=label)
+    sc.anneal('stem strand', (
+        Segment('Read-through adapter stem', READ_THROUGH_STEM, inferred=True,
+                note='Observed after the insert in both mates of short-insert spots'),
+        role('stem-strand continuation beyond the observed bases', inferred=True),
+    ), to='dT strand', pair=('Read-through adapter stem', 'Adapter stem complement'), mod5='P',
+        unpaired=('stem-strand continuation beyond the observed bases',))
+    sc.overhang('dT strand', 'Adapter dT', polarity='3-prime', owner='adapter')
+    return sc
+
+def adapted_strand(insert, suffix=''):
+    return (
+        role('custom adapter sequence beyond the read-through window' + suffix, inferred=True),
+        Segment('Adapter stem complement' + suffix, revcomp(READ_THROUGH_STEM), inferred=True),
+        Segment('Adapter dT' + suffix, 'T', inferred=True),
+        *insert,
+        Segment('Insert 3′ dA' + suffix, 'A', inferred=True),
+        Segment('Read-through adapter stem' + suffix, READ_THROUGH_STEM, inferred=True),
+        role('stem-strand continuation beyond the observed bases' + suffix, inferred=True),
+    )
+
 def ligate(g,ident,label,x,adapter_label):
-    adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
-    adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
+    adapter_scene=adapter_end_scene('INFERRED — custom adapter end seen in read-through')
+    adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene,
+                    inferred=True,source=READ_CHECK_SOURCE)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
     adapted = Scene()
     *insert, _ = x.state.strands['top'].segs
     *partner, _ = x.state.strands['bottom'].segs
-    adapted.strand('fragment', (
-        role('custom adapter-derived end'), *insert, role('opposite custom adapter-derived end'),
-    ), label='INFERRED — adapter-bearing fragment with XIST read windows')
-    adapted.anneal('insert_complement', partner, to='fragment',
-                   pair=(partner[-1].name, insert[0].name))
-    adapted.note('fragment', 'The genomic region is paired. Exact adapter strands and junctions are unassigned.')
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=adapted)
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_scene), 'The end-repaired and dA-tailed DNA is shown. Exact custom adapter ends and sealed junctions remain unresolved.')
+    adapted.strand('fragment', adapted_strand(insert),
+                   label='INFERRED — adapter-bearing fragment with XIST read windows')
+    adapted.anneal('insert_complement', adapted_strand(partner, ' (opposite end)'), to='fragment',
+                   pair=(partner[-1].name, insert[0].name),
+                   unpaired=('custom adapter sequence beyond the read-through window (opposite end)',
+                             'stem-strand continuation beyond the observed bases (opposite end)'))
+    adapted.note('fragment', 'Both ends carry the 11-bp adapter stem seen in read-through. '
+                 'The adapter beyond it, the barcode and the outer ends are unassigned.')
+    out=g.product(ident+'_product',label,K.MOLECULAR,state=adapted,inferred=True)
+    geometry=AdapterLigationGeometry.known(
+        'cohesive', x.state, adapter_scene,
+        statement='INFERRED — the dA-tailed duplex meets a 3′ dT adapter end. Short-insert mates '
+                  'of SRR7942338 read A + GATCGGAAGAG after the insert at both ends, which places '
+                  'an 11-bp stem next to the dT. The rest of the custom adapter is not observable '
+                  'in the 38-base reads.')
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
@@ -151,6 +201,16 @@ def amplify(g,ident,label,x,primer_label):
                   K.LIBRARY,state=x.state,inferred=True)
     g.react(ident,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Exact original adapters/primer/member/strand geometry unassembled.'))
     return out
+
+PCR_PRIMER_EXCEPTIONS = {
+    'lm_pcr': (
+        'PMC6870988 Library Preparation and Sequencing (line 168) names only Q5 LM-PCR "with custom '
+        'barcoded adapters for Illumina sequencing"; the Key Resources oligo list (lines 700-714) and '
+        'bioRxiv 457226v1 (lines 450-455) print no library primer. The 2026-12-23 read check of '
+        'SRR7942338 reaches only the 11-bp adapter stem next to the dT, not the primer-binding arms or '
+        'barcode. The Cell Reports version of record is still unread.'
+    ),
+}
 
 PAGE_FILE='mapr.html'
 TITLE='MapR'

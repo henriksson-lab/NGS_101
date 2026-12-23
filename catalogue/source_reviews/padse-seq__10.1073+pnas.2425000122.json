@@ -180,6 +180,21 @@
     "Read 2 of SRR31346286 (opposite provider junction)",
     "Mapping of PRJNA1185922 CRE/DRE groups to the article's experiments"
    ]
+  },
+  {
+   "round": "2026-12-23-read-checks",
+   "reviewer": "rc_1",
+   "date": "2026-12-23",
+   "documents": 0,
+   "scope": "Bounded raw-read check of the provider (Sangon) library ends for the 'unassembled' hold, and mapping of the PRJNA1185922 sample groups. Cited NGS method already reviewed: SI NGS Methods lines 124-132 end at the 5 ng Sangon hand-off and cite no kit, protocol or adapter.",
+   "locations": "PRJNA1185922 ENA filereport (18 runs: C/D x SK/BT/M7 x 1-3, NovaSeq, AMPLICON); SRR31346286 (CSK1-1) and SRR31346303 (DSK1-1), first 20,000 spots each, both 150-base mates, via fastq-dump -X 20000 --split-files; reads, script and MANIFEST.tsv in /husky/temp/padse-seq_reads/. SI p. 4 lines 142-146 and Table S1 p. 29 (30 nm set SPcel-1/BPcel-1-3; 40 nm set SPcel-2/BPcel-4-6).",
+   "method": "Mate-start classification against FP142s and RPcel (<=3 mismatches); read-through after the RPcel complement (Read 1) and FP142s complement (Read 2); index windows between the arm and the first P7/P5 bases; protein-field counts at Read 1 bases 25-45 and molecular-ID length.",
+   "findings": "Read 1 = FP142s from base 1 and Read 2 = RPcel from base 1 in 19,473/20,000 (CSK1-1) and 19,598/20,000 (DSK1-1) spots; never reversed. Amplicon is 100 nt: FP142s + 21-nt protein field + 30-nt molecular ID + RPcel complement, field joined directly to the ID. Read 1 read-through: TGGAATTCTCGGGTGCCAAGG (RA3; exact in 18,720/19,448) + AACTCCAGTCAC + 8-nt sample window (GACTTAGG / TACGGTTG) + ATCT, then dark cycles; no extra base at the RPcel junction. Read 2 read-through: AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT (reverse complement of the TruSeq Read 1 site) + 8-nt sample window (GTTCTTCG / AGTTCGCA) + GTGTAGATCT. HER1/EpCAM/PD-L1 counts 3,989/9,585/1,118 and 5,312/10,313/1,160, matching the published EpCAM > HER1 > PD-L1 ranking. The C and D groups are the two proximity-range probe sets of Fig. 6C (3 cell lines x n=3). Their amplicons are identical because BPcel-1/-4 differ only 5' of FP142s, so the letter-to-range assignment stays unstated and does not affect the library drawn.",
+   "disposition": "Resolved for the provider library: dual-indexed P5-i5-TruSeq Read 1 site | reporter | RA3-RPI arm-i7-P7, observed adapter-proximal bases and index windows, standard outer P5/P7 inferred. The provider step is modelled as an unreported operation (method not assigned; oriented addition likely). The 'unassembled' item is covered with target provider_library. The graph is publishable, the page carries data-protocol-complete, the readout follows the workflow, and PCR primers are assigned, pairing lint 0 and flow screen 0. Suggested READY.",
+   "deferred": [
+    "Assignment of the C/D project prefixes to the ~30 nm and ~40 nm probe sets (not stated; does not change the amplicon or library ends)",
+    "Provider adapter-addition method and full oligo orders (undisclosed)"
+   ]
   }
  ],
  "independent_implementation_recheck": {

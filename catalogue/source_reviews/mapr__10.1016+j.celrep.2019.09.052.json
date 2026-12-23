@@ -169,6 +169,21 @@
       "findings": "Hold pending_originals not discharged. All three originals state only 'ligated to custom adapters' and 'LM-PCR with custom barcoded adapters for Illumina sequencing' (Q5, NextSeq 500) with no sequences. These are study-specific custom oligos, not standard vendor chemistry, so the 2026-12-20 rule cannot supply them. The earlier bounded read sample (SRR7942338, 10,000 spots, 2x38) showed no adapter read-through.",
       "documents": 0,
       "deferred": []
+    },
+    {
+      "round": "2026-12-23-read-checks",
+      "reviewer": "rc_1",
+      "date": "2026-12-23",
+      "documents": 0,
+      "scope": "Bounded raw-read check of the MapR custom adapter (hold pending_originals). Cited library methods were already reviewed: PMC6870988 Library Preparation and Sequencing names no kit or predecessor for the adapters; the cited CUT&RUN original (10.1038/nprot.2018.015) was checked for the release and extraction scope only.",
+      "locations": "SRR7942338 (GSM3406753, HEK293 MapR replicate 3; SRX4776621; NextSeq 500, paired, 2 x 38 fixed bases). All 37 runs of PRJNA493813 are 2 x 38 (ENA filereport). First 20,000 spots via fastq-dump -X 20000 --split-files; reads, script and MANIFEST.tsv in /husky/temp/mapr_reads/.",
+      "method": "Complete mate overlap: mate 1 prefix of length L equal to the reverse complement of the mate 2 prefix (L 20-37); the remaining bases of each mate are adapter read-through. First-base composition of both mates. Searched AGATCGGAAGAG in all reads.",
+      "findings": "49 of 20,000 spots have complete mate overlap (insert 20-37 nt). In 45 of them both mates continue with a prefix of A + GATCGGAAGAG (up to 12 bases, the maximum reachable since no insert is shorter than about 26 nt); the other 4 are palindromic or low-agreement false overlaps. The A is the insert 3' dA; GATCGGAAGAG is the 5' end of the adapter strand joined to it, identical at both ends. The read-through cannot reach the 13th base or beyond, so it does not distinguish TruSeq from other Illumina-compatible adapters and cannot see the barcode or primer arms. The earlier 10,000-spot test for AGATCGGAAGAGC failed only because its 13th base is unreachable. First bases: mate 1 A 67.9%, T 30.0%; mate 2 A 67.7%, T 30.1% (observation only; consistent with MNase A/T cleavage preference, not assigned).",
+      "disposition": "Model: the adapter ligation is now a cohesive 3' dT / dA contact with an inferred 11-bp read-observed stem at both ends; beyond-stem adapter, barcode, LM-PCR primers (PCR_PRIMER_EXCEPTIONS entry) and outer P5/P7 remain placeholders. Hold pending_originals remains: custom adapter beyond the stem and barcoded primers unprinted, and the Cell Reports version of record is still unread (403 on 2026-12-22). Protocol stays HELD.",
+      "deferred": [
+        "Cell Reports version of record https://doi.org/10.1016/j.celrep.2019.09.052 (unread; interactive browser download)",
+        "Custom adapter beyond the 11-bp stem and the barcoded LM-PCR primers (no longer read lengths deposited)"
+      ]
     }
   ]
 }

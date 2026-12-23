@@ -118,3 +118,15 @@ The user decided that the December 2011 Kingston Lab roX2 CHART companion protoc
 ## 2026-12-22 — PhIP-Seq T7-Pep library as declared starting input (user decision, "for now")
 
 The user accepted, "fair enough for now", treating the prebuilt T7-Pep phage display library as a declared upstream starting input rather than a hold. Its cloning into T7FNS2 is described in the published Online Methods, but the vector and oligo-pool sequences are not printed. The `upstream_display_library` source item is covered as excluded with that reason. The qualifier "for now" means the decision may be revisited if the vector or pool sequences become available. No status change and no manual visual review of the assembled page are recorded.
+
+## 2026-12-23 — Rho-seq: undisclosed vendor rRNA depletion
+
+User decision ("yes"): the Thermo rRNA-depletion protocol "modified by the manufacturer", which is not public, may stay a labelled open step. The depletion does not change the drawn molecule. With this, Rho-seq is no longer held for that step (`rho-seq__10.1016+j.molcel.2021.11.003`).
+
+## 2026-12-23 — Topo-Seq: Adaptase tail as an undisclosed vendor component (user decision)
+
+User decision: the Swift Accel-NGS 1S Adaptase tail may be drawn as an open, labelled undisclosed vendor component, with the outer TruSeq-format ends drawn as inferred standard chemistry, but only after checking what has been established about the tail and adapters (`topo-seq-gyrase-cleavage-complexes__10.1093+nar+gky1222`, round `2026-12-23-topo-adaptase`).
+
+What was found. No Swift/IDT document, paper, patent or forum post found discloses the tail bases or the adapter truncation points. Swift (1S Plus manual 15-0300; tech note 16-0853) describes a low-complexity tail averaging 8 bases at the start of Read 2. IDT says the tail contains unmethylated cytosines; a 2026 preprint (Y-Trim) reports a G-dominated Read 2 prefix in Methyl-Seq data. Bounded reads of four GSE117186 runs (20,000 spots each) show Read 2 starting G/A (G 72–84%, C and T at most 0.3%), with a median G/A run of 6–8 bases. The Read 1 adapter read-through is preceded by a C/T tail (base −1 C 82–84%, G 0) and followed by exact TruSeq sequences with Swift appendix index members (D707/D708 + D508; single-index I4 and I19). The authors' Fig. S1 G-tail/oligo-C scheme conflicts with the kit and the reads. It is declared as a SourceDiscrepancy, alongside a GEO-versus-Methods incubation temperature (32 versus 37 °C).
+
+What was drawn. The kit route: denaturation, Adaptase tail (8-X placeholder, labelled undisclosed, with the observed composition in its note) plus the first truncated adapter drawn as revcomp(TruSeq Read 2), Reagent Y1 extension, second truncated adapter (TruSeq Read 1, blunt duplex per Fig. S1D) ligated to the free 5′ end, and D508/D707 TruSeq-format indexing PCR, all inferred. The graph is publishable and the page carries the completion marker. Catalogue status is unchanged (`disabled`). No manual visual review of the assembled page is recorded.

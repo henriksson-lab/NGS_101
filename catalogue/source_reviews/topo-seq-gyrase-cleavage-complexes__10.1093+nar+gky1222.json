@@ -58,6 +58,72 @@
    "availability": "read",
    "relevance": "relevant",
    "inspection_scope": "2026-12-21: Fig. 1 legend (line 47) and Methods lines 73–95: heat denaturation, TdT riboguanine tailing, Illumina P2 oligo priming via an oligo-dC tract with Klenow exo-, T4 DNA polymerase blunting, P1 adapter ligation. No oligo sequences printed in the extracted text. This is the scheme drawn in Topo-Seq Fig. S1C–E, whereas the Topo-Seq Methods (line 76) prepared libraries with the Swift Accel NGS 1S kit per the manufacturer."
+  },
+  {
+   "id": "swift_tech_note_16_0853",
+   "role": "vendor",
+   "locator": "https://doczz.net/doc/8123629/accel-ngs-1s-plus-and-methyl-seq--tail",
+   "original": "Swift Biosciences Technical Note 16-0853 (04/16), Accel-NGS 1S Plus & Methyl-Seq: Tail Trimming for Better Data",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "2026-12-23 web read of the mirrored note: tail description, Read 1/Read 2 position, trimming recommendations.",
+   "pass_1": {
+    "reviewer": "topo-adaptase",
+    "date": "2026-12-23",
+    "locations": "Whole note",
+    "finding": "Low-complexity tail, average 8 bases, at the start of Read 2 and possibly near the end of Read 1; trim 10 bases from both mates after adapter trimming. Bases not named for 1S Plus; Methyl-Seq tail contains unmethylated cytosines. No adapter sequences printed."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "gse117186_geo",
+   "role": "linked_material",
+   "discovered_from": "source_0",
+   "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE117186",
+   "original": "GEO GSE117186 series and GSM3273132-GSM3273162 sample records; SRA SRP153994 RunInfo",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "2026-12-23: series record, all 31 sample titles, GSM3273141 full sample record (treatment, extraction, library, data processing), SRP153994 RunInfo.",
+   "pass_1": {
+    "reviewer": "topo-adaptase",
+    "date": "2026-12-23",
+    "locations": "GSM3273141 treatment/extract/data-processing fields; RunInfo",
+    "finding": "Library: Accel NGS 1S kit per manufacturer. Raw reads aligned with BWA-MEM default settings (no trimming stated). Treatment protocol says 32 °C for the 15-min poison incubation, versus 37 °C in the published Methods. NextSeq 500 paired runs, 300 or 302 bases per spot."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "gse117186_reads",
+   "role": "other",
+   "locator": "/husky/temp/topo-seq_reads/ (MANIFEST.tsv, scripts/download_reads.sh)",
+   "original": "SRA SRR7527717 (GSM3273141 Cfx Rep2 +A+IP), SRR7527718 (GSM3273142 Cfx Rep2 +A-IP), SRR7527733 (GSM3273157 Oxo Rep1 +A+IP), SRR7527715 (GSM3273139 Cfx Rep1 +A+IP); first 20,000 spots each",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Per-position composition of mate starts, leading G/A runs, Read 1/Read 2 adapter read-through and the bases flanking it.",
+   "pass_1": {
+    "reviewer": "topo-adaptase",
+    "date": "2026-12-23",
+    "locations": "scripts/tail_stats.py, scripts/readthrough.py, readthrough_summary.txt",
+    "finding": "Read 2 base 1 G 72-84%, A 15-28%, C and T <=0.3% each; leading G/A run median 6-8 (mean 6.8-8.1). Read 1 read-through: C/T run before the adapter, median 6-7, base -1 C 82-84%, T 16-17%, G 0; then AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC + i7 + ATCTCGTATGCCGTCTTCTGCTTG. Read 2 read-through: genomic then AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT + i5 (dual) + GTGTAGATCTCGGTGGTCGCCGTATCATT. Index members: SRR7527717 D707/D508, SRR7527718 D708/D508, SRR7527733 single I4 TGACCA, SRR7527715 single I19 GTGAAA - all in the Swift 1S Plus appendix."
+   },
+   "pass_2": null
+  },
+  {
+   "id": "topo_seq_github_pipeline",
+   "role": "linked_material",
+   "discovered_from": "source_0",
+   "locator": "https://github.com/sutormin94/Gyrase_Topo-seq",
+   "original": "Raw_reads_processing.sh (commit bb2243a5f5, 2019-11-15) and SAM_to_coverage_and_N5E_N3E.py",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "Trimming and mapping commands; N3E computation.",
+   "pass_1": {
+    "reviewer": "topo-adaptase",
+    "date": "2026-12-23",
+    "locations": "Raw_reads_processing.sh active and commented blocks",
+    "finding": "Active code maps raw reads with bwa mem; a commented-out Trimmomatic block uses All_TruSeq.fa (ILLUMINACLIP 2:30:10). Commit 2ea9490cd3 notes trimming was skipped. No Adaptase tail trimming parameter."
+   },
+   "pass_2": null
   }
  ],
  "linked_information": {
@@ -66,11 +132,10 @@
   "pass_2": null
  },
  "pending_linked_targets": [
-  "Swift Accel-NGS 1S kit protocol/adapter documentation for the study period (manufacturer's protocol named in Methods line 76); 1S Plus 2015 manual is a comparator only.",
   "Published Supplementary Tables workbook S2 lists qPCR/strain oligos (not library chemistry)."
  ],
  "missing_claims": [],
- "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
+ "conclusion": "2026-12-23: library drawn on the Swift Accel-NGS route the Methods name; Adaptase tail as undisclosed vendor component with read-observed composition; TruSeq-format outer ends inferred and corroborated by read-through. No absence claim is made.",
  "bounded_checks": [
   {
    "round": "2026-10-30-ngs-expansion-31",
@@ -135,6 +200,16 @@
     "IDT xGen ssDNA & Low-input DNA Library Prep documentation (Accel-NGS 1S Plus successor) for adapter bodies",
     "Decision whether proprietary Adaptase counts as an undisclosed vendor component"
    ]
+  },
+  {
+   "round": "2026-12-23-topo-adaptase",
+   "reviewer": "topo-adaptase",
+   "date": "2026-12-23",
+   "documents": 6,
+   "scope": "User decision 2026-12-23: research what is established about the Adaptase tail and truncated adapters, then draw the tail as a labelled undisclosed vendor component with TruSeq-format outer ends inferred.",
+   "locations": "Swift 1S Plus manual pp. 5-11 (on disk); Swift tech note 16-0853; IDT FAQ on Adaptase tail trimming; Y-Trim arXiv 2601.19002v4; Swift patent US9896709B2 (attenuator-controlled tailing); GEO GSE117186/SRP153994; GitHub sutormin94/Gyrase_Topo-seq; bounded reads of four runs.",
+   "findings": "No vendor or community source discloses the tail bases or the truncation points. Vendor: low complexity, ~8 nt average, start of Read 2 (Methyl-Seq tail contains cytosines). Y-Trim reports a dominant-G, right-skewed Read 2 prefix in Methyl-Seq data. The study reads show the tail C/T-rich on the sequenced original strand (G/A in Read 2), median run 6-8, and TruSeq read-through with Swift appendix index members. Fig. S1 G-tail/oligo-C scheme conflicts with the kit and the reads; declared as SourceDiscrepancy. Model rebuilt on the kit route; graph publishable.",
+   "deferred": []
   }
  ],
  "independent_implementation_recheck": {

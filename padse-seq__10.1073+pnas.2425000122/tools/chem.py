@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head,info
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, SourceCoverage, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_views import render_annotations
 from seqprimers import read_spec, read_spec_table
@@ -45,6 +45,61 @@ HER1_ID = 'ACGTAC'
 HER1_REPORTER_REGION = 'ACGTACGAGTCTTTATGTGCC'
 HER1_FEATURE = feature('padse.protein.her1', 'feature_barcode', 'fixed',
                        note='Six-base HER1 barcode shown in published SI Fig. S15.')
+# Read check 2026-12-23 (PRJNA1185922; SRR31346286 CSK1-1 and SRR31346303 DSK1-1, first
+# 20,000 spots each). Read 1 starts at FP142s base 1 and reads through the RPcel complement into
+# TruSeq Small RNA RA3 + the RPI arm + an 8-nt index + ATCT. Read 2 starts at RPcel base 1 and
+# reads through the FP142s complement into the reverse complement of TruSeq Read 1 + an 8-nt index
+# + GTGTAGATCT (start of the reverse-complemented P5 arm). The outer P5/P7 ends beyond those
+# observed bases are standard Illumina sequence (inferred).
+READ_CHECK_SOURCE = ('Bounded read check of PRJNA1185922 (SRR31346286 and SRR31346303, first '
+                     '20,000 spots each, 2026-12-23): provider adapter read-through in both mates')
+import illumina as il
+import seqprimers as sp
+RPI_ARM_RC = revcomp(il.TRUSEQ_SMALL_RNA_PCR_ARM)       # RA3 + AACTCCAGTCAC, as read in Read 1
+RA3_SEEN = RPI_ARM_RC[:len(il.TRUSEQ_SMALL_RNA_RA3)]
+RPI_SPACER_SEEN = RPI_ARM_RC[len(il.TRUSEQ_SMALL_RNA_RA3):]
+I5_FEATURE = feature('padse.provider.i5', 'sample_index', 'unknown',
+                     note='8-nt provider i5 index; seen in Read 2 read-through, differs by sample')
+I7_FEATURE = feature('padse.provider.i7', 'sample_index', 'unknown',
+                     note='8-nt provider i7 index; seen in Read 1 read-through, differs by sample')
+READ_PRIMERS = (
+    sp.custom('Read 1', 'TruSeq Read 1 primer (inferred)', il.TRUSEQ_READ1, READ_CHECK_SOURCE,
+              'Read 1 begins at FP142s base 1, directly after the TruSeq Read 1 site.'),
+    sp.custom('Read 2', 'Small RNA Read 2 primer on the RA3/RPI arm (inferred)',
+              il.TRUSEQ_SMALL_RNA_PCR_ARM, READ_CHECK_SOURCE,
+              'Read 2 begins at RPcel base 1, directly after RA3.'),
+)
+READOUT_LIMITATION = (
+    'The provider library is inferred from read-through in both mates of PRJNA1185922. The adapter '
+    'bases next to the reporter, the two 8-nt index windows and the first bases of P5 and P7 are '
+    'observed; the rest of P5 and P7 is standard Illumina sequence. The deposited runs hold two '
+    '150-base reads per spot and no index reads. The project groups (C and D prefixes) are three '
+    'cell lines in two proximity-range probe sets; the reporter amplicon is the same for both sets, '
+    'and which prefix is the ~30 nm set is not stated.')
+
+def provider_library_construct():
+    """Top strand of the observed provider library; reporter interval as on the PCR duplex."""
+    return Construct([
+        Segment('P5 (inferred beyond the observed AGATCTACAC)', il.P5, 'p5', inferred=True),
+        Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_FEATURE),
+        Segment('TruSeq Read 1 site', il.TRUSEQ_READ1, inferred=True),
+        Segment('FP142s', FP, inferred=True),
+        Segment('HER1 barcode', HER1_ID, inferred=True, feature=HER1_FEATURE),
+        Segment('Remaining displayed BPcel-1 interval', HER1_REPORTER_REGION[len(HER1_ID):],
+                inferred=True),
+        Segment('copied TP molecular ID', 'N' * 30, placeholder=True, inferred=True,
+                feature=MOLECULAR_ID),
+        Segment('RPcel site', revcomp(RP), inferred=True),
+        Segment('RA3', RA3_SEEN, inferred=True),
+        Segment('RPI arm', RPI_SPACER_SEEN, inferred=True),
+        Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+        Segment('P7 (inferred beyond the observed ATCT)', il.P7_RC, 'p7', inferred=True),
+    ], name='INFERRED — provider library with a BPcel-1 (HER1) reporter')
+
+def provider_library_scene():
+    return Scene.duplex(provider_library_construct().segments,
+                        label='INFERRED — dual-indexed provider library observed in the reads')
+
 SOURCE_ORDERINGS={'sp':'N3-'+SP,**{k:'N3-'+v for k,v in BP.items()},'assori':ASSORI,'tp':TP,'fp':FP,'rp':RP}
 def literal(seq,azide=False):
     identity=next((k for k,v in BP.items()if v==seq),None)
@@ -127,14 +182,14 @@ def protocol_graph():
         Segment('HER1 barcode', HER1_ID, inferred=True, feature=HER1_FEATURE),
         Segment('Remaining displayed BPcel-1 interval', HER1_REPORTER_REGION[len(HER1_ID):],
                 inferred=True),
-        Segment('Native reporter junction', 'XXXXXXXX', placeholder=True),
         Segment('copied TP molecular ID', 'N' * 30, placeholder=True, inferred=True,
                 feature=MOLECULAR_ID),
         Segment('complementary RPcel interval', revcomp(RP), inferred=True),
     ), label='INFERRED — representative BPcel-1 reporter containing both IDs')
     reporter.note('SDA reporter',
-                  'Compatible primer intervals shown on a complete-copy path. '
-                  'Exact nick and release boundaries, retained flanks and other reporter species remain open.')
+                  'Compatible primer intervals shown on a complete-copy path. The BP field joins the '
+                  'copied molecular ID directly, as the 2026-12-23 read check shows. Exact nick and '
+                  'release boundaries, retained flanks and other reporter species remain open.')
     b.op('sda_reverse', 'Extend from the new priming site and displace reporter DNA',
          S.EXTENSION, (polymerase, nucleotides, conditions),
          product='Selected displaced reporters and cell-associated companions from the recurring reaction',
@@ -175,14 +230,28 @@ def protocol_graph():
         state=reciprocal,
     ))
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
-    b.op('provider_library', 'Provider prepares the selected reporter library', S.MAGIC,
-         product='Provider sequencing library with unassigned adapters, indexes and platform')
+    provider_reagents = g.input('provider_adapters',
+                                'Provider library adapters and index primers; orders not disclosed',
+                                K.MOLECULAR, inferred=True, source=READ_CHECK_SOURCE)
+    provider_library = g.product('provider_library_product',
+                                 'INFERRED — dual-indexed provider library observed in the reads',
+                                 K.LIBRARY, state=provider_library_scene(), inferred=True,
+                                 source=READ_CHECK_SOURCE)
+    g.react('provider_library', 'Provider adds the sequencing adapters and indexes', S.MAGIC,
+            ((b.x, R.TEMPLATE), (provider_reagents, R.STRUCTURAL)), (provider_library,),
+            reason='Sangon prepared the library from the 5 ng PCR product and no source names its kit, '
+                   'oligos or method. Both read-through ends are observed in PRJNA1185922 reads '
+                   '(2026-12-23). The adapters abut the primer 5′ ends without an extra base, and every '
+                   'read pair has the same orientation. That fits primer-tailed PCR or another '
+                   'oriented addition, but the method is not assigned.',
+            source=READ_CHECK_SOURCE)
+    b.x = provider_library
     provider_source = ('Published PMC12012555 SI Appendix pp. 3–4, PCR of SDA products '
                        'on DNA origami substrates and on fixed cells for NGS')
     provider = g.input('sangon_sequencing', 'Sangon Biotech sequencing service',
                        K.CONDITION, source=provider_source)
     lib = g.product('library', 'Provider sequencing library from fixed-cell proximity reporters',
-                    K.LIBRARY, state=b.x.state)
+                    K.LIBRARY, state=b.x.state, inferred=True)
     g.react('load', 'Submit the provider-prepared library for sequencing', S.GENERIC,
             ((b.x, R.TEMPLATE), (provider, R.CONDITION)), (lib,),
             changes_molecule=False, source=provider_source)
@@ -207,24 +276,35 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('pcr_rp', 'pcr_fp', 'taq', 'pcr_nt', 'pcr_conditions', 'pcr',
-         'outsource_aliquot', 'provider_library', provider.id, 'load', lib.id),
+         'outsource_aliquot', provider.id, 'load', lib.id),
         provider_source,
     )
+    g.declare_reviewed_scope((provider_reagents.id, 'provider_library', provider_library.id),
+                             READ_CHECK_SOURCE)
     g.sequence(lib, SequencingPlan(
-        limitation='The fixed-cell NGS Methods refer to the origami NGS subsection for '
-                   'the provider handoff. Platform, run settings, adapter and read landing '
-                   'remain open for this sample. The linked project PRJNA1185922 uses CRE '
-                   'and DRE group labels for the three cell lines. Their correspondence '
-                   'to the selected HER2 route and proximity range remains open.'))
-    g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'));return g
+        library=provider_library_construct(), primers=READ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR31346286', (('Read 1', 150), ('Read 2', 150)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR31346286'),),
+        limitation=READOUT_LIMITATION))
+    g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'))
+    g.cover_source_item(SourceCoverage(
+        'unassembled', 'modelled', target='provider_library',
+        reason='The provider library ends and the native reporter junction are observed in the '
+               '2026-12-23 read check and drawn as inferred. The SDA intermediates are representative '
+               'product classes on the complete-copy path. Their nick boundaries and side products '
+               'remain qualified in the notes.'));return g
 
 PAGE_FILE = 'padse-seq.html'
 TITLE = 'PADSE-seq fixed-cell DNA reporter workflow'
 
 
 def render_page():
+    from protocol_views import SequencingReadout, WorkflowSection, assemble_page
     graph = protocol_graph()
-    plan = graph.sequencing['library']
     start = graph.materials['sda_supernatant']
     route = Workflow(MolecularState('Collected proximity reporter DNA from the fixed-cell supernatant',
                                     tuple(start.state.rows())), track_graph=False)
@@ -233,40 +313,39 @@ def render_page():
          'On the inferred complete-copy path, RPcel extends across the template ID '
          'and the BPcel-1 region. FP142s pairs to the resulting copy.'),
         ('outsource_aliquot_selected', 'Select the PCR product for the sequencing provider',
-         'The aliquot carries the reporter IDs. Provider adapter, index and read placement remain open.'),
+         'The aliquot carries the HER1 field and the 30-base molecular ID between the two PCR primers.'),
+        ('provider_library_product', 'Add the provider sequencing adapters and indexes',
+         'INFERRED from reads — the TruSeq Read 1 site and an i5 index join the FP142s end; '
+         'the small-RNA RA3 arm and an i7 index join the RPcel end. The provider method is not reported.'),
     ):
         output = graph.materials[key]
         route.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_padse-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Sequencing output', 'unassigned',
-                      'The BP-derived field identifies the protein near HER2. '
-                      'The template contributes a separate 30-base molecular ID.', 'include'),
-        ), 'Supplementary Figure S17 shows a 51-base analyzed interval for the ~30 nm fixed-cell case. '
-           'The displayed protein field occupies 21 bases, including the six-base HER1 barcode '
-           'ACGTAC in this example. The analyzed interval is part of the readout. Its mate, '
-           'position in the instrument read and cycle count remain open.'),
-        panel(graph.materials['outsource_aliquot_selected'].state.rows(),
-              caption='INFERRED — fixed-cell HER2 reporter before provider library preparation. '
-                      'The reported HER1 field and molecular ID are carried on this PCR duplex.'),
-        '<h2>Recovered reporter to provider library</h2>',
-        '<p>Activated proximity probes contribute the protein field to the displaced DNA reporter '
-        'that is recovered from the supernatant.</p>',
+    readout = SequencingReadout(
+        'library', caption='INFERRED — provider library with a HER1 reporter; adapter ends seen in read-through')
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p>Antibodies carry DNA probes. A probe on HER2 nicks and activates probes on nearby '
+        'proteins, and each activated probe primes a copy across a template with a random molecular ID. '
+        'Sequencing counts the protein barcodes that end up next to molecular IDs. This page follows '
+        'the fixed-cell HER2 experiment with HER1, EpCAM and PD-L1 probes at the ~30 nm range.</p>',
+        '<p><a href="https://doi.org/10.1073/pnas.2425000122">Published article</a> · '
+        '<a href="01_padse-seq.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the sequencing provider did not report its library adapters. Read-through in '
+             'both mates of the deposited runs shows them; the outer P5 and P7 bases are standard '
+             'Illumina sequence.'),
+        '<h2>From recovered reporter DNA to the provider library</h2>',
         workflow_panel(route),
-        '<details><summary>Reciprocal primer contact and provider read limits</summary>',
-        info(plan.limitation),
-        info('The SK-BR-3 CRE1 and DRE1 archive examples each store 150-base mates. '
-             'Their experimental labels do not establish which run, if either, supplied the '
-             'selected HER2 reporter interval.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '</details>',
+        '<details><summary>Reciprocal FP142s contact on the first RPcel copy</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Full fixed-cell reporter preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
-        '</main>',
-    ))
+        WorkflowSection('Probe conjugation, proximity activation and reporter recovery'), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Read 1 starts at FP142s and covers the 21-base protein field, the 30-base molecular ID and '
+        'RPcel. Read 2 reads the same 100-base reporter from the RPcel end. The analysis counts protein '
+        'barcodes per molecular ID. The i5 and i7 indexes separate samples; the deposited runs hold no '
+        'index reads.</p>',
+        readout.render_library(graph), '</section></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -286,5 +365,16 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1073/pnas.2425000122')):
         t=re.sub(r'\s+','',p.read_text())
         for k,v in SOURCE_ORDERINGS.items():c('Originalwholemodifiedordering '+k,v in t,True)
-    c('SPAssoricandidateexactpaircomputable',len(local_candidate(SP,ASSORI).strands),2);c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('SPAssoricandidateexactpaircomputable',len(local_candidate(SP,ASSORI).strands),2);c('Publishable graph',g.publication_problems(),[])
+    lib=provider_library_construct().top()
+    # Read observations of 2026-12-23 (SRR31346286, SRR31346303): Read 1 begins at FP142s
+    # base 1 and reads through RPcel into RA3 + AACTCCAGTCAC + 8-nt index + ATCT; Read 2 begins
+    # at RPcel base 1 and reads through FP142s into AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT + 8-nt
+    # index + GTGTAGATCT.
+    r1=lib[lib.index(FP):]; r2=revcomp(lib)[revcomp(lib).index(RP):]
+    c('Read 1 read-through matches the observed RPcel-end adapter',
+      r1[100:133]+'|'+r1[141:145],'TGGAATTCTCGGGTGCCAAGGAACTCCAGTCAC|ATCT')
+    c('Read 2 read-through matches the observed FP142s-end adapter',
+      r2[100:133]+'|'+r2[141:151],'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT|GTGTAGATCT')
+    c.report()
 if __name__=='__main__':selftest()

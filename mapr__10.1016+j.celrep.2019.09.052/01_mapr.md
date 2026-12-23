@@ -166,3 +166,12 @@ short-insert mates of SRR7942338 (2 × 38). This round did not download reads. T
 Reports version of record (https://doi.org/10.1016/j.celrep.2019.09.052) is open access but
 was not retrievable by automated access on 2026-12-22 (HTTP 403 browser challenge). It is on
 the download list.
+
+## Read check of the custom adapter (2026-12-23)
+
+Bounded sample: the first 20,000 spots of SRR7942338 (GSM3406753, HEK293 MapR replicate 3), both 38-base mates. All 37 runs of PRJNA493813 are 2 × 38, so no run offers longer reads. The download script, reads and manifest are in `/husky/temp/mapr_reads/`, outside the repository. The cited library methods had already been reviewed (see above). The MapR Methods name no kit or earlier method for the adapters.
+
+- 🟢 (read observation) 49 spots have mates that overlap completely, which means the insert is 20–37 nt. In 45 of them both mates continue past the insert with the same prefix of `A` + `GATCGGAAGAG`, up to 12 bases. The other 4 are palindromic false overlaps. No insert is short enough to show a 13th base. The earlier 10,000-spot test for `AGATCGGAAGAGC` failed only because that 13th base is out of reach.
+- 🟢 (read observation) First base of each mate: mate 1 A 67.9 %, T 30.0 %; mate 2 A 67.7 %, T 30.1 %.
+- 🟡 Consequence: the `A` is the insert's 3′ dA. `GATCGGAAGAG` is the 5′ end of the adapter strand ligated to it, and it is the same at both fragment ends. The model now draws a cohesive 3′ dT adapter end with this 11-bp stem (inferred). The 11 bases match the Illumina-compatible TruSeq-style stem, but 12 bases cannot tell which adapter family was used. They also do not reach the barcode, the PCR-primer arms or P5/P7, so those stay placeholders. The LM-PCR step has a `PCR_PRIMER_EXCEPTIONS` entry. The A/T bias at the first base fits MNase cleavage preference, but this is not assigned.
+- 🔴 Still open: the custom adapter beyond the stem and the barcoded LM-PCR primers. The Cell Reports version of record is also unread. The protocol stays held.

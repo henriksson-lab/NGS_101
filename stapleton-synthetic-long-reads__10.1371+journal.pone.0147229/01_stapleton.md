@@ -48,7 +48,7 @@ S13 independently defines **Index = 6-base Illumina TruSeq Small RNA multiplexin
 
 The publication explicitly describes modified full-length RT/Smart-seq2 ancestry for the mRNA front end only. LoopSeq later explicitly says it builds upon earlier academic work including this original, supporting broad conceptual ancestry without establishing equal adapters, enzymes or proprietary barcode-distribution mechanism. No BAsE-Seq, LoopSeq or Smart-seq constructor supplies hidden reactions.
 
-Deferred: all full strand/end/USER-cut/biotin/circle/ligation/read geometry; applicability of remaining oligo variants; S13's other reagents and S14 multiplexing oligos; source graphics S1–S3/S12 and single-tube diagrams, cited exact full-length RT original and relevant historical kit sources; remaining linked material and independent source review. No unavailable sequence/reagent is claimed confirmed absent.
+Deferred at the time (superseded by the 2026-12-23 rebuild below): full strand/end/USER-cut/biotin/circle/ligation/read geometry and source graphics S1–S3/S12. S14 multiplexing oligos remain undrawn. No unavailable sequence/reagent is claimed confirmed absent.
 
 
 ## Bounded publication adjudication — 2026-10-30, batch 12
@@ -142,3 +142,88 @@ Refs 34–35, cited for single-primer PCR, are attribution only. The Methods pri
 (primer, polymerase, program), so those papers are outside the procedural scope. Ref 36
 (Picelli et al. 2014, Nature Protocols) is on disk under the Smart-seq2 sources. The RNA branch
 cites it for the RT and template-switching steps (pp. 174–175).
+
+## Read check of Read 2 and mate structure (2026-12-23)
+
+Bounded sample: the first 20,000 spots each of SRR1929996, the HCT116 mRNA main library, and SRR1930246, a 294,235-spot HCT116 run whose reads carry the pairing-library structure (BioProject PRJNA279401, sample SAMN03447176). Both are paired 2×150. The SRA lists HiSeq X Ten, but the read headers name a HiSeq 2500 flow cell (`HWI-D00238R`). The download script, reads and manifest are in `/husky/temp/stapleton_reads/`, outside the repository. The cited procedural sources (Smart-seq2 2013/2014 for the RT) were reviewed before sampling. Refs 34–35 are attribution only.
+
+Main library (SRR1929996):
+
+- 🟢 (read observation) Read 2 position 1 is T in 98% of usable reads. Insert follows. No 16-nt TruSeq Read 2 probe occurs in either mate.
+- 🟢 (read observation) Read 1 positions 1–16 are near-uniform. Positions 17–21 read `ACAGG` in 13,725 reads (68.6%). The next bases are a junction, most often `AACTATTCC` or `AATAGTTCC`.
+- 🟢 (read observation) Read 1 reads through, for short inserts, to `GATCGTCGGACTGTAGAACTCTGAAC` (from Oligo 12), a poly(T) tract, then `A`, then `TGGAATTCTCGGGTGCCAAGG` (Oligo 4). Next come `AACTCCAGTCAC`, the index as read (`ACTGAT`, the makefile's sample name) and `ATCTCGTATGCCGTCTTCTGCTTG`. Oligo 4 occurs in 13,269 Read 1 mates.
+- 🟢 (read observation) Read 2 reads through, in 10,996 reads (55%), to `CTGT`, 16 bases, then `AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT`. That is the reverse complement of Oligo 6 (P5 plus TruSeq Read 1).
+
+Pairing library (SRR1930246):
+
+- 🟢 (read observation) Read 1 is barcode, `ACAGG`, the priming-region remnant, then the second barcode. It reads through to standard TruSeq Read 2, the index `TAGCTT` (the makefile's PB sample name) and P7. TruSeq Read 2 occurs in 18,284 Read 1 mates.
+
+Interpretation:
+
+- 🟡 Main library: Read 2 begins at the base after `…CCGAGAATTCCA`, the shared 3′ end of Oligo 3 and of the Oligo 5 small-RNA arm. So the Read 2 sequencing primer ends at that arm's 3′ end, not at TruSeq Read 2. The physical primer is probably the Oligo 5 arm (`GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`), whether part of the instrument mix or spiked in. Only its 3′ end position is read-supported; the sources print no such primer. The main library's index read sits on the same arm.
+- 🟡 Pairing library: it uses standard TruSeq Read 2 from Oligo 9, as printed.
+- 🟡 Main library order: P5 – TruSeq Read 1 – molecule barcode – `AC` – priming-region junction – insert – dA – Oligo 4 – Oligo 5 arm – index – P7. Read 1 gives the barcode; Read 2 gives the insert from the Oligo 3/4 end.
+- 🔴 Still open: the post-LongAmp molecular route is unassembled, so the page stays held. That route covers USER cleavage, fragmentase, E. coli ligase, the biotin-dCTP fill, circle closure, T5, Covaris shearing, streptavidin capture, end repair and dA tailing, Oligo 3/4 ligation and Oligo 5/6 PCR, plus the SapI / Oligo 7/8 / Oligo 6/9 pairing branch. The read motifs above, `ACAGG` and the `AACTATTCC` / `AATAGTTCC` junctions, constrain the circle junction. A rebuild should derive them from the USER-cleaved Oligo 1/2 and Oligo 12/13 ends rather than copy them from reads. The rebuild was not attempted in this round.
+
+## Rebuilt route (2026-12-23)
+
+Round 2026-12-23-stapleton-rebuild. The default graph and page now follow **genomic DNA with
+two-tube barcode pairing**, the variant the S1 Note and S3 Fig describe. The HCT 116 mRNA front
+end is a separate closed view that stops at the LongAmp product. The single-tube variant is a
+closed view with a derived junction only. Newly read: published S2, S3 and S12 Figs (PMC Cloud
+bucket PMC4720449.1; the manifest had listed them as manual) and the deposited S16 file.
+
+🟢 Oligo 1 variant: S13 lists four. S1 and S3 Figs draw the TruSeq-region variant with a CC spacer
+and CGCC end, so the model uses `{{= chem.OL1.source_notation }}`.
+
+🟡 Adapter and ligation. Oligo 2 pairs over its full length with the second spacer C and the
+priming region (computed). Klenow exo− extension copies the barcode, Read 1 region and N3. The
+model adds one non-templated 3′ A, which pairs with the reported 3′ dT of the fragment. The
+phosphorylated Oligo 1 joins the dT; the PNK-phosphorylated fragment 5′ end joins the A.
+
+🟢/🟡 LongAmp PCR. One Oligo 2 species primes at both ends. Every product strand starts with an
+Oligo 2 copy carrying three dU (computed geometry on the ligated input).
+
+🟡 USER. Excision of the three dU leaves the Oligo 2 3′ G with a 5′ phosphate on one strand and a
+28-base single-stranded priming region on the other (`{{= chem.PRIME }}`).
+
+🟡 Staged fill. With biotin-dCTP alone, T4 DNA polymerase is inferred to remove the single-stranded
+region back to the spacer C and replace that C with biotin-dC. The end becomes blunt …barcode–CC /
+GG–barcode′. This is the S1 and S3 Fig end ("PCR primer annealing region is removed"). The added
+dGTP, dTTP and dATP then fill the fragmentase ends.
+
+🟡 Circles. A broken copy closes the break end onto barcode end b. An unbroken copy closes barcode
+end b onto barcode end a: …barcode b–CC–GG–barcode a′… (S3 Fig). T5 removes linear DNA. Covaris
+fragments that span a junction carry the biotin and are captured.
+
+🟢/🟡 Main library. Bead-bound end repair and dA tailing precede ligation of the asymmetric Oligo 3/4
+adapter at both ends. Oligo 6 primes on the internal Read 1 region of Oligo 1. Oligo 5 primes on the
+Oligo 4 arm (S2 Fig). The final library is
+P5–Read 1 region–barcode b–CC–sequence from the break–A–Oligo 4–index–P7.
+
+🟢/🟡 Pairing library. SapI (GCTCTTC 1/4) cuts the Read 1 region on both sides of the barcode–barcode
+junction. It leaves `{{= chem.GAT }}`-`{{= chem.CT }}`–barcode b–CC–GG–barcode a′–`{{= chem.AG }}`, with a
+5′ GAT on each strand. This equals the S3 Fig SapI product. The 5′ ATC of Oligo 8 pairs with GAT.
+Oligo 7 rebuilds TruSeq Read 1, and Oligo 8 plus AG rebuild the TruSeq Read 2 adapter sequence.
+The Oligo 6/9 product is {{= len(chem.pair_library().top()) }} bp (paper: about 170 bp). Break-junction
+fragments in the pairing tube have only one SapI site and are not amplified exponentially.
+Barcode–barcode fragments in the main tube form the hairpin described in the S1 Note.
+
+🟡 Readout. Main Read 1 uses TruSeq Read 1 (standard, inferred). Read 2 uses a contact ending at the
+Oligo 5 small-RNA arm, and the index read uses its reverse complement. Both are inferred, with 3′
+ends supported by the HCT 116 read check. The pairing library uses standard TruSeq primers. The
+genomic two-tube read lengths are not reported.
+
+🔴/observation. HCT 116 reads show ACAGG plus further priming-region bases at most junctions,
+including pairing junctions (ACAGG–CCTGT). The derived end, like the S1 and S3 Figs, places the
+junction directly after the spacer. The page states this as an observation. The physical origin of
+the retained bases is unresolved.
+
+HCT 116 mRNA. The copied Oligo 13 end equals the Oligo 1 TruSeq-region adapter with an AC spacer
+(computed). The Oligo 12 end carries the small-RNA region and has no Read 1 region or SapI site. Only
+the Oligo 13 barcode is read in the main library. In the pairing reads, most junctions join two
+Oligo 13-derived ends.
+
+Published discrepancies (register extra TSV): Oligo 2 printed at 0.5 mM; the Methods cite S15 Fig
+for the single-tube protocol, but the S16 caption describes it; the deposited S16 file shows Env
+count plots. Preprint Figure S15 shows the one-tube junction AC–GG. It is used only as corroboration.

@@ -201,6 +201,21 @@
         "NEXTflex adapter ends, SequencingReadout and publication marker not yet built."
       ],
       "verification": "10 native checks pass; PCR primer audit assigned; pending hold kept."
+    },
+    {
+      "round": "2026-12-23-read-checks",
+      "reviewer": "rc_1",
+      "date": "2026-12-23",
+      "documents": 0,
+      "scope": "Bounded raw-read check of the second-strand primer start and tandem-copy library ends for the 'pending' hold; NEXTflex ends, readout and page marker built. Cited methods already reviewed (PMC5458117 Methods, Supplementary Fig. 1, Bioo 5140-02 for NEXTflex); no further library method cited.",
+      "locations": "SRR4053715 (SRX2043271, WD100BLP-1, laboratory K-12 o2n replicate 1; HiSeq 2500, 2 x 125), first 20,000 spots via fastq-dump -X 20000 --split-files; reads, script and MANIFEST.tsv in /husky/temp/o2n-seq_reads/. Supplementary Fig. 1 steps 5-6 (rendered, earlier round).",
+      "method": "Five-base start classes per mate; internal-adapter assignment (reverse complement of the dU strand vs first adapter strand) by start class; register of the GATCT mate against the reverse complement of the CT mate's adapter-bounded copy (offsets 3-7, <=3 mismatches) and per-position mismatch; search for NEXTflex read-through.",
+      "findings": "14,822/20,000 spots pair one GATCT-start mate with one CT-start mate (7,934 GATCT in mate 1, 6,888 in mate 2; 6 GATCT/GATCT, 154 CT/CT). GATCT reads carry the reverse complement of the dU strand (4,207 vs 3); CT reads carry the first adapter strand (6,154 vs 88). In 7,324 of 7,644 tested pairs the GATCT mate continues from base 6 exactly into the reverse complement of the CT mate's copy, with about 0.1% flat mismatch. No NEXTflex read-through, since all molecules exceed 125 nt. The new strand therefore begins at GATCT opposite insert dA + AGATC, so the primer's 3' end is on the insert-adapter junction and no primer base 5' of GATCT reaches the library. With the 12-nt gap of Supplementary Fig. 1 step 5, this gives the inferred primer GCACGTACGACTGATCT (3' GATCT observed; 5' 12 nt complementary to first-adapter bases 5-16, shown as released). The tandem-copy ends (GATCT / CT) of Supplementary Fig. 1 step 6 are confirmed, in both adapter orientations.",
+      "disposition": "Resolved with scoped inference: primer contact and removal modelled as inferred (removal chemistry and exact 5' length unassigned); NEXTflex Y adapter (5140-02 reference arms, 6-nt barcode placeholder), cohesive dT/dA ligation, P7/P5 PCR contacts, graph-driven TruSeq readout. 'pending' is covered with target primer_anneal. The graph is publishable, the page carries data-protocol-complete, the readout follows the workflow, the ends gate passes, PCR primers are assigned, pairing lint 0 and flow screen 0. Suggested READY.",
+      "deferred": [
+        "Second-strand primer removal chemistry and exact 5' length (not printed; reads cannot see removed bases)",
+        "NEXTflex 514102 barcode member for WD100BLP-1"
+      ]
     }
   ],
   "independent_implementation_review": {
@@ -218,6 +233,6 @@
     "verification": "Focused selftest and private workflow rendering passed."
   },
   "pending_sources": [
-    "Second-strand (circle-copy) primer identity: not printed in PMC5458117 Methods or Supplementary Fig. 1; resolve from raw reads (SRR4053715 read starts after the 5-base trim) or the authors' records"
+    "Second-strand (circle-copy) primer identity: not printed in PMC5458117 Methods or Supplementary Fig. 1; resolve from raw reads (SRR4053715 read starts after the 5-base trim) or the authors' records — addressed 2026-12-23 by the SRR4053715 read check (3′ GATCT observed; 5′ portion inferred from Supplementary Fig. 1; removal chemistry still unprinted)"
   ]
 }

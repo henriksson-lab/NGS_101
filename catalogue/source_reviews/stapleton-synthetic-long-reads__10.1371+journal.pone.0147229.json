@@ -93,6 +93,77 @@
         "article"
       ],
       "inspection_scope": "Lines 19 and 23 identify two main-library files and the first separately barcoded pairing-library mate in the authors’ HCT116 computation. Exact public raw-run match remains open."
+    },
+    {
+      "id": "s2_figure",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_supp_pone.0147229.s002.png",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published S2 Fig (PMC Cloud PMC4720449.1, fetched 2026-12-23; manifest previously listed it as manual) and its JATS caption.",
+      "pass_1": {
+        "reviewer": "stapleton_rebuild",
+        "date": "2026-12-23",
+        "locations": "Whole figure and caption",
+        "finding": "Sheared circle fragments get asymmetric adapters at both ends; lcPCR uses one primer on the asymmetric adapter and one on the internal annealing region, so only fragments with the internal region and barcode are amplified exponentially. Matches the modelled Oligo 3/4 ligation and Oligo 5/6 PCR."
+      }
+    },
+    {
+      "id": "s3_figure",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_supp_pone.0147229.s003.png",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published S3 Fig, cited by the two-tube Methods; whole figure.",
+      "pass_1": {
+        "reviewer": "stapleton_rebuild",
+        "date": "2026-12-23",
+        "locations": "Whole figure (one-strand sequence panels)",
+        "finding": "Shows the CC/CGCC Oligo 1 variant, removal of the priming region to ...N16 CC, the full-length circle junction N16 CC - GG N16, the SapI product GATCT N16 CC - GG N16 AG, forked Illumina adapters, and the paired-barcode read. All agree with the derived model."
+      }
+    },
+    {
+      "id": "s12_figure",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_supp_pone.0147229.s012.png",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published S12 Fig, mRNA barcoding schematic; whole figure.",
+      "pass_1": {
+        "reviewer": "stapleton_rebuild",
+        "date": "2026-12-23",
+        "locations": "Steps 1-4",
+        "finding": "Oligo-dT priming with the barcoded primer, template switching and second-strand priming from both ends; consistent with the modelled Oligo 12/13 front end and single-primer amplification."
+      }
+    },
+    {
+      "id": "s16_figure_file",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_supp_pone.0147229.s016.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published S16 Fig file, rendered page.",
+      "pass_1": {
+        "reviewer": "stapleton_rebuild",
+        "date": "2026-12-23",
+        "locations": "Rendered page",
+        "finding": "The file shows Env barcode count scatter plots, not the one-tube adapter detail named by the S16 Fig caption; recorded as a published discrepancy (register extra TSV)."
+      }
+    },
+    {
+      "id": "preprint_fig_s15",
+      "role": "other",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/022897_022897-1.pdf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "bioRxiv 10.1101/022897 supplementary Figure S15 (one-tube detail) used only because the published S16 file does not contain the captioned figure; it corroborates the derived single-tube junction and supplies no drawn sequence.",
+      "inspection_scope": "Preprint supplement lines 1265-1318 (Figure S15).",
+      "pass_1": {
+        "reviewer": "stapleton_rebuild",
+        "date": "2026-12-23",
+        "locations": "Figure S15 text panels",
+        "finding": "One-tube junction N16 AC - GG N16 with the small-RNA region; consistent with the published Oligo 1 variants and Oligo 10."
+      }
     }
   ],
   "bounded_checks": [
@@ -242,6 +313,34 @@
       ],
       "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16660-stapleton-synthetic-long-reads-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
       "verification": "25 native checks, private build, structured readout ahead of 7 visible reactions, visible sequence present, 1 source graph hold and zero pairing findings. Scoped oligo guard and research-note rendering passed."
+    },
+    {
+      "round": "2026-12-23-read-checks",
+      "reviewer": "rc_2",
+      "date": "2026-12-23",
+      "documents": 2,
+      "scope": "Bounded raw-read check of Read 2 acquisition and mate structure (user-approved 2026-12-23).",
+      "locations": "SRR1929996 (HCT116 mRNA main library) and SRR1930246 (HCT116 pairing-library structure), PRJNA279401, first 20,000 spots each, fastq-dump -X 20000 --split-files; /husky/temp/stapleton_reads/ (script, MANIFEST.tsv).",
+      "findings": "Main library: Read 2 position 1 is T in 98% (base after Oligo 3 / Oligo 5 arm 3-prime end CCGAGAATTCCA); no TruSeq Read 2 in either mate. Read 1 = 16 random bases + ACAGG (68.6%) + priming-region junction; Read 1 read-through Oligo 12 RA5-rc, polyT, A, Oligo 4, AACTCCAGTCAC, index ACTGAT, P7; Read 2 read-through (55%) CTGT + 16 nt + reverse complement of Oligo 6 (TruSeq Read 1 + P5). Pairing library: standard TruSeq Read 2 read-through with index TAGCTT (18,284 mates). Read 2 primer 3-prime end resolved as the Oligo 5 small-RNA arm end (physical primer inferred, not printed). Headers show HiSeq 2500 although SRA lists HiSeq X Ten.",
+      "deferred": [
+        "Post-LongAmp molecular route (USER, fragmentase, ligase, biotin fill, circle, T5, Covaris, capture, end repair/dA, Oligo 3/4 ligation, Oligo 5/6 PCR) and SapI pairing branch remain unassembled; rebuild not attempted. Page held."
+      ],
+      "verification": "Notes section added; no model change."
+    },
+    {
+      "round": "2026-12-23-stapleton-rebuild",
+      "reviewer": "stapleton_rebuild",
+      "date": "2026-12-23",
+      "documents": 5,
+      "scope": "Rebuild of the post-LongAmp route (USER, fragmentase, E. coli ligase, biotin-dCTP then dNTP fill, circularization, T5, Covaris, streptavidin capture, bead split, end repair, dA tailing, Oligo 3/4 ligation, Oligo 5/6 PCR) and the SapI / Oligo 7/8 / Oligo 6/9 pairing branch; default graph switched to genomic DNA two-tube.",
+      "locations": "Published Methods lines 184-196 and 204; S13 Table; S1 Note; S1, S2, S3, S12 Figs; S16 file; preprint Figure S15; HCT 116 reads in /husky/temp/stapleton_reads/ (observation only).",
+      "findings": "Junctions derived from printed oligos: USER leaves a 5'-phosphorylated Oligo 2 3' G and a 28-nt single-stranded priming region; T4 DNA polymerase with biotin-dCTP alone is inferred to trim it to a blunt ...barcode-CC end with a terminal biotin-dC; circles join the break (main) or the opposite barcode end (pairing, CC-GG); SapI GCTCTTC(1/4) gives GATCT-N16-CC-GG-N16-AG with 5' GAT ends, matching S3 Fig. Oligo 8's 5' ATC pairs with GAT; Oligo 6/9 product about 162 bp (paper: about 170 bp). Main library: Oligo 6 primes on the internal Read 1 region, Oligo 5 on Oligo 4. HCT 116 reads corroborate Read 2 start and index read on the Oligo 4 arm, but show retained priming-region bases (ACAGG...) at most junctions, which the derived end does not explain; shown as observation. Published discrepancies recorded: Oligo 2 at 0.5 mM; Methods cite S15 Fig for single-tube (S16 caption); S16 file content mismatch.",
+      "deferred": [
+        "Physical origin of the retained priming-region bases seen at HCT 116 junctions",
+        "Single-tube read layout (variant shown as derived junction only)",
+        "S14 multiplexing adapters"
+      ],
+      "verification": "tools/protocol.py test/audit, lint_pairing, audit_pcr_primers, audit_sequencing_readouts (--ends) and flow screen pass."
     }
   ],
   "linked_information": {
@@ -250,12 +349,10 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "All full strand/end/USERcut/biotin/circle/ligation/primer/read geometry",
-    "RemainingS13variant applicability and S14multiplexingoligos",
-    "S1–S3/S12andsingle-tube rendered figures;remaining original sections",
-    "Historical kit sources and independentlinked-source review"
+    "Physical origin of retained priming-region bases at observed junctions (read observation; not a source gap)",
+    "S14 multiplexing adapters (multiplexed E. coli variant, not drawn)"
   ],
   "index_width_validation": "Source S13 Index=n-base key is parsed;both actual model primer feature widths are compared to that source value. Unknown-width generic matching alone cannot establish the width.",
-  "conclusion": "Keep disabled status. The selected RNA handoff retains both study barcode intervals through the complexity assay and bottleneck. Exact switch products, downstream geometry and study acquisition remain open.",
+  "conclusion": "Genomic two-tube route and pairing library rebuilt from printed oligos and published Methods/figures; graph publishable. Status change left to the maintainer.",
   "checkpoint_5580_scope": "Native genomic analytical branch only. Production supports distinct barcodes, while the separate complexity assay does not establish native production read geometry."
 }

@@ -1,91 +1,149 @@
 {
-  "dir": "perturb-dbit__10.1038+s41587-026-03127-y",
-  "status": "in_progress",
-  "source_checklist": [
-    {
-      "id": "source1",
-      "role": "defining",
-      "locator": "https://www.nature.com/articles/s41587-026-03127-y",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedNaturemainidentity/selectedPACMethods1091\u20131107/Results1002; DCparametersreadonlyasbranchcontext, notinherited.",
-      "cached_original": "s41587-026-03127-y.html"
-    },
-    {
-      "id": "source2",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03127-y/MediaObjects/41587_2026_3127_MOESM1_ESM.pdf",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedSI1computationalMethods: sourceRead1cDNA/Read2barcodeoverview andTable6references; not a wetlabrecipe.",
-      "cached_original": "s41587-026-03127-y_41587_2026_3127_MOESM1_ESM.pdf"
-    },
-    {
-      "id": "source3",
-      "role": "supplement",
-      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03127-y/MediaObjects/41587_2026_3127_MOESM4_ESM.xlsx",
-      "availability": "read",
-      "relevance": "relevant",
-      "inspection_scope": "PublishedTables1\u20138 actualTableS3Primersrows3\u201317, firstA/Bfamilyrows2\u20135; C/D/DCwholeorderingscontext only. Table6headers/firstbarcodeUMIrows. Wholemodifiedprimaryorderings/representativeA1/B1 ZIP/XMLverified.",
-      "cached_original": "s41587-026-03127-y_41587_2026_3127_MOESM4_ESM.xlsx"
-    },
-    {
-      "id": "srx32141874",
-      "role": "linked_material",
-      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX32141874&rettype=full&retmode=xml",
-      "availability": "read",
-      "relevance": "relevant",
-      "discovered_from": "source1",
-      "inspection_scope": "NTC.SP.1 mouse control GSM9514745, SRR37205380, NovaSeq 6000, fixed stored 150/150."
-    }
-  ],
-  "bounded_checks": [
-    {
-      "round": "2026-10-30-ngs-expansion-34",
-      "reviewer": "bounded-source-model-pass",
-      "date": "2026-10-30",
-      "documents": 3,
-      "scope": "PublishedNaturemainselectedPAC1091\u20131107/Results1002; SI1computationalcontext; actualMOESM4TableS3wholeprimers/representativeA1B1andTable6headers verifiedZIP/XML. SelectedanalytesareRNA(guideRNAandendogenousRNA), notgenomicDNA/proteinmultiome.",
-      "locations": "PublishedNaturemainidentity/selectedPACMethods1091\u20131107/Results1002; DCparametersreadonlyasbranchcontext, notinherited.; PublishedSI1computationalMethods: sourceRead1cDNA/Read2barcodeoverview andTable6references; not a wetlabrecipe.; PublishedTables1\u20138 actualTableS3Primersrows3\u201317, firstA/Bfamilyrows2\u20135; C/D/DCwholeorderingscontext only. Table6headers/firstbarcodeUMIrows. Wholemodifiedprimaryorderings/representativeA1/B1 ZIP/XMLverified.",
-      "findings": "PublishedPerturb-DBiTselectedPACRNA/gRNAprep: in-situPAP/ATP beforeRT; sourceiBiodTphysicalextraT/UMI10; A/Bsplintinterfaces/spatialbarcodes; actual100of110lysate,C1/TSO,4PCRtubes,twofractionlibraries/ribodepletion/finalPCR. DCnotmerged.",
-      "deferred": [
-        "Fulltissuepreprocessing/100x100channelallocationandwholeRNA/cDNA/TSOsealedproductsunassembled, notabsent. DCseparatebranch notmerged.",
-        "ActualSEQuoiaribodepletionvendorchemistry ordinaryunreviewed; two physicalprocessingroundspositivewithoutinventedmechanism/yield.",
-        "SourcefinalP5/P7 mappingtobothplainN501andextendedN501directfamilies unassigned; fourwholeliteralorderingsverifiedbutnotforcedintounsupportedprimerlanding. Studysampleindexvalues/completeNGSmoleculesunassembled.",
-        "SourcePCRwording directlyligateprimers interpretedasPCRattachmentcontext, notaninventedfreshligaseaddition. Fourtubecombining/0.7xworkuptiming opaque.",
-        "Automaticallyfetchedsupersededpreprintnotrecipeauthority. No fullsource/linked-material/absenceaudit."
-      ],
-      "verification": "47focusedPASS(Perturb22/EP25);two-graphguard6exact0fail0exceptions0unassembledintroducedinputs;6established128unresolved0contradictory. FullsourcefixturescheckadditionalproducedPCRinventory; notcompletechemicalvalidation. GLASSuncollected/nograph.",
-      "oligo_scraper": "MandatoryscrapersPerturb205candidates/2representations;EP9/2;GLASS0/0emptybundle. Originalwholeoligosindependentlyverified, nonegativeinferencefromscraper."
-    },
-    {
-      "round": "16200",
-      "reviewer": "round16200_spatial",
-      "date": "2026-12-10",
-      "documents": 3,
-      "scope": "Archived NTC.SP.1 host transcriptome analytical readout",
-      "locations": "Published Nature Methods line 1107 and Data availability line 1133. Published MOESM1 Computational Methods lines 13\u201323. Linked NTC.SP.1 GSM9514745/SRX32141874 and exact SRA original.",
-      "findings": "Selected host RNA view identifies Read 1 transcript cDNA and Read 2 UMI plus spatial barcode. Published PE150 NovaSeq 6000 matches fixed stored 150/150 in SRR37205380. Guide-derived and Xenium readouts stay independently scoped.",
-      "deferred": [
-        "Exact study sequencing-primer register and index acquisition open. Private native graph retains independent unresolved upstream chemistry. No guide/sample assay design or raw reads in this pass."
-      ],
-      "verification": "22 native checks passed, direct private build, structured readout, 103 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup rendered. Source oligo guard 6 checked and 0 failures.",
-      "oligo_scraper": "Mandatory scraper ran. No exact oligo used in the analytical preview."
-    }
-  ],
-  "pass_1": null,
-  "pass_2": null,
-  "missing_claims": [],
-  "linked_information": {
-    "result": "enumerated",
-    "notes": "Namedordinaryunread/actualunavailablesourcesandunassembledmodelvaluesretained; cappedpassnotabsencegate."
+ "dir": "perturb-dbit__10.1038+s41587-026-03127-y",
+ "status": "in_progress",
+ "source_checklist": [
+  {
+   "id": "source1",
+   "role": "defining",
+   "locator": "https://www.nature.com/articles/s41587-026-03127-y",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedNaturemainidentity/selectedPACMethods1091–1107/Results1002; DCparametersreadonlyasbranchcontext, notinherited.",
+   "cached_original": "s41587-026-03127-y.html"
   },
-  "pending_sources": [],
-  "independent_implementation_recheck": {
-    "reviewer": "independent_dna_reader_round34",
-    "date": "2026-10-30",
-    "scope": "SamepublishedmainPAC1091\u20131107/1002; samepublishedSI1ComputationalMethodsidentity/readroles; sameMOESM4originalworkbookTableS3Primersactualsheet5rows3\u201317/A1B1 andTableS6headers verified throughZIP/XML. Three combined originals only.",
-    "findings": "Verified sourcePACPAP-beforeRT, actualextra/iBiodT/thymidinenucleotideandTSOrGrG+G, wholeprimers/linkers/A1B1orderings/local3OH/5Pinterfaces. Sourceactual50/100channelstockscope,110\u2192100lysate10rest, capturedbeadTSO/fourPCRtubes/0.7pellet+savedSN/second1.2selection/20ngtworibodepletions/seven-cycleP5P7PCR remain distinct. WholeP5family/primerlanding assignments andcombination timing stayunassembled rather than borrowed. No criticaldefect found.",
-    "verification": "22focusedchecks independently rerunPASS; selectedcriticalreviewonly, notfullchemistry/source/absenceaudit."
+  {
+   "id": "source2",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03127-y/MediaObjects/41587_2026_3127_MOESM1_ESM.pdf",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedSI1computationalMethods: sourceRead1cDNA/Read2barcodeoverview andTable6references; not a wetlabrecipe.",
+   "cached_original": "s41587-026-03127-y_41587_2026_3127_MOESM1_ESM.pdf"
+  },
+  {
+   "id": "source3",
+   "role": "supplement",
+   "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-026-03127-y/MediaObjects/41587_2026_3127_MOESM4_ESM.xlsx",
+   "availability": "read",
+   "relevance": "relevant",
+   "inspection_scope": "PublishedTables1–8 actualTableS3Primersrows3–17, firstA/Bfamilyrows2–5; C/D/DCwholeorderingscontext only. Table6headers/firstbarcodeUMIrows. Wholemodifiedprimaryorderings/representativeA1/B1 ZIP/XMLverified.",
+   "cached_original": "s41587-026-03127-y_41587_2026_3127_MOESM4_ESM.xlsx"
+  },
+  {
+   "id": "srx32141874",
+   "role": "linked_material",
+   "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX32141874&rettype=full&retmode=xml",
+   "availability": "read",
+   "relevance": "relevant",
+   "discovered_from": "source1",
+   "inspection_scope": "NTC.SP.1 mouse control GSM9514745, SRR37205380, NovaSeq 6000, fixed stored 150/150."
+  },
+  {
+   "id": "su2021_star",
+   "role": "linked_material",
+   "locator": "https://doi.org/10.1016/j.xpro.2021.100532 (Su et al., STAR Protocols 2021, DBiT-seq for fixed tissue)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "discovered_from": "source1",
+   "reason": "Cited (ref. 41/42 context) for the orthogonal-channel barcoding design. The Perturb-DBiT Methods give a complete PAC procedure and Supplementary Table 3 prints every PAC oligo, so no step or component is delegated to this protocol; its 2021 design (barcode A carries oligo(dT)) differs from the PAC RT-primer-plus-two-ligation layout."
+  },
+  {
+   "id": "liu2020_cell",
+   "role": "linked_material",
+   "locator": "https://doi.org/10.1016/j.cell.2020.10.026 (Liu et al., Cell 2020, DBiT-seq)",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "discovered_from": "source1",
+   "reason": "Attribution for deterministic barcoding in tissue; read for the repository DBiT-seq page. Perturb-DBiT prints its own oligos and full PAC recipe; nothing is inherited."
+  },
+  {
+   "id": "bai2024_cell",
+   "role": "linked_material",
+   "locator": "https://doi.org/10.1016/j.cell.2024.09.001 (Bai et al., Cell 2024, Patho-DBiT, FFPE spatial RNA biology)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "discovered_from": "source1",
+   "reason": "Cited for FFPE compatibility and the in situ polyadenylation idea. The Perturb-DBiT Methods state the complete polyadenylation, RT, ligation, lysis, TSO and PCR recipe with volumes, and Table S3 supplies the oligos, so no procedural detail is delegated."
+  },
+  {
+   "id": "sequoia_ribodepletion",
+   "role": "vendor",
+   "locator": "Bio-Rad SEQuoia Ribodepletion Kit user guide (manufacturer's guidelines cited in Methods)",
+   "availability": "unread",
+   "relevance": "not_relevant",
+   "reason": "Vendor formulation used as a selection that removes rRNA-derived amplicons. The retained library molecule keeps its PCR Primer 1 and PCR Primer 2 ends, which the following P5/P7 PCR requires; the page draws the depletion as a selection without modelling the vendor mechanism, so the guide cannot change any drawn base or junction."
+  },
+  {
+   "id": "illumina_nextera_primers",
+   "role": "vendor",
+   "locator": "Illumina Adapter Sequences, document 1000000002694 (Nextera read and index primers)",
+   "availability": "read",
+   "relevance": "not_relevant",
+   "reason": "Standard vendor chemistry (2026-12-20 user rule): Nextera Read 1/Read 2 and index primers drawn from lib/nextera.py and marked inferred; no exact revision needed."
   }
+ ],
+ "bounded_checks": [
+  {
+   "round": "2026-10-30-ngs-expansion-34",
+   "reviewer": "bounded-source-model-pass",
+   "date": "2026-10-30",
+   "documents": 3,
+   "scope": "PublishedNaturemainselectedPAC1091–1107/Results1002; SI1computationalcontext; actualMOESM4TableS3wholeprimers/representativeA1B1andTable6headers verifiedZIP/XML. SelectedanalytesareRNA(guideRNAandendogenousRNA), notgenomicDNA/proteinmultiome.",
+   "locations": "PublishedNaturemainidentity/selectedPACMethods1091–1107/Results1002; DCparametersreadonlyasbranchcontext, notinherited.; PublishedSI1computationalMethods: sourceRead1cDNA/Read2barcodeoverview andTable6references; not a wetlabrecipe.; PublishedTables1–8 actualTableS3Primersrows3–17, firstA/Bfamilyrows2–5; C/D/DCwholeorderingscontext only. Table6headers/firstbarcodeUMIrows. Wholemodifiedprimaryorderings/representativeA1/B1 ZIP/XMLverified.",
+   "findings": "PublishedPerturb-DBiTselectedPACRNA/gRNAprep: in-situPAP/ATP beforeRT; sourceiBiodTphysicalextraT/UMI10; A/Bsplintinterfaces/spatialbarcodes; actual100of110lysate,C1/TSO,4PCRtubes,twofractionlibraries/ribodepletion/finalPCR. DCnotmerged.",
+   "deferred": [
+    "Fulltissuepreprocessing/100x100channelallocationandwholeRNA/cDNA/TSOsealedproductsunassembled, notabsent. DCseparatebranch notmerged.",
+    "ActualSEQuoiaribodepletionvendorchemistry ordinaryunreviewed; two physicalprocessingroundspositivewithoutinventedmechanism/yield.",
+    "SourcefinalP5/P7 mappingtobothplainN501andextendedN501directfamilies unassigned; fourwholeliteralorderingsverifiedbutnotforcedintounsupportedprimerlanding. Studysampleindexvalues/completeNGSmoleculesunassembled.",
+    "SourcePCRwording directlyligateprimers interpretedasPCRattachmentcontext, notaninventedfreshligaseaddition. Fourtubecombining/0.7xworkuptiming opaque.",
+    "Automaticallyfetchedsupersededpreprintnotrecipeauthority. No fullsource/linked-material/absenceaudit."
+   ],
+   "verification": "47focusedPASS(Perturb22/EP25);two-graphguard6exact0fail0exceptions0unassembledintroducedinputs;6established128unresolved0contradictory. FullsourcefixturescheckadditionalproducedPCRinventory; notcompletechemicalvalidation. GLASSuncollected/nograph.",
+   "oligo_scraper": "MandatoryscrapersPerturb205candidates/2representations;EP9/2;GLASS0/0emptybundle. Originalwholeoligosindependentlyverified, nonegativeinferencefromscraper."
+  },
+  {
+   "round": "16200",
+   "reviewer": "round16200_spatial",
+   "date": "2026-12-10",
+   "documents": 3,
+   "scope": "Archived NTC.SP.1 host transcriptome analytical readout",
+   "locations": "Published Nature Methods line 1107 and Data availability line 1133. Published MOESM1 Computational Methods lines 13–23. Linked NTC.SP.1 GSM9514745/SRX32141874 and exact SRA original.",
+   "findings": "Selected host RNA view identifies Read 1 transcript cDNA and Read 2 UMI plus spatial barcode. Published PE150 NovaSeq 6000 matches fixed stored 150/150 in SRR37205380. Guide-derived and Xenium readouts stay independently scoped.",
+   "deferred": [
+    "Exact study sequencing-primer register and index acquisition open. Private native graph retains independent unresolved upstream chemistry. No guide/sample assay design or raw reads in this pass."
+   ],
+   "verification": "22 native checks passed, direct private build, structured readout, 103 graph findings from existing molecular model, visible sequence absent and 0 pairing findings. Research note markup rendered. Source oligo guard 6 checked and 0 failures.",
+   "oligo_scraper": "Mandatory scraper ran. No exact oligo used in the analytical preview."
+  },
+  {
+   "round": "2026-12-23-guide-capture",
+   "reviewer": "gc_dbit",
+   "date": "2026-12-23",
+   "documents": 3,
+   "scope": "Rebuild of the PAC route as a connected two-library graph (host mRNA and sgRNA) from the published Methods, Supplementary Table 3 oligos, Table S6 PolyA-enrichment trimming flanks and SI Computational Methods read roles.",
+   "locations": "Published article Methods sections DNA barcode annealing, Perturb-DBiT PAC workflow, Tissue lysis and extraction of cDNA, Purification of cDNA and template switching, Perturb-DBiT PAC PCR amplification, rRNA removal and library preparation (html.txt lines 1090-1107); MOESM4 Table_S3_Primers rows and Barcode A/B Set first rows, Table_S6 PolyA enrichment and 100x100 pixel rows; MOESM1 Computational Methods lines 13-23 and 55-72. Reference list entries 41-43 checked for procedural delegation.",
+   "findings": "Linker 1 = revcomp(RT handle)+revcomp(A 3' arm) and linker 2 = revcomp(A 5' arm)+revcomp(B 3' arm) computed; both splinted ligations drawn. Only Table S3 N501 CRISPR_direct (3' PCR Primer 2) and N701 (3' PCR Primer 1) can prime the PAC cDNA ends; assignment to the Methods' P5/P7 Primer is inferred. Table S6 PolyA flanks confirm Read 2 order PCR1-B-linker-A-RT handle-UMI and Read 1 TSO-GGGG-spacer-scaffold. Table S6 100x100 parameters imply a UMI after PCR Primer 1, conflicting with the printed B set; declared as a SourceDiscrepancy. Cited DBiT/Patho-DBiT papers are attribution, not delegated procedure.",
+   "deferred": [
+    "Per-sample i5/i7 index values and index-read acquisition not reported.",
+    "100x100 experiments may have used an unprinted B oligo set (Table S6 conflict)."
+   ],
+   "verification": "Native selftest 23/23; protocol.py audit 0 graph findings, visible sequence present, 0 pairing findings; audit_pcr_primers 3 assigned; audit_sequencing_readouts --ends passes; both readouts show 4/4 computed contacts.",
+   "oligo_scraper": "tools/scrape_primers.py rerun on the source bundle; all page oligos matched verbatim against Table S3 in the selftest."
+  }
+ ],
+ "pass_1": null,
+ "pass_2": null,
+ "missing_claims": [],
+ "linked_information": {
+  "result": "enumerated",
+  "notes": "Namedordinaryunread/actualunavailablesourcesandunassembledmodelvaluesretained; cappedpassnotabsencegate."
+ },
+ "pending_sources": [],
+ "independent_implementation_recheck": {
+  "reviewer": "independent_dna_reader_round34",
+  "date": "2026-10-30",
+  "scope": "SamepublishedmainPAC1091–1107/1002; samepublishedSI1ComputationalMethodsidentity/readroles; sameMOESM4originalworkbookTableS3Primersactualsheet5rows3–17/A1B1 andTableS6headers verified throughZIP/XML. Three combined originals only.",
+  "findings": "Verified sourcePACPAP-beforeRT, actualextra/iBiodT/thymidinenucleotideandTSOrGrG+G, wholeprimers/linkers/A1B1orderings/local3OH/5Pinterfaces. Sourceactual50/100channelstockscope,110→100lysate10rest, capturedbeadTSO/fourPCRtubes/0.7pellet+savedSN/second1.2selection/20ngtworibodepletions/seven-cycleP5P7PCR remain distinct. WholeP5family/primerlanding assignments andcombination timing stayunassembled rather than borrowed. No criticaldefect found.",
+  "verification": "22focusedchecks independently rerunPASS; selectedcriticalreviewonly, notfullchemistry/source/absenceaudit."
+ }
 }

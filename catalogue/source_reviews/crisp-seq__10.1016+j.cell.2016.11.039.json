@@ -8,10 +8,49 @@
       "locator": "https://www.hubrecht.eu/app/uploads/2017/11/CELL2016.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "InstitutionalpublisherVOR title/DOI/pageschecked;STARMethods vectorpp e2–e3 andlibraryp e4,text2510–2540/2603–2640/2657–2663",
+      "inspection_scope": "Cell VOR title/DOI/pagination checked; STAR Methods UGI cloning pp. e2–e3 (text 2510–2560), CRISP-seq library preparation p. e4 (2603–2641), Sequencing and UGI-seq processing p. e5 (2643–2663), Indel-seq pp. e5–e6 (2727–2785), Data availability (2791–2794); Supplementary Figures S1–S6 in the same PDF (2970–3890).",
       "local_file": "/husky/henriksson/NGS101_papers/sources/crisp-seq__10.1016+j.cell.2016.11.039/CELL2016.pdf",
       "md5": "e36917e168e5d4c280cf110a9a27190b",
       "source_identity": "Institutional CRISP-seq published main article candidate; why: Exact original route from discovery ledger; verify printed title/DOI before molecular-boundary use."
+    },
+    {
+      "id": "cell_tables_s1_s5",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867416316117-mmc1.xlsx (…mmc5.xlsx)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "All sheets of Tables S1–S5: S1–S4 expression/cluster tables; S5 gRNA spacer list (46 rows). No library oligos.",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/crisp-seq__10.1016+j.cell.2016.11.039/1-s2.0-S0092867416316117-mmc5.xlsx",
+      "source_identity": "Cell publisher supplementary tables for PII S0092867416316117 (DOI 10.1016/j.cell.2016.11.039)"
+    },
+    {
+      "id": "mars2014_tables",
+      "role": "predecessor",
+      "locator": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/MARS-seq/jaitin-sm.pdf (Science Supplementary Material, Tables S7–S9 extract; DOI 10.1126/science.1247651)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Tables S7 (RT1, ligation adapter, second RT primer, P5_Rd1, P7_Rd2) and S8 (eight pool adapters); delegated by the CRISP-seq library-preparation paragraph ('as previously described (Jaitin et al., 2014)').",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/mars-seq__10.1126+science.1247651/scg_jaitin-sm.pdf",
+      "source_identity": "Original Science supplement table pages (publisher cover sheet names DOI and 14 Feb 2014 issue); MANIFEST what column identifies it as the original."
+    },
+    {
+      "id": "mars2014_figures",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4412462/bin/NIHMS666898-supplement-Sup_Figures.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Fig. S1–S2 (ten-step MARS-seq schematic: RT, Exo I, pooling, second strand, IVT, DNase I, fragmentation, RNA/ssDNA ligation, RT2 with partial Rd1 primer, nested PCR).",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/mars-seq__10.1126+science.1247651/NIHMS666898-supplement-Sup_Figures.pdf",
+      "source_identity": "PMC4412462 author-manuscript supplementary figures of Jaitin et al. 2014"
+    },
+    {
+      "id": "mars2014_methods",
+      "role": "predecessor",
+      "locator": "https://www.researchgate.net/publication/279842956_Jaitin-SM",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Supplementary Methods reaction conditions (RT1, Exo I, SPRI ratios, second strand, IVT, DNase, fragmentation, T4 RNA ligase I, AffinityScript RT2, KAPA PCR), as read and recorded for the MARS-seq page (mars-seq__10.1126+science.1247651 notes §4); conditions reused here only as delegated defaults.",
+      "source_identity": "Coauthor-uploaded original Jaitin 2014 Supplementary Material text (page text; PDF download 403)"
     }
   ],
   "bounded_checks": [
@@ -58,6 +97,22 @@
       ],
       "verification": "12 native checks, private build and structured readout, 1 graph finding, visible sequence missing, 0 pairing findings.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
+    },
+    {
+      "round": "2026-12-23-guide-capture",
+      "reviewer": "guide-capture-model-pass",
+      "date": "2026-12-23",
+      "documents": 5,
+      "scope": "Assemble the connected UGI-seq, MARS-seq and Indel-seq routes and readouts from the defining Methods and the delegated Jaitin 2014 components; discharge the unassembled_source hold.",
+      "locations": "CELL2016.pdf.txt 2510–2560, 2603–2663, 2727–2785, 2970–3890; Cell Tables S1–S5 (all sheets); Jaitin 2014 Table S7/S8 (scg_jaitin-sm.pdf.txt 23–57) and Fig. S2 (NIHMS666898 Sup_Figures.pdf.txt 1–140); Jaitin 2014 Supplementary Methods conditions via the MARS-seq review.",
+      "findings": "Both CRISP-seq libraries assemble from printed oligos: the UGI primer is revcomp(adaptor); the forward arm is the cassette 5′ of the UGI; P7_Rd2 primes on the copied RT1 handle; the forward handle equals the 3′ 22 nt of P5_Rd1 (also printed in the CRISP-seq Indel-seq table). RT1 is drawn with the 2014 constant part and the 7-nt cell barcode / 8-nt RMT reported by the CRISP-seq processing section (inferred). Transcriptome branch uses 2014 Table S8 ix1 adapter (inferred version) and the reversed Table S7 RT2 (published discrepancy declared). Indel-seq bulk amplicon route added. Cell Tables S1–S5 contain no library oligos.",
+      "deferred": [
+        "2016 RT1 well-barcode and pool-adapter member sets (not printed)",
+        "Vector sequence between UGI cassette and poly(A) site (not printed)",
+        "Read cycle numbers; Indel-seq read mode"
+      ],
+      "verification": "chem selftest 22/22; protocol audit 0 graph/0 pairing findings; lint_pairing 0; audit_pcr_primers 5 assigned; ends gate passes; readout contacts visible for 3 terminals; source oligo guard 11 checked 0 failed; flow screen score 0.",
+      "oligo_scraper": "Mandatory scraper run on the CRISP-seq bundle including Tables S1–S5; hits verified in CELL2016.pdf.txt (library, UGI cassette, Indel-seq tables); S5 hits are gRNA spacers."
     }
   ],
   "linked_information": {
@@ -65,10 +120,6 @@
     "notes": "Only named original targets considered; no recursive or absence audit. Desired full-polymer specifications remain questions,not invented unavailable documents."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "OriginalJaitin2014MARS-seq detailed recipe, frontend/barcoding/end chemistry and final-library geometry.",
-    "Source intermediate/finalPCR full workup and run-primer/index schedule; no current recipe substitution.",
-    "Remaining defining article/supplement material outside selectedSTARMethods."
-  ],
-  "conclusion": "Bounded publication hold: blocked_model_scope. Required fullsourceinput/library/final-strand/readassembly not implemented; known finalPCR/pooling endpoint alone does not fulfil obligation."
+  "pending_sources": [],
+  "conclusion": "2026-12-23: required unassembled_source item modelled; UGI-seq, MARS-seq and Indel-seq routes connected from the defining Methods and the delegated Jaitin 2014 components. Remaining open values (2016 barcode members, vector 3′ UTR, read cycles) are unprinted study values, not missing sources. No confirmed-absence claim."
 }

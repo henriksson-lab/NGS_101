@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12859477.1/PMC12859477.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain122/379–425/486: reagentorderings/ATAC-beforeRT/readaout; finaloriginalnotAM.",
+      "inspection_scope": "Published JATS: Results (CAT-ATAC methodology, line 122) and Figure 1A capture schematic (rendered PDF p. 2); Key resources table oligonucleotides (lines 379-425); Methods gRNA cloning insert sequence with CS1 (lines 452-460); library preparation and sequencing (line 486); data availability (line 274).",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12859477.1/mmc1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedDocumentS1MethodS1originalp16–20, actualrenderedp16/19 forGEMstock/thermocycling/wholemodifiedorderings; partialRTsplint and3librarybranches.",
+      "inspection_scope": "Document S1 Methods S1 steps 1-8 and further notes 1-5 (oligonucleotide table, index table, clashing ATAC indexes, recommended 100/8/24/100 run); text layer and rendered tables.",
       "pass_1": null,
       "pass_2": null
     },
@@ -29,7 +29,7 @@
       "source_version": "10x CG000338 Rev. B, mirrored vendor original",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "GEX construction §§7.1–7.6, including §7.5 Dual Index TT Set A well. This is the comparator used by the private GEX graph. The study guide revision and selected well remain unassigned.",
+      "inspection_scope": "Appendix p. 80 Sequences (both Gel Beads A oligos; ATAC and GEX library layouts), step 4.3 pre-amplified sample allocation (40 µl ATAC, 35 µl cDNA, remainder stored), steps 5.1-5.2 ATAC Sample Index PCR and double-sided selection, steps 6-7 cDNA amplification and GEX construction, Step 8 sequencing layouts. Delegated by Methods S1 steps 2, 3, 6 and 7; the study does not name the revision. Used as inferred standard 10x chemistry under the 2026-12-20 rule.",
       "pass_1": null,
       "pass_2": null
     },
@@ -61,6 +61,95 @@
       "relevance": "relevant",
       "discovered_from": "main",
       "inspection_scope": "GSM8780558 vehicle-treated K562 replicate 1 chromatin library, SRR32265760, NovaSeq X fixed stored 100/24/100. No READ_SPEC roles."
+    },
+    {
+      "id": "cg000331_rev_e",
+      "role": "vendor",
+      "locator": "$CHEM_DATA/sources/10x-chromium-single-cell-5-ge/10x_CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf.txt",
+      "source_version": "10x CG000331 Rev E",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Appendix, Step 2.2 cDNA Primers PN-2000089: partial Read 1 CTACACGACGCTCTTCCGATCT and non-poly(dT) AAGCAGTGGTATCAACGCAGAG. Same catalogue part as the Multiome cDNA primers; standard 10x part, drawn inferred."
+    },
+    {
+      "id": "cg000315_rev_e",
+      "role": "vendor",
+      "locator": "$CHEM_DATA/sources/10x-chromium-single-cell-3-ge-v1__10.1038+ncomms14049/10x_CG000315_ChromiumNextGEMSingleCell3-_GeneExpression_v3.1_DualIndex__RevE.pdf.txt",
+      "source_version": "10x CG000315 Rev E",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Appendix p. 62 Protocol Step 3.3 Adaptor Oligos PN-2000094 and Step 3.5 Dual Index Plate TT Set A PN-1000215 primer families. Prints the TT i7 3' arm as GTGACTGGAGTTCAGACGTGT (21 nt); the model keeps the multiome module's 22-nt CG000399 Rev B arm, which anneals to the same Read 2 site."
+    },
+    {
+      "id": "cg000168_rev_a",
+      "role": "vendor",
+      "locator": "$CHEM_DATA/sources/10x-chromium-single-cell-atac/CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf.txt",
+      "source_version": "10x CG000168 Rev A",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Appendix line 3411: SI-PCR Primer B AATGATACGGCGACCACCGAGA (same part PN-2000128 as the Multiome kit; identical to CAT-ATAC oligo 8)."
+    },
+    {
+      "id": "cg000183_rev_a",
+      "role": "vendor",
+      "locator": "$CHEM_DATA/sources/10x-chromium-single-cell-3-ge-v3/scg_CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf.txt",
+      "source_version": "10x CG000183 Rev A",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Appendix line 4906 Template Switch Oligo AAGCAGTGGTATCAACGCAGAGTACATrGrGrG. The Multiome TSO PN-3000228 is not printed; the 3' TSO is drawn inferred, and its 22-base handle is independently confirmed by CAT-ATAC oligo 5."
+    },
+    {
+      "id": "cg000496_rev_a",
+      "role": "vendor",
+      "locator": "$CHEM_DATA/sources/10x-chromium-single-cell-multiome-atac-gene-expression/scg_CG000496_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v2_UserGuide_RevA.pdf.txt",
+      "source_version": "10x CG000496 Rev A (mirrored vendor original)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Appendix line 3754 Single Index Kit N Set A i7 primer CAAGCAGAAGACGGCATACGAGAT-N8-GTCTCGTGGGCTCGG."
+    },
+    {
+      "id": "cg000399_rev_b",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000399_ChromiumNextGEMSingleCell3-_LT_v3.1_RevB.pdf#page=63",
+      "source_version": "10x CG000399 Rev B",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Used by the imported multiome module for the TT Set A arms; the same plate's primer families are printed in CG000315 Rev E (read). Standard 10x part under the 2026-12-20 rule; no CAT-ATAC modification."
+    },
+    {
+      "id": "idt_oligo_annealing",
+      "role": "linked_material",
+      "discovered_from": "si",
+      "locator": "IDT Oligo Annealing protocol (named in Methods S1 step 1; no URL printed)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Standard vendor duplex-annealing procedure. The drawn RT primer/splint duplex follows from the printed oligos; the annealing temperature program does not change the drawn molecule."
+    },
+    {
+      "id": "10x_nuclei_isolation_cell_lines",
+      "role": "linked_material",
+      "discovered_from": "si",
+      "locator": "10x Genomics nuclei isolation protocol for cell lines (CG000365; named in Methods S1 step 2, no revision printed)",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Standard vendor nuclei isolation with no oligonucleotide chemistry; the graph models it as an extraction step without molecular change."
+    },
+    {
+      "id": "addgene_188320_plgr002",
+      "role": "linked_material",
+      "discovered_from": "main",
+      "locator": "https://www.addgene.org/188320/",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Backbone for the dual-guide vector. The drawn representative route uses the guide-1 constant region with CS1 printed in the Methods insert; the second guide's backbone-encoded constant region is a variant with the same capture route and read interpretation and is not drawn."
+    },
+    {
+      "id": "replogle_2022_dual_guide",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2022.05.013",
+      "availability": "unread",
+      "relevance": "not_relevant",
+      "reason": "Cited (ref. 23/24) for the dual-guide Perturb-seq vector design, not for CAT-ATAC library preparation; CAT-ATAC prints its own capture primer, splint and insert."
     }
   ],
   "bounded_checks": [
@@ -144,16 +233,27 @@
       ],
       "verification": "28 native checks passed, direct private build, structured readout ahead of 2 open reactions, 63 graph findings, visible sequence and 0 pairing findings. Research note markup rendered.",
       "oligo_scraper": "Mandatory scraper ran. No new oligo assignment or engineering route modeled."
+    },
+    {
+      "round": "2026-12-23-guide-capture",
+      "reviewer": "gc_catatac",
+      "date": "2026-12-23",
+      "documents": 7,
+      "scope": "Rebuild of the connected guide-capture, ATAC and gene-expression routes for publication gates.",
+      "locations": "PMC12859477 line 122, Figure 1A (PDF p. 2), lines 379-460, 486; Methods S1 steps 1-8 and notes 1-5; CG000338 Rev B step 4.3 and Appendix p. 80; CG000331 Rev E Step 2.2; CG000315 Rev E Appendix p. 62; CG000168 Rev A Appendix; CG000183 Rev A Appendix; CG000496 Rev A Appendix.",
+      "findings": "The LNA splint is the reverse complement of the first 15 RT-primer bases plus the Multiome ATAC bead spacer CGCGTCTG, so the RT primer is splint-ligated to the bead (Figure 1A step 1). The guide-1 constant region and CS1 are printed in the cloning insert. Feature PCR (oligos 8/5) and index PCR (oligos 8/6a-f) have exact sites on the guide cDNA. Host ATAC and GEX routes use inferred standard 10x Multiome parts. Pre-amp primer bases and the 10x ATAC bead-joining reagent remain undisclosed proprietary components (open, not a missing paper).",
+      "deferred": [],
+      "oligo_scraper": "Ran tools/scrape_primers.py on the source directory; RT primer, splint, oligos 5, 8 and 6a-f and CS1 verified in the originals."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "SourceIDT/Historical10xmanuals directlylinked butunread; comparisonconstructsnotinherited."
+    "notes": "IDT annealing and 10x nuclei isolation are standard vendor procedures without drawn chemistry; Addgene 188320 and Replogle 2022 are outside the drawn route (see reasons)."
   },
   "missing_claims": [],
-  "conclusion": "Sourcepositiveprivatepartial preparation only; selectedscope not a complete reaction/source/absenceaudit.",
+  "conclusion": "Sources read for the drawn routes; the graph is publishable with inferred standard 10x Multiome parts. Open, non-blocking: undisclosed 10x Pre-Amp primers and ATAC bead-joining reagent, basis of the 5:1 pool ratio, per-sample index choices, and the GTTTC scaffold start (inferred from the insert's lower-case flank). No confirmed-absence claim is made.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round34",
     "date": "2026-10-30",

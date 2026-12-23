@@ -138,6 +138,19 @@
    ],
    "oligo_scraper": "scrape_primers.py run on the source directory including user_* twins; SI Table 1 primer rows re-verified; no new oligos beyond Table 1.",
    "verification": "Native self-test, protocol audit and PCR primer audit rerun after the notes/source-review update."
+  },
+  {
+   "round": "2026-12-23-read-checks",
+   "reviewer": "rc_2",
+   "date": "2026-12-23",
+   "documents": 2,
+   "scope": "Bounded raw-read check of scar-library bead architecture (user-approved 2026-12-23).",
+   "locations": "SRR6211477 (Larva 1 scar, SRX3320753) and SRR6211485 (Larva 1 mRNA, SRX3320760), first 20,000 spots each, fastq-dump -X 20000 --split-files; /husky/temp/linnaeus_reads/ (script, MANIFEST.tsv). Whitelists: Cell Ranger 737K-april-2014_rc (v1) and 737K-august-2016 (v2) from the source cache.",
+   "findings": "NextSeq (NS500648) fields 130/14/16. The 14-nt field matches the v1 whitelist as written in 71.8% (scar) and 71.9% (mRNA) of spots; the 16-nt field matches the v2 list in 0.005%. 16-nt field: positions 1-10 near-uniform (UMI-like), 11-16 not poly(T). Scar 130-nt field starts with the RFP2 gene-specific 24 nt in 87.7% (first 12 nt 91.5%); no TruSeq/P5/P7 or published reverse primer in it. Bead architecture is v1 (PN-120233), consistent with CG00026 Rev B. The published partial-Read-1 reverse primer still cannot be placed: its 3-prime 13 nt equal the TruSeq Read 2 3-prime end, but priming there would drop the barcode and P7, which the reads retain.",
+   "deferred": [
+    "Physical bead-end junction and RFP-end flow-cell ends of the scar library; role of the 16-cycle field. Page held."
+   ],
+   "verification": "Notes section added; published discrepancy row updated to the read finding; no model change."
   }
  ],
  "linked_information": {

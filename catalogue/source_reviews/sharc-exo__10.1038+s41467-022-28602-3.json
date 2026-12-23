@@ -855,6 +855,19 @@
         "Barcoded RT primer and library PCR primers: read-level 5′ header evidence (SRR13797235) or a scoped inference from PMC10994722 needs a user decision."
       ],
       "verification": "selftest_sources schema."
+    },
+    {
+      "round": "2026-12-23-read-checks",
+      "reviewer": "rc_2",
+      "date": "2026-12-23",
+      "documents": 1,
+      "scope": "Bounded raw-read check of the 5-prime header and 3-prime read-through (user-approved 2026-12-23).",
+      "locations": "SRR13797235 (GSM5112821 / SRX10181459, HeLa RNase R), first 20,000 spots, fastq-dump -X 20000 --split-files; /husky/temp/sharc-exo_reads/ (script, MANIFEST.tsv).",
+      "findings": "Deposit is processed (lengths 20-94, mean 54.1). 3-prime read-through: adapter body then CAGGAATGCCGAGACCGATCTCGTATGCCGT (441 reads); 74/144 adapter reads with >=30-nt tails match the full reverse complement of Illumina PE PCR Primer 2.0 within 3 mismatches; no TruSeq Read 2 adapter. Read-supported inference: adapter-side library PCR primer = PE PCR Primer 2.0. 5-prime: only a G-depleted 3-nt remnant (G 0.06/0.06/0.17) before insert; barcode/UMI header not present in the deposit.",
+      "deferred": [
+        "Barcoded RT primer (barcode/UMI layout) and P5-side PCR primer: not observable in the processed single-end deposit. Page held."
+      ],
+      "verification": "Notes section added; no model change."
     }
   ],
   "unlinked_page_adjudication": {
