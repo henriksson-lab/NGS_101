@@ -8,6 +8,8 @@ short reader-facing introduction. `MAINTAINERS.md` holds the detailed build and 
 guide; this file is the condensed working guide for coding agents of any kind.
 `CLAUDE.md` only imports it, so edit this file, not that one.
 
+`HANDOVER.md` records the current state of the disabled-protocol work, open questions for the user and how to resume; `catalogue/needed_downloads.txt` is the list of papers still to be downloaded.
+
 Project policy and its rationale live in `DESIGN.md`. Read it before changing site
 presentation, protocol boundaries, evidence display, or model/test responsibilities.
 
