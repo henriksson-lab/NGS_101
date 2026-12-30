@@ -52,7 +52,7 @@ This note covers the disabled-protocol repair work from 2026-12-19 to 2026-12-23
 
 ## Disabled protocols, by blocker (approximate, from the source reviews)
 
-- **Waiting for a downloaded paper or supplement:** most of the 184. The list is `catalogue/needed_downloads.txt`. Drop the files in a folder; each is filed as `user_<name>` with a MANIFEST row, then `tools/doctext.py` is run and the protocol is re-reviewed.
+- **Waiting for a downloaded paper or supplement:** most of the 184. The list is `catalogue/needed_downloads.md`. Drop the files in a folder; each is filed as `user_<name>` with a MANIFEST row, then `tools/doctext.py` is run and the protocol is re-reviewed.
 - **Chemistry never published or undisclosed** (a paper download won't help; reads or an approved inference might):
   - SHARC-exo: the barcode end was trimmed off the deposited reads.
   - NGGM: no primers printed and no reads found.
